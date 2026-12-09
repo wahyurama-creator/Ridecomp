@@ -12,9 +12,9 @@ Peta lengkap: [INDEX.md](INDEX.md).
 ## Posisi saat ini
 - **Rilis terakhir:** **0.10.2** (beta), 2026-11-22 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases). Skema DB **v10**.
 - **Fase selesai:** 0–5, 7, 9, 10 (rilis beta & masukan pengguna, termasuk Fase 8), 11, 12 (5/7, sisanya ditunda), 13, dan 14 (device verification dilewati, D-153). Ringkasan: [core/06-ROADMAP.md](core/06-ROADMAP.md).
-- **Fase aktif terakhir:** **Fase 14 — Akurasi perhitungan fisik (power, kecepatan, elevasi)**, disetujui pemilik 2026-12-09 (D-152), ditutup 2026-12-09. T14.1 (ρ udara dinamis ISA) dan T14.2 (smoothing kecepatan GPS adaptif) selesai di kode, lolos `ktlintCheck detekt lint test koverVerify`, dan diuji simulasi (realme RMX3830, Simulated GPS). Pemilik meminta fase ditutup **tanpa** verifikasi ride nyata (D-153, RULE-EXCEPTION) — risiko sisa: efek ρ udara & alpha adaptif di lapangan (dataran tinggi, sinyal GPS lemah) belum terkonfirmasi. Rencana: [phase/phase14-physics-accuracy/PHASE-PLAN.md](phase/phase14-physics-accuracy/PHASE-PLAN.md).
-- **Task terakhir:** Penutupan Fase 14 (D-153): STATUS/PHASE-PLAN/Feature Report T14.1 & T14.2 ditandai selesai dengan catatan risiko verifikasi ride nyata belum dilakukan.
-- **Task berikutnya:** belum ada. Kandidat: koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14 bila dirasa perlu di kemudian hari. Ditunda: T12.5c, T12.4 Wear OS.
+- **Fase aktif:** **Fase 15 — Strava webhook & penanganan deauthorization** (rencana belum disetujui pemilik secara formal, dikerjakan atas instruksi lanjut 2026-12-09). Rencana: [phase/phase15-strava-webhook/PHASE-PLAN.md](phase/phase15-strava-webhook/PHASE-PLAN.md).
+- **Task terakhir:** T15.1 selesai — endpoint `GET/POST /webhook` di `server/strava-token-server/worker.js` (verifikasi `hub.challenge` + event selalu 200, stateless, tanpa log). Test `node --test server/strava-token-server/`: 7/7 lulus. [Report](phase/phase15-strava-webhook/T15.1-webhook-endpoint/REPORT.md).
+- **Task berikutnya:** T15.2 — deteksi token Strava revoked lebih cepat saat app dibuka (§4 PHASE-PLAN fase 15). Setelah itu: penutup fase (README token server — sudah diperbarui di T15.1, sisanya subscription manual oleh pemilik + draf catatan resubmission). Kandidat fase lain: koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
 ## Status semua fase
 | Fase | Nama | Status | Detail |
@@ -34,6 +34,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 12 | Detak jantung dari smartwatch | Ditutup (5/7; T12.4 & T12.5c ditunda) | [STATUS](phase/phase12-smartwatch-hr/STATUS.md) |
 | 13 | Tampilan responsif layar kecil | Selesai (8/8; rilis gabungan 0.10.0, D-147) | [STATUS](phase/phase13-small-screen/STATUS.md) |
 | 14 | Akurasi perhitungan fisik (power, kecepatan) | Selesai (2/2; verifikasi ride nyata dilewati, D-152, D-153) | [STATUS](phase/phase14-physics-accuracy/STATUS.md) |
+| 15 | Strava webhook & deauthorization | Berjalan (1/2) | [STATUS](phase/phase15-strava-webhook/STATUS.md) |
 
 ## Setup di device baru
 1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`).
