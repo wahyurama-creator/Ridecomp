@@ -276,7 +276,12 @@ public class RideRecorder(
         estimatedPowerW = null
         if (status == RideStatus.RECORDING) {
             estimatedPowerW =
-                sensors.onMovingSecond(sensorSnapshot, metrics.currentSpeedMps(nowMs), elevationSnapshot.gradePercent)
+                sensors.onMovingSecond(
+                    sensorSnapshot,
+                    metrics.currentSpeedMps(nowMs),
+                    elevationSnapshot.gradePercent,
+                    elevationSnapshot.altitudeM,
+                )
             laps.onSensorSecond(
                 sensorSnapshot.heartRateBpm,
                 sensorSnapshot.cadenceRpm,
