@@ -57,10 +57,10 @@ Strava menolak sementara pengajuan kenaikan kapasitas atlet (kuota 10 sudah penu
 - [x] T15.2 Deteksi token revoked lebih cepat saat app dibuka
 
 **Penutup fase**
-- [ ] `server/strava-token-server/README.md` diperbarui
-- [ ] Subscription webhook dibuat manual oleh pemilik (R4) dan diverifikasi (challenge berhasil, minimal satu event test diterima)
-- [ ] Draf catatan resubmission ke Strava disiapkan
-- [ ] `docs/MEMORY.md` & `docs/core/06-ROADMAP.md` diperbarui
+- [x] `server/strava-token-server/README.md` diperbarui
+- [x] Subscription webhook dibuat manual oleh pemilik (R4) dan diverifikasi — `id: 396406` (D-154)
+- [x] Draf catatan resubmission ke Strava disiapkan — [RESUBMISSION-DRAFT.md](RESUBMISSION-DRAFT.md)
+- [x] `docs/MEMORY.md` & `docs/core/06-ROADMAP.md` diperbarui
 
 ## 7. Di luar cakupan (ditunda)
 

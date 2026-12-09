@@ -17,6 +17,7 @@ Kerjakan **berurutan**. **Setiap task** mengikuti alur di `10-FEATURE-CHECKLIST.
 | 12 | Detak jantung dari smartwatch | Jam tangan broadcast HR, pemindaian luas, panduan per merek, Wear OS (opsional), Aolon eksperimental (`phase/phase12-smartwatch-hr/PHASE-PLAN.md`) | ✅ Selesai (5/7; T12.4 & T12.5c ditunda, D-139; rilis beta & MobSF digabung dengan Fase 13) | [plan](../phase/phase12-smartwatch-hr/PHASE-PLAN.md) · [status](../phase/phase12-smartwatch-hr/STATUS.md) |
 | 13 | Tampilan responsif layar kecil | Semua layar benar di 320 dp; 360 dp ke atas tidak berubah (bukti screenshot) (`phase/phase13-small-screen/PHASE-PLAN.md`) | ✅ Selesai (8/8; rilis gabungan 0.10.0, D-147) | [plan](../phase/phase13-small-screen/PHASE-PLAN.md) · [status](../phase/phase13-small-screen/STATUS.md) |
 | 14 | Akurasi perhitungan fisik (power, kecepatan) | ρ udara dinamis + smoothing kecepatan adaptif, tanpa dependency baru (`phase/phase14-physics-accuracy/PHASE-PLAN.md`) | ✅ Selesai (2/2; verifikasi ride nyata dilewati atas permintaan pemilik, D-152, D-153) | [plan](../phase/phase14-physics-accuracy/PHASE-PLAN.md) · [status](../phase/phase14-physics-accuracy/STATUS.md) |
+| 15 | Strava webhook & deauthorization | Endpoint webhook (syarat kenaikan kuota atlet) + deteksi revoke lebih cepat saat app dibuka, tanpa login/akun RideComp (`phase/phase15-strava-webhook/PHASE-PLAN.md`) | ✅ Selesai (2/2, D-154) | [plan](../phase/phase15-strava-webhook/PHASE-PLAN.md) · [status](../phase/phase15-strava-webhook/STATUS.md) |
 
 Spesifikasi detail fitur tambahan: `12-FEATURE-SPECS.md`.
 
