@@ -12,9 +12,9 @@ Peta lengkap: [INDEX.md](INDEX.md).
 ## Posisi saat ini
 - **Rilis terakhir:** **0.10.2** (beta), 2026-11-22 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases). Skema DB **v10**.
 - **Fase selesai:** 0–5, 7, 9, 10 (rilis beta & masukan pengguna, termasuk Fase 8), 11, 12 (5/7, sisanya ditunda), dan 13. Ringkasan: [core/06-ROADMAP.md](core/06-ROADMAP.md).
-- **Fase aktif terakhir:** **Fase 13 — Tampilan responsif layar kecil**, semua 8 task selesai 2026-11-21 dan dirilis di 0.10.0 (D-147); belum ada fase baru yang direncanakan. Rencana lengkap: [phase/phase13-small-screen/PHASE-PLAN.md](phase/phase13-small-screen/PHASE-PLAN.md). Fase 12 ditutup 2026-11-21 (5/7; T12.4 & T12.5c ditunda, D-139).
-- **Task terakhir:** 0.10.2: celah GPS putus-putus + topik Bantuan (D-149), jarak celah mengikuti rute (D-150), geser peta di layar ride (D-151).
-- **Task berikutnya:** belum ada. Kandidat: koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup. Ditunda: T12.5c, T12.4 Wear OS.
+- **Fase aktif:** **Fase 14 — Akurasi perhitungan fisik (power, kecepatan, elevasi)**, disetujui pemilik 2026-12-09 (D-152). T14.1 (ρ udara dinamis ISA untuk estimated power) selesai di kode (device verification ditunda ke penutupan fase bersama T14.2). Rencana: [phase/phase14-physics-accuracy/PHASE-PLAN.md](phase/phase14-physics-accuracy/PHASE-PLAN.md), implementasi TDD: [phase/phase14-physics-accuracy/PLAN.md](phase/phase14-physics-accuracy/PLAN.md).
+- **Task terakhir:** T14.1 ρ udara dinamis (branch `feature/T14.1-air-density`, belum merge ke main — menunggu T14.2 & review pemilik).
+- **Task berikutnya:** T14.2 — smoothing kecepatan GPS adaptif berbasis akurasi fix, lalu penutupan Fase 14 (update 05-DATA-MODEL.md, verifikasi ride nyata, Feature Report). Ditunda: T12.5c, T12.4 Wear OS, DEM elevasi (D-148).
 
 ## Status semua fase
 | Fase | Nama | Status | Detail |
@@ -33,6 +33,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 11 | Analisa ride, usaha terbaik, tema & peta offline | Selesai (15/15) | [STATUS](phase/phase11-ux-analysis-maps/STATUS.md) |
 | 12 | Detak jantung dari smartwatch | Ditutup (5/7; T12.4 & T12.5c ditunda) | [STATUS](phase/phase12-smartwatch-hr/STATUS.md) |
 | 13 | Tampilan responsif layar kecil | Selesai (8/8; rilis gabungan 0.10.0, D-147) | [STATUS](phase/phase13-small-screen/STATUS.md) |
+| 14 | Akurasi perhitungan fisik (power, kecepatan) | Berjalan (1/2, D-152) | [STATUS](phase/phase14-physics-accuracy/STATUS.md) |
 
 ## Setup di device baru
 1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`).

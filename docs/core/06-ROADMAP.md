@@ -16,6 +16,7 @@ Kerjakan **berurutan**. **Setiap task** mengikuti alur di `10-FEATURE-CHECKLIST.
 | 11 | Analisa ride, usaha terbaik, tema & peta offline | Halaman detail ala analisa (kecepatan, elevasi, HR, zona power), usaha terbaik, tema terang/gelap, peta tanpa internet (`phase/phase11-ux-analysis-maps/PHASE-PLAN.md`) | ✅ Selesai (15/15; rilis beta & MobSF digabung dengan Fase 12–13) | [plan](../phase/phase11-ux-analysis-maps/PHASE-PLAN.md) · [status](../phase/phase11-ux-analysis-maps/STATUS.md) |
 | 12 | Detak jantung dari smartwatch | Jam tangan broadcast HR, pemindaian luas, panduan per merek, Wear OS (opsional), Aolon eksperimental (`phase/phase12-smartwatch-hr/PHASE-PLAN.md`) | ✅ Selesai (5/7; T12.4 & T12.5c ditunda, D-139; rilis beta & MobSF digabung dengan Fase 13) | [plan](../phase/phase12-smartwatch-hr/PHASE-PLAN.md) · [status](../phase/phase12-smartwatch-hr/STATUS.md) |
 | 13 | Tampilan responsif layar kecil | Semua layar benar di 320 dp; 360 dp ke atas tidak berubah (bukti screenshot) (`phase/phase13-small-screen/PHASE-PLAN.md`) | ✅ Selesai (8/8; rilis gabungan 0.10.0, D-147) | [plan](../phase/phase13-small-screen/PHASE-PLAN.md) · [status](../phase/phase13-small-screen/STATUS.md) |
+| 14 | Akurasi perhitungan fisik (power, kecepatan) | ρ udara dinamis + smoothing kecepatan adaptif, tanpa dependency baru (`phase/phase14-physics-accuracy/PHASE-PLAN.md`) | 🔄 Berjalan (1/2, D-152) | [plan](../phase/phase14-physics-accuracy/PHASE-PLAN.md) · [status](../phase/phase14-physics-accuracy/STATUS.md) |
 
 Spesifikasi detail fitur tambahan: `12-FEATURE-SPECS.md`.
 
