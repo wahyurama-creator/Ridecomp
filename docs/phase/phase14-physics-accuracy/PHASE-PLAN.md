@@ -53,7 +53,7 @@ Model fisika yang dipakai sekarang **sudah benar secara struktur** dan identik d
 ## 6. Daftar centang Fase 14
 
 - [x] T14.1 ρ udara dinamis dari barometer untuk estimated power
-- [ ] T14.2 Smoothing kecepatan GPS adaptif berbasis akurasi fix
+- [x] T14.2 Smoothing kecepatan GPS adaptif berbasis akurasi fix
 
 **Penutup fase**
 - [ ] `docs/core/05-DATA-MODEL.md` diperbarui
