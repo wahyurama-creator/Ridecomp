@@ -103,6 +103,12 @@ Tanpa perubahan tabel: migrasi 9→10 hanya menambah baris profil bawaan `FOLDIN
 ### `bike_components` (skema v9, T7.3, D-93)
 `id, bike_id (FK bikes, CASCADE), type (chain|tires|brake_pads|cassette|service|other), name, installed_at, initial_distance_m, limit_m?`. Jarak komponen = `initial_distance_m` + jumlah `distance_m` ride `finished` dengan `activities.bike_id` = sepedanya dan `started_at >= installed_at` (dihitung di SQL, tidak disimpan; menghapus ride ikut mengurangi). "Baru diganti" = `installed_at` sekarang, `initial_distance_m` 0. `activities.bike_id` (v9, tanpa FK, berindeks) = sepeda ride; ride sebelum v9 diberi sepeda pertama.
 
+### `training_goals` (skema v11, T16.1)
+`id, activity_profile_id (FK activity_profiles, CASCADE, unique)`, `goal (endurance|performance|weight_loss|event_prep), event_date? (epoch ms, hanya event_prep), updated_at`. Satu baris per profil aktivitas (index unik); mengganti objektif menimpa baris, bukan riwayat baris baru.
+
+### `daily_plans` (skema v11, T16.1)
+`id, activity_profile_id (FK activity_profiles, CASCADE)`, `date_epoch_day, day_type (rest|easy|tempo|interval), target_duration_s, reason?, generated_at`. Satu baris per hari per profil (index unik `date_epoch_day, activity_profile_id`); dihitung ulang tiap ride baru/terhapus (12-FEATURE-SPECS §10), baris lama tetap tersimpan untuk kartu review (bandingkan rencana vs aktual) walau app ditutup di antaranya.
+
 ### `emergency_contacts`
 `id, display_name, phone_e164, sort_order` (maks 3). **Data pribadi pihak ketiga**: tidak pernah di-log atau ikut export/share (`11-SECURITY-RULES.md` SEC-SMS-*).
 

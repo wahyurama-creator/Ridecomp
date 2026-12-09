@@ -1,0 +1,22 @@
+# Status Fase 16 — Latihan: rekomendasi & pengingat (coach di genggaman)
+
+Rencana: [PHASE-PLAN.md](PHASE-PLAN.md) · Indeks: [../../MEMORY.md](../../MEMORY.md) · Aturan: [../../core/](../../core)
+
+Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
+
+- [x] T16.1 Skema DB v11: entity objektif latihan + entity plan harian, migrasi `MIGRATION_10_11` — [Report](T16.1-schema-db-v11/REPORT.md)
+- [ ] T16.2 Domain: `SetTrainingGoalUseCase`, `GetTrainingGoalUseCase`
+- [ ] T16.3 Domain: engine rekomendasi harian — `GenerateDailyPlanUseCase`
+- [ ] T16.4 Domain: `ReviewTrainingDayUseCase`
+- [ ] T16.5 BottomNav redesign (FAB Ride, Sensor keluar nav, tab Latihan)
+- [ ] T16.6 Layar Latihan baru (gantikan #20)
+- [ ] T16.7 Kartu "Latihan hari ini" di Home
+- [ ] T16.8 Pengingat harian (toggle + local notification)
+- [ ] T16.9 Penutup fase (docs, screenshot, dependency check, MEMORY/ROADMAP final)
+
+**Penutup fase**
+- [ ] Semua task di atas selesai & Report terisi
+- [ ] `scripts/check-docs-links.sh` & `scripts/check-status-sync.py` exit 0
+- [ ] `docs/MEMORY.md` & `docs/core/06-ROADMAP.md` diperbarui ke status akhir
+
+**Fase dibuka:** 2026-12-09.
