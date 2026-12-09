@@ -146,7 +146,8 @@ class EstimatedPowerModelAirDensityTest {
             position = RidingPosition.HOODS,
         )
         val seaLevel = EstimatedPowerModel.watts(base)
-        val altitude = EstimatedPowerModel.watts(base.copy(airDensityKgM3 = EstimatedPowerConfig.airDensityKgM3(2000.0)))
+        val density2000m = EstimatedPowerConfig.airDensityKgM3(2000.0)
+        val altitude = EstimatedPowerModel.watts(base.copy(airDensityKgM3 = density2000m))
         assertTrue(altitude < seaLevel)
     }
 }
