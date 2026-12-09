@@ -10,11 +10,13 @@
 Peta lengkap: [INDEX.md](INDEX.md).
 
 ## Posisi saat ini
-- **Rilis terakhir:** **0.10.2** (beta), 2026-11-22 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases). Skema DB **v10**.
+- **Rilis terakhir:** **0.10.2** (beta), 2026-11-22 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases). Skema DB **v11** (belum dirilis; v10 masih yang terakhir dirilis publik).
 - **Fase selesai:** 0–5, 7, 9, 10 (rilis beta & masukan pengguna, termasuk Fase 8), 11, 12 (5/7, sisanya ditunda), 13, dan 14 (device verification dilewati, D-153). Ringkasan: [core/06-ROADMAP.md](core/06-ROADMAP.md).
-- **Fase aktif:** **Fase 15 — Strava webhook & penanganan deauthorization** (rencana belum disetujui pemilik secara formal, dikerjakan atas instruksi lanjut 2026-12-09). Rencana: [phase/phase15-strava-webhook/PHASE-PLAN.md](phase/phase15-strava-webhook/PHASE-PLAN.md).
-- **Task terakhir:** T15.2 selesai — `CheckStravaConnectionUseCase` memaksa refresh token Strava sekali per sesi app (dipanggil dari `AppViewModel.init`), reuse jalur 401→hapus token yang sudah ada di `GetStravaAccessTokenUseCase`. `./gradlew ktlintCheck detekt lint test koverVerify`: BUILD SUCCESSFUL. [Report](phase/phase15-strava-webhook/T15.2-faster-revoke-detection/REPORT.md). (Sebelumnya T15.1 — endpoint `GET/POST /webhook` di token server, [Report](phase/phase15-strava-webhook/T15.1-webhook-endpoint/REPORT.md).)
-- **Task berikutnya:** penutup Fase 15 — subscription webhook dibuat manual oleh pemilik (R4, perlu deploy Worker + secret `STRAVA_WEBHOOK_VERIFY_TOKEN` baru) dan diverifikasi; draf catatan resubmission kapasitas atlet ke Strava disiapkan. Kandidat fase lain: koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
+- **Fase aktif:** **Fase 16 — Latihan: rekomendasi & pengingat (coach di genggaman)** (rencana disetujui pemilik 2026-12-09, breakdown task via `writing-plans` berjalan). Rencana: [phase/phase16-training-coach/PHASE-PLAN.md](phase/phase16-training-coach/PHASE-PLAN.md).
+- **Task terakhir:** **T16.1 — skema DB v11** selesai (di branch `feature/T16.1-schema-db-v11`, menunggu review pemilik & merge). Tabel `training_goals` + `daily_plans` ditambah, migrasi `MIGRATION_10_11`, verifikasi `ktlintCheck detekt test koverVerify lint` semua lulus; test migrasi device (`RideCompMigrationTest`, 9/9) dijalankan di device fisik (RMX3830, Android 15), lulus. [Report](phase/phase16-training-coach/T16.1-schema-db-v11/REPORT.md).
+- **Task berikutnya:** Setelah T16.1 direview & di-merge ke `main`: **T16.2 — `SetTrainingGoalUseCase`/`GetTrainingGoalUseCase`** (domain, simpan/baca objektif per profil aktif) sesuai urutan di `phase/phase16-training-coach/PHASE-PLAN.md` §11. Butuh DAO baru untuk `training_goals` (belum dibuat di T16.1, sengaja ditunda).
+- Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
+- Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
 ## Status semua fase
 | Fase | Nama | Status | Detail |
@@ -34,7 +36,8 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 12 | Detak jantung dari smartwatch | Ditutup (5/7; T12.4 & T12.5c ditunda) | [STATUS](phase/phase12-smartwatch-hr/STATUS.md) |
 | 13 | Tampilan responsif layar kecil | Selesai (8/8; rilis gabungan 0.10.0, D-147) | [STATUS](phase/phase13-small-screen/STATUS.md) |
 | 14 | Akurasi perhitungan fisik (power, kecepatan) | Selesai (2/2; verifikasi ride nyata dilewati, D-152, D-153) | [STATUS](phase/phase14-physics-accuracy/STATUS.md) |
-| 15 | Strava webhook & deauthorization | Berjalan (2/2, penutup fase belum) | [STATUS](phase/phase15-strava-webhook/STATUS.md) |
+| 15 | Strava webhook & deauthorization | Selesai (2/2) | [STATUS](phase/phase15-strava-webhook/STATUS.md) |
+| 16 | Latihan — rekomendasi & pengingat (coach) | Rencana disetujui, breakdown task berjalan | [PHASE-PLAN](phase/phase16-training-coach/PHASE-PLAN.md) |
 
 ## Setup di device baru
 1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`).
