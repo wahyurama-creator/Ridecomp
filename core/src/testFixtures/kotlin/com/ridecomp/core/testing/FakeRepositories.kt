@@ -1,5 +1,6 @@
 package com.ridecomp.core.testing
 
+import com.ridecomp.core.engine.training.DailyPlan
 import com.ridecomp.core.model.ActivePlanState
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityProfile
@@ -25,6 +26,7 @@ import com.ridecomp.core.repository.ActivityProfileRepository
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.BikeComponentRepository
 import com.ridecomp.core.repository.BikeRepository
+import com.ridecomp.core.repository.DailyPlanRepository
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.repository.PendingAnalysis
 import com.ridecomp.core.repository.ProfileRepository
@@ -33,6 +35,7 @@ import com.ridecomp.core.repository.TrainingGoalRepository
 import com.ridecomp.core.repository.TrainingPlanRepository
 import com.ridecomp.core.source.IdGenerator
 import com.ridecomp.core.source.RideNameProvider
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -389,5 +392,17 @@ public class FakeTrainingGoalRepository : TrainingGoalRepository {
 
     override suspend fun set(goal: TrainingGoal) {
         goals.value = goals.value + (goal.activityProfileId to goal)
+    }
+}
+
+/** In-memory [DailyPlanRepository]; keyed by profile id + date. */
+public class FakeDailyPlanRepository : DailyPlanRepository {
+    public val plans: MutableStateFlow<Map<Pair<Long, LocalDate>, DailyPlan>> = MutableStateFlow(emptyMap())
+
+    override suspend fun get(activityProfileId: Long, date: LocalDate): DailyPlan? =
+        plans.value[activityProfileId to date]
+
+    override suspend fun save(plan: DailyPlan) {
+        plans.value = plans.value + ((plan.activityProfileId to plan.date) to plan)
     }
 }

@@ -1,0 +1,11 @@
+# Keputusan — Fase 16 — Latihan: rekomendasi & pengingat (coach di genggaman)
+
+→ [`docs/phase/phase16-training-coach/`](../../phase/phase16-training-coach/)
+
+Kembali ke indeks: [`../DECISIONS.md`](../DECISIONS.md).
+
+| # | Tanggal | Task | Keputusan | Alternatif | Alasan | Oleh |
+|---|---|---|---|---|---|---|
+| D-155 | 2026-12-10 | Fase: phase16-training-coach, Task: T16.3 | `DailyPlanEngine` (`core/engine/training/DailyPlan.kt`): satu hari rest terjadwal tetap di **Senin** (`DailyPlanConfig.SCHEDULED_REST_DAY`), ambang TSB reuse `TrainingConfig.FORM_TIRED`(-10)/`FORM_FRESH`(5) existing (TSB ≤ -10 → rest, < 5 → easy, ≥ 5 → tergantung goal: PERFORMANCE→interval, WEIGHT_LOSS→easy, lainnya→tempo), durasi target dari rata-rata `movingS` ride 4 minggu terakhir (×1.1 utk endurance/event-prep progresif, ×0.6 saat taper 2 minggu sebelum tanggal event, fallback 30/45/40 menit easy/tempo/interval kalau belum ada histori), dibatasi 10 menit–4 jam. | Ambang TSB baru khusus daily-plan (duplikasi formula); rest day dinamis (misal hari dengan load mingguan tertinggi sebelumnya) | Reuse ambang existing (PHASE-PLAN §6: "tidak ada rumus baru"); rest day tetap lebih predictable untuk pengguna & lebih simpel diimplementasi, sesuai delegasi "keputusan terbuka" PHASE-PLAN §10 | agent |
+| D-156 | 2026-12-10 | Fase: phase16-training-coach, Task: T16.3 | Alasan plan (`PlanReason` enum, 8 nilai) disimpan sebagai *kunci* di `:core`/`:data` (bukan string Indonesia siap tampil); teks lokal dipetakan nanti di layer UI (T16.6), sesuai UI-05 (string dari resource, bukan domain). | Simpan kalimat Indonesia langsung di kolom `reason` (seperti contoh PHASE-PLAN §5: "Form lagi rendah, hari ini easy") | `:core` tidak boleh mengandung string tampilan; kunci lebih tahan terhadap perubahan wording tanpa migrasi data | agent |
+| D-157 | 2026-12-10 | Fase: phase16-training-coach, Task: T16.3 | Preview "besok" memakai TSB hari ini juga (bukan TSB terproyeksi) — eksplisit didokumentasikan sebagai preview yang bisa berubah (PHASE-PLAN §5: "bisa berubah sesuai hasil hari ini"). | Memproyeksikan TSB besok dari rencana hari ini (load terduga) | Lebih sederhana, cukup untuk preview; proyeksi beban rencana → TSB besok menambah kompleksitas tanpa manfaat jelas karena rencana bisa saja tidak diikuti persis | agent |

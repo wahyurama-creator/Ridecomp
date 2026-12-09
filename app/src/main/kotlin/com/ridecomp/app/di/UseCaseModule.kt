@@ -42,6 +42,7 @@ import com.ridecomp.core.usecase.ExportGpxUseCase
 import com.ridecomp.core.usecase.ExportedFileHandler
 import com.ridecomp.core.usecase.ExtendTrainingToTodayUseCase
 import com.ridecomp.core.usecase.ForgetSensorUseCase
+import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
 import com.ridecomp.core.usecase.GetActivityKindUseCase
 import com.ridecomp.core.usecase.GetAppLanguageUseCase
 import com.ridecomp.core.usecase.GetBikeUseCase
@@ -203,7 +204,7 @@ val useCaseModule = module {
     factory { ObserveActivityUseCase(get()) }
     factory { GetLapsUseCase(get()) }
     factory { RenameActivityUseCase(get()) }
-    factory { DeleteActivityUseCase(get(), get()) }
+    factory { DeleteActivityUseCase(get(), get(), get()) }
     factory { LoadRideChartUseCase(get()) }
     factory { LoadActivityAnalysisUseCase(get(), get(), get(), get(), get()) }
     factory { HasBarometerUseCase(get()) }
@@ -337,7 +338,7 @@ val useCaseModule = module {
             steps = listOf(
                 BestEffortsStep(get(), get(), get()),
                 SegmentsStep(get(), get()),
-                TrainingLoadStep(get(), get(), get(), get(), get()),
+                TrainingLoadStep(get(), get(), get(), get(), get(), get()),
             ),
             requests = get(),
             logger = get(),
@@ -354,6 +355,7 @@ val useCaseModule = module {
     factory { GetLiveSegmentsUseCase(get()) }
     factory { TrainingCalendar(get()) }
     factory { RecomputeTrainingUseCase(get(), get(), get()) }
+    factory { GenerateDailyPlanUseCase(get(), get(), get(), get(), get(), get()) }
     factory { ObserveTrainingUseCase(get(), get()) }
     factory { LoadWeekZonesUseCase(get(), get(), get(), get(), get(), get()) }
     factory { ExtendTrainingToTodayUseCase(get(), get()) }

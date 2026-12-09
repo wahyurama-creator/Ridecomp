@@ -12,6 +12,7 @@ import com.ridecomp.data.db.dao.ActivityProfileDao
 import com.ridecomp.data.db.dao.BestEffortDao
 import com.ridecomp.data.db.dao.BikeComponentDao
 import com.ridecomp.data.db.dao.BikeDao
+import com.ridecomp.data.db.dao.DailyPlanDao
 import com.ridecomp.data.db.dao.EmergencyContactDao
 import com.ridecomp.data.db.dao.EventDao
 import com.ridecomp.data.db.dao.IncidentDao
@@ -120,6 +121,8 @@ abstract class RideCompDatabase : RoomDatabase() {
     abstract fun bikeComponentDao(): BikeComponentDao
 
     abstract fun trainingGoalDao(): TrainingGoalDao
+
+    abstract fun dailyPlanDao(): DailyPlanDao
 
     companion object {
         const val VERSION = 11
