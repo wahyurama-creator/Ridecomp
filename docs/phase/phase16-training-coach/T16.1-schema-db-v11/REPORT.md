@@ -22,7 +22,7 @@ Menambah dua tabel Room (skema v10→v11, hanya skema, tanpa perilaku pengguna b
 | Data (`:data`) | `db/DbNames.kt` | Tambah `TABLE_TRAINING_GOALS`, `TABLE_DAILY_PLANS`. |
 | Data (`:data`) | `db/RideCompDatabase.kt` | `VERSION = 11`, dua entity didaftarkan, `MIGRATION_10_11` (CREATE TABLE + index), masuk `RideCompMigrations.ALL`. |
 | Data (`:data`, test) | `test/.../MigrationSqlTest.kt` | Test baru: SQL migrasi cocok dengan schema export v11. |
-| Data (`:data`, androidTest) | `androidTest/.../RideCompMigrationTest.kt` | Test baru (device): insert baris lalu hapus profil → CASCADE menghapus baris `training_goals`/`daily_plans`. **Belum dijalankan di device** (lihat §6). |
+| Data (`:data`, androidTest) | `androidTest/.../RideCompMigrationTest.kt` | Test baru (device): insert baris lalu hapus profil → CASCADE menghapus baris `training_goals`/`daily_plans`. Dijalankan di device fisik, lulus (lihat §6). |
 | Platform/Presentation | — | Tidak disentuh. |
 | Docs | `docs/core/05-DATA-MODEL.md` | Dua subbagian tabel baru ditambah di §1, format sama dengan tabel lain. |
 
@@ -43,13 +43,13 @@ Mengacu `10-FEATURE-CHECKLIST.md` ②:
 
 ## 6. Hasil testing
 - Unit test baru: 1 (`migration 10 to 11 matches the exported training goal and daily plan tables` di `MigrationSqlTest`), total suite `:data:test` tetap hijau.
-- Device test baru (androidTest, **belum dijalankan** — tidak ada device/emulator terhubung di sesi ini): `migrate_10_to_11_adds_training_goal_and_daily_plan_deleted_with_their_profile` di `RideCompMigrationTest`. Ditulis mengikuti pola persis test migrasi lain. **Perlu dijalankan di perangkat sebelum fase ditutup**, dicatat di §9.
+- Device test baru (androidTest): `migrate_10_to_11_adds_training_goal_and_daily_plan_deleted_with_their_profile` di `RideCompMigrationTest`. Dijalankan di device fisik (RMX3830, Android 15) via `./gradlew :data:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.ridecomp.data.db.RideCompMigrationTest`: **9/9 test migrasi lulus, 0 failure** (seluruh suite `RideCompMigrationTest`, bukan cuma kasus 10→11).
 - `./gradlew ktlintCheck detekt test koverVerify`: ✅ BUILD SUCCESSFUL.
 - `./gradlew lint`: ✅ BUILD SUCCESSFUL, tanpa temuan baru.
 - KSP sempat memperingatkan FK `daily_plans.activity_profile_id` tanpa index tersendiri → ditambah index non-unik terpisah, re-run bersih.
 - Coverage `:core` (`koverVerify`): lulus (task ini tidak menyentuh `:core`).
 - LeakCanary / StrictMode / `dumpsys`: tidak relevan.
-- Uji perangkat: **belum** — lihat §9.
+- Uji perangkat: dilakukan, lulus (lihat di atas).
 
 Ringkasan output verifikasi (`ktlintCheck detekt test koverVerify`):
 ```
@@ -81,8 +81,7 @@ BUILD SUCCESSFUL in 35s
 Tidak ada.
 
 ## 9. Risiko & bug yang diketahui
-- **Terbuka:** test migrasi device (`RideCompMigrationTest.migrate_10_to_11_...`) belum dijalankan di perangkat/emulator nyata di sesi ini. Harus dijalankan sebelum Phase Gate Fase 16 ditutup.
-- Tidak ada bug ditemukan selama pengerjaan.
+- Tidak ada bug ditemukan selama pengerjaan. Test migrasi device sudah dijalankan dan lulus (lihat §6).
 
 ## 10. Cara menguji (untuk pemilik proyek)
 1. `git checkout feature/T16.1-schema-db-v11`
