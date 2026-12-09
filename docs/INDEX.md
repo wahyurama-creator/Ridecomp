@@ -34,10 +34,12 @@ Mulai dari [MEMORY.md](MEMORY.md) (status & cara baca). Nomor file (`08-CODING-R
 | phase/phase11-ux-analysis-maps | [PHASE-PLAN](phase/phase11-ux-analysis-maps/PHASE-PLAN.md) | [STATUS](phase/phase11-ux-analysis-maps/STATUS.md) |
 | phase/phase12-smartwatch-hr | [PHASE-PLAN](phase/phase12-smartwatch-hr/PHASE-PLAN.md) | [STATUS](phase/phase12-smartwatch-hr/STATUS.md) |
 | phase/phase13-small-screen | [PHASE-PLAN](phase/phase13-small-screen/PHASE-PLAN.md) | [STATUS](phase/phase13-small-screen/STATUS.md) |
+| phase/phase14-physics-accuracy | [PHASE-PLAN](phase/phase14-physics-accuracy/PHASE-PLAN.md) | [STATUS](phase/phase14-physics-accuracy/STATUS.md) |
+| phase/phase15-strava-webhook | [PHASE-PLAN](phase/phase15-strava-webhook/PHASE-PLAN.md) | [STATUS](phase/phase15-strava-webhook/STATUS.md) |
 
 ## Lainnya
 - [releases/](releases) — catatan rilis & [PRIVACY](releases/PRIVACY.md)
-- [reports/DECISIONS.md](reports/DECISIONS.md) — log keputusan (D-xx)
+- [reports/DECISIONS.md](reports/DECISIONS.md) — log keputusan, diindeks per fase ke [reports/decisions/](reports/decisions)
 - [reports/security/](reports/security) — hasil scan CVE & pengukuran per fase
 - [templates/FEATURE_REPORT.md](templates/FEATURE_REPORT.md) — template laporan task
 - [testing/field-tests.md](testing/field-tests.md) — catatan uji lapangan
