@@ -1,6 +1,6 @@
 # Rencana Fase 14: Akurasi Perhitungan Fisik (Power, Kecepatan, Elevasi)
 
-**Status:** disetujui pemilik 2026-12-09 (D-152); dikerjakan.
+**Status:** selesai 2026-12-09 (D-152, D-153). Ditutup atas permintaan pemilik tanpa verifikasi ride nyata (RULE-EXCEPTION, lihat D-153 dan §7 Penutup fase).
 **Acuan:** `docs/core/05-DATA-MODEL.md` §3.1–3.2 (kecepatan), §3.5 (elevasi), §3.7 (estimated power), §3.10 (kalori); `docs/core/09-RELIABILITY-RULES.md` (MEM-05 ring buffer); `docs/MEMORY.md` (D-148, kandidat sebelum fase ini dibuka).
 
 ---
@@ -56,9 +56,9 @@ Model fisika yang dipakai sekarang **sudah benar secara struktur** dan identik d
 - [x] T14.2 Smoothing kecepatan GPS adaptif berbasis akurasi fix
 
 **Penutup fase**
-- [ ] `docs/core/05-DATA-MODEL.md` diperbarui
-- [ ] Verifikasi device (uji ride nyata, bandingkan power/speed sebelum-sesudah)
-- [ ] `docs/MEMORY.md` & `docs/core/06-ROADMAP.md` diperbarui
+- [x] `docs/core/05-DATA-MODEL.md` diperbarui
+- [⏸] Verifikasi device (uji ride nyata, bandingkan power/speed sebelum-sesudah) — **dilewati atas permintaan pemilik** (D-153, RULE-EXCEPTION). Sudah ada simulasi GPS di realme RMX3830 + unit test lengkap, tapi bukan ride nyata dengan barometer/perubahan ketinggian berarti. Risiko sisa: efek R1/R2 di lapangan belum terkonfirmasi — jadi kandidat pertama bila POWER EST atau kecepatan terasa aneh nanti.
+- [x] `docs/MEMORY.md` & `docs/core/06-ROADMAP.md` diperbarui
 
 ## 7. Di luar cakupan (ditunda)
 

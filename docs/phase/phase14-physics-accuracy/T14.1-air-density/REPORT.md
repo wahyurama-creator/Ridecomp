@@ -1,15 +1,15 @@
 ---
 Phase: phase14-physics-accuracy
-Status: in-progress
+Status: done
 Depends on: -
-Related: T14.2 (phase closeout device verification covers both tasks together, per PHASE-PLAN.md §6)
+Related: T14.2 (fase ditutup bersama, D-153)
 ---
 
 # Feature Report — T14.1: ρ udara dinamis untuk estimated power
 
 **Tanggal:** 2026-12-09
-**Branch:** `feature/T14.1-air-density`
-**Status:** Menunggu review pemilik
+**Branch:** `feature/T14.1-air-density` (sudah di-merge ke `main`)
+**Status:** Diterima
 
 ## 1. Ringkasan
 Estimated power sekarang memakai densitas udara yang dihitung dari ketinggian ride (model ISA troposfer), bukan konstanta tetap 1,16 kg/m³. Tanpa barometer (`altitudeM == null`), perilaku tetap sama persis seperti sebelumnya (fallback ke konstanta). Tidak ada perubahan pada field yang ditampilkan atau disimpan — hanya cara `estimatedPowerW` dihitung secara internal.
@@ -46,7 +46,7 @@ Tidak relevan — tidak ada resource berat baru (tidak ada GPS/BLE/wakelock/list
 - Coverage `:core`: lolos `koverVerify` (ambang proyek tidak berubah)
 - LeakCanary/StrictMode: N/A — tidak ada perubahan Android/lifecycle
 - `dumpsys`: N/A
-- Uji perangkat: **ditunda ke penutupan Fase 14** bersama T14.2 (PLAN.md §Phase Closeout — ride nyata, bandingkan power sebelum/sesudah)
+- Uji perangkat: Simulated GPS di realme RMX3830 (`com.ridecomp.app.debug`, 2026-12-09) — ride 2:28, `track_points.est_power` merespons akselerasi tanpa crash (93–436 W), `alt_m` dari GPS fallback mengalir ke `airDensityKgM3`. Swing altitude simulator kecil (120–135 m) sehingga efek ρ belum terlihat jelas (ρ 1,1467 vs 1,1450 kg/m³, ~0,15%). **Ride nyata dengan barometer & perubahan ketinggian berarti tidak dilakukan** — dilewati atas permintaan pemilik (D-153, RULE-EXCEPTION)
 
 ## 7. Keamanan
 - Checklist review manual (§D): tidak ada input luar baru, tidak ada komponen Android baru — tidak relevan untuk 13 poin
@@ -57,13 +57,13 @@ Tidak relevan — tidak ada resource berat baru (tidak ada GPS/BLE/wakelock/list
 - Risiko keamanan sisa: tidak ada
 
 ## 8. Penyimpangan dari spesifikasi / RULE-EXCEPTION
-Tidak ada — sesuai R1 (docs/phase/phase14-physics-accuracy/PHASE-PLAN.md §3) dan rencana implementasi di PLAN.md.
+D-153: fase ditutup tanpa verifikasi ride nyata (dilewati atas permintaan pemilik). Implementasi sendiri tidak menyimpang dari R1 (PHASE-PLAN.md §3) atau PLAN.md.
 
 ## 9. Risiko & bug yang diketahui
-- Belum diverifikasi dengan ride nyata (menyusul di penutupan fase bersama T14.2).
-- `docs/core/05-DATA-MODEL.md` §3.7 belum diperbarui (menyusul di penutupan fase).
+- **Belum diverifikasi dengan ride nyata** (dataran tinggi/perubahan ketinggian berarti, HP dengan barometer) — hanya unit test + simulasi GPS (lihat §6). Jika POWER EST terasa aneh di ride nyata nanti, cek fungsi ini dulu (D-153).
+- `docs/core/05-DATA-MODEL.md` §3.7 sudah diperbarui.
 
 ## 10. Cara menguji (untuk pemilik proyek)
 1. `./gradlew :core:test --tests "*EstimatedPowerConfigTest*,*EstimatedPowerModelAirDensityTest*,*SensorRideMetricsTest*"` — semua hijau.
 2. Baca `EstimatedPowerConfig.airDensityKgM3` di `core/src/main/kotlin/com/ridecomp/core/config/MetricsConfig.kt` untuk verifikasi rumus ISA.
-3. Verifikasi lapangan menyusul setelah T14.2 selesai (ride nyata, bandingkan POWER EST di dataran tinggi vs rendah).
+3. Verifikasi lapangan (ride nyata dengan barometer di dataran tinggi vs rendah) belum dilakukan — lakukan sendiri bila ingin memastikan efek nyatanya sebelum rilis.
