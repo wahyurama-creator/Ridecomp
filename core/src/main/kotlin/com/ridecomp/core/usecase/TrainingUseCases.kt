@@ -36,6 +36,8 @@ public class TrainingCalendar(private val clock: Clock, private val zone: () -> 
 
     public fun startOfDayMs(date: LocalDate): Long = date.atStartOfDay(zone()).toInstant().toEpochMilli()
 
+    public fun nowMs(): Long = clock.nowMs()
+
     /** Monday of the current week. */
     public fun weekStart(): LocalDate = today().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 }
@@ -86,6 +88,7 @@ public class TrainingLoadStep(
     private val training: TrainingRepository,
     private val profiles: ProfileRepository,
     private val recompute: RecomputeTrainingUseCase,
+    private val generateDailyPlan: GenerateDailyPlanUseCase,
     private val clock: Clock,
     private val dispatchers: DispatcherProvider,
 ) : AnalysisStep {
@@ -102,6 +105,7 @@ public class TrainingLoadStep(
         val from = earliestChangedMs ?: return
         earliestChangedMs = null
         recompute(from)
+        generateDailyPlan()
     }
 
     /** Only touched under the analysis mutex. */

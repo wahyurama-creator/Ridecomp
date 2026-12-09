@@ -15,6 +15,7 @@ import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.BestEffortRepository
 import com.ridecomp.core.repository.BikeComponentRepository
 import com.ridecomp.core.repository.BikeRepository
+import com.ridecomp.core.repository.DailyPlanRepository
 import com.ridecomp.core.repository.GuideRepository
 import com.ridecomp.core.repository.IncidentRepository
 import com.ridecomp.core.repository.MapPackStateRepository
@@ -26,6 +27,7 @@ import com.ridecomp.core.repository.SafetyRepository
 import com.ridecomp.core.repository.SegmentRepository
 import com.ridecomp.core.repository.SettingsRepository
 import com.ridecomp.core.repository.StravaUploadRepository
+import com.ridecomp.core.repository.TrainingGoalRepository
 import com.ridecomp.core.repository.TrainingPlanRepository
 import com.ridecomp.core.repository.TrainingRepository
 import com.ridecomp.core.source.AccelerometerSource
@@ -64,6 +66,7 @@ import com.ridecomp.core.testing.FakeBikeComponentRepository
 import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeBleScanner
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakeExportFileStore
 import com.ridecomp.core.testing.FakeExportedFileHandler
 import com.ridecomp.core.testing.FakeGpxDocumentSource
@@ -94,6 +97,7 @@ import com.ridecomp.core.testing.FakeSmsGateway
 import com.ridecomp.core.testing.FakeStravaAccountStore
 import com.ridecomp.core.testing.FakeStravaApi
 import com.ridecomp.core.testing.FakeStravaUploadRepository
+import com.ridecomp.core.testing.FakeTrainingGoalRepository
 import com.ridecomp.core.testing.FakeTrainingPlanRepository
 import com.ridecomp.core.testing.FakeTrainingRepository
 import com.ridecomp.core.testing.FakeUpdateRepository
@@ -219,6 +223,8 @@ class AppModulesTest {
         single<BestEffortRepository> { FakeBestEffortRepository(get()) }
         single<SegmentRepository> { FakeSegmentRepository(get()) }
         single<TrainingRepository> { FakeTrainingRepository(FakeActivityRepository()) }
+        single<TrainingGoalRepository> { FakeTrainingGoalRepository() }
+        single<DailyPlanRepository> { FakeDailyPlanRepository() }
         single<ShareCardFiles> { FakeShareCardFiles() }
         single<ReleaseSource> { FakeReleaseSource() }
         single<AppInfoSource> { FakeAppInfoSource() }
