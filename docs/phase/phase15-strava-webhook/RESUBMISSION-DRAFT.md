@@ -3,6 +3,11 @@
 Dikirim oleh pemilik lewat developers.strava.com → app RideComp → formulir kenaikan kapasitas atlet
 (athlete count upgrade request), setelah kuota 10 penuh. Isi/edit seperlunya sebelum dikirim.
 
+**Status: terkirim 2026-12-09** via https://share.hsforms.com/1VXSwPUYqSH6IxK0y51FjHwcnkd8 (dibantu agent,
+field diisi otomatis kecuali 3 checkbox compliance yang dicentang pemilik sendiri setelah membaca
+API Agreement/API Policy/Brand Guidelines). App Images: 3 screenshot dari realme RMX3830 (Setelan→Strava,
+Detail Ride→Ekspor & Strava, Riwayat). Menunggu balasan email dari developers@strava.com.
+
 ---
 
 Thank you for the earlier feedback. We've addressed both points raised:
