@@ -5,7 +5,7 @@ Rencana: [PHASE-PLAN.md](PHASE-PLAN.md) · Indeks: [../../MEMORY.md](../../MEMOR
 Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 
 - [x] T15.1 Endpoint webhook (`GET` verifikasi + `POST` event) di token server — [Report](T15.1-webhook-endpoint/REPORT.md)
-- [ ] T15.2 Deteksi token revoked lebih cepat saat app dibuka
+- [x] T15.2 Deteksi token revoked lebih cepat saat app dibuka — [Report](T15.2-faster-revoke-detection/REPORT.md)
 
 **Penutup fase**
 - [ ] `server/strava-token-server/README.md` diperbarui

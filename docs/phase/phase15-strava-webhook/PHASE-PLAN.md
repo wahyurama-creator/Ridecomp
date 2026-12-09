@@ -54,7 +54,7 @@ Strava menolak sementara pengajuan kenaikan kapasitas atlet (kuota 10 sudah penu
 ## 6. Daftar centang Fase 15
 
 - [x] T15.1 Endpoint webhook (`GET` verifikasi + `POST` event) di token server
-- [ ] T15.2 Deteksi token revoked lebih cepat saat app dibuka
+- [x] T15.2 Deteksi token revoked lebih cepat saat app dibuka
 
 **Penutup fase**
 - [ ] `server/strava-token-server/README.md` diperbarui
