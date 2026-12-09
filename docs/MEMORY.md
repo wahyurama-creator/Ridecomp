@@ -1,6 +1,6 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-09 (restrukturisasi docs; isi status dari STATUS.md lama, diperbarui 2026-11-21) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+**Diperbarui:** 2026-12-10 (T16.2 selesai) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Cara baca docs ini
 1. Baca file ini dulu.
@@ -13,8 +13,8 @@ Peta lengkap: [INDEX.md](INDEX.md).
 - **Rilis terakhir:** **0.10.2** (beta), 2026-11-22 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases). Skema DB **v11** (belum dirilis; v10 masih yang terakhir dirilis publik).
 - **Fase selesai:** 0–5, 7, 9, 10 (rilis beta & masukan pengguna, termasuk Fase 8), 11, 12 (5/7, sisanya ditunda), 13, dan 14 (device verification dilewati, D-153). Ringkasan: [core/06-ROADMAP.md](core/06-ROADMAP.md).
 - **Fase aktif:** **Fase 16 — Latihan: rekomendasi & pengingat (coach di genggaman)** (rencana disetujui pemilik 2026-12-09, breakdown task via `writing-plans` berjalan). Rencana: [phase/phase16-training-coach/PHASE-PLAN.md](phase/phase16-training-coach/PHASE-PLAN.md).
-- **Task terakhir:** **T16.1 — skema DB v11** selesai (di branch `feature/T16.1-schema-db-v11`, menunggu review pemilik & merge). Tabel `training_goals` + `daily_plans` ditambah, migrasi `MIGRATION_10_11`, verifikasi `ktlintCheck detekt test koverVerify lint` semua lulus; test migrasi device (`RideCompMigrationTest`, 9/9) dijalankan di device fisik (RMX3830, Android 15), lulus. [Report](phase/phase16-training-coach/T16.1-schema-db-v11/REPORT.md).
-- **Task berikutnya:** Setelah T16.1 direview & di-merge ke `main`: **T16.2 — `SetTrainingGoalUseCase`/`GetTrainingGoalUseCase`** (domain, simpan/baca objektif per profil aktif) sesuai urutan di `phase/phase16-training-coach/PHASE-PLAN.md` §11. Butuh DAO baru untuk `training_goals` (belum dibuat di T16.1, sengaja ditunda).
+- **Task terakhir:** **T16.2 — `SetTrainingGoalUseCase`/`GetTrainingGoalUseCase`** selesai (di branch `feature/T16.2-training-goal-usecase`, menunggu review pemilik & merge). Domain model `TrainingGoal`/`TrainingGoalType`, `TrainingGoalRepository` + impl Room (`TrainingGoalDao` baru, insert/update berdasar unique index `activity_profile_id`), 3 use case (`Get`/`Observe`/`SetTrainingGoalUseCase`, validasi `eventDateEpochMs` wajib hanya untuk `EVENT_PREP`), Koin binding di `DataModule.kt`. Verifikasi `ktlintCheck detekt lint test koverVerify assembleDebug` semua lulus; **tidak ada uji perangkat** (belum ada UI/ViewModel yang memanggil use case ini, ditunda sampai T16.6). [Report](phase/phase16-training-coach/T16.2-training-goal-usecase/REPORT.md).
+- **Task berikutnya:** Setelah T16.2 direview & di-merge ke `main`: **T16.3 — `GenerateDailyPlanUseCase`** (engine rekomendasi harian, pakai CTL/ATL/TSB existing + `TrainingGoal` + histori 4 minggu) sesuai urutan di `phase/phase16-training-coach/PHASE-PLAN.md` §11.
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
@@ -37,7 +37,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 13 | Tampilan responsif layar kecil | Selesai (8/8; rilis gabungan 0.10.0, D-147) | [STATUS](phase/phase13-small-screen/STATUS.md) |
 | 14 | Akurasi perhitungan fisik (power, kecepatan) | Selesai (2/2; verifikasi ride nyata dilewati, D-152, D-153) | [STATUS](phase/phase14-physics-accuracy/STATUS.md) |
 | 15 | Strava webhook & deauthorization | Selesai (2/2) | [STATUS](phase/phase15-strava-webhook/STATUS.md) |
-| 16 | Latihan — rekomendasi & pengingat (coach) | Rencana disetujui, breakdown task berjalan | [PHASE-PLAN](phase/phase16-training-coach/PHASE-PLAN.md) |
+| 16 | Latihan — rekomendasi & pengingat (coach) | Berjalan (2/9) | [PHASE-PLAN](phase/phase16-training-coach/PHASE-PLAN.md) |
 
 ## Setup di device baru
 1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`).

@@ -19,6 +19,7 @@ import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.RiderProfile
+import com.ridecomp.core.model.TrainingGoal
 import com.ridecomp.core.repository.ActivityAnalysisRepository
 import com.ridecomp.core.repository.ActivityProfileRepository
 import com.ridecomp.core.repository.ActivityRepository
@@ -28,6 +29,7 @@ import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.repository.PendingAnalysis
 import com.ridecomp.core.repository.ProfileRepository
 import com.ridecomp.core.repository.SettingsRepository
+import com.ridecomp.core.repository.TrainingGoalRepository
 import com.ridecomp.core.repository.TrainingPlanRepository
 import com.ridecomp.core.source.IdGenerator
 import com.ridecomp.core.source.RideNameProvider
@@ -374,5 +376,18 @@ public class FakeTrainingPlanRepository : TrainingPlanRepository {
 
     override suspend fun setRideTarget(session: PlanSession?) {
         rideTarget = session
+    }
+}
+
+/** In-memory [TrainingGoalRepository]; one goal per `activityProfileId`. */
+public class FakeTrainingGoalRepository : TrainingGoalRepository {
+    private val goals = MutableStateFlow<Map<Long, TrainingGoal>>(emptyMap())
+
+    override suspend fun get(activityProfileId: Long): TrainingGoal? = goals.value[activityProfileId]
+
+    override fun observe(activityProfileId: Long): Flow<TrainingGoal?> = goals.map { it[activityProfileId] }
+
+    override suspend fun set(goal: TrainingGoal) {
+        goals.value = goals.value + (goal.activityProfileId to goal)
     }
 }
