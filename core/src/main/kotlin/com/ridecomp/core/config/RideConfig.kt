@@ -40,8 +40,25 @@ public object GpsConfig {
     /** A jump implying more than this speed between two fixes is a spike and is dropped. */
     public val MAX_PLAUSIBLE_SPEED_MPS: Double = Units.kmhToMps(120.0)
 
-    /** EMA factor for displayed speed (05-DATA-MODEL §3.2). */
+    /** EMA factor for displayed speed (05-DATA-MODEL §3.2); fallback when a fix has no accuracy value. */
     public const val SPEED_EMA_ALPHA: Double = 0.3
+
+    /** Accuracy at/below which a fix is trusted enough to use [SPEED_EMA_ALPHA_MAX] (R2, T14.2). */
+    public const val SPEED_EMA_GOOD_ACCURACY_M: Double = 5.0
+    public const val SPEED_EMA_ALPHA_MIN: Double = 0.15
+    public const val SPEED_EMA_ALPHA_MAX: Double = 0.5
+
+    /**
+     * Speed EMA alpha for a fix of [accuracyM]: linear from [SPEED_EMA_ALPHA_MAX] at
+     * [SPEED_EMA_GOOD_ACCURACY_M] down to [SPEED_EMA_ALPHA_MIN] at [MAX_ACCURACY_M], clamped beyond either
+     * end. Null (provider omits accuracy) falls back to the fixed [SPEED_EMA_ALPHA].
+     */
+    public fun speedAlphaFor(accuracyM: Double?): Double {
+        if (accuracyM == null) return SPEED_EMA_ALPHA
+        val fraction = ((accuracyM - SPEED_EMA_GOOD_ACCURACY_M) / (MAX_ACCURACY_M - SPEED_EMA_GOOD_ACCURACY_M))
+            .coerceIn(0.0, 1.0)
+        return SPEED_EMA_ALPHA_MAX - fraction * (SPEED_EMA_ALPHA_MAX - SPEED_EMA_ALPHA_MIN)
+    }
 
     /** Below this device-reported speed GPS movement is treated as stationary jitter and adds no distance. */
     public val STATIONARY_SPEED_MPS: Double = Units.kmhToMps(2.0)
