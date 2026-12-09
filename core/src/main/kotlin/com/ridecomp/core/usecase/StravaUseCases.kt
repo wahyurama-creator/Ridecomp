@@ -170,6 +170,21 @@ public class GetStravaAccessTokenUseCase(
 }
 
 /**
+ * Catches up on a revoke sooner than the next natural refresh (T15.2): forces one refresh of the stored
+ * tokens, which drops them if Strava already refused the grant (same 401 path as
+ * [GetStravaAccessTokenUseCase]). No-op when not connected or offline. Call once per app session
+ * (the caller keeps that flag; this use case does not), never on every screen open.
+ */
+public class CheckStravaConnectionUseCase(
+    private val store: StravaAccountStore,
+    private val getAccessToken: GetStravaAccessTokenUseCase,
+) {
+    public suspend operator fun invoke() {
+        if (store.get().tokens != null) getAccessToken(forceRefresh = true)
+    }
+}
+
+/**
  * Disconnect (T5.4, SEC-AUTH-06): revokes the grant at Strava (`/oauth/revoke`, which replaces the retired
  * `deauthorize`, through the token server), then always forgets the tokens here, even offline, so the phone
  * keeps no access; auto-upload is turned off. False when Strava could not be told

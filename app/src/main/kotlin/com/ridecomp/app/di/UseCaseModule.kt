@@ -10,6 +10,7 @@ import com.ridecomp.core.usecase.BackupWriter
 import com.ridecomp.core.usecase.BestEffortsStep
 import com.ridecomp.core.usecase.CheckForUpdateUseCase
 import com.ridecomp.core.usecase.CheckGpsAvailabilityUseCase
+import com.ridecomp.core.usecase.CheckStravaConnectionUseCase
 import com.ridecomp.core.usecase.ClearMapCacheUseCase
 import com.ridecomp.core.usecase.ClearShareCardsUseCase
 import com.ridecomp.core.usecase.CompleteOnboardingUseCase
@@ -384,6 +385,7 @@ val useCaseModule = module {
     factory { DisconnectStravaUseCase(get(), get()) }
     // Single: one token refresh at a time (Strava rotates refresh tokens).
     single { GetStravaAccessTokenUseCase(get(), get(), get()) }
+    factory { CheckStravaConnectionUseCase(get(), get()) }
     single { StravaUploadRequests() }
     factory { ObserveStravaUploadUseCase(get()) }
     factory { ObserveRidesOnStravaUseCase(get()) }
