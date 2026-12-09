@@ -2,6 +2,7 @@ package com.ridecomp.app.di
 
 import com.ridecomp.core.engine.sensors.SensorRepository
 import com.ridecomp.core.repository.ActivityAnalysisRepository
+import com.ridecomp.core.repository.ActivityDayRepository
 import com.ridecomp.core.repository.ActivityProfileRepository
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.BestEffortRepository
@@ -28,6 +29,7 @@ import com.ridecomp.data.backup.BackupStateRepositoryImpl
 import com.ridecomp.data.backup.RoomBackupDatabase
 import com.ridecomp.data.db.RideCompDatabase
 import com.ridecomp.data.repository.ActivityAnalysisRepositoryImpl
+import com.ridecomp.data.repository.ActivityDayRepositoryImpl
 import com.ridecomp.data.repository.ActivityProfileRepositoryImpl
 import com.ridecomp.data.repository.ActivityRepositoryImpl
 import com.ridecomp.data.repository.BestEffortRepositoryImpl
@@ -75,6 +77,7 @@ val dataModule = module {
     single { get<RideCompDatabase>().trainingGoalDao() }
     single { get<RideCompDatabase>().dailyPlanDao() }
     single<ActivityRepository> { ActivityRepositoryImpl(get(), get(), get(), get(), get()) }
+    single<ActivityDayRepository> { ActivityDayRepositoryImpl(get()) }
     single<ProfileRepository> { ProfileRepositoryImpl(get()) }
     single<SettingsRepository> { SettingsRepositoryImpl(get()) }
     single<MapPackStateRepository> { MapPackStateRepositoryImpl(get()) }
