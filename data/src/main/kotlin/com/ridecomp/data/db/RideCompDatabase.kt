@@ -24,6 +24,7 @@ import com.ridecomp.data.db.dao.SettingsDao
 import com.ridecomp.data.db.dao.StravaUploadDao
 import com.ridecomp.data.db.dao.TrackPointDao
 import com.ridecomp.data.db.dao.TrainingDao
+import com.ridecomp.data.db.dao.TrainingGoalDao
 import com.ridecomp.data.db.entity.ActivityEntity
 import com.ridecomp.data.db.entity.ActivityProfileEntity
 import com.ridecomp.data.db.entity.BestEffortEntity
@@ -117,6 +118,8 @@ abstract class RideCompDatabase : RoomDatabase() {
     abstract fun bikeDao(): BikeDao
 
     abstract fun bikeComponentDao(): BikeComponentDao
+
+    abstract fun trainingGoalDao(): TrainingGoalDao
 
     companion object {
         const val VERSION = 11

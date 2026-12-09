@@ -19,6 +19,7 @@ import com.ridecomp.core.model.PlanSession
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RiderProfile
 import com.ridecomp.core.model.SafetySettings
+import com.ridecomp.core.model.TrainingGoal
 import kotlinx.coroutines.flow.Flow
 
 /** Rider profile, single row (05-DATA-MODEL `profile`). */
@@ -134,6 +135,16 @@ public interface TrainingPlanRepository {
     public suspend fun getRideTarget(): PlanSession?
 
     public suspend fun setRideTarget(session: PlanSession?)
+}
+
+/** The active [TrainingGoal] per activity profile (`training_goals`, T16.1). */
+public interface TrainingGoalRepository {
+    public suspend fun get(activityProfileId: Long): TrainingGoal?
+
+    public fun observe(activityProfileId: Long): Flow<TrainingGoal?>
+
+    /** Replaces any existing goal for [TrainingGoal.activityProfileId]. */
+    public suspend fun set(goal: TrainingGoal)
 }
 
 /** Safety settings and emergency contacts (05-DATA-MODEL `emergency_contacts`). */

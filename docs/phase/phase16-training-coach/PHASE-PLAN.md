@@ -82,7 +82,7 @@ Kartu baru di Home (antara kartu ride aktif/rute dan BottomNav, lihat peta alur 
 Urutan task mengikuti dependency (schema → logic → UI → integrasi). Tiap task melalui alur penuh `10-FEATURE-CHECKLIST.md` (Rencana tersendiri → persetujuan → kode+test → verifikasi → Report) sebelum lanjut ke task berikutnya — breakdown di bawah ini cuma lingkup & urutan, bukan rencana teknis final.
 
 - [x] T16.1 Skema DB v11: entity objektif latihan (per profil aktivitas: jenis objektif, tanggal target opsional) + entity plan harian (tanggal, jenis hari, durasi target). Migrasi Room v10→v11, tanpa `fallbackToDestructiveMigration`. — [Report](T16.1-schema-db-v11/REPORT.md)
-- [ ] T16.2 Domain: `SetTrainingGoalUseCase`, `GetTrainingGoalUseCase` (§2) — simpan/baca objektif per profil aktif.
+- [x] T16.2 Domain: `SetTrainingGoalUseCase`, `GetTrainingGoalUseCase` (§2) — simpan/baca objektif per profil aktif.
 - [ ] T16.3 Domain: engine rekomendasi harian — `GenerateDailyPlanUseCase` (§6), pakai CTL/ATL/TSB existing + objektif + histori 4 minggu → jenis hari & durasi target hari ini & besok (preview). Dipanggil ulang dari trigger recalculation training-load existing.
 - [ ] T16.4 Domain: `ReviewTrainingDayUseCase` (§5) — bandingkan plan vs ride aktual hari itu, hasilkan status compliance + insight singkat.
 - [ ] T16.5 BottomNav redesign (§3): tombol RIDE jadi FAB tengah, Sensor pindah keluar nav permanen (akses dari Home/alur persiapan ride), tab Latihan ditambah. **Termasuk** audit ulang tap target & layout di 320 dp (Fase 13) karena struktur nav berubah.

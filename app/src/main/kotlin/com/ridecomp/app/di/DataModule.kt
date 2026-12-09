@@ -17,6 +17,7 @@ import com.ridecomp.core.repository.SafetyRepository
 import com.ridecomp.core.repository.SegmentRepository
 import com.ridecomp.core.repository.SettingsRepository
 import com.ridecomp.core.repository.StravaUploadRepository
+import com.ridecomp.core.repository.TrainingGoalRepository
 import com.ridecomp.core.repository.TrainingPlanRepository
 import com.ridecomp.core.repository.TrainingRepository
 import com.ridecomp.core.usecase.BackupDatabase
@@ -42,6 +43,7 @@ import com.ridecomp.data.repository.SegmentRepositoryImpl
 import com.ridecomp.data.repository.SensorRepositoryImpl
 import com.ridecomp.data.repository.SettingsRepositoryImpl
 import com.ridecomp.data.repository.StravaUploadRepositoryImpl
+import com.ridecomp.data.repository.TrainingGoalRepositoryImpl
 import com.ridecomp.data.repository.TrainingPlanRepositoryImpl
 import com.ridecomp.data.repository.TrainingRepositoryImpl
 import com.ridecomp.data.repository.UpdateRepositoryImpl
@@ -68,6 +70,7 @@ val dataModule = module {
     single { get<RideCompDatabase>().stravaUploadDao() }
     single { get<RideCompDatabase>().bikeDao() }
     single { get<RideCompDatabase>().bikeComponentDao() }
+    single { get<RideCompDatabase>().trainingGoalDao() }
     single<ActivityRepository> { ActivityRepositoryImpl(get(), get(), get(), get(), get()) }
     single<ProfileRepository> { ProfileRepositoryImpl(get()) }
     single<SettingsRepository> { SettingsRepositoryImpl(get()) }
@@ -85,6 +88,7 @@ val dataModule = module {
     single<ActivityAnalysisRepository> { ActivityAnalysisRepositoryImpl(get()) }
     single<SegmentRepository> { SegmentRepositoryImpl(get()) }
     single<TrainingRepository> { TrainingRepositoryImpl(get()) }
+    single<TrainingGoalRepository> { TrainingGoalRepositoryImpl(get()) }
     single<GuideRepository> { GuideRepositoryImpl(get()) }
     single<UpdateRepository> { UpdateRepositoryImpl(get()) }
     single<StravaUploadRepository> { StravaUploadRepositoryImpl(get()) }
