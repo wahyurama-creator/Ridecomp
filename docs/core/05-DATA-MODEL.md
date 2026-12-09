@@ -150,7 +150,7 @@ Haversine, R = 6.371.000 m. Tambahkan jarak hanya bila titik valid (akurasi ≤ 
 
 ### 3.2 Kecepatan
 - Sumber prioritas: sensor roda > GPS.
-- Tampilan "Speed": EMA (α = 0.3) dari nilai per detik.
+- Tampilan "Speed": EMA dari nilai per detik, α **adaptif berdasarkan akurasi fix GPS** (T14.2): linear dari α = 0,5 pada akurasi ≤ 5 m turun ke α = 0,15 pada akurasi di ambang tolak 30 m, diklem di luar rentang itu. Fix tanpa nilai akurasi memakai α = 0,3 tetap (perilaku lama). Sensor roda tidak terpengaruh (tidak di-smoothing lewat jalur ini).
 - Avg speed = distance / moving_time. Max speed: dari nilai yang dihaluskan (hindari spike GPS).
 
 ### 3.3 Waktu
@@ -183,7 +183,8 @@ F_aero = 0.5 · ρ · CdA · v²
 F_acc  = m · a
 P = max(0, (F_roll + F_grav + F_aero + F_acc) · v / η)
 ```
-Default: g = 9.81; ρ = 1.16 kg/m³ (≈30°C dataran rendah); η = 0.97; Crr road 0.005 / gravel 0.008; CdA tops 0.40 / hoods 0.32 / drops 0.27.
+Default: g = 9.81; η = 0.97; Crr road 0.005 / gravel 0.008; CdA tops 0.40 / hoods 0.32 / drops 0.27.
+ρ (densitas udara) **dinamis dari ketinggian ride** (T14.1, model ISA troposfer, suhu standar — tanpa sensor suhu): `ρ(h) = ρ0 · (1 − L·h/T0)^4.2559`, ρ0 = 1,16 kg/m³ (konstanta lama). Tanpa barometer (altitude null) → fallback ke ρ0 tetap, perilaku sama seperti sebelum T14.1.
 Jika cadence = 0 (coasting) dan tersedia sensor cadence → P = 0. Tampil dengan label **"EST"**, disimpan di `est_power`, **tidak** di FIT `power`.
 
 ### 3.8 Heart rate & zona

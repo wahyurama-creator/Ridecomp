@@ -12,9 +12,9 @@ Peta lengkap: [INDEX.md](INDEX.md).
 ## Posisi saat ini
 - **Rilis terakhir:** **0.10.2** (beta), 2026-11-22 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases). Skema DB **v10**.
 - **Fase selesai:** 0–5, 7, 9, 10 (rilis beta & masukan pengguna, termasuk Fase 8), 11, 12 (5/7, sisanya ditunda), dan 13. Ringkasan: [core/06-ROADMAP.md](core/06-ROADMAP.md).
-- **Fase aktif:** **Fase 14 — Akurasi perhitungan fisik (power, kecepatan, elevasi)**, disetujui pemilik 2026-12-09 (D-152). T14.1 (ρ udara dinamis ISA untuk estimated power) selesai di kode (device verification ditunda ke penutupan fase bersama T14.2). Rencana: [phase/phase14-physics-accuracy/PHASE-PLAN.md](phase/phase14-physics-accuracy/PHASE-PLAN.md), implementasi TDD: [phase/phase14-physics-accuracy/PLAN.md](phase/phase14-physics-accuracy/PLAN.md).
-- **Task terakhir:** T14.1 ρ udara dinamis (branch `feature/T14.1-air-density`, belum merge ke main — menunggu T14.2 & review pemilik).
-- **Task berikutnya:** T14.2 — smoothing kecepatan GPS adaptif berbasis akurasi fix, lalu penutupan Fase 14 (update 05-DATA-MODEL.md, verifikasi ride nyata, Feature Report). Ditunda: T12.5c, T12.4 Wear OS, DEM elevasi (D-148).
+- **Fase aktif:** **Fase 14 — Akurasi perhitungan fisik (power, kecepatan, elevasi)**, disetujui pemilik 2026-12-09 (D-152). T14.1 (ρ udara dinamis ISA) dan T14.2 (smoothing kecepatan GPS adaptif) selesai di kode & lolos `ktlintCheck detekt lint test koverVerify`; `docs/core/05-DATA-MODEL.md` §3.2/§3.7 diperbarui. Rencana: [phase/phase14-physics-accuracy/PHASE-PLAN.md](phase/phase14-physics-accuracy/PHASE-PLAN.md), implementasi TDD: [phase/phase14-physics-accuracy/PLAN.md](phase/phase14-physics-accuracy/PLAN.md).
+- **Task terakhir:** T14.2 smoothing kecepatan GPS adaptif (branch `feature/T14.2-gps-speed-alpha`, belum merge ke main — menunggu review pemilik).
+- **Task berikutnya:** Penutupan Fase 14 **butuh pemilik**: verifikasi ride nyata (bandingkan POWER EST & grafik kecepatan sebelum/sesudah di HP dengan barometer dan di area sinyal lemah), lalu Feature Report final + update STATUS/ROADMAP/MEMORY. Ditunda: T12.5c, T12.4 Wear OS, DEM elevasi (D-148).
 
 ## Status semua fase
 | Fase | Nama | Status | Detail |
@@ -33,7 +33,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 11 | Analisa ride, usaha terbaik, tema & peta offline | Selesai (15/15) | [STATUS](phase/phase11-ux-analysis-maps/STATUS.md) |
 | 12 | Detak jantung dari smartwatch | Ditutup (5/7; T12.4 & T12.5c ditunda) | [STATUS](phase/phase12-smartwatch-hr/STATUS.md) |
 | 13 | Tampilan responsif layar kecil | Selesai (8/8; rilis gabungan 0.10.0, D-147) | [STATUS](phase/phase13-small-screen/STATUS.md) |
-| 14 | Akurasi perhitungan fisik (power, kecepatan) | Berjalan (1/2, D-152) | [STATUS](phase/phase14-physics-accuracy/STATUS.md) |
+| 14 | Akurasi perhitungan fisik (power, kecepatan) | Berjalan (2/2 kode; verifikasi ride pemilik tertunda, D-152) | [STATUS](phase/phase14-physics-accuracy/STATUS.md) |
 
 ## Setup di device baru
 1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`).
