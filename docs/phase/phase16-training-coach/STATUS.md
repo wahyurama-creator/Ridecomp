@@ -7,7 +7,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T16.1 Skema DB v11: entity objektif latihan + entity plan harian, migrasi `MIGRATION_10_11` — [Report](T16.1-schema-db-v11/REPORT.md)
 - [x] T16.2 Domain: `SetTrainingGoalUseCase`, `GetTrainingGoalUseCase` — [Report](T16.2-training-goal-usecase/REPORT.md)
 - [x] T16.3 Domain: engine rekomendasi harian — `GenerateDailyPlanUseCase` — [Report](T16.3-generate-daily-plan-usecase/REPORT.md)
-- [ ] T16.4 Domain: `ReviewTrainingDayUseCase`
+- [x] T16.4 Domain: `ReviewTrainingDayUseCase` — [Report](T16.4-review-training-day-usecase/REPORT.md)
 - [ ] T16.5 BottomNav redesign (FAB Ride, Sensor keluar nav, tab Latihan)
 - [ ] T16.6 Layar Latihan baru (gantikan #20)
 - [ ] T16.7 Kartu "Latihan hari ini" di Home

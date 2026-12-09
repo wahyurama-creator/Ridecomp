@@ -22,6 +22,7 @@ import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.RiderProfile
 import com.ridecomp.core.model.TrainingGoal
 import com.ridecomp.core.repository.ActivityAnalysisRepository
+import com.ridecomp.core.repository.ActivityDayRepository
 import com.ridecomp.core.repository.ActivityProfileRepository
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.BikeComponentRepository
@@ -42,7 +43,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 /** In-memory [ActivityRepository]. Set [isFailing] to simulate a broken database (STB-08). */
-public class FakeActivityRepository : ActivityRepository {
+public class FakeActivityRepository :
+    ActivityRepository,
+    ActivityDayRepository {
     public var isFailing: Boolean = false
     private val activities = MutableStateFlow<Map<Long, Activity>>(emptyMap())
     public val samples: MutableMap<Long, MutableList<RideSample>> = mutableMapOf()
@@ -154,6 +157,14 @@ public class FakeActivityRepository : ActivityRepository {
         val rides = all.values.filter { it.status == ActivityStatus.FINISHED && it.startedAtMs >= sinceMs }
         PeriodTotals(rides.size, rides.sumOf { it.totals.distanceM }, rides.sumOf { it.totals.ascentM })
     }
+
+    override suspend fun finishedOnDate(profileId: Long, dayStartMs: Long, dayEndMs: Long): List<Activity> =
+        activities.value.values.filter {
+            it.status == ActivityStatus.FINISHED &&
+                it.profileId == profileId &&
+                it.startedAtMs >= dayStartMs &&
+                it.startedAtMs < dayEndMs
+        }
 
     override suspend fun getLaps(activityId: Long): List<Lap> = laps[activityId].orEmpty().toList()
 

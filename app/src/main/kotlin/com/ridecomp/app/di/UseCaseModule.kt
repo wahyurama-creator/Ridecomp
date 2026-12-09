@@ -142,6 +142,7 @@ import com.ridecomp.core.usecase.ResetTipsUseCase
 import com.ridecomp.core.usecase.RestartAfterRestoreUseCase
 import com.ridecomp.core.usecase.RestoreBackupUseCase
 import com.ridecomp.core.usecase.ReverseRouteUseCase
+import com.ridecomp.core.usecase.ReviewTrainingDayUseCase
 import com.ridecomp.core.usecase.RideSessionUseCase
 import com.ridecomp.core.usecase.SaveActivityFileUseCase
 import com.ridecomp.core.usecase.SaveActivityProfileUseCase
@@ -356,6 +357,7 @@ val useCaseModule = module {
     factory { TrainingCalendar(get()) }
     factory { RecomputeTrainingUseCase(get(), get(), get()) }
     factory { GenerateDailyPlanUseCase(get(), get(), get(), get(), get(), get()) }
+    factory { ReviewTrainingDayUseCase(get(), get(), get()) }
     factory { ObserveTrainingUseCase(get(), get()) }
     factory { LoadWeekZonesUseCase(get(), get(), get(), get(), get(), get()) }
     factory { ExtendTrainingToTodayUseCase(get(), get()) }

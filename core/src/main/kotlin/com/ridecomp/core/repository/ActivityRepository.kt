@@ -89,3 +89,9 @@ public interface ActivityAnalysisRepository {
 
 /** A ride waiting for analysis and the version it already reached. */
 public data class PendingAnalysis(val activity: Activity, val doneVersion: Int)
+
+/** Date-scoped activity queries kept out of [ActivityRepository] (TooManyFunctions). Implemented in :data. */
+public interface ActivityDayRepository {
+    /** Finished rides of [profileId] started in `[dayStartMs, dayEndMs)` (T16.4 plan-vs-actual review). */
+    public suspend fun finishedOnDate(profileId: Long, dayStartMs: Long, dayEndMs: Long): List<Activity>
+}
