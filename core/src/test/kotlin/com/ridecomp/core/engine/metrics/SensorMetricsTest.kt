@@ -134,6 +134,23 @@ class EstimatedPowerModelTest {
     }
 }
 
+class EstimatedPowerModelAirDensityTest {
+    @Test
+    fun `lower air density reduces estimated power at the same speed`() {
+        val base = PowerModelInput(
+            totalMassKg = 80.0,
+            speedMps = 10.0,
+            accelerationMps2 = 0.0,
+            gradePercent = 0.0,
+            surface = Surface.ROAD,
+            position = RidingPosition.HOODS,
+        )
+        val seaLevel = EstimatedPowerModel.watts(base)
+        val altitude = EstimatedPowerModel.watts(base.copy(airDensityKgM3 = EstimatedPowerConfig.airDensityKgM3(2000.0)))
+        assertTrue(altitude < seaLevel)
+    }
+}
+
 class EstimatedPowerConfigTest {
     @Test
     fun `density at zero altitude equals the sea-level constant`() {
