@@ -127,6 +127,7 @@ lagi (mockup bukan final, detail bisa berubah saat implementasi Compose).
 
 - [x] T18.1 — Redesign Riwayat (diterima 2026-12-10 — [REPORT](T18.1-redesign-riwayat/REPORT.md))
 - [x] T18.2 — Redesign Latihan (diterima 2026-12-10 — [REPORT](T18.2-redesign-latihan/REPORT.md); `PlansUi.kt` ditunda, lihat REPORT §8)
+- [x] T18.3 — Redesign Rute (menunggu review — [REPORT](T18.3-redesign-rute/REPORT.md))
 - [ ] T18.2 — Redesign Latihan
 - [ ] T18.3 — Redesign Rute
 - [ ] T18.4 — Redesign Setelan
