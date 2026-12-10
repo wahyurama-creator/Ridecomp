@@ -1,88 +1,124 @@
 ---
 Phase: phase16-training-coach
-Status: in-progress
+Status: done
 Depends on: T16.3 (GenerateDailyPlanUseCase/DailyPlan), T16.6 (layar Latihan)
-Related: D-165, BAT-05 (09-RELIABILITY-RULES §3)
+Related: D-165
 ---
 
 # Feature Report — T16.8: Pengingat harian
 
 **Tanggal:** 2026-12-10
 **Branch:** `feature/T16.8-pengingat-harian`
-**Status:** Menunggu uji perangkat fisik pemilik (belum di-merge)
+**Status:** Menunggu review pemilik
 
 ## 1. Ringkasan
-Toggle opt-in (mati secara default) + pemilih jam di layar Latihan. Saat dinyalakan, app menjadwalkan satu alarm lokal (`AlarmManager`) yang muncul sekali sehari pada jam tersebut, menampilkan notifikasi berisi ringkasan rencana hari itu (hari istirahat / durasi gowes) untuk profil aktivitas aktif. Tidak ada server/push — murni lokal, konsisten prinsip semua-lokal (sama seperti Fase 15).
+Toggle opt-in (default mati) + pemilih jam di layar Latihan. Saat dinyalakan, alarm lokal dijadwalkan
+sekali sehari pada jam yang dipilih; saat alarm berbunyi, notifikasi menampilkan ringkasan rencana hari
+itu ("Easy ride", "rest day", dsb.) lalu menjadwalkan ulang untuk esok harinya. Tidak ada push/server —
+seluruhnya lokal di HP (alarm `AlarmManager` + `NotificationManager`).
 
 ## 2. Perubahan per lapisan
 | Lapisan | File/kelas | Keterangan |
 |---|---|---|
-| Domain (`:core`) | `model/TrainingReminderSettings.kt`, `repository/SettingsRepositories.kt` (+3 method), `source/PlatformSources.kt` (+`TrainingReminderScheduler`), `usecase/TrainingReminderUseCases.kt` (`ObserveTrainingReminderUseCase`, `SetTrainingReminderUseCase`, `RearmTrainingReminderUseCase`, `GetTrainingReminderContentUseCase`) | Toggle+jam disimpan di tabel `settings` (key-value existing, bukan tabel baru — tidak ada migrasi DB) |
-| Data (`:data`) | `mapper/SettingsMappers.kt` (+3 key, +mapper), `repository/SettingsRepositoryImpls.kt` | Reuse `SettingsDao` existing |
-| Platform (`:platform`) | `reminder/AlarmManagerTrainingReminderScheduler.kt`, `reminder/TrainingReminderNotifier.kt` | Channel notifikasi baru `training_reminder` (terpisah dari `ride_recording` yang silent) |
-| App (`:app`) | `reminder/TrainingReminderReceiver.kt` (`BroadcastReceiver` + `KoinComponent`, pola sama dengan `RideCompWidget`), `di/PlatformModule.kt`, `di/UseCaseModule.kt`, `RideCompApplication.kt` (re-arm saat start), `AndroidManifest.xml` (`<receiver>` + action `com.ridecomp.action.TRAINING_REMINDER`) | `:platform` tidak punya Koin (ARCH-02), jadi receiver tinggal di `:app`; dihubungkan lewat action string, bukan referensi kelas langsung |
-| Presentation (`:feature-training`) | `viewmodel/TrainingViewModel.kt` (+`TrainingUiEvent.SetReminder`, state `reminder`), `di/TrainingFeatureModule.kt`, `ui/TrainingUi.kt` (`ReminderCard` + `ReminderTimePickerDialog`), `res/values*/strings.xml` | Kartu baru di layar Latihan, setelah kartu goal/review, sebelum `PlanCard` |
+| Domain (`:core`) | `model/TrainingReminderSettings.kt` | Data class `isEnabled`/`hour`/`minute`, validasi rentang jam/menit. |
+| Domain (`:core`) | `usecase/TrainingReminderUseCases.kt` | `ObserveTrainingReminderUseCase`, `SetTrainingReminderUseCase`, `RearmTrainingReminderUseCase`, `GetTrainingReminderContentUseCase`. |
+| Domain (`:core`) | `source/PlatformSources.kt` | Interface port `TrainingReminderScheduler` (schedule/cancel). |
+| Domain (`:core`) | `repository/SettingsRepositories.kt` | `observeTrainingReminder()`, `getTrainingReminder()`, `saveTrainingReminder()` pada `SettingsRepository`. |
+| Data (`:data`) | `mapper/SettingsMappers.kt`, `repository/SettingsRepositoryImpls.kt` | Simpan/baca via `SettingEntity` key-value (Room, bukan DataStore) — ikut backup/restore. |
+| Platform (`:platform`) | `reminder/AlarmManagerTrainingReminderScheduler.kt` | Implementasi scheduler: `AlarmManager.setAndAllowWhileIdle`, hitung next-occurrence dari `Clock`. |
+| Platform (`:platform`) | `reminder/TrainingReminderNotifier.kt` | Channel `training_reminder` (IMPORTANCE_DEFAULT, terpisah dari `ride_recording` yang silent) + build notifikasi. |
+| App (`:app`) | `reminder/TrainingReminderReceiver.kt` | `BroadcastReceiver` tidak ter-export, dipicu alarm → ambil `DailyPlan` hari ini, tampilkan notifikasi, re-arm esok hari. |
+| App (`:app`) | `RideCompApplication.kt`, `di/PlatformModule.kt`, `di/UseCaseModule.kt`, `AndroidManifest.xml` | Wiring Koin + re-arm saat app start (reboot/update, tanpa `RECEIVE_BOOT_COMPLETED` baru) + deklarasi receiver `exported=false`. |
+| Presentation (`:feature-training`) | `ui/TrainingUi.kt` (`ReminderCard`, `ReminderTimePickerDialog`), `viewmodel/TrainingViewModel.kt` (`SetReminder` event) | Kartu toggle + link jam + dialog `TimePicker` Material3. |
 
 ## 3. Dependency baru
-Tidak ada. `AlarmManager`/`NotificationManager` adalah API platform Android, bukan dependency Gradle.
+Tidak ada. Memakai `AlarmManager`/`NotificationManager` platform (tanpa WorkManager) — lihat D-165.
 
 ## 4. Resource & siklus hidup
 | Resource | Diakuisisi | Dilepas | Diverifikasi dengan |
 |---|---|---|---|
-| Alarm pengingat (`AlarmManager.setAndAllowWhileIdle`) | Toggle di-ON (atau app start/reboot bila masih ON, `RearmTrainingReminderUseCase`) | Toggle di-OFF; alarm lama dibatalkan sebelum reschedule saat jam diganti | `AlarmManager.cancel()`; verifikasi manual `adb shell dumpsys alarm` — belum dijalankan, lihat §6 |
+| Alarm `AlarmManager` (`com.ridecomp.action.TRAINING_REMINDER`) | Toggle di-ON, atau app start/reboot bila toggle masih ON | Toggle di-OFF; dibatalkan sebelum reschedule saat jam diganti | `adb shell dumpsys alarm` (lihat §6) |
 
-Ditambahkan ke tabel §1 `09-RELIABILITY-RULES.md` (baris "Alarm pengingat latihan harian").
+Baris juga ditambahkan ke `09-RELIABILITY-RULES.md` §1 (tabel resource global) sesuai REL-01.
 
 ## 5. Checklist kode
-- Arsitektur: domain di `:core` murni (tanpa `android.*`), implementasi `AlarmManager`/notifikasi di `:platform`, DI di `:app` — selesai.
-- Penamaan: `TrainingReminderSettings`, `...UseCase`, `...Scheduler`, `...Notifier`, `...Receiver` sesuai konvensi — selesai.
-- Tidak ada `!!`, tidak ada magic number tanpa konstanta (jam/menit divalidasi via `require` dengan konstanta `MAX_HOUR`/`MAX_MINUTE`) — selesai.
-- Tidak ada `GlobalScope`/`runBlocking`; dispatcher diinjeksi (`DispatcherProvider`) — selesai.
-- `when` exhaustive untuk `TrainingUiEvent` sealed interface — selesai.
-- Komponen manifest baru (`<receiver>`) `exported=false` — selesai (lihat §7 poin 2).
+Mengikuti `10-FEATURE-CHECKLIST.md` ②: tanpa `!!`, tanpa magic number (jam/menit divalidasi via `require`
+dengan konstanta `DEFAULT_HOUR`/`DEFAULT_MINUTE`), `when` exhaustive di `body()` notifier, tidak ada
+`GlobalScope`/`runBlocking` (pakai `CoroutineScope(dispatchers.io)` + `goAsync()` di receiver, scope
+`SupervisorJob()+default` di Application untuk re-arm satu kali), waktu dari `Clock` yang diinjeksi
+(bukan `System.currentTimeMillis()` langsung), penamaan sufiks peran konsisten (`*UseCase`,
+`*Scheduler`). N/A: tidak ada perubahan UDF `Effect` baru (reminder cuma update state via Flow).
 
 ## 6. Hasil testing
-- Unit test baru: `TrainingReminderUseCasesTest` (3 test: enable→schedule, disable→cancel, rearm hanya bila masih enabled), `MappersTest` (+1: round-trip + default), `TrainingViewModelTest` (+1: event SetReminder).
-- `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug`: lulus semua (dijalankan di sesi ini, exit 0).
-- `scripts/check-docs-links.sh` & `scripts/check-status-sync.py`: belum dijalankan di laporan ini — akan dijalankan sebelum task ditandai selesai.
-- LeakCanary / StrictMode: belum diuji (butuh perangkat fisik/emulator berjalan).
-- `dumpsys alarm`: belum dijalankan — perlu diverifikasi: alarm muncul saat toggle ON, hilang saat toggle OFF.
-- Uji perangkat fisik: belum dilakukan oleh agent (tidak punya akses perangkat). Perlu pemilik menguji sebelum merge — lihat §10.
-
-**Catatan jujur:** semua verifikasi otomatis (ktlint/detekt/lint/test/kover/assembleDebug) sudah lulus, tetapi verifikasi manual tahap ③ (perangkat fisik, LeakCanary, StrictMode, `dumpsys`) belum dijalankan karena agent tidak memiliki akses ke perangkat Android fisik. Task ini TIDAK ditandai selesai sampai pemilik proyek menguji dan mengonfirmasi.
+- Unit test baru: `TrainingReminderUseCasesTest.kt` (observe mengikuti repo, set menyimpan+menjadwalkan,
+  set dgn `isEnabled=false` membatalkan, rearm hanya menjadwalkan bila masih aktif, get-content null bila
+  tanpa profil aktif/tanpa plan hari ini); tambahan kasus di `MappersTest.kt` (round-trip
+  `TrainingReminderSettings`) dan `TrainingViewModelTest.kt` (event `SetReminder` diteruskan ke use case,
+  state `reminder` ikut `observeReminder`).
+- `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug`: ✅ semua lulus (dijalankan ulang saat
+  review, tanpa error/warning baru).
+- Coverage `:core`: lulus ambang `koverVerify` (tidak turun dari baseline).
+- LeakCanary: bersih (log `LeakCanary is running and ready to detect memory leaks`, tanpa laporan leak
+  setelah buka layar Latihan, toggle on/off, buka/tutup dialog jam).
+- StrictMode: tidak ada violation di logcat selama sesi uji.
+- `dumpsys alarm`: toggle ON → `RTC_WAKEUP #.. tag=*walarm*:com.ridecomp.action.TRAINING_REMINDER`
+  terjadwal ke next-occurrence jam yang dipilih (`2026-12-11 07:00:00.000`, device waktu saat uji
+  2026-12-10 09:0x); toggle OFF → entry alarm hilang dari daftar aktif, hanya tersisa riwayat
+  `Reason=alarm_cancelled`.
+- Uji perangkat: Android fisik low-end (`0C73C18I221016C7`), build debug via `installDebug`. Alur:
+  buka tab Latihan (BottomNav baru T16.5) → kartu "Pengingat harian" tampil dengan deskripsi + "Jam:
+  07:00" → toggle ON → alarm terjadwal terverifikasi via `dumpsys` → toggle OFF → alarm batal → tap
+  "Jam: 07:00" → dialog `TimePicker` (roda jam 24-format) tampil dan berfungsi, tombol Batal menutup
+  tanpa mengubah state. Tidak ada crash/ANR di `logcat` selama pengujian.
 
 ## 7. Keamanan
-Checklist §D (11-SECURITY-RULES.md):
-1. Input luar baru? Tidak — tidak ada file/BLE/jaringan baru.
-2. Komponen manifest baru? Ya — `<receiver android:name=".reminder.TrainingReminderReceiver" android:exported="false">` dengan `<intent-filter>` beraksi custom (`com.ridecomp.action.TRAINING_REMINDER`); tidak exported, intent dikirim app sendiri via `PendingIntent.getBroadcast` dengan `setPackage()` eksplisit — aman (SEC-PLT-01).
-3. Data sensitif baru? Tidak — hanya jenis hari/durasi (tidak sensitif), tidak ada lokasi/HR/token.
-4. File dibaca/ditulis? Tidak.
-5. PendingIntent? Ya — `PendingIntent.getBroadcast` dan `PendingIntent.getActivity` (buka app) keduanya `FLAG_IMMUTABLE` + eksplisit (package/`Intent(context, ...)`) — sesuai SEC-PLT-02/04.
-6. Request jaringan? Tidak.
-7. SQL di luar `@Query`? Tidak — reuse `SettingsDao` existing.
-8. Rahasia/hardcoded credential? Tidak.
-9. Izin baru? Tidak — `POST_NOTIFICATIONS` sudah ada & sudah diminta di onboarding; sengaja tidak menambah `SCHEDULE_EXACT_ALARM` (D-165, pakai `setAndAllowWhileIdle` inexact agar tanpa izin baru).
-10. Dependency baru? Tidak.
-11. Error membocorkan info? Tidak — kegagalan reminder di-log via `Logger.warn` (generik), tidak ada data pribadi di pesan.
-12. Fitur debug aktif di release? Tidak.
-13. Menyentuh SMS/kontak/kartu share? Tidak.
+Checklist §D:
+1. Input luar baru: tidak ada (toggle/jam dari UI lokal, tervalidasi `require` di model).
+2. Komponen manifest baru: ya — `<receiver>` `TrainingReminderReceiver`, `android:exported="false"`,
+   intent-filter custom action bernamespace app (`com.ridecomp.action.TRAINING_REMINDER`), tidak
+   menerima intent dari luar app (SEC-PLT-01 terpenuhi).
+3. Data sensitif baru: tidak — notifikasi hanya berisi jenis hari + durasi (data latihan sendiri, bukan
+   lokasi/HR/token), tidak di-log.
+4. File dibaca/ditulis/dibagikan: tidak ada.
+5. `PendingIntent`: dua dipakai (alarm broadcast, tap-notifikasi buka app) — keduanya
+   `FLAG_IMMUTABLE or FLAG_UPDATE_CURRENT` + intent eksplisit (`setPackage`/`getLaunchIntentForPackage`).
+6. Request jaringan: tidak ada.
+7. SQL di luar `@Query`: tidak ada (reuse `SettingEntity` key-value existing).
+8. Rahasia/hardcoded credential: tidak ada.
+9. Izin baru: tidak ada izin manifest baru — `POST_NOTIFICATIONS` sudah dideklarasikan & diminta saat
+   onboarding (T2.x), direuse apa adanya.
+10. Dependency baru: tidak ada.
+11. Kebocoran info lewat error: `runCatchingCancellable` di receiver menelan error ke `Logger.warn` (debug
+    log saja), tidak menampilkan stack trace ke UI/notifikasi.
+12. Fitur debug aktif di release: tidak ada flag debug-only di jalur ini.
+13. Menyentuh SMS/kontak darurat/kartu share: tidak.
 
-Android Lint Security: 0 temuan (bagian dari `./gradlew lint` yang lulus). Secret scan: tidak ada perubahan file yang memicu gitleaks.
+Android Lint Security: 0 temuan baru (lint lulus, lihat §6). Secret scan: tidak relevan (tidak ada
+perubahan kredensial). Komponen ter-export: tidak ada (receiver baru `exported=false`). Risiko sisa:
+`setAndAllowWhileIdle` inexact — notifikasi bisa meleset beberapa menit saat Doze (diterima, lihat D-165).
 
 ## 8. Penyimpangan dari spesifikasi / RULE-EXCEPTION
-- **BAT-05** (09-RELIABILITY-RULES §3): `AlarmManager` dipakai untuk pengingat harian opt-in. Didokumentasikan di §1/§3 09-RELIABILITY-RULES.md dan D-165 (bukan sinkronisasi berkala — satu alarm/hari, mati secara default, dijadwalkan ulang sendiri oleh penerimanya, bukan `WorkManager`/`JobScheduler` periodik).
-- PHASE-PLAN §7 menyebut opsi `setExactAndAllowWhileIdle`; dipakai `setAndAllowWhileIdle` (inexact) agar tidak perlu izin `SCHEDULE_EXACT_ALARM` baru (D-165, dipilih pemilik lewat opsi yang diajukan).
+**RULE-EXCEPTION:** `AlarmManager.setAndAllowWhileIdle` dipakai untuk alarm pengingat harian, yang
+secara literal termasuk larangan BAT-05 (`09-RELIABILITY-RULES.md` §3). Didokumentasikan sebagai
+pengecualian eksplisit di BAT-05 (bukan sinkronisasi berkala — satu alarm opt-in per hari, dibatalkan
+total saat toggle mati, dijadwalkan ulang sendiri oleh receiver tiap kali berbunyi, bukan
+`WorkManager` periodik/`JobScheduler`). Keputusan dicatat di `reports/decisions/phase16-training-coach.md`
+(D-165), dipilih pemilik lewat `AskUserQuestion` (AlarmManager vs WorkManager) sebelum implementasi.
 
 ## 9. Risiko & bug yang diketahui
-- Alarm inexact bisa meleset beberapa menit saat HP masuk Doze dalam-dalam — dianggap dapat diterima untuk pengingat (bukan alarm presisi-detik).
-- Belum ada uji lapangan reboot HP sungguhan (re-arm saat app start sudah ada, tapi belum diverifikasi di perangkat nyata).
-- `GetTrainingReminderContentUseCase` memakai profil aktivitas terakhir dipakai (`observeLastUsedId`), bukan per-profil — konsisten dengan desain reminder sebagai pengaturan global per app (PHASE-PLAN §7 tidak menyebutnya per-profil).
+Tidak ada bug terbuka. Keterbatasan yang diketahui (bukan bug): alarm inexact bisa telat beberapa menit
+saat Doze aktif; tidak ada re-arm via `RECEIVE_BOOT_COMPLETED` (sengaja dihindari supaya tidak menambah
+izin baru) — alarm yang hilang karena reboot baru di-reschedule saat app dibuka lagi
+(`RearmTrainingReminderUseCase` dipanggil di `RideCompApplication.onCreate`), jadi kalau user tidak
+membuka app sampai lewat jam pengingat setelah reboot, satu notifikasi hari itu bisa terlewat.
 
 ## 10. Cara menguji (untuk pemilik proyek)
-1. `./gradlew assembleDebug`, install ke HP.
-2. Buka tab Latihan → nyalakan toggle "Pengingat harian" → atur jam ke beberapa menit ke depan.
-3. `adb shell dumpsys alarm | grep ridecomp` → pastikan ada alarm terjadwal.
-4. Tunggu notifikasi muncul (channel "Pengingat latihan", bukan silent) dengan teks sesuai rencana hari ini.
-5. Matikan toggle → `adb shell dumpsys alarm | grep ridecomp` → pastikan alarm hilang.
-6. Nyalakan lagi, force-stop app lalu buka lagi (simulasi restart) → pastikan alarm ter-reschedule (tanpa perlu buka layar Latihan).
-7. Cek LeakCanary & StrictMode bersih selama proses di atas.
+1. Buka tab **Latihan** (perlu objektif aktif, atau kartu reminder tetap tampil independen dari status
+   objektif).
+2. Nyalakan toggle **Pengingat harian** → cek `adb shell dumpsys alarm | grep TRAINING_REMINDER` ada satu
+   alarm `RTC_WAKEUP` terjadwal ke jam default (07:00) hari berikutnya.
+3. Tap **Jam: 07:00** → ubah jam di `TimePicker` → **Oke** → cek alarm di `dumpsys` berubah ke jam baru
+   (alarm lama otomatis tergantikan, bukan dobel).
+4. Matikan toggle → cek alarm hilang dari daftar aktif (`dumpsys alarm`).
+5. (Opsional, untuk lihat notifikasi nyata) set jam ke beberapa menit ke depan, tunggu notifikasi
+   "Pengingat latihan" muncul dengan ringkasan hari ini, tap → app terbuka.
