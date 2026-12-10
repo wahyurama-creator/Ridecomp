@@ -125,7 +125,7 @@ lagi (mockup bukan final, detail bisa berubah saat implementasi Compose).
 
 ## 5. Status
 
-- [ ] T18.1 — Redesign Riwayat
+- [x] T18.1 — Redesign Riwayat (kode selesai, menunggu review pemilik — [REPORT](T18.1-redesign-riwayat/REPORT.md))
 - [ ] T18.2 — Redesign Latihan
 - [ ] T18.3 — Redesign Rute
 - [ ] T18.4 — Redesign Setelan
