@@ -62,9 +62,15 @@ object RideCompDimens {
     val pageDotActiveWidth = 20.dp
     val rideBottomBarHeight = 64.dp
 
-    /** RIDE button in [com.ridecomp.ui.component.RideCompBottomNav] (T16.5): a FAB rising above the bar. */
+    /**
+     * RIDE button in [com.ridecomp.ui.component.RideCompBottomNav] (T16.5): a FAB inside a `surfaceAlt`
+     * capsule that bumps up above the bar (same color, so it reads as one continuous shape, no seam).
+     * The other tabs' icon always ends at `spacingS + iconSize` (8 + 24 = 32 dp) below the divider; the FAB
+     * is centered on the divider (half above, half below) only because its rise equals `bottomNavFabSize`
+     * minus that same 32 dp — which is what lines its label up with the other tabs' labels.
+     */
     val bottomNavFabSize = 64.dp
-    val bottomNavFabRise = 16.dp
+    val bottomNavFabRise = 32.dp
     val dividerThickness = 1.dp
     val dividerThicknessLight = 2.dp
     val iconSize = 24.dp

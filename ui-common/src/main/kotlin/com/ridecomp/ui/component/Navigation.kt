@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import com.ridecomp.ui.R
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
@@ -92,8 +93,9 @@ fun TopBarBack(
 data class BottomNavItem(val label: String, @param:DrawableRes val iconRes: Int, val isSelected: Boolean)
 
 /**
- * BottomNav (13-UI-SCREENS §2, redesigned T16.5): four regular tabs ([items]) plus [centerItem] (Ride),
- * drawn as a round FAB rising above the bar on `accent` — not a regular tab.
+ * BottomNav (13-UI-SCREENS §2, redesigned T16.5): four regular tabs ([items]) plus [centerItem] (Ride) in a
+ * `surfaceAlt` capsule that bumps up out of the bar — not a regular tab. The capsule overlaps the bar's top
+ * edge in the same color, so the bump reads as one continuous shape (no seam, no divider cutting across it).
  */
 @Composable
 fun RideCompBottomNav(
@@ -118,7 +120,7 @@ fun RideCompBottomNav(
                 }
             }
         }
-        NavFab(
+        NavFabCapsule(
             centerItem,
             onClick = onCenterClick,
             modifier = Modifier
@@ -149,15 +151,30 @@ private fun NavTab(item: BottomNavItem, modifier: Modifier = Modifier, onClick: 
             ),
             color = tint,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-/** The RIDE button (§3): a round FAB on `accent`, its label below, large enough to clear UI-07 (56 dp). */
+/**
+ * The RIDE button (§3): a round FAB on `accent` plus its label, inside a `surfaceAlt` capsule tall enough to
+ * poke out above the bar. No top padding before the circle: [RideCompDimens.bottomNavFabRise] already moves
+ * the whole capsule up so the circle is centered on the divider, which is what lines the "Ride" label up
+ * with [NavTab]'s labels (both start `spacingS + iconSize` below the divider). The capsule's own background
+ * (not the FAB) is what bumps up, so the label never sits on bare `bg` and the divider never crosses the FAB.
+ */
 @Composable
-private fun NavFab(item: BottomNavItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun NavFabCapsule(item: BottomNavItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = RideCompTheme.colors
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        // Same width as the Row's center spacer (both from bottomNavFabSize): never overlaps a tab's label.
+        modifier = modifier
+            .width(RideCompDimens.bottomNavFabSize)
+            .background(colors.surfaceAlt, RoundedCornerShape(RideCompDimens.cornerRadiusCard))
+            .padding(bottom = RideCompDimens.spacingS),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
+    ) {
         Box(
             modifier = Modifier
                 .size(RideCompDimens.bottomNavFabSize)
@@ -173,6 +190,7 @@ private fun NavFab(item: BottomNavItem, onClick: () -> Unit, modifier: Modifier 
             style = RideCompTheme.typography.navLabel.copy(fontWeight = FontWeight.Bold),
             color = colors.accent,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
