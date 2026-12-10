@@ -157,11 +157,12 @@ private fun NavTab(item: BottomNavItem, modifier: Modifier = Modifier, onClick: 
 }
 
 /**
- * The RIDE button (§3): a round FAB on `accent` plus its label, inside a `surfaceAlt` capsule tall enough to
- * poke out above the bar. No top padding before the circle: [RideCompDimens.bottomNavFabRise] already moves
- * the whole capsule up so the circle is centered on the divider, which is what lines the "Ride" label up
- * with [NavTab]'s labels (both start `spacingS + iconSize` below the divider). The capsule's own background
- * (not the FAB) is what bumps up, so the label never sits on bare `bg` and the divider never crosses the FAB.
+ * The RIDE button (§3): a round FAB on `accent` plus its label, tall enough to poke out above the bar. No
+ * top padding before the circle: [RideCompDimens.bottomNavFabRise] already moves the whole capsule up so
+ * the circle is centered on the divider, which is what lines the "Ride" label up with [NavTab]'s labels
+ * (both start `spacingS + iconSize` below the divider). Transparent background (D-166, owner feedback): an
+ * opaque `surfaceAlt` pill behind the circle read as a visible grey block against `bg`, so the capsule now
+ * shows only the circle + label, letting the bar's own divider/background show through around it.
  */
 @Composable
 private fun NavFabCapsule(item: BottomNavItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -170,7 +171,6 @@ private fun NavFabCapsule(item: BottomNavItem, onClick: () -> Unit, modifier: Mo
         // Same width as the Row's center spacer (both from bottomNavFabSize): never overlaps a tab's label.
         modifier = modifier
             .width(RideCompDimens.bottomNavFabSize)
-            .background(colors.surfaceAlt, RoundedCornerShape(RideCompDimens.cornerRadiusCard))
             .padding(bottom = RideCompDimens.spacingS),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
