@@ -1,6 +1,6 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-10 (Fase 18 dimulai) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+**Diperbarui:** 2026-12-11 (Fase 18 selesai 4/4) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Cara baca docs ini
 1. Baca file ini dulu.
@@ -11,29 +11,36 @@ Peta lengkap: [INDEX.md](INDEX.md).
 
 ## Posisi saat ini
 - **Rilis terakhir:** **0.10.2** (beta), 2026-11-22 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases). Skema DB **v11** (belum dirilis; v10 masih yang terakhir dirilis publik).
-- **Fase selesai:** 0–5, 7, 9, 10 (rilis beta & masukan pengguna, termasuk Fase 8), 11, 12 (5/7, sisanya ditunda), 13, 14 (device verification dilewati, D-153), dan **16** (coach latihan — ditutup tanpa screenshot layar baru, D-171). Ringkasan: [core/06-ROADMAP.md](core/06-ROADMAP.md).
-- **Fase aktif:** **Fase 18 — Redesign UI (Riwayat, Latihan, Rute, Setelan)** (0/4 task), dimulai
-  2026-12-10 atas permintaan pemilik, mendahului Fase 17. Rencana:
-  [phase/phase18-ui-redesign/PHASE-PLAN.md](phase/phase18-ui-redesign/PHASE-PLAN.md). Mockup acuan:
-  `docs/design/RideComp-Fase18-Mockups.figcraft` (direview, palet warna tetap sama — hanya
-  komponen & layout yang dimodernkan).
-- **Fase ditunda sementara:** Fase 17 — Live Update Notification (rekaman ride) (rencana disetujui
-  pemilik 2026-12-10, belum ada kode ditulis). Rencana:
+- **Fase selesai:** 0–5, 7, 9, 10 (rilis beta & masukan pengguna, termasuk Fase 8), 11, 12 (5/7, sisanya ditunda), 13, 14 (device verification dilewati, D-153), **16** (coach latihan — ditutup tanpa screenshot layar baru, D-171), dan **18** (redesign UI, 4/4, lihat di bawah). Ringkasan: [core/06-ROADMAP.md](core/06-ROADMAP.md).
+- **Fase 18 — Redesign UI (Riwayat, Latihan, Rute, Setelan) SELESAI (4/4), 2026-12-11.** Dikerjakan
+  2026-12-10—11 mendahului Fase 17 atas permintaan pemilik. Palet warna tidak berubah
+  (`RideCompColors` tetap), murni restyle komponen & layout. Komponen baru reusable: `Badge`
+  (ui-common, dipakai T18.1–T18.3). Ringkasan tiap task:
+  - T18.1 Riwayat: kartu ride + placeholder track-sketch + Badge status ekspor; Lap jadi kartu per-lap.
+  - T18.2 Latihan: Badge pada PR/segmen, section header analisis, bar zona pill; `PlansUi.kt` (editor
+    rencana) **belum direstyle** — kandidat task kecil terpisah.
+  - T18.3 Rute: list `ListRow` polos → kartu dengan placeholder peta + Badge jarak/elevasi.
+  - T18.4 Setelan: 6 iterasi berdasar feedback langsung pemilik (label grup → icon rainbow "norak" →
+    grup fungsional + hero → hero "kurang eye-catch" → hero solid-accent "masih slop" → **hero &
+    warning card dihapus total**, semua jadi `ListCardRow` konsisten dalam 5 grup fungsional).
+  - Follow-up tercatat (belum dijadwalkan): `PlansUi.kt` restyle, track-sketch/peta nyata (bukan
+    placeholder) di kartu Riwayat & Rute.
+  - [PHASE-PLAN](phase/phase18-ui-redesign/PHASE-PLAN.md) · [STATUS](phase/phase18-ui-redesign/STATUS.md)
+    · Mockup acuan: `docs/design/RideComp-Fase18-Mockups.figcraft`.
+- **Fase aktif (menyusul):** **Fase 17 — Live Update Notification**. **Catatan penting:** T17.1 dan
+  T17.2 sudah dikerjakan & dicek di device (lihat commit `feat(T17.2): redesign RecordingNotification
+  with ProgressStyle` dst.), tapi kodenya ada di branch terpisah **`feature/T17.2-redesign-recording-notification`
+  yang belum di-merge ke `main`** — `main` saat ini (setelah Fase 18) belum membawa perubahan itu.
+  Sebelum lanjut T17.3, cek & merge branch itu dulu (atau rebase di atas `main` terbaru kalau ada
+  konflik dengan perubahan Fase 18). Rencana:
   [phase/phase17-live-update-notification/PHASE-PLAN.md](phase/phase17-live-update-notification/PHASE-PLAN.md).
 - **Task terakhir:** **T16.9 — Penutup fase (Fase 16)** — `docs/core/12-FEATURE-SPECS.md` §10.4 (spec coach: objektif/rencana harian/pengingat) dan `docs/core/05-DATA-MODEL.md` (kunci `settings` pengingat, `training.reminder_enabled/_hour/_minute`) diperbarui; `09-RELIABILITY-RULES.md` §1/BAT-05 sudah lebih dulu diperbarui di T16.8. Tidak ada dependency baru sepanjang Fase 16 → `dependencyCheckAggregate` dilewati. Screenshot semua layar baru (gelap+terang, 320 dp) **dilewati** — butuh perangkat fisik/emulator di luar sesi ini, pemilik eksplisit minta ditutup tanpa itu (D-171). Fase 16 ditutup ✅ 9/9. [Report](phase/phase16-training-coach/T16.9-penutup-fase/REPORT.md).
-- **Fase selesai sebagian:** T18.1 — Redesign Riwayat **diterima & sudah di-merge ke `main`**
-  (Badge pill status ekspor, kartu per-lap, `ui-common/Badge.kt` baru).
-  [Report](phase/phase18-ui-redesign/T18.1-redesign-riwayat/REPORT.md).
-- **Fase selesai sebagian:** T18.2 — Redesign Latihan **diterima & sudah di-merge ke `main`**
-  (Badge pada PR/segmen, section header analisis, bar zona pill; `PlansUi.kt` ditunda).
-  [Report](phase/phase18-ui-redesign/T18.2-redesign-latihan/REPORT.md).
-- **Task terakhir (menunggu review):** **T18.3 — Redesign Rute** (branch
-  `feature/T18.3-redesign-rute`, belum di-merge) — list Rute (`ListRow` polos, tanpa card/spacing)
-  diganti `RouteCard`: placeholder thumbnail peta + `Badge` jarak/elevasi. `RouteDetailScreen`
-  tidak disentuh (sudah bagus). `ktlintCheck detekt lint test koverVerify assembleDebug` ✅,
-  terverifikasi visual di device (3 rute test). [Report](phase/phase18-ui-redesign/T18.3-redesign-rute/REPORT.md).
-- **Task berikutnya:** Review & terima T18.3, lalu **T18.4 — Redesign Setelan** (task terakhir Fase
-  18). Setelah itu lanjut Fase 17 (T17.1 — Riset & POC `NotificationCompat.ProgressStyle`).
+- **Task terakhir:** **T18.4 — Redesign Setelan** (diterima 2026-12-11, di-merge ke `main`) —
+  lihat ringkasan Fase 18 lengkap di atas (semua T18.1–T18.4 sudah di-merge).
+- **Task berikutnya:** Cek & merge branch `feature/T17.2-redesign-recording-notification` ke
+  `main` (lihat catatan Fase 17 di atas), lalu lanjut **T17.3 — Verifikasi & uji perangkat**.
+  Follow-up tercatat (belum dijadwalkan, dari Fase 18): restyle `PlansUi.kt` (T18.2), track-sketch/
+  peta nyata (bukan placeholder) di kartu Riwayat & Rute (T18.1/T18.3).
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
@@ -57,8 +64,8 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 14 | Akurasi perhitungan fisik (power, kecepatan) | Selesai (2/2; verifikasi ride nyata dilewati, D-152, D-153) | [STATUS](phase/phase14-physics-accuracy/STATUS.md) |
 | 15 | Strava webhook & deauthorization | Selesai (2/2) | [STATUS](phase/phase15-strava-webhook/STATUS.md) |
 | 16 | Latihan — rekomendasi & pengingat (coach) | Selesai (9/9; ditutup tanpa screenshot, D-171) | [PHASE-PLAN](phase/phase16-training-coach/PHASE-PLAN.md) |
-| 17 | Live Update Notification (rekaman ride) | Ditunda sementara (0/4) | [PHASE-PLAN](phase/phase17-live-update-notification/PHASE-PLAN.md) |
-| 18 | Redesign UI (Riwayat, Latihan, Rute, Setelan) | Berjalan (0/4) | [PHASE-PLAN](phase/phase18-ui-redesign/PHASE-PLAN.md) |
+| 17 | Live Update Notification (rekaman ride) | Ditunda sementara — T17.1/T17.2 di branch belum merge (lihat atas) | [PHASE-PLAN](phase/phase17-live-update-notification/PHASE-PLAN.md) |
+| 18 | Redesign UI (Riwayat, Latihan, Rute, Setelan) | Selesai (4/4) | [PHASE-PLAN](phase/phase18-ui-redesign/PHASE-PLAN.md) |
 
 ## Setup di device baru
 1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`).

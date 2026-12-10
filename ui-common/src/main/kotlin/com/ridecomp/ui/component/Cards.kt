@@ -1,5 +1,6 @@
 package com.ridecomp.ui.component
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -103,9 +104,15 @@ fun WarningCard(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
+    /** Leading [IconTile] (Fase 18 redesign): a tip reads calmer with an icon than text alone. */
+    @DrawableRes iconRes: Int? = null,
 ) {
     RideCompCard(modifier = modifier, tone = CardTone.WARNING, onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+        ) {
+            if (iconRes != null) IconTile(iconRes, tint = RideCompTheme.colors.warn)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
