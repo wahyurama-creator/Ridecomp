@@ -6,7 +6,9 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
+import com.ridecomp.core.config.NotificationProgressConfig
 import com.ridecomp.core.engine.recording.LiveRide
+import com.ridecomp.core.engine.recording.NotificationProgress
 import com.ridecomp.core.engine.recording.RideAction
 import com.ridecomp.core.engine.safety.IncidentAction
 import com.ridecomp.core.engine.safety.IncidentState
@@ -48,6 +50,9 @@ internal class RecordingNotification(private val context: Context) {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openAppIntent())
+            .setStyle(progressStyle(live))
+            // Android 16+ may promote this to a compact "Live Update" (status bar chip, lock screen).
+            .setRequestPromotedOngoing(true)
         val incidentActions = incidentActions(live.incident)
         if (incidentActions.isEmpty()) pauseResumeAction(live.status)?.let(builder::addAction)
         incidentActions.forEach(builder::addAction)
@@ -74,6 +79,20 @@ internal class RecordingNotification(private val context: Context) {
             "${formatter.speed(live.speedMps)} ${formatter.speedUnit}",
             battery,
         ).joinToString(SEPARATOR)
+    }
+
+    /**
+     * Generic ride progress (02-DESIGN §6 does not depend on a planned route or training target): one
+     * segment plus a single point marking the current position. Only one point is used because a device
+     * test (T17.1) showed the system keeps at most two of three added points.
+     */
+    private fun progressStyle(live: LiveRide): NotificationCompat.ProgressStyle {
+        val progress = NotificationProgress.segmentProgress(live.movingMs, live.status)
+        return NotificationCompat.ProgressStyle()
+            .addProgressSegment(NotificationCompat.ProgressStyle.Segment(NotificationProgressConfig.PROGRESS_MAX))
+            .addProgressPoint(NotificationCompat.ProgressStyle.Point(progress))
+            .setProgress(progress)
+            .setProgressIndeterminate(false)
     }
 
     private fun titleRes(live: LiveRide): Int = when (live.incident) {
