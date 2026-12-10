@@ -58,11 +58,13 @@ import com.ridecomp.feature.training.R
 import com.ridecomp.feature.training.viewmodel.TrainingUiEvent
 import com.ridecomp.feature.training.viewmodel.TrainingUiState
 import com.ridecomp.feature.training.viewmodel.TrainingViewModel
+import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.component.CardTone
 import com.ridecomp.ui.component.ChartSeries
 import com.ridecomp.ui.component.Choice
 import com.ridecomp.ui.component.ChoiceChips
 import com.ridecomp.ui.component.EmptyState
+import com.ridecomp.ui.component.IconTile
 import com.ridecomp.ui.component.LineStyle
 import com.ridecomp.ui.component.ListCard
 import com.ridecomp.ui.component.ListCardRow
@@ -156,7 +158,7 @@ fun TrainingContent(
         PlanCard(state.activePlan, onOpenPlans, onOpenPlan)
         val overview = state.overview
         if (overview == null || !state.hasLoad) {
-            EmptyState(message = stringResource(R.string.training_empty))
+            TrainingLoadEmptyNotice(stringResource(R.string.training_empty))
         } else {
             Text(
                 text = stringResource(R.string.training_disclaimer),
@@ -258,6 +260,26 @@ private fun toneForCompliance(status: ComplianceStatus): ValueTone = when (statu
     ComplianceStatus.ON_TARGET -> ValueTone.OK
     ComplianceStatus.LIGHTER -> ValueTone.NORMAL
     ComplianceStatus.HEAVIER -> ValueTone.WARN
+}
+
+/**
+ * Why the stats below (FitnessCards/TrendCard/WeekCard/ZonesCard) are missing (§10.2 12-FEATURE-SPECS,
+ * redesigned T16.11/D-170): a small left-aligned notice, not [EmptyState] — that component is meant for a
+ * whole empty screen (big, bold, centered), which read as jarring squeezed between populated cards above.
+ */
+@Composable
+private fun TrainingLoadEmptyNotice(message: String) {
+    RideCompCard {
+        Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
+            IconTile(UiR.drawable.ic_info, tint = RideCompTheme.colors.textSecondary)
+            Text(
+                text = message,
+                style = RideCompTheme.typography.body,
+                color = RideCompTheme.colors.textSecondary,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
 }
 
 /** Toggle + time of the daily reminder (§7, T16.8, redesigned T16.11): grouped into the settings [ListCard]
