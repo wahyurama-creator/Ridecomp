@@ -3,6 +3,7 @@ package com.ridecomp.feature.training.ui
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,12 +11,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -37,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.training.ComplianceStatus
@@ -63,8 +68,6 @@ import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.component.Badge
 import com.ridecomp.ui.component.BadgeTone
 import com.ridecomp.ui.component.ChartSeries
-import com.ridecomp.ui.component.Choice
-import com.ridecomp.ui.component.ChoiceChips
 import com.ridecomp.ui.component.EmptyState
 import com.ridecomp.ui.component.IconTile
 import com.ridecomp.ui.component.LineStyle
@@ -381,26 +384,24 @@ private fun ReminderTimePickerDialog(
 private fun GoalSheet(current: TrainingGoalType?, onPick: (TrainingGoalType, Long?) -> Unit, onDismiss: () -> Unit) {
     var pendingEventDateMs by rememberSaveable { mutableStateOf<Long?>(null) }
     var isDatePickerOpen by rememberSaveable { mutableStateOf(false) }
-    RideCompBottomSheet(onDismissRequest = onDismiss) {
-        ChoiceChips(
-            label = stringResource(
-                if (current == null) R.string.training_goal_pick_title else R.string.training_goal_change,
-            ),
-            choices = persistentListOf(
-                Choice(TrainingGoalType.ENDURANCE, stringResource(R.string.training_goal_endurance)),
-                Choice(TrainingGoalType.PERFORMANCE, stringResource(R.string.training_goal_performance)),
-                Choice(TrainingGoalType.WEIGHT_LOSS, stringResource(R.string.training_goal_weight_loss)),
-                Choice(TrainingGoalType.EVENT_PREP, stringResource(R.string.training_goal_event_prep)),
-            ),
-            selected = current ?: TrainingGoalType.ENDURANCE,
-            onSelect = { goal ->
-                if (goal == TrainingGoalType.EVENT_PREP) {
-                    isDatePickerOpen = true
-                } else {
-                    onPick(goal, null)
+    val selectedGoal = current ?: TrainingGoalType.ENDURANCE
+    RideCompBottomSheet(
+        onDismissRequest = onDismiss,
+        title = stringResource(
+            if (current == null) R.string.training_goal_pick_title else R.string.training_goal_change,
+        ),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs)) {
+            GOAL_OPTIONS.forEach { option ->
+                GoalOptionRow(option, isSelected = option.goal == selectedGoal) { goal ->
+                    if (goal == TrainingGoalType.EVENT_PREP) {
+                        isDatePickerOpen = true
+                    } else {
+                        onPick(goal, null)
+                    }
                 }
-            },
-        )
+            }
+        }
     }
     if (isDatePickerOpen) {
         val todayStartMs = remember { LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }
@@ -414,6 +415,8 @@ private fun GoalSheet(current: TrainingGoalType?, onPick: (TrainingGoalType, Lon
         )
         DatePickerDialog(
             onDismissRequest = { isDatePickerOpen = false },
+            shape = RoundedCornerShape(RideCompDimens.cornerRadiusCard),
+            colors = DatePickerDefaults.colors(containerColor = RideCompTheme.colors.surface),
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -421,10 +424,81 @@ private fun GoalSheet(current: TrainingGoalType?, onPick: (TrainingGoalType, Lon
                         datePickerState.selectedDateMillis?.let { onPick(TrainingGoalType.EVENT_PREP, it) }
                         isDatePickerOpen = false
                     },
-                ) { Text(stringResource(R.string.training_goal_save)) }
+                ) { Text(stringResource(R.string.training_goal_save), color = RideCompTheme.colors.accent) }
             },
-        ) { DatePicker(state = datePickerState) }
+            dismissButton = {
+                TextButton(onClick = { isDatePickerOpen = false }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        ) {
+            DatePicker(
+                state = datePickerState,
+                colors = DatePickerDefaults.colors(containerColor = RideCompTheme.colors.surface),
+            )
+        }
     }
+}
+
+/** One row of [GOAL_OPTIONS]: icon, name and intensity hint, so the goal is a row to read rather
+ * than a bare chip (T18.2 lanjutan — feedback that the plain [ChoiceChips] version still looked bare). */
+private data class GoalOption(val goal: TrainingGoalType, @DrawableRes val iconRes: Int)
+
+private val GOAL_OPTIONS = listOf(
+    GoalOption(TrainingGoalType.ENDURANCE, UiR.drawable.ic_heart),
+    GoalOption(TrainingGoalType.PERFORMANCE, UiR.drawable.ic_power),
+    GoalOption(TrainingGoalType.WEIGHT_LOSS, UiR.drawable.ic_tune),
+    GoalOption(TrainingGoalType.EVENT_PREP, UiR.drawable.ic_flag),
+)
+
+@Composable
+private fun GoalOptionRow(option: GoalOption, isSelected: Boolean, onSelect: (TrainingGoalType) -> Unit) {
+    val colors = RideCompTheme.colors
+    val shape = RoundedCornerShape(RideCompDimens.cornerRadiusCard)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = RideCompDimens.touchTargetMin)
+            .clip(shape)
+            .background(if (isSelected) colors.accentTint else colors.surface)
+            .border(
+                width = if (isSelected) RideCompDimens.borderSelected else RideCompDimens.borderThin,
+                color = if (isSelected) colors.accent else colors.divider,
+                shape = shape,
+            )
+            .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(option.goal) }
+            .padding(horizontal = RideCompDimens.spacingSm, vertical = RideCompDimens.spacingXs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+    ) {
+        IconTile(option.iconRes, tint = if (isSelected) colors.accent else colors.textSecondary)
+        Column {
+            Text(
+                text = stringResource(goalTitleRes(option.goal)),
+                style = RideCompTheme.typography.bodyStrong,
+                color = colors.textPrimary,
+            )
+            Text(
+                text = stringResource(goalHintRes(option.goal)),
+                style = RideCompTheme.typography.caption,
+                color = colors.textSecondary,
+            )
+        }
+    }
+}
+
+@StringRes
+private fun goalTitleRes(goal: TrainingGoalType): Int = when (goal) {
+    TrainingGoalType.ENDURANCE -> R.string.training_goal_endurance
+    TrainingGoalType.PERFORMANCE -> R.string.training_goal_performance
+    TrainingGoalType.WEIGHT_LOSS -> R.string.training_goal_weight_loss
+    TrainingGoalType.EVENT_PREP -> R.string.training_goal_event_prep
+}
+
+@StringRes
+private fun goalHintRes(goal: TrainingGoalType): Int = when (goal) {
+    TrainingGoalType.ENDURANCE -> R.string.training_goal_endurance_hint
+    TrainingGoalType.PERFORMANCE -> R.string.training_goal_performance_hint
+    TrainingGoalType.WEIGHT_LOSS -> R.string.training_goal_weight_loss_hint
+    TrainingGoalType.EVENT_PREP -> R.string.training_goal_event_prep_hint
 }
 
 @StringRes

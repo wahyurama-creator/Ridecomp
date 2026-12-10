@@ -116,6 +116,10 @@
     <string name="training_goal_performance">Boost performance</string>
     <string name="training_goal_weight_loss">Lose weight</string>
     <string name="training_goal_event_prep">Prepare for an event</string>
+    <string name="training_goal_endurance_hint">Zone 2 base, the foundation for every goal</string>
+    <string name="training_goal_performance_hint">Threshold and VO2max work</string>
+    <string name="training_goal_weight_loss_hint">More volume, moderate intensity</string>
+    <string name="training_goal_event_prep_hint">Base, then taper before race day</string>
     <string name="training_goal_event_date">Target date</string>
     <string name="training_goal_event_date_pick">Pick a date</string>
     <!-- Daily reminder (T16.8, Fase 16 §7) -->

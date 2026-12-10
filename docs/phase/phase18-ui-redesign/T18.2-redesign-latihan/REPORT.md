@@ -207,6 +207,77 @@ Tidak ada.
 
 ### 12.6 Status
 Diuji lengkap di perangkat fisik (dark + light theme, semua dialog/sheet termasuk `ConfirmDialog`),
-tidak ada crash di seluruh sesi. **Masih menunggu konfirmasi pemilik sendiri** sebelum merge ke
-`main` (sisa yang belum dicek: layar 320 dp, kondisi training load terisi — risiko rendah, murni
-presentation layer yang sudah diverifikasi pola yang sama di bagian lain).
+tidak ada crash di seluruh sesi. Lanjut ke §13 (scope app-wide) sebelum status final — lihat §13.5.
+
+## 13. Perluasan scope (2026-12-11, permintaan pemilik mid-sesi): semua dialog/sheet di seluruh app
+
+Pemilik minta **semua** `AlertDialog`/`ModalBottomSheet`/`DatePickerDialog` bawaan di seluruh
+aplikasi (bukan cuma Latihan) diganti pakai `RideCompDialog`/`RideCompBottomSheet`. Disurvei dulu
+(`grep` seluruh modul) sebelum eksekusi — ternyata cuma ada **4 titik lagi** di luar yang sudah
+dikerjakan di §12, jadi langsung dikerjakan di branch yang sama (bukan task terpisah).
+
+### 13.1 Titik yang diganti
+| File | Komponen | Keterangan |
+|---|---|---|
+| `feature-ride/DataPagesEditorScreen.kt` | `MetricSheet` | `ModalBottomSheet` → `RideCompBottomSheet` dengan `title` (judul manual `Text` dihapus, dobel padding horizontal yang sebelumnya tidak sengaja ada di `Column` dalamnya ikut dirapikan) dan `containerColor` tetap `surfaceRaised` (dipertahankan — chip belum terpilih perlu kontras terhadap `surface`, lihat komentar existing). |
+| `feature-training/ShareCardUi.kt` | `CustomizeSheet` | `ModalBottomSheet` → `RideCompBottomSheet`, `containerColor` tetap `colors.bg` (dipertahankan sesuai kode asli). |
+| `feature-training/TrainingUi.kt` | `DatePickerDialog` (tanggal event "Persiapan event") | **Widget kalender Material tidak diganti** (beda API dari `AlertDialog`, lihat §12.2), tapi `shape`+`colors` (via `DatePickerDefaults.colors(containerColor=...)`) diterapkan, dan tombol "Simpan" diwarnai `accent` + ditambah tombol "Batal" yang sebelumnya tidak ada (gap kecil dari kode asli, ikut diperbaiki). |
+| `ui-common/FormComponents.kt` | `PickerDialog` | **Tidak dipakai di mana pun saat ini** (grep seluruh app: 0 pemanggil) — tetap direskin (`shape`+judul `cardTitle`) untuk konsistensi kalau dipakai nanti, tidak lewat `RideCompDialog` karena pola interaksinya beda (list yang memilih sendiri, tanpa tombol konfirmasi terpisah). |
+
+`RideCompBottomSheet` ditambah parameter `containerColor` (default `colors.surface`, bisa di-override) supaya dua kasus di atas yang sengaja pakai warna beda tetap bisa.
+
+### 13.2 Checklist kode
+- [x] `./gradlew ktlintCheck detekt lint test koverVerify` (seluruh proyek): ✅
+- [x] `./gradlew :app:assembleDebug`: ✅
+- [x] Tidak ada dialog/bottom sheet Material bawaan lagi di `:feature-ride`/`:feature-training` selain widget kalender/jam bawaan Android yang memang di luar scope (lihat §12.2)
+
+### 13.3 Dependency baru
+Tidak ada.
+
+### 13.4 Hasil testing (perangkat fisik, realme RMX3830)
+- **Halaman data → ganti metrik** (`Setelan → Profil aktivitas → Road → Halaman data → tap kotak`):
+  sheet tampil dengan judul "GANTI METRIK KOTAK 1", tidak ada padding dobel, chip & list metrik
+  normal.
+- **Bagikan → Kustomisasi** (`Riwayat → aktivitas → Bagikan sebagai gambar → ikon kustomisasi`):
+  sheet tampil dengan `containerColor` gelap polos seperti sebelumnya, semua switch/chip jalan.
+- **Tanggal event** (`Latihan → Ganti tujuan → Persiapan event`): kalender gelap senada, tombol
+  "Batal"/"Simpan" oranye.
+- `adb logcat` di seluruh sesi pengujian §12–13: tidak ada `FATAL`/`AndroidRuntime`.
+- **Belum dicek:** `PickerDialog` (tidak ada pemanggil di app saat ini, tidak bisa dipicu dari UI).
+
+### 13.5 Status
+Semua dialog/bottom sheet aplikasi yang benar-benar terpakai sudah diganti dan diuji di perangkat
+fisik (dark + light theme), tanpa crash. Lanjut ke §14 (feedback isi sheet "Ganti tujuan") sebelum
+status final.
+
+## 14. Revisi isi "Ganti tujuan" (2026-12-11) — feedback: "masih jelek"
+
+Shell sheet-nya (§12) sudah benar, tapi isinya cuma `ChoiceChips` polos (4 kotak teks rapat tanpa
+ikon/deskripsi) — balik ke arah mockup awal (icon tile + judul + subjudul per opsi, baris disorot
+oranye saat terpilih) yang sebelumnya belum sempat diimplementasikan untuk bagian ini (diterapkan
+untuk `PlanDayRow`, tapi lupa untuk `GoalSheet`).
+
+### 14.1 Perubahan
+- `TrainingUi.kt`: `GoalSheet` tidak lagi memanggil `ChoiceChips` — baris baru `GoalOptionRow` per
+  tujuan (`IconTile` + judul `bodyStrong` + subjudul `caption`, baris terpilih dapat background
+  `accentTint` + border `accent`, pakai `Modifier.selectable` untuk aksesibilitas radio group).
+  Ikon dipakai ulang dari `ui-common` (tidak ada aset baru): `ic_heart` (ketahanan), `ic_power`
+  (performa), `ic_tune` (turun berat badan — tidak ada ikon timbangan di set existing, ini
+  pilihan terdekat, dicatat sebagai keputusan saya), `ic_flag` (persiapan event).
+- `strings.xml` (en+id): 4 string subjudul baru (`training_goal_*_hint`), satu baris penjelasan
+  singkat per tujuan.
+
+### 14.2 Checklist kode
+- [x] Tanpa aset ikon baru (reuse existing)
+- [x] `./gradlew ktlintCheck detekt lint test koverVerify :app:assembleDebug`: ✅
+- [x] Tidak menyentuh ViewModel/use case
+
+### 14.3 Hasil testing
+Diuji di perangkat fisik (realme RMX3830): sheet "Ganti tujuan" sekarang tampil 4 baris dengan ikon
++ judul + subjudul, baris "Naikin performa" (lagi dipilih) disorot border oranye. Pilih "Persiapan
+event" membuka date picker seperti biasa, tanpa crash. `adb logcat`: tidak ada `FATAL`/
+`AndroidRuntime`.
+
+### 14.4 Status
+Diterapkan dan diuji di perangkat. **Masih menunggu konfirmasi final pemilik** sebelum merge ke
+`main` — sisa yang belum dicek dari sesi ini: layar 320 dp, kondisi training load terisi.

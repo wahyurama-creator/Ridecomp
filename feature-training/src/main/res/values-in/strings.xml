@@ -113,6 +113,10 @@
     <string name="training_goal_performance">Naikin performa</string>
     <string name="training_goal_weight_loss">Turun berat badan</string>
     <string name="training_goal_event_prep">Persiapan event</string>
+    <string name="training_goal_endurance_hint">Base zona 2, fondasi semua tujuan</string>
+    <string name="training_goal_performance_hint">Latihan ambang dan VO2max</string>
+    <string name="training_goal_weight_loss_hint">Volume lebih banyak, intensitas sedang</string>
+    <string name="training_goal_event_prep_hint">Base dulu, lalu taper jelang hari H</string>
     <string name="training_goal_event_date">Tanggal target</string>
     <string name="training_goal_event_date_pick">Pilih tanggal</string>
     <!-- Pengingat harian (T16.8, Fase 16 §7) -->

@@ -15,6 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 
@@ -80,6 +81,9 @@ fun RideCompBottomSheet(
     /** Null when [content] already carries its own heading (e.g. a single [ChoiceChips] group). */
     title: String? = null,
     sheetState: SheetState = rememberModalBottomSheetState(),
+    /** `surface` by default; a sheet with chips raised above it (e.g. a metric picker) may need
+     * `surfaceRaised` so its unselected chips stay visible, or `bg` to blend into the page behind it. */
+    containerColor: Color = RideCompTheme.colors.surface,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = RideCompTheme.colors
@@ -91,7 +95,7 @@ fun RideCompBottomSheet(
             topStart = RideCompDimens.cornerRadiusHero,
             topEnd = RideCompDimens.cornerRadiusHero,
         ),
-        containerColor = colors.surface,
+        containerColor = containerColor,
         dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) },
     ) {
         Column(

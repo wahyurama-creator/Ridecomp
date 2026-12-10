@@ -337,7 +337,8 @@ fun <T> PickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        shape = RoundedCornerShape(RideCompDimens.cornerRadiusCard),
+        title = { Text(title, style = RideCompTheme.typography.cardTitle, color = RideCompTheme.colors.textPrimary) },
         text = {
             LazyColumn {
                 items(choices, key = { it.label }) { choice ->
