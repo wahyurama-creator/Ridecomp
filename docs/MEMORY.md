@@ -42,11 +42,13 @@ Peta lengkap: [INDEX.md](INDEX.md).
   brainstorming+mockup browser → kartu "Hari ini" jadi durasi-angka-besar, `MetricCard` pakai
   `Badge` pill, `PlansUi.kt` (follow-up T18.2 yang sempat ditunda) kini direstyle jadi timeline
   per-hari (`ListCard`+`PlanDayRow`), list rencana dapat progress dot. `ktlintCheck detekt lint
-  test koverVerify assembleDebug` ✅, **uji perangkat fisik belum dilakukan** (tidak ada
-  perangkat/emulator di sesi ini) — lihat [REPORT T18.2 §11](phase/phase18-ui-redesign/T18.2-redesign-latihan/REPORT.md).
-  Jangan ditandai selesai sebelum pemilik cek di device.
-- **Task berikutnya:** Pemilik uji branch `feature/T18.2-redesign-latihan-lanjutan` di perangkat,
-  lalu merge kalau diterima. Setelah itu: cek & merge branch
+  test koverVerify assembleDebug` ✅, **diuji di HP fisik (realme RMX3830) via adb** — tab Latihan,
+  Rencana (list/detail/builder), Riwayat→Rekor semua render benar, tanpa crash di logcat. Belum
+  dicek: light theme, 320 dp, kondisi training load terisi — lihat
+  [REPORT T18.2 §11](phase/phase18-ui-redesign/T18.2-redesign-latihan/REPORT.md). Jangan ditandai
+  selesai sebelum pemilik sendiri konfirmasi diterima.
+- **Task berikutnya:** Pemilik cek sendiri hasil di perangkat (atau terima laporan di atas), lalu
+  merge kalau diterima. Setelah itu: cek & merge branch
   `feature/T17.2-redesign-recording-notification` ke `main` (lihat catatan Fase 17 di atas), lalu
   lanjut **T17.3 — Verifikasi & uji perangkat**. Follow-up lain (belum dijadwalkan): track-sketch/
   peta nyata (bukan placeholder) di kartu Riwayat & Rute (T18.1/T18.3).

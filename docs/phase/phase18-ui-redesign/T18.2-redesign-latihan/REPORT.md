@@ -110,12 +110,22 @@ Tidak ada.
 - `./gradlew :app:assembleDebug`: ✅
 - `scripts/check-docs-links.sh` + `scripts/check-status-sync.py`: ✅
 - Unit test baru: 0 (murni UI presentation layer)
-- **Uji perangkat fisik (HP low-end, build rilis): BELUM DILAKUKAN sesi ini** — tidak ada
-  perangkat/emulator terhubung di sesi ini (lihat memori `no-android-emulator-install`: pemilik
-  diminta dulu sebelum instal emulator). Perlu dicek manual oleh pemilik sebelum task ini dianggap
-  diterima, terutama: kontras teks di atas `okTint`/`warnTint` pada `PlanDayRow` (light & dark),
-  ukuran sentuh `ListCardRow` saat `onClick` null (tab di `WeekCard`, bukan `BuilderWeek`), dan
-  render `IconTile` baru di `TodayHeroCard` tidak terlalu ramai di layar 320 dp.
+- **Uji perangkat fisik (realme RMX3830, Android 15, build debug, via adb — bukan emulator):**
+  ✅ dilakukan di sesi ini.
+  - Tab **Latihan**: kartu "Hari ini" tampil durasi besar + ikon hati, tanpa crash. Data training
+    load (Fitness/Fatigue/Form/zona) tidak muncul karena akun tes belum punya cukup riwayat —
+    sama seperti kondisi di T18.2 awal, bukan regresi baru.
+  - **Rencana latihan** (list, detail "Base Zona 2" & "Persiapan lomba", builder "Rencana baru"):
+    timeline per hari tampil rapi — dot hijau (zona 2/pemulihan), badge merah (zona 4 ambang)
+    kontras baik di kartu gelap; hari istirahat beda warna; dialog edit hari di builder masih
+    berfungsi normal.
+  - **Riwayat → Rekor**: tidak ada regresi — badge oranye masih seperti T18.2 awal, `BadgeTone.TRACK`
+    baru tidak mengganggu tone lain.
+  - `adb logcat` setelah seluruh sesi: tidak ada `FATAL`/`AndroidRuntime` dari
+    `com.ridecomp.app.debug`.
+  - **Belum dicek** di sesi ini: light theme, layar 320 dp, dan kondisi dengan training load/CTL-ATL
+    terisi (Fitness/Fatigue/Form & bar zona belum tervisualisasi dengan data nyata) — akun tes tidak
+    punya riwayat yang cukup.
 
 ### 11.5 Keamanan
 Tidak relevan — tidak ada input eksternal/komponen baru/izin baru.
@@ -125,5 +135,7 @@ Tidak ada penyimpangan baru. Follow-up `PlansUi.kt` dari §8 (revisi awal T18.2)
 revisi ini**, bukan lagi ditunda.
 
 ### 11.7 Status
-**Belum diterima** — menunggu pemilik uji di perangkat (lihat §11.4) sebelum ditandai selesai di
-`docs/MEMORY.md`/`STATUS.md`.
+Diuji di perangkat fisik (§11.4), tidak ada crash/regresi pada bagian yang bisa dicek dengan data
+akun tes saat ini. **Belum diterima secara resmi** — pemilik belum melihat sendiri (light theme,
+320 dp, dan kondisi training load terisi juga belum dicek); tandai diterima di
+`docs/MEMORY.md`/`STATUS.md` setelah pemilik konfirmasi.
