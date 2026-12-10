@@ -37,6 +37,7 @@ Mulai dari [MEMORY.md](MEMORY.md) (status & cara baca). Nomor file (`08-CODING-R
 | phase/phase14-physics-accuracy | [PHASE-PLAN](phase/phase14-physics-accuracy/PHASE-PLAN.md) | [STATUS](phase/phase14-physics-accuracy/STATUS.md) |
 | phase/phase15-strava-webhook | [PHASE-PLAN](phase/phase15-strava-webhook/PHASE-PLAN.md) | [STATUS](phase/phase15-strava-webhook/STATUS.md) |
 | phase/phase16-training-coach | [PHASE-PLAN](phase/phase16-training-coach/PHASE-PLAN.md) | [STATUS](phase/phase16-training-coach/STATUS.md) |
+| phase/phase17-live-update-notification | [PHASE-PLAN](phase/phase17-live-update-notification/PHASE-PLAN.md) | [STATUS](phase/phase17-live-update-notification/STATUS.md) |
 
 ## Lainnya
 - [releases/](releases) — catatan rilis & [PRIVACY](releases/PRIVACY.md)
