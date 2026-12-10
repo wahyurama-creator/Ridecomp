@@ -7,7 +7,7 @@ Related: T16.6 (layar Latihan baru akan menggantikan isi tab "Latihan" yang seme
 
 # Feature Report — T16.5: BottomNav redesign
 
-**Tanggal:** 2026-12-10
+**Tanggal:** 2026-12-10 (perbaikan tampilan FAB: 2026-12-10, branch `fix/T16.5-bottomnav-fab-alignment`)
 **Branch:** `feature/T16.5-bottomnav-redesign`
 **Status:** Menunggu review pemilik
 
@@ -67,6 +67,24 @@ Tidak ada resource berat baru (navigasi UI murni). Sensor tetap diakuisisi/dilep
 ## 9. Risiko & bug yang diketahui
 - Dua bug pre-existing ditemukan saat audit (lihat `BUGS.md`), tidak diperbaiki di task ini (di luar lingkup BottomNav).
 - Duplikasi akses ke `TrainingRoute` (tab BottomNav baru + sub-tab Riwayat) sampai T16.6 selesai.
+
+### Perbaikan tampilan FAB (sesudah merge, feedback pemilik)
+Pemilik menilai tampilan awal "kurang": lingkaran FAB numpang di garis divider (bukan di tengahnya) dan label
+"Ride" nanggung di luar warna bar. Diperbaiki (`fix/T16.5-bottomnav-fab-alignment`):
+- `NavFabCapsule` sekarang punya latar `surfaceAlt` sendiri (bukan transparan) yang naik bersama lingkaran,
+  jadi label "Ride" selalu di atas warna bar, bukan `bg` hitam polos, dan divider tidak pernah memotong FAB
+  (digambar di atas, Z-order terakhir).
+- Posisi vertikal dihitung dari rumus yang sama dipakai tab biasa: setiap ikon tab berakhir di
+  `spacingS + iconSize` (8 + 24 = 32 dp) dari divider; `bottomNavFabRise` = `bottomNavFabSize − 32 dp` = 32 dp,
+  sehingga lingkaran FAB (64 dp) **tepat di tengah garis divider** (naik 32 dp, turun 32 dp) dan label "Ride"
+  sejajar vertikal dengan label tab lain ("Riwayat", "Latihan", dst).
+- Lebar capsule disamakan dengan lebar spacer tengah di `Row` (`bottomNavFabSize`, bukan konstanta lebar
+  terpisah yang lebih lebar) — ditemukan saat audit ulang: lebar lebih besar membuat capsule menutupi huruf
+  terakhir label "Latihan" ("Latihar"). Disatukan ke satu sumber kebenaran supaya tidak bisa tumpang tindih lagi.
+- `TextOverflow.Ellipsis` ditambah di label tab & label FAB sebagai jaring pengaman kalau ada label lebih
+  panjang di masa depan.
+- Diverifikasi ulang: `ktlintCheck detekt lint test koverVerify assembleDebug` ✅; HP fisik di 320 dp & 412 dp
+  (`scripts/screens/capture.sh`) — FAB di tengah divider, label "Ride" sejajar, "Latihan" utuh.
 
 ## 10. Cara menguji (untuk pemilik proyek)
 1. `./gradlew installDebug`, buka app.
