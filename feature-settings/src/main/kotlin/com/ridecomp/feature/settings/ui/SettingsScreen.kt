@@ -4,13 +4,16 @@ import android.os.Build
 import android.text.format.Formatter
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -19,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -33,6 +37,8 @@ import com.ridecomp.feature.settings.R
 import com.ridecomp.feature.settings.viewmodel.SettingsUiState
 import com.ridecomp.feature.settings.viewmodel.SettingsViewModel
 import com.ridecomp.ui.R as UiR
+import com.ridecomp.ui.component.Badge
+import com.ridecomp.ui.component.BadgeTone
 import com.ridecomp.ui.component.CardTone
 import com.ridecomp.ui.component.IconTile
 import com.ridecomp.ui.component.ListCard
@@ -205,6 +211,7 @@ fun SettingsScreen(
                     stringResource(R.string.settings_battery_help_brand, Build.MANUFACTURER)
                 },
                 onClick = { onSectionClick(SettingsSection.BATTERY_HELP) },
+                iconRes = UiR.drawable.ic_battery,
             )
             settingsGroups().forEach { group ->
                 val sections = group.sections.filter {
@@ -237,18 +244,49 @@ private fun ProfileHeroCard(state: SettingsUiState, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
         ) {
-            IconTile(UiR.drawable.ic_heart, tint = colors.accent)
-            Column(modifier = Modifier.weight(1f)) {
+            Box(
+                modifier = Modifier
+                    .size(RideCompDimens.iconSizeLarge)
+                    .clip(RoundedCornerShape(RideCompDimens.cornerRadiusSmall))
+                    .background(colors.accentTint),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(UiR.drawable.ic_heart),
+                    contentDescription = null,
+                    tint = colors.accent,
+                    modifier = Modifier.size(RideCompDimens.iconSize),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
+            ) {
                 Text(
                     text = stringResource(R.string.settings_profile),
-                    style = RideCompTheme.typography.cardTitle,
+                    style = RideCompTheme.typography.title,
                     color = colors.textPrimary,
                 )
-                Text(
-                    text = profileSummary(state) ?: stringResource(R.string.settings_profile_hero_empty),
-                    style = RideCompTheme.typography.caption,
-                    color = colors.textSecondary,
-                )
+                if (state.profile != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs)) {
+                        Badge(text = "${state.profile.weightKg.plain()} kg", tone = BadgeTone.ACCENT)
+                        state.profile.ftpW?.let { Badge(text = "FTP $it", tone = BadgeTone.ACCENT) }
+                        Badge(
+                            text = pluralStringResource(
+                                R.plurals.settings_bikes_value,
+                                state.bikeCount,
+                                state.bikeCount,
+                            ),
+                            tone = BadgeTone.ACCENT,
+                        )
+                    }
+                } else {
+                    Text(
+                        text = stringResource(R.string.settings_profile_hero_empty),
+                        style = RideCompTheme.typography.caption,
+                        color = colors.textSecondary,
+                    )
+                }
             }
             Icon(
                 painter = painterResource(UiR.drawable.ic_chevron_right),
