@@ -1,17 +1,21 @@
 package com.ridecomp.feature.history.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -42,6 +47,8 @@ import com.ridecomp.feature.history.viewmodel.HistoryUiEvent
 import com.ridecomp.feature.history.viewmodel.HistoryUiState
 import com.ridecomp.feature.history.viewmodel.HistoryViewModel
 import com.ridecomp.ui.R as UiR
+import com.ridecomp.ui.component.Badge
+import com.ridecomp.ui.component.BadgeTone
 import com.ridecomp.ui.component.BigButton
 import com.ridecomp.ui.component.BigButtonSize
 import com.ridecomp.ui.component.LinkText
@@ -175,10 +182,15 @@ private fun ActivitiesTab(
     }
 }
 
-/** "BULAN INI · RIDE · TANJAKAN" (13-UI-SCREENS #11). */
+/** "BULAN INI · RIDE · TANJAKAN" (13-UI-SCREENS #11, Fase 18: label section + hierarki diperkuat). */
 @Composable
 private fun MonthCard(month: PeriodTotals, format: UnitFormatter) {
     RideCompCard {
+        Text(
+            text = stringResource(R.string.history_month_summary_title),
+            style = RideCompTheme.typography.navLabel,
+            color = RideCompTheme.colors.textSecondary,
+        )
         // Below 360 dp a gap keeps "1.234,5 km" off the next column (audit T13.1 #2); none above (R1).
         Row(horizontalArrangement = Arrangement.spacedBy(RideCompTheme.dimens.statColumnGap)) {
             MonthStat(
@@ -230,12 +242,11 @@ private fun ActivityCard(
             )
             // Only good news here: a ride that was not exported is normal, not a warning (D-86).
             if (isExported) {
-                Text(
+                Badge(
                     text = stringResource(
                         if (isOnStrava) R.string.history_on_strava else R.string.history_fit_exported,
                     ),
-                    style = RideCompTheme.typography.caption.copy(fontWeight = FontWeight.Bold),
-                    color = colors.ok,
+                    tone = BadgeTone.OK,
                 )
             }
         }
@@ -243,6 +254,16 @@ private fun ActivityCard(
             text = relativeTime(ride.startedAtMs, nowMs),
             style = RideCompTheme.typography.caption,
             color = colors.textSecondary,
+        )
+        // Track sketch needs the ride's polyline, not yet in HistoryUiState (T18.1 is UI-only,
+        // see docs/phase/phase18-ui-redesign/T18.1-redesign-riwayat/PLAN.md §4.1): neutral
+        // placeholder for now, swapped for a real TrackSketch once the state carries points.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(RideCompDimens.cardTrackPlaceholderHeight)
+                .clip(RoundedCornerShape(RideCompDimens.cornerRadiusCard))
+                .background(colors.surfaceAlt),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingM)) {
             CardStat(format.distance(ride.totals.distanceM), format.distanceUnit)
