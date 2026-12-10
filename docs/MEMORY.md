@@ -21,16 +21,19 @@ Peta lengkap: [INDEX.md](INDEX.md).
   pemilik 2026-12-10, belum ada kode ditulis). Rencana:
   [phase/phase17-live-update-notification/PHASE-PLAN.md](phase/phase17-live-update-notification/PHASE-PLAN.md).
 - **Task terakhir:** **T16.9 — Penutup fase (Fase 16)** — `docs/core/12-FEATURE-SPECS.md` §10.4 (spec coach: objektif/rencana harian/pengingat) dan `docs/core/05-DATA-MODEL.md` (kunci `settings` pengingat, `training.reminder_enabled/_hour/_minute`) diperbarui; `09-RELIABILITY-RULES.md` §1/BAT-05 sudah lebih dulu diperbarui di T16.8. Tidak ada dependency baru sepanjang Fase 16 → `dependencyCheckAggregate` dilewati. Screenshot semua layar baru (gelap+terang, 320 dp) **dilewati** — butuh perangkat fisik/emulator di luar sesi ini, pemilik eksplisit minta ditutup tanpa itu (D-171). Fase 16 ditutup ✅ 9/9. [Report](phase/phase16-training-coach/T16.9-penutup-fase/REPORT.md).
-- **Task terakhir (diterima):** **T18.1 — Redesign Riwayat** (branch
-  `feature/T18.1-redesign-riwayat`, merge ke `main` menyusul) — `MonthCard` dapat label section,
-  `ActivityCard` dapat placeholder track-sketch + `Badge` pill status ekspor (komponen `Badge` baru
-  di `ui-common`, reusable T18.2–T18.4), tabel Lap di `ActivityDetailScreen` diganti kartu per-lap +
-  badge "Tercepat". Palet warna tidak berubah. `ktlintCheck detekt lint test koverVerify
-  assembleDebug` ✅; kartu Lap baru belum diverifikasi visual (tidak ada ride uji ≥2 lap).
-  Keputusan: mini track-sketch nyata (polyline) **ditunda**, T18.1 dibatasi UI-only.
+- **Fase selesai sebagian:** T18.1 — Redesign Riwayat **diterima & sudah di-merge ke `main`**
+  (Badge pill status ekspor, kartu per-lap, `ui-common/Badge.kt` baru).
   [Report](phase/phase18-ui-redesign/T18.1-redesign-riwayat/REPORT.md).
-- **Task berikutnya:** **T18.2 — Redesign Latihan** (rencana ① perlu ditulis & disetujui dulu).
-  Setelah T18.2–T18.4 kelar, lanjut Fase 17 (T17.1 — Riset & POC `NotificationCompat.ProgressStyle`).
+- **Task terakhir (menunggu review):** **T18.2 — Redesign Latihan** (branch
+  `feature/T18.2-redesign-latihan`, belum di-merge) — `RecordRow`/`SegmentRow` pakai `Badge` untuk
+  nilai PR/waktu terbaik, `TrainingUi` dapat `SectionHeader` "Analisis beban latihan", bar zona
+  jadi pill. `ktlintCheck detekt lint test koverVerify assembleDebug` ✅. **Belum terverifikasi
+  visual:** badge Segmen (device test tanpa segmen tersimpan) dan blok Analisis/ZonesCard di
+  Latihan (device test tanpa training load terbentuk). `PlansUi.kt` (editor rencana) **ditunda**,
+  belum direstyle. [Report](phase/phase18-ui-redesign/T18.2-redesign-latihan/REPORT.md).
+- **Task berikutnya:** Review & terima T18.2 (perhatikan device dengan data training load/segmen
+  nyata untuk verifikasi visual penuh), lalu **T18.3 — Redesign Rute**. Setelah T18.3–T18.4 kelar,
+  lanjut Fase 17 (T17.1 — Riset & POC `NotificationCompat.ProgressStyle`).
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
