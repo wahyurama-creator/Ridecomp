@@ -61,6 +61,10 @@ object RideCompDimens {
     val pageDotSize = 6.dp
     val pageDotActiveWidth = 20.dp
     val rideBottomBarHeight = 64.dp
+
+    /** RIDE button in [com.ridecomp.ui.component.RideCompBottomNav] (T16.5): a FAB rising above the bar. */
+    val bottomNavFabSize = 64.dp
+    val bottomNavFabRise = 16.dp
     val dividerThickness = 1.dp
     val dividerThicknessLight = 2.dp
     val iconSize = 24.dp

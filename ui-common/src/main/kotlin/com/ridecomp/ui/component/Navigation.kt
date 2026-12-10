@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -89,37 +91,89 @@ fun TopBarBack(
 @Immutable
 data class BottomNavItem(val label: String, @param:DrawableRes val iconRes: Int, val isSelected: Boolean)
 
-/** BottomNav (13-UI-SCREENS §2): five tabs on `surfaceAlt`; the active one in `accent` and bold. */
+/**
+ * BottomNav (13-UI-SCREENS §2, redesigned T16.5): four regular tabs ([items]) plus [centerItem] (Ride),
+ * drawn as a round FAB rising above the bar on `accent` — not a regular tab.
+ */
 @Composable
-fun RideCompBottomNav(items: ImmutableList<BottomNavItem>, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun RideCompBottomNav(
+    items: ImmutableList<BottomNavItem>,
+    onSelect: (Int) -> Unit,
+    centerItem: BottomNavItem,
+    onCenterClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = RideCompTheme.colors
-    Column(modifier = modifier.fillMaxWidth().background(colors.surfaceAlt)) {
-        HorizontalDivider(thickness = RideCompDimens.dividerThickness, color = colors.divider)
-        Row(modifier = Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup()) {
-            items.forEachIndexed { index, item ->
-                val tint = if (item.isSelected) colors.accent else colors.textSecondary
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = RideCompDimens.touchTargetMin)
-                        .selectable(selected = item.isSelected, role = Role.Tab) { onSelect(index) }
-                        .padding(vertical = RideCompDimens.spacingS),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
-                ) {
-                    // Decorative: the label below names the tab.
-                    Icon(painterResource(item.iconRes), contentDescription = null, tint = tint)
-                    Text(
-                        text = item.label,
-                        style = RideCompTheme.typography.navLabel.copy(
-                            fontWeight = if (item.isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                        ),
-                        color = tint,
-                        maxLines = 1,
-                    )
+    Box(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().background(colors.surfaceAlt)) {
+            HorizontalDivider(thickness = RideCompDimens.dividerThickness, color = colors.divider)
+            Row(modifier = Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup()) {
+                val half = items.size / 2
+                items.subList(0, half).forEachIndexed { index, item ->
+                    NavTab(item, modifier = Modifier.weight(1f)) { onSelect(index) }
+                }
+                Box(modifier = Modifier.width(RideCompDimens.bottomNavFabSize))
+                items.subList(half, items.size).forEachIndexed { offset, item ->
+                    NavTab(item, modifier = Modifier.weight(1f)) { onSelect(half + offset) }
                 }
             }
         }
+        NavFab(
+            centerItem,
+            onClick = onCenterClick,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = -RideCompDimens.bottomNavFabRise),
+        )
+    }
+}
+
+@Composable
+private fun NavTab(item: BottomNavItem, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val colors = RideCompTheme.colors
+    val tint = if (item.isSelected) colors.accent else colors.textSecondary
+    Column(
+        modifier = modifier
+            .heightIn(min = RideCompDimens.touchTargetMin)
+            .selectable(selected = item.isSelected, role = Role.Tab, onClick = onClick)
+            .padding(vertical = RideCompDimens.spacingS),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
+    ) {
+        // Decorative: the label below names the tab.
+        Icon(painterResource(item.iconRes), contentDescription = null, tint = tint)
+        Text(
+            text = item.label,
+            style = RideCompTheme.typography.navLabel.copy(
+                fontWeight = if (item.isSelected) FontWeight.Bold else FontWeight.SemiBold,
+            ),
+            color = tint,
+            maxLines = 1,
+        )
+    }
+}
+
+/** The RIDE button (§3): a round FAB on `accent`, its label below, large enough to clear UI-07 (56 dp). */
+@Composable
+private fun NavFab(item: BottomNavItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = RideCompTheme.colors
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .size(RideCompDimens.bottomNavFabSize)
+                .clip(CircleShape)
+                .background(colors.accent)
+                .selectable(selected = item.isSelected, role = Role.Tab, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(item.iconRes), contentDescription = null, tint = colors.bg)
+        }
+        Text(
+            text = item.label,
+            style = RideCompTheme.typography.navLabel.copy(fontWeight = FontWeight.Bold),
+            color = colors.accent,
+            maxLines = 1,
+        )
     }
 }
 
@@ -234,13 +288,14 @@ private fun NavigationPreview() {
             Box(modifier = Modifier.size(RideCompDimens.spacingXs))
             RideCompBottomNav(
                 items = persistentListOf(
-                    BottomNavItem("Ride", R.drawable.ic_nav_ride, isSelected = true),
                     BottomNavItem("Riwayat", R.drawable.ic_nav_history, isSelected = false),
+                    BottomNavItem("Latihan", R.drawable.ic_nav_training, isSelected = false),
                     BottomNavItem("Rute", R.drawable.ic_nav_routes, isSelected = false),
-                    BottomNavItem("Sensor", R.drawable.ic_nav_sensors, isSelected = false),
                     BottomNavItem("Setelan", R.drawable.ic_nav_settings, isSelected = false),
                 ),
                 onSelect = {},
+                centerItem = BottomNavItem("Ride", R.drawable.ic_nav_ride, isSelected = true),
+                onCenterClick = {},
             )
         }
     }

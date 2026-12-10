@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
@@ -13,6 +14,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.ridecomp.app.DevTools
+import com.ridecomp.app.R
 import com.ridecomp.core.model.GuideTip
 import com.ridecomp.core.model.GuideTopic
 import com.ridecomp.core.model.PlanRef
@@ -64,10 +66,14 @@ import com.ridecomp.feature.training.ui.SegmentEditorRoute
 import com.ridecomp.feature.training.ui.SegmentsRoute
 import com.ridecomp.feature.training.ui.ShareCardRoute
 import com.ridecomp.feature.training.ui.TrainingRoute
+import com.ridecomp.ui.component.ScreenScaffold
 
 /** Routes that are not bottom-bar tabs, in one place. */
 object AppRoutes {
     const val ONBOARDING = "onboarding"
+
+    /** Sensors (T16.5): no longer a bottom-bar tab, reached from Home and the pre-ride flow. */
+    const val SENSORS = "sensors"
     const val ARG_ROUTE_ID = "routeId"
     const val PRE_RIDE = "pre_ride?$ARG_ROUTE_ID={$ARG_ROUTE_ID}"
 
@@ -149,7 +155,7 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
         composable(AppRoutes.ONBOARDING) {
             OnboardingRoute(
                 onDone = { navController.navigateClearingBackStack(TopLevelDestination.HOME.route) },
-                onOpenSensors = { navController.navigate(TopLevelDestination.SENSORS.route) },
+                onOpenSensors = { navController.navigate(AppRoutes.SENSORS) },
                 bikeStep = { header, onSaved, stepModifier ->
                     OnboardingBikeForm(header = header, onSaved = onSaved, modifier = stepModifier)
                 },
@@ -159,6 +165,11 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
         bikeGraph(navController)
         planGraph(navController)
         historyGraph(navController)
+        composable(TopLevelDestination.TRAINING.route) {
+            ScreenScaffold(title = stringResource(R.string.nav_training)) {
+                TrainingTab(navController)
+            }
+        }
         segmentGraph(navController)
         composable(TopLevelDestination.ROUTES.route) {
             val incoming by IncomingGpx.uri.collectAsStateWithLifecycle()
@@ -191,7 +202,7 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
                 onRideRoute = { navController.navigate(AppRoutes.preRide(it)) },
             )
         }
-        composable(TopLevelDestination.SENSORS.route) {
+        composable(AppRoutes.SENSORS) {
             SensorsRoute(
                 onOpenWatchGuide = { navController.navigate(AppRoutes.helpTopic(GuideTopic.WATCHES)) },
                 tipContent = {
@@ -285,7 +296,7 @@ private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
             tipContent = {
                 GuideTip(GuideTip.FIRST_RIDE, onLearnMore = { navController.navigate(AppRoutes.helpTopic(it)) })
             },
-            onOpenSensors = { navController.navigateToTopLevel(TopLevelDestination.SENSORS) },
+            onOpenSensors = { navController.navigate(AppRoutes.SENSORS) },
         )
     }
     preRideDestination(navController)
@@ -339,7 +350,7 @@ private fun ActivityDetail(id: Long, navController: NavHostController) {
         activityId = id,
         onDeleted = { navController.popBackStack() },
         onOpenStravaHelp = { navController.navigate(AppRoutes.STRAVA_HELP) },
-        onOpenSensors = { navController.navigateToTopLevel(TopLevelDestination.SENSORS) },
+        onOpenSensors = { navController.navigate(AppRoutes.SENSORS) },
         onOpenProfile = { navController.navigate(AppRoutes.PROFILE) },
         onBack = { navController.popBackStack() },
         tipContent = {
@@ -527,6 +538,7 @@ private fun NavGraphBuilder.preRideDestination(navController: NavHostController)
             onChooseRoute = { navController.navigateToTopLevel(TopLevelDestination.ROUTES) },
             onManageBikes = { navController.navigate(BikeRoutes.BIKES) },
             onOpenProfile = { navController.navigate(AppRoutes.PROFILE) },
+            onOpenSensors = { navController.navigate(AppRoutes.SENSORS) },
             onStarted = {
                 navController.navigate(AppRoutes.RIDE) {
                     popUpTo(AppRoutes.PRE_RIDE) { inclusive = true }
