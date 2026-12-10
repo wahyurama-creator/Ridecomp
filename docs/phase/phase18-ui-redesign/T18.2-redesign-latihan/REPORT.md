@@ -78,3 +78,52 @@ Tidak relevan — tidak ada input eksternal/komponen baru/izin baru.
 3. Riwayat → tab **Segmen** (butuh ≥1 segmen tersimpan): cek badge waktu terbaik di list.
 4. Tab **Latihan** (butuh beberapa hari training load/CTL-ATL terbentuk): cek label "Analisis
    beban latihan" di atas kartu Fitness/Fatigue/Form, dan bar zona HR berujung bulat (pill).
+
+## 11. Revisi lanjutan (2026-12-11) — branch `feature/T18.2-redesign-latihan-lanjutan`
+
+Pemilik merasa layar Latihan masih membosankan setelah T18.2 awal; direstyle lagi lewat sesi
+brainstorming dengan mockup browser (3 panel kasar, lalu 3 opsi kartu "Hari ini"), opsi **B**
+(durasi sebagai angka besar) dipilih pemilik. Scope: semua layar di `:feature-training`
+(`TrainingUi.kt`, `PlansUi.kt`), termasuk **`PlansUi.kt` yang ditunda di §8** — follow-up itu
+sekarang dikerjakan di revisi ini.
+
+### 11.1 Perubahan
+| File | Perubahan |
+|---|---|
+| `TrainingUi.kt` | `TodayHeroCard` dirombak: durasi jadi angka besar (`statValue`) warna sesuai jenis hari, `IconTile` jenis hari (ikon existing: `ic_pause`/`ic_heart`/`ic_power`/`ic_warning`, tidak ada aset baru), label gabung "HARI INI · <jenis>". `MetricCard` (Fitness/Fatigue/Form): label jadi `Badge` (tone baru `TRACK` untuk Fitness) menggantikan teks polos. `ZonesCard`: pakai token `zoneBarHeight` yang memang untuk ini (sebelumnya salah pakai `storageBarHeight`). |
+| `PlansUi.kt` | `PlanRow` (list rencana yang diikuti): progress dot "minggu x/N" menggantikan teks ukuran statis. `WeekCard`/`BuilderWeek`: dari `Row` teks rapat jadi `ListCard` timeline per hari (`PlanDayRow` baru, dipakai bersama) — dot warna per intensitas (hijau=easy, oranye=tempo, merah=threshold/VO2max, hijau juga untuk "hari ini"), `Badge` durasi, subtitle nama intensitas. |
+| `ui-common/Badge.kt` | `BadgeTone` tambah `TRACK` (biru, reuse `colors.track`) — dipakai `MetricCard` Fitness, additive, tidak mengubah tone lain. |
+| `feature-training/model/PlanText.kt` | `Intensity.badgeTone()` dan `Intensity.dotColor()` baru (easy/tempo/hard → ok/accent/danger). |
+| `strings.xml` (en + id) | `training_today_minutes_unit`, `plan_progress` baru. |
+
+### 11.2 Dependency baru
+Tidak ada.
+
+### 11.3 Checklist kode
+- [x] Tanpa magic number baru di luar token `RideCompDimens` existing (`pageDotSize` dipakai ulang untuk dot progres & dot hari, `zoneBarHeight` diperbaiki)
+- [x] Tidak menambah aset ikon baru — ikon hari pakai yang sudah ada di `ui-common` drawable
+- [x] Tidak menyentuh ViewModel/use case/model domain
+- [x] `@ThemePreviews` ditambahkan untuk `TrainingContent` (sebelumnya **tidak ada preview sama sekali** untuk layar ini — gap dari sebelum Fase 18, bukan ditambahkan Fase 18; ditutup di revisi ini) dan preview `PlansPreview`/`PlanBuilderPreview` existing otomatis ikut berubah karena memanggil kode yang sama
+
+### 11.4 Hasil testing
+- `./gradlew ktlintCheck detekt lint test koverVerify` (seluruh proyek): ✅
+- `./gradlew :app:assembleDebug`: ✅
+- `scripts/check-docs-links.sh` + `scripts/check-status-sync.py`: ✅
+- Unit test baru: 0 (murni UI presentation layer)
+- **Uji perangkat fisik (HP low-end, build rilis): BELUM DILAKUKAN sesi ini** — tidak ada
+  perangkat/emulator terhubung di sesi ini (lihat memori `no-android-emulator-install`: pemilik
+  diminta dulu sebelum instal emulator). Perlu dicek manual oleh pemilik sebelum task ini dianggap
+  diterima, terutama: kontras teks di atas `okTint`/`warnTint` pada `PlanDayRow` (light & dark),
+  ukuran sentuh `ListCardRow` saat `onClick` null (tab di `WeekCard`, bukan `BuilderWeek`), dan
+  render `IconTile` baru di `TodayHeroCard` tidak terlalu ramai di layar 320 dp.
+
+### 11.5 Keamanan
+Tidak relevan — tidak ada input eksternal/komponen baru/izin baru.
+
+### 11.6 Penyimpangan dari spesifikasi / RULE-EXCEPTION
+Tidak ada penyimpangan baru. Follow-up `PlansUi.kt` dari §8 (revisi awal T18.2) **selesai di
+revisi ini**, bukan lagi ditunda.
+
+### 11.7 Status
+**Belum diterima** — menunggu pemilik uji di perangkat (lihat §11.4) sebelum ditandai selesai di
+`docs/MEMORY.md`/`STATUS.md`.

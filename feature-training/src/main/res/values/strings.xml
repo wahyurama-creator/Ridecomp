@@ -124,6 +124,7 @@
     <string name="training_reminder_time">Time: %1$02d:%2$02d</string>
     <string name="training_goal_save">Save</string>
     <string name="training_today">Today</string>
+    <string name="training_today_minutes_unit">min</string>
     <string name="training_tomorrow">Tomorrow</string>
     <string name="training_tomorrow_note">Can still change depending on today\'s result</string>
     <string name="training_day_rest">Rest</string>
@@ -231,6 +232,7 @@
     <string name="plan_card_title">Training plan</string>
     <string name="plan_card_none">Pick a goal (zone 2 base, race prep, Gran Fondo) or build your own; today\'s ride shows here.</string>
     <string name="plan_card_week">%1$s · week %2$d/%3$d</string>
+    <string name="plan_progress">Week %1$d/%2$d</string>
     <string name="plan_card_today">Today: %1$s</string>
     <string name="plan_card_finished">Plan finished. Well done!</string>
     <string name="plans_title">Training plans</string>

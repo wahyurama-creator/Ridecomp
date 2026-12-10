@@ -37,9 +37,18 @@ Peta lengkap: [INDEX.md](INDEX.md).
 - **Task terakhir:** **T16.9 — Penutup fase (Fase 16)** — `docs/core/12-FEATURE-SPECS.md` §10.4 (spec coach: objektif/rencana harian/pengingat) dan `docs/core/05-DATA-MODEL.md` (kunci `settings` pengingat, `training.reminder_enabled/_hour/_minute`) diperbarui; `09-RELIABILITY-RULES.md` §1/BAT-05 sudah lebih dulu diperbarui di T16.8. Tidak ada dependency baru sepanjang Fase 16 → `dependencyCheckAggregate` dilewati. Screenshot semua layar baru (gelap+terang, 320 dp) **dilewati** — butuh perangkat fisik/emulator di luar sesi ini, pemilik eksplisit minta ditutup tanpa itu (D-171). Fase 16 ditutup ✅ 9/9. [Report](phase/phase16-training-coach/T16.9-penutup-fase/REPORT.md).
 - **Task terakhir:** **T18.4 — Redesign Setelan** (diterima 2026-12-11, di-merge ke `main`) —
   lihat ringkasan Fase 18 lengkap di atas (semua T18.1–T18.4 sudah di-merge).
-- **Task berikutnya:** Cek & merge branch `feature/T17.2-redesign-recording-notification` ke
-  `main` (lihat catatan Fase 17 di atas), lalu lanjut **T17.3 — Verifikasi & uji perangkat**.
-  Follow-up tercatat (belum dijadwalkan, dari Fase 18): restyle `PlansUi.kt` (T18.2), track-sketch/
+- **Revisi lanjutan T18.2 (2026-12-11, branch `feature/T18.2-redesign-latihan-lanjutan`, BELUM
+  di-merge):** pemilik minta Latihan+Rencana dirombak lagi (masih "membosankan"). Dikerjakan lewat
+  brainstorming+mockup browser → kartu "Hari ini" jadi durasi-angka-besar, `MetricCard` pakai
+  `Badge` pill, `PlansUi.kt` (follow-up T18.2 yang sempat ditunda) kini direstyle jadi timeline
+  per-hari (`ListCard`+`PlanDayRow`), list rencana dapat progress dot. `ktlintCheck detekt lint
+  test koverVerify assembleDebug` ✅, **uji perangkat fisik belum dilakukan** (tidak ada
+  perangkat/emulator di sesi ini) — lihat [REPORT T18.2 §11](phase/phase18-ui-redesign/T18.2-redesign-latihan/REPORT.md).
+  Jangan ditandai selesai sebelum pemilik cek di device.
+- **Task berikutnya:** Pemilik uji branch `feature/T18.2-redesign-latihan-lanjutan` di perangkat,
+  lalu merge kalau diterima. Setelah itu: cek & merge branch
+  `feature/T17.2-redesign-recording-notification` ke `main` (lihat catatan Fase 17 di atas), lalu
+  lanjut **T17.3 — Verifikasi & uji perangkat**. Follow-up lain (belum dijadwalkan): track-sketch/
   peta nyata (bukan placeholder) di kartu Riwayat & Rute (T18.1/T18.3).
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.

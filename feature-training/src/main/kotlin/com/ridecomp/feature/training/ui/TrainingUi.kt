@@ -1,5 +1,6 @@
 package com.ridecomp.feature.training.ui
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.training.ComplianceStatus
 import com.ridecomp.core.engine.training.DailyPlan
+import com.ridecomp.core.engine.training.DailyTraining
 import com.ridecomp.core.engine.training.LoadMethod
 import com.ridecomp.core.engine.training.PlanReason
 import com.ridecomp.core.engine.training.ReviewInsight
@@ -50,8 +52,10 @@ import com.ridecomp.core.engine.training.TrainingConfig
 import com.ridecomp.core.engine.training.TrainingDayReview
 import com.ridecomp.core.engine.training.TrainingDayType
 import com.ridecomp.core.model.PlanRef
+import com.ridecomp.core.model.TrainingGoal
 import com.ridecomp.core.model.TrainingGoalType
 import com.ridecomp.core.model.TrainingReminderSettings
+import com.ridecomp.core.repository.TrainingTotals
 import com.ridecomp.core.usecase.TrainingOverview
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.training.R
@@ -59,6 +63,8 @@ import com.ridecomp.feature.training.viewmodel.TrainingUiEvent
 import com.ridecomp.feature.training.viewmodel.TrainingUiState
 import com.ridecomp.feature.training.viewmodel.TrainingViewModel
 import com.ridecomp.ui.R as UiR
+import com.ridecomp.ui.component.Badge
+import com.ridecomp.ui.component.BadgeTone
 import com.ridecomp.ui.component.CardTone
 import com.ridecomp.ui.component.ChartSeries
 import com.ridecomp.ui.component.Choice
@@ -75,6 +81,9 @@ import com.ridecomp.ui.component.StatItem
 import com.ridecomp.ui.component.SwitchRow
 import com.ridecomp.ui.component.TrendChart
 import com.ridecomp.ui.component.ValueTone
+import com.ridecomp.ui.preview.RideCompPreview
+import com.ridecomp.ui.preview.ThemePreviews
+import com.ridecomp.ui.theme.RideCompColors
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import java.time.LocalDate
@@ -134,7 +143,7 @@ fun TrainingContent(
                 onAction = { isGoalSheetOpen = true },
             )
         } else {
-            TodayHeroCard(state.todayPlan, formatter)
+            TodayHeroCard(state.todayPlan)
             if (state.tomorrowPlan != null || state.review != null) {
                 ListCard {
                     state.tomorrowPlan?.let { TomorrowRow(it, formatter, hasDivider = state.review != null) }
@@ -188,36 +197,61 @@ fun TrainingContent(
 }
 
 /**
- * Today's recommendation (§5 "kartu Hari ini", redesigned T16.11/D-169): day type, duration, one-line
- * reason. The card's [CardTone] follows the day type (rest=neutral, easy=calm, tempo=focus, interval=high
- * intensity) so today's card reads as the screen's one highlight, instead of a flat list of lookalike cards.
+ * Today's recommendation (§5 "kartu Hari ini", redesigned T16.11/D-169, duration-forward layout T18.2
+ * lanjutan): the target duration leads as a big number (what a rider checks first), the day type and an
+ * icon tile sit above/beside it, reason below. The card's [CardTone] follows the day type (rest=neutral,
+ * easy=calm, tempo=focus, interval=high intensity) so today's card reads as the screen's one highlight.
  */
 @Composable
-private fun TodayHeroCard(plan: DailyPlan?, formatter: UnitFormatter) {
+private fun TodayHeroCard(plan: DailyPlan?) {
     if (plan == null) return
+    val colors = RideCompTheme.colors
+    val accentColor = colorForDayType(plan.dayType, colors)
     RideCompCard(tone = toneForDayType(plan.dayType)) {
         Text(
-            text = stringResource(R.string.training_today).uppercase(),
+            text = stringResource(R.string.training_today).uppercase() + TODAY_SEPARATOR +
+                stringResource(dayTypeRes(plan.dayType)),
             style = RideCompTheme.typography.dataLabel,
-            color = RideCompTheme.colors.textSecondary,
+            color = colors.textSecondary,
         )
-        Text(text = stringResource(dayTypeRes(plan.dayType)), style = RideCompTheme.typography.statValue)
-        if (plan.dayType != TrainingDayType.REST) {
-            Text(
-                text = formatter.duration(plan.targetDurationS * Units.MS_PER_SECOND),
-                style = RideCompTheme.typography.body,
-                color = RideCompTheme.colors.textSecondary,
-            )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                if (plan.dayType == TrainingDayType.REST) {
+                    Text(text = stringResource(dayTypeRes(plan.dayType)), style = RideCompTheme.typography.statValue)
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
+                    ) {
+                        Text(
+                            text = (plan.targetDurationS / Units.SECONDS_PER_MINUTE.toInt()).toString(),
+                            style = RideCompTheme.typography.statValue,
+                            color = accentColor,
+                        )
+                        Text(
+                            text = stringResource(R.string.training_today_minutes_unit),
+                            style = RideCompTheme.typography.body,
+                            color = colors.textSecondary,
+                        )
+                    }
+                }
+            }
+            IconTile(dayTypeIconRes(plan.dayType), tint = accentColor)
         }
         plan.reason?.let {
             Text(
                 text = stringResource(reasonRes(it)),
                 style = RideCompTheme.typography.caption,
-                color = RideCompTheme.colors.textTertiary,
+                color = colors.textTertiary,
             )
         }
     }
 }
+
+private const val TODAY_SEPARATOR = " · "
 
 @Composable
 private fun toneForDayType(dayType: TrainingDayType): CardTone = when (dayType) {
@@ -225,6 +259,21 @@ private fun toneForDayType(dayType: TrainingDayType): CardTone = when (dayType) 
     TrainingDayType.EASY -> CardTone.OK
     TrainingDayType.TEMPO -> CardTone.ACCENT
     TrainingDayType.INTERVAL -> CardTone.WARNING
+}
+
+private fun colorForDayType(dayType: TrainingDayType, colors: RideCompColors): Color = when (dayType) {
+    TrainingDayType.REST -> colors.textSecondary
+    TrainingDayType.EASY -> colors.ok
+    TrainingDayType.TEMPO -> colors.accent
+    TrainingDayType.INTERVAL -> colors.warn
+}
+
+@DrawableRes
+private fun dayTypeIconRes(dayType: TrainingDayType): Int = when (dayType) {
+    TrainingDayType.REST -> UiR.drawable.ic_pause
+    TrainingDayType.EASY -> UiR.drawable.ic_heart
+    TrainingDayType.TEMPO -> UiR.drawable.ic_power
+    TrainingDayType.INTERVAL -> UiR.drawable.ic_warning
 }
 
 /** Tomorrow's preview (§5 "kartu Besok", redesigned T16.11): a compact row, not a full card — it's a
@@ -437,30 +486,30 @@ private fun FitnessCards(overview: TrainingOverview) {
             label = stringResource(R.string.training_fitness),
             value = today?.ctl?.roundToInt()?.toString().orEmpty(),
             caption = change?.let { stringResource(R.string.training_fitness_change, signed(it)) }.orEmpty(),
-            color = colors.track,
+            tone = BadgeTone.TRACK,
             modifier = Modifier.weight(1f),
         )
         MetricCard(
             label = stringResource(R.string.training_fatigue),
             value = today?.atl?.roundToInt()?.toString().orEmpty(),
             caption = stringResource(R.string.training_fatigue_caption),
-            color = colors.accent,
+            tone = BadgeTone.ACCENT,
             modifier = Modifier.weight(1f),
         )
         MetricCard(
             label = stringResource(R.string.training_form),
             value = signed(form.roundToInt()),
             caption = stringResource(formStatusRes(form)),
-            color = colors.textPrimary,
+            tone = BadgeTone.NEUTRAL,
             modifier = Modifier.weight(1f),
         )
     }
 }
 
 @Composable
-private fun MetricCard(label: String, value: String, caption: String, color: Color, modifier: Modifier) {
+private fun MetricCard(label: String, value: String, caption: String, tone: BadgeTone, modifier: Modifier) {
     RideCompCard(modifier = modifier) {
-        Text(text = label.uppercase(), style = RideCompTheme.typography.navLabel, color = color)
+        Badge(text = label.uppercase(), tone = tone)
         Text(text = value, style = RideCompTheme.typography.statValue, color = RideCompTheme.colors.textPrimary)
         Text(text = caption, style = RideCompTheme.typography.navLabel, color = RideCompTheme.colors.textSecondary)
     }
@@ -570,15 +619,15 @@ private fun ZonesCard(zonesS: List<Long>, formatter: UnitFormatter) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(RideCompDimens.storageBarHeight)
-                        .clip(RoundedCornerShape(RideCompDimens.storageBarHeight))
+                        .height(RideCompDimens.zoneBarHeight)
+                        .clip(RoundedCornerShape(RideCompDimens.zoneBarHeight))
                         .background(colors.divider),
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(seconds.toFloat() / longest)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(RideCompDimens.storageBarHeight))
+                            .clip(RoundedCornerShape(RideCompDimens.zoneBarHeight))
                             .background(colors.gradeBands.getOrElse(index) { colors.accent }),
                     )
                 }
@@ -610,3 +659,41 @@ private fun signed(value: Int): String = if (value > 0) "+$value" else value.toS
 
 private const val WEEK_COLUMNS = 2
 private const val TREND_WEEKS = TrainingConfig.TREND_WEEKS.toInt()
+
+@ThemePreviews
+@Composable
+private fun TrainingContentPreview() {
+    val days = (1..TREND_WEEKS).map { week ->
+        DailyTraining(
+            date = LocalDate.now().minusWeeks((TREND_WEEKS - week).toLong()),
+            load = 60.0,
+            ctl = 40.0 + week,
+            atl = 38.0,
+            tsb =
+            2.0 + week,
+        )
+    }
+    RideCompPreview {
+        TrainingContent(
+            state = TrainingUiState(
+                goal = TrainingGoal(activityProfileId = 1, goal = TrainingGoalType.ENDURANCE),
+                todayPlan = DailyPlan(
+                    activityProfileId = 1,
+                    date = LocalDate.now(),
+                    dayType = TrainingDayType.INTERVAL,
+                    targetDurationS = PREVIEW_TODAY_MINUTES * Units.SECONDS_PER_MINUTE.toInt(),
+                    reason = PlanReason.INTERVAL_FRESH,
+                    generatedAtMs = 0,
+                ),
+                overview = TrainingOverview(
+                    days = days,
+                    week = TrainingTotals(rides = 3, distanceM = 85_000.0, movingS = 10_800, load = 210.0),
+                    methods = listOf(LoadMethod.HEART_RATE),
+                ),
+                zonesS = persistentListOf(1_920L, 6_480L, 3_720L, 1_320L, 300L),
+            ),
+        )
+    }
+}
+
+private const val PREVIEW_TODAY_MINUTES = 50

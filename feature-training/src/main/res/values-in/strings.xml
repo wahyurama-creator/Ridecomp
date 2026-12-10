@@ -121,6 +121,7 @@
     <string name="training_reminder_time">Jam: %1$02d:%2$02d</string>
     <string name="training_goal_save">Simpan</string>
     <string name="training_today">Hari ini</string>
+    <string name="training_today_minutes_unit">mnt</string>
     <string name="training_tomorrow">Besok</string>
     <string name="training_tomorrow_note">Bisa berubah sesuai hasil hari ini</string>
     <string name="training_day_rest">Istirahat</string>
@@ -223,6 +224,7 @@
     <string name="plan_card_title">Rencana latihan</string>
     <string name="plan_card_none">Pilih tujuan (base zona 2, persiapan lomba, Gran Fondo) atau buat sendiri; latihan hari ini tampil di sini.</string>
     <string name="plan_card_week">%1$s · minggu %2$d/%3$d</string>
+    <string name="plan_progress">Minggu %1$d/%2$d</string>
     <string name="plan_card_today">Hari ini: %1$s</string>
     <string name="plan_card_finished">Rencana selesai. Mantap!</string>
     <string name="plans_title">Rencana latihan</string>
