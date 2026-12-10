@@ -38,6 +38,7 @@ Setiap resource berat **harus** memiliki satu pemilik, titik akuisisi, dan titik
 | File sementara share/FIT darurat | Pemanggil | Dibuat | Setelah dibagikan / app dibuka berikutnya / ride disimpan | Hapus file | Cek folder cache |
 | File crash log (`filesDir/crash_logs`) | `CrashLogStore` (`:platform`) | Uncaught exception | Rotasi: hanya 10 file terbaru disimpan; `clear()` dari pengaturan | `File.delete()` | `CrashLogStoreTest` |
 | Database Room | Koin `single` di `:app` (`dataModule`) | Akses pertama (lazy) | Hidup selama proses (by design; satu instance) | — | LeakCanary; StrictMode (tidak ada akses di main thread) |
+| Alarm pengingat latihan harian (T16.8) | `AlarmManagerTrainingReminderScheduler` (`:platform`), dipicu `TrainingReminderReceiver` (`:app`) | Toggle di-ON di layar Latihan, atau app start/reboot bila toggle masih ON (`RearmTrainingReminderUseCase`) | Toggle di-OFF; alarm lama dibatalkan sebelum reschedule (ganti jam) | `AlarmManager.cancel(pendingIntent)` | `adb shell dumpsys alarm \| grep ridecomp` tidak menampilkan alarm app saat toggle OFF |
 
 **Aturan REL-01:** setiap resource baru yang ditambahkan ke kode **wajib** ditambahkan ke tabel ini di PR yang sama.
 
@@ -66,7 +67,7 @@ Setiap resource berat **harus** memiliki satu pemilik, titik akuisisi, dan titik
 | BAT-02 | Wakelock hanya `PARTIAL_WAKE_LOCK`, selalu `acquire(timeout)` (mis. 10 menit) dan diperpanjang berkala selama recording; dilepas di blok `finally` dan `onDestroy`. Dilarang `acquire()` tanpa timeout. | `dumpsys power` |
 | BAT-03 | GPS 1 Hz hanya saat recording/pre-ride. Saat **paused manual > 10 menit**, interval diturunkan (mis. 5 dtk) dan kembali 1 Hz saat resume. | Log interval + test state machine |
 | BAT-04 | Scan BLE selalu dengan filter service UUID dan timeout (pengecualian: **Pindai luas** T12.2 tanpa filter, hanya atas pilihan pengguna, default mati, tetap bertimeout; D-134). Tidak ada scan terus-menerus; reconnect memakai backoff (`03-ARCHITECTURE.md` §4.4). | Log + test backoff |
-| BAT-05 | Tidak ada `AlarmManager`, `WorkManager` periodik, `JobScheduler`, atau sinkronisasi background saat idle. (Fase 5: upload Strava hanya dipicu pengguna atau saat app terbuka.) | Review + `dumpsys jobscheduler`/`dumpsys alarm` |
+| BAT-05 | Tidak ada `AlarmManager`, `WorkManager` periodik, `JobScheduler`, atau sinkronisasi background saat idle. (Fase 5: upload Strava hanya dipicu pengguna atau saat app terbuka.) **Pengecualian (D-165, Fase 16 §7, T16.8):** satu alarm `AlarmManager.setAndAllowWhileIdle` (inexact, bukan exact — tanpa izin `SCHEDULE_EXACT_ALARM`) untuk pengingat latihan harian, opt-in (mati secara default), satu kali per hari, dijadwalkan ulang oleh `TrainingReminderReceiver` setiap kali ia menyala — bukan sinkronisasi berkala/`WorkManager` periodik dan tidak terjadwal sama sekali saat toggle mati. | Review + `dumpsys jobscheduler`/`dumpsys alarm` (tidak ada alarm app saat toggle mati) |
 | BAT-06 | Update UI & notifikasi ≤ 1 Hz; notifikasi foreground di-update dengan `setOnlyAlertOnce(true)` dan hanya bila teks berubah. | Review |
 | BAT-07 | Tidak ada request jaringan selama ride (kecuali pengguna mengaktifkan unduh tile online). | Network Inspector |
 | BAT-08 | Layar: mode redup/mati bekerja; `KEEP_SCREEN_ON` hanya di layar ride. | Uji manual |

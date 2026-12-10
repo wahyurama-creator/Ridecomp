@@ -117,6 +117,10 @@
     <string name="training_goal_event_prep">Prepare for an event</string>
     <string name="training_goal_event_date">Target date</string>
     <string name="training_goal_event_date_pick">Pick a date</string>
+    <!-- Daily reminder (T16.8, Fase 16 §7) -->
+    <string name="training_reminder_title">Daily reminder</string>
+    <string name="training_reminder_description">A notification with today\'s recommendation, at the time below.</string>
+    <string name="training_reminder_time">Time: %1$02d:%2$02d</string>
     <string name="training_goal_save">Save</string>
     <string name="training_today">Today</string>
     <string name="training_tomorrow">Tomorrow</string>

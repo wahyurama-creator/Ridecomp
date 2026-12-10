@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,8 +22,10 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +50,7 @@ import com.ridecomp.core.engine.training.TrainingDayReview
 import com.ridecomp.core.engine.training.TrainingDayType
 import com.ridecomp.core.model.PlanRef
 import com.ridecomp.core.model.TrainingGoalType
+import com.ridecomp.core.model.TrainingReminderSettings
 import com.ridecomp.core.usecase.TrainingOverview
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.training.R
@@ -62,6 +66,7 @@ import com.ridecomp.ui.component.LinkText
 import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.StatGrid
 import com.ridecomp.ui.component.StatItem
+import com.ridecomp.ui.component.SwitchRow
 import com.ridecomp.ui.component.TrendChart
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
@@ -87,6 +92,9 @@ fun TrainingRoute(
         onOpenPlans = onOpenPlans,
         onOpenPlan = onOpenPlan,
         onSetGoal = { goal, eventDateEpochMs -> viewModel.onEvent(TrainingUiEvent.SetGoal(goal, eventDateEpochMs)) },
+        onSetReminder = { isEnabled, hour, minute ->
+            viewModel.onEvent(TrainingUiEvent.SetReminder(isEnabled, hour, minute))
+        },
     )
 }
 
@@ -98,6 +106,7 @@ fun TrainingContent(
     onOpenPlans: () -> Unit = {},
     onOpenPlan: (PlanRef) -> Unit = {},
     onSetGoal: (TrainingGoalType, Long?) -> Unit = { _, _ -> },
+    onSetReminder: (Boolean, Int, Int) -> Unit = { _, _, _ -> },
 ) {
     var isGoalSheetOpen by rememberSaveable { mutableStateOf(false) }
     val formatter = remember(state.unitSystem) { UnitFormatter(state.unitSystem) }
@@ -126,6 +135,7 @@ fun TrainingContent(
                 onClick = { isGoalSheetOpen = true },
             )
         }
+        ReminderCard(state.reminder, onSetReminder)
         PlanCard(state.activePlan, onOpenPlans, onOpenPlan)
         val overview = state.overview
         if (overview == null || !state.hasLoad) {
@@ -225,6 +235,56 @@ private fun ReviewCard(review: TrainingDayReview?) {
             color = RideCompTheme.colors.textTertiary,
         )
     }
+}
+
+/** Toggle + time of the daily reminder (§7, T16.8): a row for the switch, a link to change the time. */
+@Composable
+private fun ReminderCard(reminder: TrainingReminderSettings, onSetReminder: (Boolean, Int, Int) -> Unit) {
+    var isTimePickerOpen by rememberSaveable { mutableStateOf(false) }
+    RideCompCard {
+        SwitchRow(
+            label = stringResource(R.string.training_reminder_title),
+            description = stringResource(R.string.training_reminder_description),
+            isChecked = reminder.isEnabled,
+            onCheckedChange = { isEnabled -> onSetReminder(isEnabled, reminder.hour, reminder.minute) },
+        )
+        LinkText(
+            text = stringResource(R.string.training_reminder_time, reminder.hour, reminder.minute),
+            onClick = { isTimePickerOpen = true },
+        )
+    }
+    if (isTimePickerOpen) {
+        ReminderTimePickerDialog(
+            initialHour = reminder.hour,
+            initialMinute = reminder.minute,
+            onPick = { hour, minute ->
+                onSetReminder(reminder.isEnabled, hour, minute)
+                isTimePickerOpen = false
+            },
+            onDismiss = { isTimePickerOpen = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderTimePickerDialog(
+    initialHour: Int,
+    initialMinute: Int,
+    onPick: (Int, Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val state = rememberTimePickerState(initialHour = initialHour, initialMinute = initialMinute, is24Hour = true)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = { onPick(state.hour, state.minute) }) {
+                Text(stringResource(android.R.string.ok))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+        text = { TimePicker(state = state) },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

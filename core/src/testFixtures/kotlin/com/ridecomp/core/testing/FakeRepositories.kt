@@ -21,6 +21,7 @@ import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.RiderProfile
 import com.ridecomp.core.model.TrainingGoal
+import com.ridecomp.core.model.TrainingReminderSettings
 import com.ridecomp.core.repository.ActivityAnalysisRepository
 import com.ridecomp.core.repository.ActivityDayRepository
 import com.ridecomp.core.repository.ActivityProfileRepository
@@ -36,6 +37,7 @@ import com.ridecomp.core.repository.TrainingGoalRepository
 import com.ridecomp.core.repository.TrainingPlanRepository
 import com.ridecomp.core.source.IdGenerator
 import com.ridecomp.core.source.RideNameProvider
+import com.ridecomp.core.source.TrainingReminderScheduler
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -260,6 +262,33 @@ public class FakeSettingsRepository(initial: RideSettings = RideSettings()) : Se
 
     override suspend fun setMapCacheFilled(isFilled: Boolean) {
         mapCacheFilled.value = isFilled
+    }
+
+    public val trainingReminder: MutableStateFlow<TrainingReminderSettings> =
+        MutableStateFlow(TrainingReminderSettings())
+
+    override fun observeTrainingReminder(): Flow<TrainingReminderSettings> = trainingReminder
+
+    override suspend fun getTrainingReminder(): TrainingReminderSettings = trainingReminder.value
+
+    override suspend fun saveTrainingReminder(settings: TrainingReminderSettings) {
+        trainingReminder.value = settings
+    }
+}
+
+/** Records the last schedule/cancel call, for assertions. */
+public class FakeTrainingReminderScheduler : TrainingReminderScheduler {
+    public var scheduledAt: Pair<Int, Int>? = null
+    public var isCancelled: Boolean = false
+
+    override fun schedule(hour: Int, minute: Int) {
+        scheduledAt = hour to minute
+        isCancelled = false
+    }
+
+    override fun cancel() {
+        scheduledAt = null
+        isCancelled = true
     }
 }
 
