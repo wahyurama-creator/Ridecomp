@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.IconCompat
 import com.ridecomp.core.config.NotificationProgressConfig
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.NotificationProgress
@@ -83,14 +85,19 @@ internal class RecordingNotification(private val context: Context) {
 
     /**
      * Generic ride progress (02-DESIGN §6 does not depend on a planned route or training target): one
-     * segment plus a single point marking the current position. Only one point is used because a device
-     * test (T17.1) showed the system keeps at most two of three added points.
+     * brand-colored segment, a bike icon that tracks the current position, and start/end markers. The
+     * tracker icon is used instead of a `Point` for "you are here": a device test (T17.1) found the system
+     * keeps at most two of three added points, which the dedicated tracker-icon API does not suffer from.
      */
     private fun progressStyle(live: LiveRide): NotificationCompat.ProgressStyle {
         val progress = NotificationProgress.segmentProgress(live.movingMs, live.status)
+        val accent = ContextCompat.getColor(context, R.color.notification_progress_accent)
+        val segment = NotificationCompat.ProgressStyle.Segment(NotificationProgressConfig.PROGRESS_MAX).setColor(accent)
         return NotificationCompat.ProgressStyle()
-            .addProgressSegment(NotificationCompat.ProgressStyle.Segment(NotificationProgressConfig.PROGRESS_MAX))
-            .addProgressPoint(NotificationCompat.ProgressStyle.Point(progress))
+            .addProgressSegment(segment)
+            .setProgressTrackerIcon(IconCompat.createWithResource(context, R.drawable.ic_progress_tracker))
+            .setProgressStartIcon(IconCompat.createWithResource(context, R.drawable.ic_progress_start))
+            .setProgressEndIcon(IconCompat.createWithResource(context, R.drawable.ic_progress_end))
             .setProgress(progress)
             .setProgressIndeterminate(false)
     }
