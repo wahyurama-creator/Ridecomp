@@ -1,6 +1,6 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-10 (T16.6 selesai) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+**Diperbarui:** 2026-12-10 (T16.7 selesai) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Cara baca docs ini
 1. Baca file ini dulu.
@@ -13,8 +13,8 @@ Peta lengkap: [INDEX.md](INDEX.md).
 - **Rilis terakhir:** **0.10.2** (beta), 2026-11-22 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases). Skema DB **v11** (belum dirilis; v10 masih yang terakhir dirilis publik).
 - **Fase selesai:** 0–5, 7, 9, 10 (rilis beta & masukan pengguna, termasuk Fase 8), 11, 12 (5/7, sisanya ditunda), 13, dan 14 (device verification dilewati, D-153). Ringkasan: [core/06-ROADMAP.md](core/06-ROADMAP.md).
 - **Fase aktif:** **Fase 16 — Latihan: rekomendasi & pengingat (coach di genggaman)** (rencana disetujui pemilik 2026-12-09, breakdown task via `writing-plans` berjalan). Rencana: [phase/phase16-training-coach/PHASE-PLAN.md](phase/phase16-training-coach/PHASE-PLAN.md).
-- **Task terakhir:** **T16.6 — Layar Latihan baru** selesai (di branch `feature/T16.6-layar-latihan-baru`, menunggu review pemilik & merge). Layar Latihan (BottomNav) sekarang: kartu "Hari ini"/"Besok" (jenis hari, durasi, alasan singkat dari `PlanReason`), kartu "Review" (plan vs aktual, hanya tampil setelah hari settled), pengaturan objektif via `ModalBottomSheet` (4 chip + `DatePicker` untuk Persiapan event, tanggal lampau diblok). Tab "Latihan" di SegmentedTabs Riwayat **dihapus** (duplikasi T16.5 selesai). Use case baru `GetTrainingDashboardUseCase`; `GetTrainingGoalUseCase`/`ObserveTrainingGoalUseCase`/`SetTrainingGoalUseCase` (T16.2) akhirnya ter-wire ke DI (sebelumnya belum dipakai UI mana pun). **BUG-1 ditemukan & diperbaiki saat uji perangkat** (dua sesi via subagent): kartu Hari ini/Besok tidak muncul sebelum ada ride karena `GenerateDailyPlanUseCase` cuma dipicu dari save/delete ride (T16.3) — sekarang juga dipicu saat goal profil aktif terbaca/berubah (D-162). Keputusan lain: review card disembunyikan untuk `NO_RIDE_RECORDED` (D-161), tanggal event dibatasi ≥ hari ini (D-163). Verifikasi `ktlintCheck detekt lint test koverVerify assembleDebug` + `check-docs-links.sh`/`check-status-sync.py` semua lulus. [Report](phase/phase16-training-coach/T16.6-layar-latihan-baru/REPORT.md).
-- **Task berikutnya:** Setelah T16.6 direview & di-merge ke `main`: **T16.7 — Kartu "Latihan hari ini" di Home** (§4, termasuk state belum pilih objektif) sesuai urutan di `phase/phase16-training-coach/PHASE-PLAN.md` §11.
+- **Task terakhir:** **T16.7 — Kartu "Latihan hari ini" di Home** selesai (di branch `feature/T16.7-home-training-card`, menunggu review pemilik & merge). Home (BottomNav) sekarang menampilkan kartu "Latihan hari ini" (jenis hari, durasi, alasan singkat, link "Lihat detail" → tab Latihan) atau ajakan "Atur tujuan latihanmu" bila belum ada objektif aktif — reuse `GetTrainingDashboardUseCase`/`ObserveTrainingGoalUseCase` dari T16.6, tanpa logic baru. **Kartu `PlanSessionCard` (`ActivePlan`/T7.4b) di Home diganti total** oleh kartu baru ini, bukan ditampilkan berdampingan (D-164, keputusan pemilik) — fitur plan terstruktur T7.4 sendiri tetap ada di PreRide & layar Latihan. Test Home dipisah ke file baru `HomeViewModelTest.kt` (detekt `LargeClass` di `RideViewModelsTest.kt`). Verifikasi `ktlintCheck detekt lint test koverVerify assembleDebug` + `check-docs-links.sh`/`check-status-sync.py` semua lulus; uji perangkat fisik OK (kartu tampil, navigasi ke tab Latihan konsisten, tanpa crash/leak). [Report](phase/phase16-training-coach/T16.7-home-training-card/REPORT.md).
+- **Task berikutnya:** Setelah T16.7 direview & di-merge ke `main`: **T16.8 — Pengingat harian** (§7: toggle opt-in + jam, local notification AlarmManager/WorkManager, izin `POST_NOTIFICATIONS`) sesuai urutan di `phase/phase16-training-coach/PHASE-PLAN.md` §11.
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
@@ -37,7 +37,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 13 | Tampilan responsif layar kecil | Selesai (8/8; rilis gabungan 0.10.0, D-147) | [STATUS](phase/phase13-small-screen/STATUS.md) |
 | 14 | Akurasi perhitungan fisik (power, kecepatan) | Selesai (2/2; verifikasi ride nyata dilewati, D-152, D-153) | [STATUS](phase/phase14-physics-accuracy/STATUS.md) |
 | 15 | Strava webhook & deauthorization | Selesai (2/2) | [STATUS](phase/phase15-strava-webhook/STATUS.md) |
-| 16 | Latihan — rekomendasi & pengingat (coach) | Berjalan (3/9) | [PHASE-PLAN](phase/phase16-training-coach/PHASE-PLAN.md) |
+| 16 | Latihan — rekomendasi & pengingat (coach) | Berjalan (7/9) | [PHASE-PLAN](phase/phase16-training-coach/PHASE-PLAN.md) |
 
 ## Setup di device baru
 1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`).

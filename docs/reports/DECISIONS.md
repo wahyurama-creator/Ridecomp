@@ -4,7 +4,7 @@
 
 Keputusan yang diambil selama implementasi. Yang bertanda **(agent)** diambil oleh Claude Code atas delegasi pemilik proyek (2026-11-12): "kalau butuh keputusan, ambil keputusan terbaik". Semua bisa ditinjau dan dibalik.
 
-Dipecah per fase (163 keputusan, D-01–D-163) agar tiap file tetap ringkas. **Tambah keputusan baru di file fasenya** (buat file baru bila fase belum ada di bawah), bukan di sini — file ini hanya daftar isi.
+Dipecah per fase (164 keputusan, D-01–D-164) agar tiap file tetap ringkas. **Tambah keputusan baru di file fasenya** (buat file baru bila fase belum ada di bawah), bukan di sini — file ini hanya daftar isi.
 
 | Fase | File | Rentang D- |
 |---|---|---|
@@ -23,7 +23,7 @@ Dipecah per fase (163 keputusan, D-01–D-163) agar tiap file tetap ringkas. **T
 | 13 — Tampilan responsif layar kecil | [decisions/phase13-small-screen.md](decisions/phase13-small-screen.md) | D-124–D-147 |
 | 14 — Akurasi perhitungan fisik | [decisions/phase14-physics-accuracy.md](decisions/phase14-physics-accuracy.md) | D-152–D-153 |
 | 15 — Strava webhook & deauthorization | [decisions/phase15-strava-webhook.md](decisions/phase15-strava-webhook.md) | D-154 |
-| 16 — Latihan: rekomendasi & pengingat (coach) | [decisions/phase16-training-coach.md](decisions/phase16-training-coach.md) | D-155–D-163 |
+| 16 — Latihan: rekomendasi & pengingat (coach) | [decisions/phase16-training-coach.md](decisions/phase16-training-coach.md) | D-155–D-164 |
 | Lintas-fase & lainnya | [decisions/cross-cutting.md](decisions/cross-cutting.md) | U0–U3a, TB/TL/TM/TU.*, bugfix lintas-fase, dll. |
 
 Rentang D- di atas **tumpang tindih antar fase** (fix/keputusan belakangan kadang menyebut task fase sebelumnya) — cari nomor spesifik dengan `grep -rn "D-NNN" docs/reports/decisions/` bila tidak yakin filenya.

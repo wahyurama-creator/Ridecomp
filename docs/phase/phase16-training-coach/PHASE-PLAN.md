@@ -87,7 +87,7 @@ Urutan task mengikuti dependency (schema → logic → UI → integrasi). Tiap t
 - [x] T16.4 Domain: `ReviewTrainingDayUseCase` (§5) — bandingkan plan vs ride aktual hari itu, hasilkan status compliance + insight singkat.
 - [x] T16.5 BottomNav redesign (§3): tombol RIDE jadi FAB tengah, Sensor pindah keluar nav permanen (akses dari Home/alur persiapan ride), tab Latihan ditambah (reuse `TrainingRoute` sementara, sampai T16.6). Audit tap target & layout di 320 dp selesai — [Report](T16.5-bottomnav-redesign/REPORT.md).
 - [ ] T16.6 Layar Latihan baru (§5): gantikan #20 — kartu hari ini/besok, grafik Fitness/Kelelahan/Form + rekor (pindahan dari Riwayat), kartu review, pengaturan objektif. Hapus tab "Latihan" dari SegmentedTabs Riwayat (#11).
-- [ ] T16.7 Kartu "Latihan hari ini" di Home (§4), termasuk state belum pilih objektif.
+- [x] T16.7 Kartu "Latihan hari ini" di Home (§4), termasuk state belum pilih objektif. — [Report](T16.7-home-training-card/REPORT.md)
 - [ ] T16.8 Pengingat harian (§7): toggle opt-in + jam, local notification (AlarmManager/WorkManager — pilih sesuai pola existing di 04-INTEGRATIONS, cek dependency sebelum tambah apa pun/DEP-02), izin `POST_NOTIFICATIONS`.
 - [ ] T16.9 Penutup fase: update `12-FEATURE-SPECS.md` §10, `05-DATA-MODEL.md`, `09-RELIABILITY-RULES.md` §1 (tabel resource notifikasi terjadwal), screenshot semua layar baru (gelap+terang, 320 dp), `dependencyCheckAggregate` bila ada dependency baru, `docs/MEMORY.md`/`06-ROADMAP.md`/`STATUS.md` final.
 
