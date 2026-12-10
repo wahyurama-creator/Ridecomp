@@ -2,6 +2,7 @@ package com.ridecomp.feature.settings.ui
 
 import android.os.Build
 import android.text.format.Formatter
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -25,6 +27,8 @@ import com.ridecomp.core.model.ScreenMode
 import com.ridecomp.feature.settings.R
 import com.ridecomp.feature.settings.viewmodel.SettingsUiState
 import com.ridecomp.feature.settings.viewmodel.SettingsViewModel
+import com.ridecomp.ui.R as UiR
+import com.ridecomp.ui.component.IconTile
 import com.ridecomp.ui.component.ListCard
 import com.ridecomp.ui.component.ListCardRow
 import com.ridecomp.ui.component.ScreenScaffold
@@ -66,6 +70,44 @@ enum class SettingsSection(@param:StringRes val titleRes: Int, val taskId: Strin
 
     val isAvailable: Boolean
         get() = taskId == null
+}
+
+/** One icon per row (Fase 18 redesign): reuses existing vector drawables, no new assets (08-CODING-RULES §Ikon). */
+private val SECTION_ICONS: Map<SettingsSection, Int> = mapOf(
+    SettingsSection.PROFILE to UiR.drawable.ic_heart,
+    SettingsSection.BIKES to UiR.drawable.ic_cadence,
+    SettingsSection.ACTIVITY_PROFILES to UiR.drawable.ic_tune,
+    SettingsSection.RIDE_SCREEN_BATTERY to UiR.drawable.ic_battery,
+    SettingsSection.AUTO_PAUSE to UiR.drawable.ic_pause,
+    SettingsSection.REMINDERS to UiR.drawable.ic_bell,
+    SettingsSection.SAFETY to UiR.drawable.ic_alert_circle,
+    SettingsSection.DATA_PAGES to UiR.drawable.ic_nav_ride,
+    SettingsSection.OFFLINE_MAPS to UiR.drawable.ic_map,
+    SettingsSection.DISPLAY to UiR.drawable.ic_tune,
+    SettingsSection.LANGUAGE to UiR.drawable.ic_language,
+    SettingsSection.BACKUP to UiR.drawable.ic_download,
+    SettingsSection.STRAVA to UiR.drawable.ic_upload,
+    SettingsSection.BATTERY_HELP to UiR.drawable.ic_warning,
+    SettingsSection.OPEN_SOURCE_LICENSES to UiR.drawable.ic_info,
+    SettingsSection.APP_UPDATE to UiR.drawable.ic_download,
+    SettingsSection.HELP to UiR.drawable.ic_help,
+    SettingsSection.DEVELOPER to UiR.drawable.ic_tune,
+)
+
+@DrawableRes
+private fun SettingsSection.iconRes(): Int = requireNotNull(SECTION_ICONS[this])
+
+/** A spread of the existing status/zone tokens so the icon row doesn't read as one flat orange column. */
+@Composable
+private fun SettingsSection.iconTint(): Color = when (this) {
+    SettingsSection.PROFILE, SettingsSection.ACTIVITY_PROFILES, SettingsSection.STRAVA -> RideCompTheme.colors.accent
+    SettingsSection.BIKES, SettingsSection.OFFLINE_MAPS -> RideCompTheme.colors.track
+    SettingsSection.RIDE_SCREEN_BATTERY, SettingsSection.BACKUP, SettingsSection.HELP -> RideCompTheme.colors.ok
+    SettingsSection.AUTO_PAUSE, SettingsSection.DISPLAY, SettingsSection.DEVELOPER -> RideCompTheme.colors.textSecondary
+    SettingsSection.REMINDERS -> RideCompTheme.colors.warn
+    SettingsSection.SAFETY, SettingsSection.BATTERY_HELP -> RideCompTheme.colors.danger
+    SettingsSection.DATA_PAGES, SettingsSection.LANGUAGE -> RideCompTheme.colors.accent
+    SettingsSection.OPEN_SOURCE_LICENSES, SettingsSection.APP_UPDATE -> RideCompTheme.colors.textSecondary
 }
 
 /** The design's two cards (13-UI-SCREENS #13). */
@@ -187,6 +229,7 @@ private fun SectionCard(
                     null
                 },
                 hasDivider = index < sections.lastIndex,
+                leading = { IconTile(section.iconRes(), tint = section.iconTint()) },
             )
         }
     }
