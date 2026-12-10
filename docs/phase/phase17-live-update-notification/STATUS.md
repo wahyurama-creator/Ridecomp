@@ -1,12 +1,12 @@
 # STATUS — Fase 17: Live Update Notification
 
-**Status fase:** 🟡 Berjalan (0/4) — Fase 16 sudah ditutup, siap mulai T17.1.
+Rencana: [PHASE-PLAN.md](PHASE-PLAN.md) · Indeks: [../../MEMORY.md](../../MEMORY.md) · Aturan: [../../core/](../../core)
 
-| Task | Deskripsi | Status |
-|---|---|---|
-| T17.1 | Riset & POC `ProgressStyle` (versi androidx.core, uji device lama/baru) | - [ ] |
-| T17.2 | Redesign `RecordingNotification.kt` (progress bar + tahapan, pertahankan fungsi lama) | - [ ] |
-| T17.3 | Verifikasi & uji perangkat (lama/baru, battery mode, incident, layar mati) | - [ ] |
-| T17.4 | Penutup fase (docs, screenshot, dependency check bila perlu, STATUS/ROADMAP/MEMORY) | - [ ] |
+Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 
-Rencana: [PHASE-PLAN.md](PHASE-PLAN.md).
+**Status fase:** 🟡 Berjalan (2/4) — T17.2 selesai, lanjut T17.3.
+
+- [x] T17.1 Riset & POC `NotificationCompat.ProgressStyle` (androidx.core sudah mencukupi, tidak perlu bump) — [Report](T17.1-poc-progressstyle/REPORT.md)
+- [x] T17.2 Redesign `RecordingNotification.kt` (progress bar + tahapan, pertahankan fungsi lama) — [Report](T17.2-redesign-recording-notification/REPORT.md)
+- [ ] T17.3 Verifikasi & uji perangkat (lama/baru, battery mode, incident, layar mati)
+- [ ] T17.4 Penutup fase (docs, screenshot, dependency check bila perlu, STATUS/ROADMAP/MEMORY)

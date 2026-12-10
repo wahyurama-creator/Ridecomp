@@ -1,13 +1,13 @@
 # Rencana Fase 19: Halaman Peta Detail Interaktif
 
 **Status:** rencana diajukan, menunggu persetujuan final pemilik untuk breakdown task (2026-12-11). Belum ada kode ditulis. Dikerjakan setelah revisi T18.2 lanjutan (branch `feature/T18.2-redesign-latihan-lanjutan`) diterima/di-merge dan setelah Fase 17 selesai, sesuai urutan roadmap (satu fase per sesi).
-**Acuan:** kartu peta Rute & Riwayat hasil T18.2 lanjutan §16 (`rememberRouteSnapshot`, D-172); `docs/core/09-RELIABILITY-RULES.md` (siklus hidup `MapView`); `docs/core/08-CODING-RULES.md`; `gradle/libs.versions.toml` (MapLibre `13.7.1`, `android-sdk-opengl` sudah ada — **tanpa dependency baru**).
+**Acuan:** kartu peta Rute & Riwayat hasil T18.2 lanjutan §16 (`rememberRouteSnapshot`, D-175); `docs/core/09-RELIABILITY-RULES.md` (siklus hidup `MapView`); `docs/core/08-CODING-RULES.md`; `gradle/libs.versions.toml` (MapLibre `13.7.1`, `android-sdk-opengl` sudah ada — **tanpa dependency baru**).
 
 ---
 
 ## 1. Latar belakang & tujuan
 
-Kartu peta di Rute & Riwayat saat ini hanya snapshot statis (bitmap off-screen, D-172). Pemilik minta: klik peta itu → buka halaman full-screen dengan peta MapLibre hidup, bisa di-interaksi (zoom in/out, recenter ke posisi/bounds awal), toggle 2D/3D (atau perspektif lain), serta marker & objek sekitar dipercantik.
+Kartu peta di Rute & Riwayat saat ini hanya snapshot statis (bitmap off-screen, D-175). Pemilik minta: klik peta itu → buka halaman full-screen dengan peta MapLibre hidup, bisa di-interaksi (zoom in/out, recenter ke posisi/bounds awal), toggle 2D/3D (atau perspektif lain), serta marker & objek sekitar dipercantik.
 
 ## 2. Keputusan yang sudah diambil (sesi perencanaan 2026-12-11)
 

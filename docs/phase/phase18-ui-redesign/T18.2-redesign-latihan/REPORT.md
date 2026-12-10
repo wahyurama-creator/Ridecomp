@@ -407,7 +407,7 @@ Tidak relevan.
 **RULE-EXCEPTION:** `docs/phase/phase18-ui-redesign/T18.3-redesign-rute/PLAN.md §2.1` dan komentar
 kode asli `RoutesScreen.kt` eksplisit bilang peta tile per kartu "costly on battery/data — out of
 scope". Diubah atas keputusan pemilik eksplisit setelah risikonya disampaikan (§16 pembuka) — dicatat
-sebagai **D-172** di
+sebagai **D-175** di
 [`docs/reports/decisions/phase18-ui-redesign.md`](../../../reports/decisions/phase18-ui-redesign.md).
 
 ### 16.7 Status
