@@ -107,7 +107,10 @@ fun RideCompBottomNav(
     val colors = RideCompTheme.colors
     Column(modifier = modifier.fillMaxWidth().background(colors.surfaceAlt)) {
         HorizontalDivider(thickness = RideCompDimens.dividerThickness, color = colors.divider)
-        Row(modifier = Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             val half = items.size / 2
             items.subList(0, half).forEachIndexed { index, item ->
                 NavTab(item, modifier = Modifier.weight(1f)) { onSelect(index) }
