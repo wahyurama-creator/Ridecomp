@@ -9,7 +9,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T16.3 Domain: engine rekomendasi harian — `GenerateDailyPlanUseCase` — [Report](T16.3-generate-daily-plan-usecase/REPORT.md)
 - [x] T16.4 Domain: `ReviewTrainingDayUseCase` — [Report](T16.4-review-training-day-usecase/REPORT.md)
 - [x] T16.5 BottomNav redesign (FAB Ride, Sensor keluar nav, tab Latihan) — [Report](T16.5-bottomnav-redesign/REPORT.md)
-- [ ] T16.6 Layar Latihan baru (gantikan #20)
+- [x] T16.6 Layar Latihan baru (gantikan #20) — [Report](T16.6-layar-latihan-baru/REPORT.md)
 - [ ] T16.7 Kartu "Latihan hari ini" di Home
 - [ ] T16.8 Pengingat harian (toggle + local notification)
 - [ ] T16.9 Penutup fase (docs, screenshot, dependency check, MEMORY/ROADMAP final)

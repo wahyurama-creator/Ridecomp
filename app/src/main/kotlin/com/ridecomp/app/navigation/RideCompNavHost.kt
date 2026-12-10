@@ -332,7 +332,6 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
             segmentsContent = {
                 SegmentsRoute(onOpenSegment = { id -> navController.navigate(AppRoutes.segmentDetail(id)) })
             },
-            trainingContent = { TrainingTab(navController) },
         )
     }
     composable(

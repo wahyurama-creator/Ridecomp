@@ -10,6 +10,7 @@ import com.ridecomp.core.model.AppLanguage
 import com.ridecomp.core.model.BuiltInPlan
 import com.ridecomp.core.model.PlanRef
 import com.ridecomp.core.repository.ActivityAnalysisRepository
+import com.ridecomp.core.repository.ActivityDayRepository
 import com.ridecomp.core.repository.ActivityProfileRepository
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.BestEffortRepository
@@ -184,6 +185,7 @@ class AppModulesTest {
         single<DispatcherProvider> { TestDispatcherProvider() }
         single<Logger> { RecordingLogger() }
         single<ActivityRepository> { FakeActivityRepository() }
+        single<ActivityDayRepository> { FakeActivityRepository() }
         single<ProfileRepository> { FakeProfileRepository() }
         single<SettingsRepository> { FakeSettingsRepository() }
         single<LocationSource> { FakeLocationSource() }
