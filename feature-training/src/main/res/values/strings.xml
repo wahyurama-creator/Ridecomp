@@ -81,6 +81,7 @@
     <string name="segment_how_it_works">Once saved, past and future rides that pass this part in the same direction are matched automatically, with your rank and record. While recording, a segment card appears as you reach the start.</string>
     <!-- Training load (T4.4, 12-FEATURE-SPECS §10) -->
     <string name="training_empty">No training load yet. It needs a heart-rate sensor (and HR max or birth year in your profile) or a power meter with your FTP.</string>
+    <string name="training_analysis_section">Training load analysis</string>
     <string name="training_disclaimer">Estimates to follow your training trend, not medical values.</string>
     <string name="training_fitness">Fitness</string>
     <string name="training_fatigue">Fatigue</string>

@@ -79,6 +79,7 @@
     <string name="segment_how_it_works">Setelah disimpan, ride lama dan ride berikutnya yang melewati bagian ini searah dicatat otomatis, lengkap dengan peringkat dan rekormu. Saat merekam, kartu segmen muncul begitu kamu masuk titik mulai.</string>
     <!-- Beban latihan (T4.4) -->
     <string name="training_empty">Belum ada beban latihan. Butuh sensor detak jantung (dan HR maks atau tahun lahir di profil) atau power meter dengan FTP.</string>
+    <string name="training_analysis_section">Analisis beban latihan</string>
     <string name="training_disclaimer">Estimasi untuk melihat tren latihan, bukan nilai medis.</string>
     <string name="training_fitness">Fitness</string>
     <string name="training_fatigue">Kelelahan</string>
