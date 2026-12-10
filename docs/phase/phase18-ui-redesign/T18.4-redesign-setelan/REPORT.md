@@ -1,6 +1,6 @@
 ---
 Phase: phase18-ui-redesign
-Status: in-progress
+Status: done
 Depends on: -
 Related: -
 ---
@@ -9,7 +9,7 @@ Related: -
 
 **Tanggal:** 2026-12-10 — 2026-12-11
 **Branch:** `feature/T18.4-redesign-setelan`
-**Status:** Menunggu review pemilik
+**Status:** Diterima (2026-12-11)
 
 ## 1. Ringkasan
 `SettingsScreen.kt` ternyata sudah lumayan modern (kartu `ListCard` dikelompokkan via
