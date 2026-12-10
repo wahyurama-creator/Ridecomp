@@ -11,13 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -93,9 +91,10 @@ fun TopBarBack(
 data class BottomNavItem(val label: String, @param:DrawableRes val iconRes: Int, val isSelected: Boolean)
 
 /**
- * BottomNav (13-UI-SCREENS §2, redesigned T16.5): four regular tabs ([items]) plus [centerItem] (Ride) in a
- * `surfaceAlt` capsule that bumps up out of the bar — not a regular tab. The capsule overlaps the bar's top
- * edge in the same color, so the bump reads as one continuous shape (no seam, no divider cutting across it).
+ * BottomNav (13-UI-SCREENS §2, redesigned T16.5, flattened T16.10/D-168): four regular tabs ([items]) plus
+ * [centerItem] (Ride) sitting flush inside the bar like the others — a bold rounded-square accent button,
+ * no label, no rise above the bar (D-168: the earlier bumped-up capsule read as awkward/unnatural, owner
+ * feedback after seeing it on device).
  */
 @Composable
 fun RideCompBottomNav(
@@ -106,27 +105,18 @@ fun RideCompBottomNav(
     modifier: Modifier = Modifier,
 ) {
     val colors = RideCompTheme.colors
-    Box(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth().background(colors.surfaceAlt)) {
-            HorizontalDivider(thickness = RideCompDimens.dividerThickness, color = colors.divider)
-            Row(modifier = Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup()) {
-                val half = items.size / 2
-                items.subList(0, half).forEachIndexed { index, item ->
-                    NavTab(item, modifier = Modifier.weight(1f)) { onSelect(index) }
-                }
-                Box(modifier = Modifier.width(RideCompDimens.bottomNavFabSize))
-                items.subList(half, items.size).forEachIndexed { offset, item ->
-                    NavTab(item, modifier = Modifier.weight(1f)) { onSelect(half + offset) }
-                }
+    Column(modifier = modifier.fillMaxWidth().background(colors.surfaceAlt)) {
+        HorizontalDivider(thickness = RideCompDimens.dividerThickness, color = colors.divider)
+        Row(modifier = Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup()) {
+            val half = items.size / 2
+            items.subList(0, half).forEachIndexed { index, item ->
+                NavTab(item, modifier = Modifier.weight(1f)) { onSelect(index) }
+            }
+            NavFabButton(centerItem, modifier = Modifier.weight(1f), onClick = onCenterClick)
+            items.subList(half, items.size).forEachIndexed { offset, item ->
+                NavTab(item, modifier = Modifier.weight(1f)) { onSelect(half + offset) }
             }
         }
-        NavFabCapsule(
-            centerItem,
-            onClick = onCenterClick,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .offset(y = -RideCompDimens.bottomNavFabRise),
-        )
     }
 }
 
@@ -157,41 +147,29 @@ private fun NavTab(item: BottomNavItem, modifier: Modifier = Modifier, onClick: 
 }
 
 /**
- * The RIDE button (§3): a round FAB on `accent` plus its label, tall enough to poke out above the bar. No
- * top padding before the circle: [RideCompDimens.bottomNavFabRise] already moves the whole capsule up so
- * the circle is centered on the divider, which is what lines the "Ride" label up with [NavTab]'s labels
- * (both start `spacingS + iconSize` below the divider). Transparent background (D-166, owner feedback): an
- * opaque `surfaceAlt` pill behind the circle read as a visible grey block against `bg`, so the capsule now
- * shows only the circle + label, letting the bar's own divider/background show through around it.
+ * The RIDE button (§3, flattened T16.10/D-168): a bold rounded-square `accent` button sitting flush in the
+ * bar like [NavTab] — no label (the shape + color alone read as the primary action), so it needs its own
+ * `contentDescription` for TalkBack instead of a visible label.
  */
 @Composable
-private fun NavFabCapsule(item: BottomNavItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun NavFabButton(item: BottomNavItem, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = RideCompTheme.colors
-    Column(
-        // Same width as the Row's center spacer (both from bottomNavFabSize): never overlaps a tab's label.
+    Box(
         modifier = modifier
-            .width(RideCompDimens.bottomNavFabSize)
-            .padding(bottom = RideCompDimens.spacingS),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
+            .heightIn(min = RideCompDimens.touchTargetMin)
+            .padding(vertical = RideCompDimens.spacingS),
+        contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .size(RideCompDimens.bottomNavFabSize)
-                .clip(CircleShape)
+                .size(RideCompDimens.touchTargetMin)
+                .clip(RoundedCornerShape(RideCompDimens.cornerRadiusButton))
                 .background(colors.accent)
                 .selectable(selected = item.isSelected, role = Role.Tab, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(item.iconRes), contentDescription = null, tint = colors.bg)
+            Icon(painterResource(item.iconRes), contentDescription = item.label, tint = colors.bg)
         }
-        Text(
-            text = item.label,
-            style = RideCompTheme.typography.navLabel.copy(fontWeight = FontWeight.Bold),
-            color = colors.accent,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

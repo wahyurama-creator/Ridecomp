@@ -10,7 +10,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -26,7 +25,6 @@ import com.ridecomp.app.navigation.navigateToTopLevel
 import com.ridecomp.core.source.Logger
 import com.ridecomp.ui.component.BottomNavItem
 import com.ridecomp.ui.component.RideCompBottomNav
-import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import kotlinx.collections.immutable.toImmutableList
 import org.koin.androidx.compose.koinViewModel
@@ -68,20 +66,15 @@ fun RideCompApp(modifier: Modifier = Modifier, viewModel: AppViewModel = koinVie
         IncomingWidget.consumed()
     }
     DebugScreenEffect(navController, isOnboardingDone = done)
-    val hasBottomBar = route !in AppRoutes.FULL_SCREEN
     Scaffold(
         modifier = modifier,
         containerColor = RideCompTheme.colors.bg,
-        bottomBar = { if (hasBottomBar) RideCompBottomBar(navController, route) },
+        bottomBar = { if (route !in AppRoutes.FULL_SCREEN) RideCompBottomBar(navController, route) },
     ) { innerPadding ->
-        // RideCompBottomNav's FAB capsule rises above the bar via offset(), which Scaffold's innerPadding
-        // does not account for (offset doesn't grow the measured layout size) — without this, screen
-        // content can scroll in behind the risen FAB. Reserve that extra height here instead.
-        val fabClearance = if (hasBottomBar) RideCompDimens.bottomNavFabRise else 0.dp
         RideCompNavHost(
             navController = navController,
             startDestination = if (done) TopLevelDestination.START.route else AppRoutes.ONBOARDING,
-            modifier = Modifier.padding(innerPadding).padding(bottom = fabClearance),
+            modifier = Modifier.padding(innerPadding),
         )
     }
 }
