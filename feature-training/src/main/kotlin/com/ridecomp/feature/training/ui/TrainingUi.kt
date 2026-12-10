@@ -18,6 +18,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
@@ -57,17 +58,23 @@ import com.ridecomp.feature.training.R
 import com.ridecomp.feature.training.viewmodel.TrainingUiEvent
 import com.ridecomp.feature.training.viewmodel.TrainingUiState
 import com.ridecomp.feature.training.viewmodel.TrainingViewModel
+import com.ridecomp.ui.R as UiR
+import com.ridecomp.ui.component.CardTone
 import com.ridecomp.ui.component.ChartSeries
 import com.ridecomp.ui.component.Choice
 import com.ridecomp.ui.component.ChoiceChips
 import com.ridecomp.ui.component.EmptyState
+import com.ridecomp.ui.component.IconTile
 import com.ridecomp.ui.component.LineStyle
-import com.ridecomp.ui.component.LinkText
+import com.ridecomp.ui.component.ListCard
+import com.ridecomp.ui.component.ListCardRow
 import com.ridecomp.ui.component.RideCompCard
+import com.ridecomp.ui.component.SectionHeader
 import com.ridecomp.ui.component.StatGrid
 import com.ridecomp.ui.component.StatItem
 import com.ridecomp.ui.component.SwitchRow
 import com.ridecomp.ui.component.TrendChart
+import com.ridecomp.ui.component.ValueTone
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import java.time.LocalDate
@@ -127,19 +134,31 @@ fun TrainingContent(
                 onAction = { isGoalSheetOpen = true },
             )
         } else {
-            TodayCard(state.todayPlan, formatter)
-            TomorrowCard(state.tomorrowPlan, formatter)
-            ReviewCard(state.review)
-            LinkText(
-                text = stringResource(R.string.training_goal_change),
-                onClick = { isGoalSheetOpen = true },
-            )
+            TodayHeroCard(state.todayPlan, formatter)
+            if (state.tomorrowPlan != null || state.review != null) {
+                ListCard {
+                    state.tomorrowPlan?.let { TomorrowRow(it, formatter, hasDivider = state.review != null) }
+                    state.review?.let { ReviewRow(it, hasDivider = false) }
+                }
+            }
         }
-        ReminderCard(state.reminder, onSetReminder)
+        SectionHeader(
+            text = stringResource(R.string.training_settings_section),
+            horizontalPadding = RideCompDimens.none,
+        )
+        ListCard {
+            if (state.goal != null) {
+                ListCardRow(
+                    title = stringResource(R.string.training_goal_change),
+                    onClick = { isGoalSheetOpen = true },
+                )
+            }
+            ReminderRows(state.reminder, onSetReminder)
+        }
         PlanCard(state.activePlan, onOpenPlans, onOpenPlan)
         val overview = state.overview
         if (overview == null || !state.hasLoad) {
-            EmptyState(message = stringResource(R.string.training_empty))
+            TrainingLoadEmptyNotice(stringResource(R.string.training_empty))
         } else {
             Text(
                 text = stringResource(R.string.training_disclaimer),
@@ -164,11 +183,15 @@ fun TrainingContent(
     }
 }
 
-/** Today's recommendation (§5 "kartu Hari ini"): day type, duration, one-line reason. Hidden without a plan. */
+/**
+ * Today's recommendation (§5 "kartu Hari ini", redesigned T16.11/D-169): day type, duration, one-line
+ * reason. The card's [CardTone] follows the day type (rest=neutral, easy=calm, tempo=focus, interval=high
+ * intensity) so today's card reads as the screen's one highlight, instead of a flat list of lookalike cards.
+ */
 @Composable
-private fun TodayCard(plan: DailyPlan?, formatter: UnitFormatter) {
+private fun TodayHeroCard(plan: DailyPlan?, formatter: UnitFormatter) {
     if (plan == null) return
-    RideCompCard {
+    RideCompCard(tone = toneForDayType(plan.dayType)) {
         Text(
             text = stringResource(R.string.training_today).uppercase(),
             style = RideCompTheme.typography.dataLabel,
@@ -192,67 +215,90 @@ private fun TodayCard(plan: DailyPlan?, formatter: UnitFormatter) {
     }
 }
 
-/** Tomorrow's preview (§5 "kartu Besok"): explicitly labeled as subject to change. */
 @Composable
-private fun TomorrowCard(plan: DailyPlan?, formatter: UnitFormatter) {
-    if (plan == null) return
+private fun toneForDayType(dayType: TrainingDayType): CardTone = when (dayType) {
+    TrainingDayType.REST -> CardTone.NORMAL
+    TrainingDayType.EASY -> CardTone.OK
+    TrainingDayType.TEMPO -> CardTone.ACCENT
+    TrainingDayType.INTERVAL -> CardTone.WARNING
+}
+
+/** Tomorrow's preview (§5 "kartu Besok", redesigned T16.11): a compact row, not a full card — it's a
+ * preview, less important than today, explicitly labeled as subject to change. */
+@Composable
+private fun TomorrowRow(plan: DailyPlan, formatter: UnitFormatter, hasDivider: Boolean) {
+    val dayTypeName = stringResource(dayTypeRes(plan.dayType))
+    val value = if (plan.dayType == TrainingDayType.REST) {
+        dayTypeName
+    } else {
+        dayTypeName + " · " + formatter.duration(plan.targetDurationS * Units.MS_PER_SECOND)
+    }
+    ListCardRow(
+        title = stringResource(R.string.training_tomorrow),
+        subtitle = stringResource(R.string.training_tomorrow_note),
+        value = value,
+        hasChevron = false,
+        hasDivider = hasDivider,
+    )
+}
+
+/** Plan vs actual once the day is settled (§5 "kartu review", redesigned T16.11): compact row grouped with
+ * [TomorrowRow], hidden otherwise. */
+@Composable
+private fun ReviewRow(review: TrainingDayReview, hasDivider: Boolean) {
+    ListCardRow(
+        title = stringResource(R.string.training_review_title),
+        subtitle = stringResource(insightRes(review.insight)),
+        value = stringResource(complianceRes(review.status)),
+        valueTone = toneForCompliance(review.status),
+        hasChevron = false,
+        hasDivider = hasDivider,
+    )
+}
+
+private fun toneForCompliance(status: ComplianceStatus): ValueTone = when (status) {
+    ComplianceStatus.ON_TARGET -> ValueTone.OK
+    ComplianceStatus.LIGHTER -> ValueTone.NORMAL
+    ComplianceStatus.HEAVIER -> ValueTone.WARN
+}
+
+/**
+ * Why the stats below (FitnessCards/TrendCard/WeekCard/ZonesCard) are missing (§10.2 12-FEATURE-SPECS,
+ * redesigned T16.11/D-170): a small left-aligned notice, not [EmptyState] — that component is meant for a
+ * whole empty screen (big, bold, centered), which read as jarring squeezed between populated cards above.
+ */
+@Composable
+private fun TrainingLoadEmptyNotice(message: String) {
     RideCompCard {
-        Text(
-            text = stringResource(R.string.training_tomorrow).uppercase(),
-            style = RideCompTheme.typography.dataLabel,
-            color = RideCompTheme.colors.textSecondary,
-        )
-        Text(text = stringResource(dayTypeRes(plan.dayType)), style = RideCompTheme.typography.statValue)
-        if (plan.dayType != TrainingDayType.REST) {
+        Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
+            IconTile(UiR.drawable.ic_info, tint = RideCompTheme.colors.textSecondary)
             Text(
-                text = formatter.duration(plan.targetDurationS * Units.MS_PER_SECOND),
+                text = message,
                 style = RideCompTheme.typography.body,
                 color = RideCompTheme.colors.textSecondary,
+                modifier = Modifier.weight(1f),
             )
         }
-        Text(
-            text = stringResource(R.string.training_tomorrow_note),
-            style = RideCompTheme.typography.caption,
-            color = RideCompTheme.colors.textTertiary,
-        )
     }
 }
 
-/** Plan vs actual once the day is settled (§5 "kartu review"); hidden otherwise. */
+/** Toggle + time of the daily reminder (§7, T16.8, redesigned T16.11): grouped into the settings [ListCard]
+ * with "Ganti tujuan" instead of its own card — it's configuration, not a coach recommendation. */
 @Composable
-private fun ReviewCard(review: TrainingDayReview?) {
-    if (review == null) return
-    RideCompCard {
-        Text(
-            text = stringResource(R.string.training_review_title).uppercase(),
-            style = RideCompTheme.typography.dataLabel,
-            color = RideCompTheme.colors.textSecondary,
-        )
-        Text(text = stringResource(complianceRes(review.status)), style = RideCompTheme.typography.statValue)
-        Text(
-            text = stringResource(insightRes(review.insight)),
-            style = RideCompTheme.typography.caption,
-            color = RideCompTheme.colors.textTertiary,
-        )
-    }
-}
-
-/** Toggle + time of the daily reminder (§7, T16.8): a row for the switch, a link to change the time. */
-@Composable
-private fun ReminderCard(reminder: TrainingReminderSettings, onSetReminder: (Boolean, Int, Int) -> Unit) {
+private fun ReminderRows(reminder: TrainingReminderSettings, onSetReminder: (Boolean, Int, Int) -> Unit) {
     var isTimePickerOpen by rememberSaveable { mutableStateOf(false) }
-    RideCompCard {
-        SwitchRow(
-            label = stringResource(R.string.training_reminder_title),
-            description = stringResource(R.string.training_reminder_description),
-            isChecked = reminder.isEnabled,
-            onCheckedChange = { isEnabled -> onSetReminder(isEnabled, reminder.hour, reminder.minute) },
-        )
-        LinkText(
-            text = stringResource(R.string.training_reminder_time, reminder.hour, reminder.minute),
-            onClick = { isTimePickerOpen = true },
-        )
-    }
+    SwitchRow(
+        label = stringResource(R.string.training_reminder_title),
+        description = stringResource(R.string.training_reminder_description),
+        isChecked = reminder.isEnabled,
+        onCheckedChange = { isEnabled -> onSetReminder(isEnabled, reminder.hour, reminder.minute) },
+    )
+    HorizontalDivider(thickness = RideCompDimens.dividerThickness, color = RideCompTheme.colors.divider)
+    ListCardRow(
+        title = stringResource(R.string.training_reminder_time, reminder.hour, reminder.minute),
+        onClick = { isTimePickerOpen = true },
+        hasDivider = false,
+    )
     if (isTimePickerOpen) {
         ReminderTimePickerDialog(
             initialHour = reminder.hour,

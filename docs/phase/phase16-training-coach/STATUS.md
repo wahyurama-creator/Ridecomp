@@ -13,6 +13,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T16.7 Kartu "Latihan hari ini" di Home — [Report](T16.7-home-training-card/REPORT.md)
 - [x] T16.8 Pengingat harian (toggle + local notification), sudah di-merge ke `main` (PR #13) — [Report](T16.8-pengingat-harian/REPORT.md)
 - [x] T16.10 Perbaikan konten ketutup FAB Ride + kapsul abu-abu di belakang FAB (ditemukan uji user awam) — [Report](T16.10-fix-fab-content-overlap/REPORT.md)
+- [x] T16.11 Redesign layar Latihan (hierarki visual + copy coach) — [Report](T16.11-redesign-latihan-screen/REPORT.md)
 - [ ] T16.9 Penutup fase (docs, screenshot, dependency check, MEMORY/ROADMAP final)
 
 **Penutup fase**
