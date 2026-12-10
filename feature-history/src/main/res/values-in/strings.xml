@@ -42,6 +42,7 @@
     <string name="history_month_ascent">Tanjakan</string>
     <string name="history_moving">bergerak</string>
     <string name="history_ascent_unit">%1$s ↑</string>
+    <string name="history_track_description">Jalur ride</string>
     <string name="history_today">Hari ini</string>
     <string name="history_yesterday">Kemarin</string>
     <string name="history_when">%1$s · %2$s</string>

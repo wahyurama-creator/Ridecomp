@@ -38,23 +38,36 @@ Peta lengkap: [INDEX.md](INDEX.md).
 - **Task terakhir:** **T18.4 — Redesign Setelan** (diterima 2026-12-11, di-merge ke `main`) —
   lihat ringkasan Fase 18 lengkap di atas (semua T18.1–T18.4 sudah di-merge).
 - **Revisi lanjutan T18.2 (2026-12-11, branch `feature/T18.2-redesign-latihan-lanjutan`, BELUM
-  di-merge):** pemilik minta Latihan+Rencana dirombak lagi (masih "membosankan"). Round 1:
-  kartu "Hari ini" durasi-angka-besar, `MetricCard` pakai `Badge` pill, `PlansUi.kt` (follow-up
-  T18.2 yang sempat ditunda) direstyle jadi timeline per-hari (`ListCard`+`PlanDayRow`), list
-  rencana dapat progress dot. Round 2 (feedback device): kartu "Hari ini" dibalik netral (bukan
-  full-tone lagi), dan komponen baru `RideCompDialog`/`RideCompBottomSheet` di `ui-common`
-  (reskin `AlertDialog`/`ModalBottomSheet` bawaan Material) dipakai di semua dialog/sheet Latihan
-  (pilih zona, ganti tujuan, jam pengingat, `ConfirmDialog` hapus rencana). `ktlintCheck detekt
-  lint test koverVerify assembleDebug` ✅, diuji 2x di HP fisik (realme RMX3830) via adb, tanpa
-  crash di logcat. Belum dicek: `ConfirmDialog` di device (tidak ada rencana custom tersimpan di
-  akun tes), light theme, 320 dp, kondisi training load terisi — lihat
-  [REPORT T18.2 §11–12](phase/phase18-ui-redesign/T18.2-redesign-latihan/REPORT.md). Jangan
-  ditandai selesai sebelum pemilik sendiri konfirmasi diterima.
+  di-merge):** pemilik minta Latihan+Rencana dirombak lagi (masih "membosankan"), lalu scope
+  meluas ke seluruh app & ke follow-up lama Fase 18. Ringkas tiap putaran ada di
+  [REPORT T18.2 §11–15](phase/phase18-ui-redesign/T18.2-redesign-latihan/REPORT.md):
+  - §11–12: kartu "Hari ini" durasi-angka-besar lalu netral, `PlansUi.kt` (follow-up T18.2 lama)
+    jadi timeline per-hari, komponen baru `RideCompDialog`/`RideCompBottomSheet` (`ui-common`,
+    reskin `AlertDialog`/`ModalBottomSheet` bawaan) dipakai di semua dialog Latihan.
+  - §13: diperluas ke **seluruh app** — 4 titik dialog/sheet bawaan sisa (editor halaman data
+    `:feature-ride`, kustomisasi share card, date picker event, `PickerDialog` ui-common yang
+    tak terpakai) ikut diganti/direskin.
+  - §14: isi bottom sheet "Ganti tujuan" diperbaiki (`GoalOptionRow`: ikon+judul+subjudul,
+    sebelumnya cuma `ChoiceChips` polos).
+  - §15: **follow-up lama Fase 18** "track-sketch asli di kartu Riwayat" (bukan placeholder)
+    dikerjakan — perlu use case/repository baru (`LoadRoutePreviewUseCase`,
+    `ActivityRoutePreviewRepository`) karena jalur detail existing (`LoadRideChartUseCase`) baca
+    seluruh track ride, terlalu berat untuk per-kartu di list; dibuat agregasi di DB (SQL
+    `GROUP BY` bucket waktu) biar murah. **Kartu Rute (`:feature-routes`) masih placeholder** —
+    tidak diminta, follow-up tetap terbuka.
+  - Semua `ktlintCheck detekt lint test koverVerify assembleDebug` ✅, diuji berkali-kali di HP
+    fisik (realme RMX3830) via adb, tanpa crash di logcat sepanjang sesi.
+  - **Belum dicek:** light theme untuk perubahan §13–15, layar 320 dp, kondisi training load
+    terisi, ride indoor/tanpa GPS (fallback track-sketch), unit test untuk
+    `ActivityRoutePreviewRepositoryImpl` (gap, lihat REPORT §15.3), performa dengan riwayat
+    ride yang jauh lebih panjang/banyak.
+  - Jangan ditandai selesai sebelum pemilik sendiri konfirmasi diterima.
 - **Task berikutnya:** Pemilik cek sendiri hasil di perangkat (atau terima laporan di atas), lalu
   merge kalau diterima. Setelah itu: cek & merge branch
   `feature/T17.2-redesign-recording-notification` ke `main` (lihat catatan Fase 17 di atas), lalu
   lanjut **T17.3 — Verifikasi & uji perangkat**. Follow-up lain (belum dijadwalkan): track-sketch/
-  peta nyata (bukan placeholder) di kartu Riwayat & Rute (T18.1/T18.3).
+  peta nyata (bukan placeholder) di kartu **Rute** (T18.3) — bagian **Riwayat** (T18.1) sudah
+  dikerjakan di revisi T18.2 lanjutan §15 di atas.
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 

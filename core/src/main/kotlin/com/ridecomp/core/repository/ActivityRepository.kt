@@ -95,3 +95,12 @@ public interface ActivityDayRepository {
     /** Finished rides of [profileId] started in `[dayStartMs, dayEndMs)` (T16.4 plan-vs-actual review). */
     public suspend fun finishedOnDate(profileId: Long, dayStartMs: Long, dayEndMs: Long): List<Activity>
 }
+
+/** The route-preview query kept out of [ActivityRepository] (TooManyFunctions). Implemented in :data. */
+public interface ActivityRoutePreviewRepository {
+    /** A handful of points spread over the ride, for a card thumbnail — never the full track (DATA-04). */
+    public suspend fun getRoutePreview(activityId: Long, maxPoints: Int): List<RoutePoint>
+}
+
+/** One point of a [ActivityRoutePreviewRepository.getRoutePreview] thumbnail line. */
+public data class RoutePoint(val latDeg: Double, val lonDeg: Double)

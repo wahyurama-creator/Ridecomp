@@ -279,5 +279,80 @@ event" membuka date picker seperti biasa, tanpa crash. `adb logcat`: tidak ada `
 `AndroidRuntime`.
 
 ### 14.4 Status
-Diterapkan dan diuji di perangkat. **Masih menunggu konfirmasi final pemilik** sebelum merge ke
-`main` — sisa yang belum dicek dari sesi ini: layar 320 dp, kondisi training load terisi.
+Diterapkan dan diuji di perangkat. Lanjut ke §15 (follow-up track-sketch Riwayat) sebelum status
+final.
+
+## 15. Follow-up Fase 18 dikerjakan: track-sketch asli di kartu Riwayat (2026-12-11)
+
+Di luar scope awal T18.2 (ini folder Riwayat/`:feature-history`, bukan Latihan), tapi pemilik minta
+dikerjakan di branch yang sama. Follow-up lama dari T18.1 ("Riwayat/Rute: track-sketch/peta nyata,
+bukan placeholder" — `docs/MEMORY.md`) — bagian Riwayat diselesaikan di sini; **Rute masih
+placeholder** (tidak diminta, tetap follow-up terbuka).
+
+### 15.1 Kenapa bukan sekadar "pasang `TrackSketch`"
+`TrackSketch` sudah ada sejak Fase 11 (dipakai di detail ride & segment editor), tapi jalur
+detail-nya (`LoadActivityAnalysisUseCase` → `LoadRideChartUseCase`) membaca **semua** sample ride
+dari DB lalu men-downsample di app (bucket-averaging di memori) — cocok untuk satu layar detail,
+tapi kalau dipakai per-kartu di list Riwayat yang discroll, tiap kartu akan baca seluruh track
+ride-nya sendiri (bisa ribuan baris untuk ride berjam-jam) → melanggar DATA-04/anggaran performa HP
+low-end. Jadi dibuat jalur baru yang murah: agregasi dilakukan **di database** (SQL `GROUP BY`
+dengan bucket waktu + `AVG(lat)`/`AVG(lon)`), bukan di Kotlin.
+
+### 15.2 Perubahan (Clean Architecture, semua layer)
+| Layer | File | Perubahan |
+|---|---|---|
+| `:core` (domain) | `repository/ActivityRepository.kt` | Interface baru `ActivityRoutePreviewRepository` (dipisah dari `ActivityRepository` yang sudah pas di limit 20 fungsi/`TooManyFunctions`, pola sama seperti `ActivityDayRepository` existing) + model `RoutePoint(latDeg, lonDeg)`. |
+| `:core` (domain) | `usecase/LoadRoutePreviewUseCase.kt` (baru) | Use case tipis, panggil repository, default `maxPoints = ActivityConfig.ROUTE_PREVIEW_MAX_POINTS`. |
+| `:core` (config) | `config/RideConfig.kt` | Konstanta baru `ROUTE_PREVIEW_MAX_POINTS = 40` (jauh lebih kecil dari `CHART_MAX_POINTS = 300` milik layar detail — kartu cuma setinggi beberapa cm). |
+| `:data` | `db/dao/TrackPointDao.kt` | Query baru `getRoutePreview(activityId, bucketMs)`: `AVG(lat)`/`AVG(lon)` di-`GROUP BY (t / bucketMs)` — satu scan agregat, bukan baca semua baris ke Kotlin. Divalidasi Room KSP saat compile (sintaks SQL benar). |
+| `:data` | `repository/ActivityRoutePreviewRepositoryImpl.kt` (baru) | Hitung `bucketMs` dari `count(activityId)` (perkiraan durasi, ~1 sample/detik) lalu panggil DAO. |
+| `app/di` | `DataModule.kt`, `UseCaseModule.kt` | Daftarkan `ActivityRoutePreviewRepositoryImpl`/`LoadRoutePreviewUseCase` (pola sama dengan binding existing). |
+| `:feature-history` | `viewmodel/RoutePreviewViewModel.kt` (baru) | ViewModel kecil per-kartu (pola sama `RideResultsViewModel`/`NewRecordsViewModel` di `:feature-training`): load sekali per `activityId`, tidak observe/flow karena data ride yang sudah selesai tidak berubah. |
+| `:feature-history` | `di/HistoryFeatureModule.kt` | Daftarkan `RoutePreviewViewModel` dengan `parametersOf(activityId)`. |
+| `:feature-history` | `ui/HistoryScreen.kt` | `ActivityCard`: `Box` placeholder statis → `RideTrackPreview(activityId)` — composable baru yang me-load `RoutePreviewViewModel` per kartu (key `"routePreview$activityId"`, sama pola `koinViewModel` per-row yang sudah ada di app), render `TrackSketch` kalau `points.size >= 2`, **tetap pakai placeholder abu-abu netral** untuk ride indoor/tanpa fix GPS (bukan dihapus, tetap fallback). |
+| `strings.xml` (en+id) | `history_track_description` baru (content description aksesibilitas untuk `TrackSketch`). |
+
+### 15.3 Checklist kode
+- [x] Clean Architecture dijaga: `:core` tidak bergantung ke `:data`/Android; `RoutePoint` adalah tipe
+      `:core` murni (bukan `MapPoint` dari `ui-common` — konversi ke `MapPoint` terjadi di
+      `RoutePreviewViewModel`, lapisan presentation, sama seperti `toRoute()` existing di
+      `ActivityDetailViewModel`)
+- [x] Tanpa magic number baru di luar token/konstanta (`ROUTE_PREVIEW_MAX_POINTS` satu tempat di
+      `ActivityConfig`)
+- [x] Tidak ada migrasi skema DB (tidak ada kolom/tabel baru — murni query baca dari `track_points`
+      yang sudah ada)
+- [x] `TooManyFunctions` (detekt) diatasi dengan pola existing (`ActivityDayRepository`), bukan
+      menaikkan threshold
+- [x] `./gradlew ktlintCheck detekt lint test koverVerify :app:assembleDebug` (seluruh proyek): ✅
+- [ ] **Belum ada unit test baru** untuk `ActivityRoutePreviewRepositoryImpl`/query SQL-nya — proyek
+      belum punya pola test Room ber-DB-in-memory untuk repository lain yang bisa ditiru cepat;
+      Room KSP memvalidasi sintaks query saat compile, dan hasilnya diverifikasi manual di
+      perangkat fisik (§15.4), tapi ini **gap**, dicatat sebagai follow-up kalau pemilik mau
+      ditambah unit test repository.
+
+### 15.4 Hasil testing (perangkat fisik, realme RMX3830)
+- Tab **Riwayat**: 3+ kartu ride discroll, semua menampilkan garis jalur asli (bukan placeholder
+  abu-abu) sesuai data GPS ride masing-masing.
+- `adb logcat` di seluruh sesi: tidak ada `FATAL`/`AndroidRuntime`.
+- **Belum dicek:** ride indoor/tanpa GPS (fallback placeholder) — tidak ada ride indoor di akun tes
+  sesi ini; secara kode jalurnya jelas (`points.size < 2` → placeholder tetap tampil, sama logikanya
+  dengan cek yang sudah ada di `TrackSketch`/`RouteSketch` detail screen yang sudah terverifikasi
+  sebelumnya).
+- Performa scroll: tidak terasa jank di device nyata untuk history 3 ride pendek (2–9 menit); **belum
+  diuji dengan ride berjam-jam atau riwayat puluhan ride** sekaligus discroll cepat — risiko utama
+  query ini (`COUNT(*)` + agregasi) ada di ride yang sangat panjang, meski desainnya sudah
+  mengaggregasi di DB bukan di app memory.
+
+### 15.5 Keamanan
+Tidak relevan — tidak ada input eksternal baru, query dibatasi `activityId` milik ride yang sudah
+tersimpan di perangkat sendiri.
+
+### 15.6 Penyimpangan dari spesifikasi / RULE-EXCEPTION
+Tidak ada. Follow-up Fase 18 untuk kartu **Rute** (`:feature-routes`) sengaja **tidak** ikut
+dikerjakan — pemilik hanya minta bagian Riwayat; dicatat tetap terbuka di `docs/MEMORY.md`.
+
+### 15.7 Status
+Diimplementasi dan diuji di perangkat fisik, tidak ada crash. **Masih menunggu konfirmasi final
+pemilik** sebelum merge ke `main` — sisa yang belum dicek (sepanjang sesi §11–§15): layar 320 dp,
+kondisi training load terisi, ride indoor (fallback track-sketch), unit test repository baru, dan
+performa dengan riwayat ride yang jauh lebih panjang/banyak.

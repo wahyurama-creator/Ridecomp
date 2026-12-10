@@ -46,6 +46,7 @@ import com.ridecomp.feature.history.R
 import com.ridecomp.feature.history.viewmodel.HistoryUiEvent
 import com.ridecomp.feature.history.viewmodel.HistoryUiState
 import com.ridecomp.feature.history.viewmodel.HistoryViewModel
+import com.ridecomp.feature.history.viewmodel.RoutePreviewViewModel
 import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.component.Badge
 import com.ridecomp.ui.component.BadgeTone
@@ -55,6 +56,7 @@ import com.ridecomp.ui.component.LinkText
 import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SegmentedTabs
+import com.ridecomp.ui.component.TrackSketch
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
@@ -67,6 +69,7 @@ import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import kotlinx.collections.immutable.toImmutableList
 import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /** Loads the next page when this many rows remain below the visible ones. */
 private const val LOAD_MORE_THRESHOLD = 5
@@ -255,16 +258,7 @@ private fun ActivityCard(
             style = RideCompTheme.typography.caption,
             color = colors.textSecondary,
         )
-        // Track sketch needs the ride's polyline, not yet in HistoryUiState (T18.1 is UI-only,
-        // see docs/phase/phase18-ui-redesign/T18.1-redesign-riwayat/PLAN.md §4.1): neutral
-        // placeholder for now, swapped for a real TrackSketch once the state carries points.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(RideCompDimens.cardTrackPlaceholderHeight)
-                .clip(RoundedCornerShape(RideCompDimens.cornerRadiusCard))
-                .background(colors.surfaceAlt),
-        )
+        RideTrackPreview(activityId = ride.id)
         Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingM)) {
             CardStat(format.distance(ride.totals.distanceM), format.distanceUnit)
             CardStat(
@@ -278,6 +272,36 @@ private fun ActivityCard(
         }
     }
 }
+
+/**
+ * A ride card's thumbnail line (Fase 18 lanjutan, replaces the T18.1 placeholder): loaded lazily per
+ * card from [RoutePreviewViewModel], which reads only a handful of points, never the whole ride
+ * (DATA-04). Keeps the neutral placeholder until loaded, and for an indoor ride or one with no GPS
+ * fix (fewer than 2 points) — [TrackSketch] cannot fit a line to less than that.
+ */
+@Composable
+private fun RideTrackPreview(activityId: Long, modifier: Modifier = Modifier) {
+    val viewModel: RoutePreviewViewModel =
+        koinViewModel(key = "routePreview$activityId") { parametersOf(activityId) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    if (state.points.size >= MIN_PREVIEW_POINTS) {
+        TrackSketch(
+            points = state.points,
+            description = stringResource(R.string.history_track_description),
+            modifier = modifier.height(RideCompDimens.cardTrackPlaceholderHeight),
+        )
+    } else {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(RideCompDimens.cardTrackPlaceholderHeight)
+                .clip(RoundedCornerShape(RideCompDimens.cornerRadiusCard))
+                .background(RideCompTheme.colors.surfaceAlt),
+        )
+    }
+}
+
+private const val MIN_PREVIEW_POINTS = 2
 
 @Composable
 private fun CardStat(value: String, unit: String) {
