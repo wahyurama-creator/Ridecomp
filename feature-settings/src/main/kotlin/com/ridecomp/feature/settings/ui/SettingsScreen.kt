@@ -28,6 +28,7 @@ import com.ridecomp.feature.settings.viewmodel.SettingsViewModel
 import com.ridecomp.ui.component.ListCard
 import com.ridecomp.ui.component.ListCardRow
 import com.ridecomp.ui.component.ScreenScaffold
+import com.ridecomp.ui.component.SectionHeader
 import com.ridecomp.ui.component.ValueTone
 import com.ridecomp.ui.component.WarningCard
 import com.ridecomp.ui.preview.RideCompPreview
@@ -140,7 +141,15 @@ fun SettingsScreen(
                 },
                 onClick = { onSectionClick(SettingsSection.BATTERY_HELP) },
             )
+            SectionHeader(
+                text = stringResource(R.string.settings_section_ride),
+                horizontalPadding = RideCompDimens.none,
+            )
             SectionCard(RIDE_SECTIONS, state, onSectionClick)
+            SectionHeader(
+                text = stringResource(R.string.settings_section_app),
+                horizontalPadding = RideCompDimens.none,
+            )
             SectionCard(
                 APP_SECTIONS.filter {
                     it != SettingsSection.DEVELOPER || isDeveloperMenuVisible

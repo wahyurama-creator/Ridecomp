@@ -179,6 +179,8 @@
     <string name="settings_reminders">Drink &amp; eat reminders</string>
     <string name="settings_battery_help_brand">Autostart &amp; battery guide for %1$s</string>
     <string name="settings_battery_help_generic">How to keep the phone from stopping rides</string>
+    <string name="settings_section_ride">Ride</string>
+    <string name="settings_section_app">App</string>
     <string name="settings_footer">RideComp · data stays on this phone, no ads or tracking</string>
     <string name="settings_profile_value">%1$s kg · FTP %2$s</string>
     <string name="settings_none">—</string>
