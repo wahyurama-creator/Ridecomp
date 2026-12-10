@@ -35,10 +35,13 @@ Peta lengkap: [INDEX.md](INDEX.md).
   konflik dengan perubahan Fase 18). Rencana:
   [phase/phase17-live-update-notification/PHASE-PLAN.md](phase/phase17-live-update-notification/PHASE-PLAN.md).
 - **Task terakhir:** **T16.9 — Penutup fase (Fase 16)** — `docs/core/12-FEATURE-SPECS.md` §10.4 (spec coach: objektif/rencana harian/pengingat) dan `docs/core/05-DATA-MODEL.md` (kunci `settings` pengingat, `training.reminder_enabled/_hour/_minute`) diperbarui; `09-RELIABILITY-RULES.md` §1/BAT-05 sudah lebih dulu diperbarui di T16.8. Tidak ada dependency baru sepanjang Fase 16 → `dependencyCheckAggregate` dilewati. Screenshot semua layar baru (gelap+terang, 320 dp) **dilewati** — butuh perangkat fisik/emulator di luar sesi ini, pemilik eksplisit minta ditutup tanpa itu (D-171). Fase 16 ditutup ✅ 9/9. [Report](phase/phase16-training-coach/T16.9-penutup-fase/REPORT.md).
+- **Fase 18 — SELESAI TOTAL (termasuk revisi lanjutan), di-merge ke `main` 2026-12-11.** Branch
+  `feature/T18.2-redesign-latihan-lanjutan` diterima pemilik dan sudah di-merge `--no-ff` ke
+  `main`. Fase 18 ditutup penuh.
 - **Task terakhir:** **T18.4 — Redesign Setelan** (diterima 2026-12-11, di-merge ke `main`) —
   lihat ringkasan Fase 18 lengkap di atas (semua T18.1–T18.4 sudah di-merge).
-- **Revisi lanjutan T18.2 (2026-12-11, branch `feature/T18.2-redesign-latihan-lanjutan`, BELUM
-  di-merge):** pemilik minta Latihan+Rencana dirombak lagi (masih "membosankan"), lalu scope
+- **Revisi lanjutan T18.2 (2026-12-11, branch `feature/T18.2-redesign-latihan-lanjutan`, DITERIMA
+  & SUDAH DI-MERGE ke `main`):** pemilik minta Latihan+Rencana dirombak lagi (masih "membosankan"), lalu scope
   meluas ke seluruh app & ke follow-up lama Fase 18. Ringkas tiap putaran ada di
   [REPORT T18.2 §11–15](phase/phase18-ui-redesign/T18.2-redesign-latihan/REPORT.md):
   - §11–12: kartu "Hari ini" durasi-angka-besar lalu netral, `PlansUi.kt` (follow-up T18.2 lama)
@@ -71,13 +74,13 @@ Peta lengkap: [INDEX.md](INDEX.md).
     terisi, ride indoor/tanpa GPS (fallback track-sketch), unit test untuk
     `ActivityRoutePreviewRepositoryImpl` (gap, lihat REPORT §15.3), performa dengan riwayat
     ride yang jauh lebih panjang/banyak.
-  - Jangan ditandai selesai sebelum pemilik sendiri konfirmasi diterima.
-- **Task berikutnya:** Pemilik cek sendiri hasil di perangkat (atau terima laporan di atas), lalu
-  merge kalau diterima. Setelah itu: cek & merge branch
-  `feature/T17.2-redesign-recording-notification` ke `main` (lihat catatan Fase 17 di atas), lalu
-  lanjut **T17.3 — Verifikasi & uji perangkat**. Follow-up track-sketch/peta nyata kartu Riwayat
-  (T18.1) & Rute (T18.3) **sudah dikerjakan** di revisi T18.2 lanjutan §15–§16 di atas (keduanya
-  kini pakai peta tile beneran, bukan placeholder/`TrackSketch`).
+- **Task berikutnya:** cek & merge branch `feature/T17.2-redesign-recording-notification` ke
+  `main` (lihat catatan Fase 17 di atas), lalu lanjut **T17.3 — Verifikasi & uji perangkat**.
+  Setelah Fase 17 ditutup, lanjut **Fase 19 — Halaman peta detail interaktif** (rencana:
+  [phase/phase19-map-detail/PHASE-PLAN.md](phase/phase19-map-detail/PHASE-PLAN.md), mulai dari
+  T19.1 riset style 3D, perlu persetujuan final breakdown dulu). Follow-up track-sketch/peta nyata
+  kartu Riwayat (T18.1) & Rute (T18.3) **sudah dikerjakan** di revisi T18.2 lanjutan §15–§16 di
+  atas (keduanya kini pakai peta tile beneran, bukan placeholder/`TrackSketch`).
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 - **Fase 19 — Halaman peta detail interaktif (rencana diajukan 2026-12-11, belum mulai).** Pemilik minta: klik peta kartu Rute/Riwayat (snapshot statis hasil T18.2 §16) → buka halaman full-screen `MapView` MapLibre hidup, bisa zoom/recenter/toggle 2D-3D, marker custom, garis rute gradient kecepatan. Tanpa dependency baru (MapLibre sudah di catalog). Dikerjakan setelah Fase 17 & revisi T18.2 lanjutan selesai/di-merge. Rencana: [phase/phase19-map-detail/PHASE-PLAN.md](phase/phase19-map-detail/PHASE-PLAN.md) — breakdown task T19.1–T19.4 masih draft, perlu persetujuan final sebelum T19.1 dimulai.
