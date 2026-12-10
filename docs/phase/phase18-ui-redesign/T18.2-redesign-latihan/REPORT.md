@@ -352,7 +352,66 @@ Tidak ada. Follow-up Fase 18 untuk kartu **Rute** (`:feature-routes`) sengaja **
 dikerjakan — pemilik hanya minta bagian Riwayat; dicatat tetap terbuka di `docs/MEMORY.md`.
 
 ### 15.7 Status
-Diimplementasi dan diuji di perangkat fisik, tidak ada crash. **Masih menunggu konfirmasi final
-pemilik** sebelum merge ke `main` — sisa yang belum dicek (sepanjang sesi §11–§15): layar 320 dp,
-kondisi training load terisi, ride indoor (fallback track-sketch), unit test repository baru, dan
-performa dengan riwayat ride yang jauh lebih panjang/banyak.
+Diimplementasi dan diuji di perangkat fisik, tidak ada crash. Lanjut ke §16 — pemilik eksplisit
+minta kartu Rute (dan setelah itu Riwayat) pakai peta tile beneran, bukan `TrackSketch`, meski sudah
+diingatkan soal risiko performa.
+
+## 16. Peta tile beneran di kartu Rute & Riwayat (2026-12-11) — keputusan pemilik eksplisit
+
+Pemilik ditanya eksplisit: `TrackSketch` ringan (konsisten, aman performa) vs peta tile beneran
+(`MapLibre` snapshot, lebih berat per kartu, risiko lag di list yang discroll di HP low-end).
+**Pemilik pilih peta tile beneran untuk Rute**, lalu minta hal yang sama juga diterapkan ke kartu
+Riwayat. Dicatat di sini sebagai keputusan pemilik yang disengaja dengan risiko yang sudah
+disampaikan (bukan rekomendasi saya), per `docs/reports/DECISIONS.md` seharusnya dicatat juga.
+
+### 16.1 Kenapa bukan `RouteMap` interaktif per kartu
+`RouteMap`/`MapView` live (interaktif, dipakai di layar detail) terlalu berat untuk dipasang
+berkali-kali dalam satu `LazyColumn` — tiap instance punya siklus hidup MapLibre sendiri. Dipakai
+`rememberRouteSnapshot` (sudah ada sejak Fase 11 untuk share card): render sekali jadi bitmap statis
+off-screen, bukan widget peta hidup. Komponen ini sudah didesain untuk dibatalkan saat composable-nya
+keluar dari komposisi (kartu discroll keluar layar) — jadi tidak ada snapshotter yang terus jalan
+untuk baris yang tidak terlihat.
+
+### 16.2 Perubahan
+| Fitur | File | Perubahan |
+|---|---|---|
+| `:feature-routes` | `viewmodel/RouteSnapshotPointsViewModel.kt` (baru) | Load titik rute sekali per kartu (`GetRoutePointsUseCase` — titik rute sudah disederhanakan `RouteConfig.SIMPLIFY_TOLERANCE_M` saat impor GPX, jadi beda dengan track ride: baca semua titik per kartu di sini **aman**, tidak seperti ride). |
+| `:feature-routes` | `viewmodel/RoutesViewModels.kt` | `RoutesViewModel` tambah `observeMapTiles: ObserveMapTilesUseCase` → expose `mapSource: StateFlow<MapSource>` (pola sama `ActivityDetailViewModel`). |
+| `:feature-routes` | `ui/RoutesScreen.kt` | `RouteCard` → `RouteCardMap` baru: `rememberRouteSnapshot` + gambar `snapshot.line` di atas gambar peta pakai `Canvas` (awalnya kelupaan, baru ditambah setelah ditinjau — tanpa ini kartu cuma nampilin peta polos tanpa jalur). Fallback ke `TrackSketch` kalau `!mapSource.hasTiles` (offline tanpa cache/region), fallback ke placeholder netral kalau titik < 2. |
+| `:feature-history` | `viewmodel/HistoryViewModel.kt` | Tambah `observeMapTiles: ObserveMapTilesUseCase` → `mapSource: StateFlow<MapSource>`, pola identik. `@Suppress("LongParameterList")` (7 use case independen, tidak ada pengelompokan alami — detekt `LongParameterList` threshold 7). |
+| `:feature-history` | `ui/HistoryScreen.kt` | `RideTrackPreview`: dari `TrackSketch` selalu → sekarang pola sama persis dengan `RouteCardMap` (snapshot + garis + fallback bertingkat sama). |
+
+### 16.3 Checklist kode
+- [x] `./gradlew ktlintCheck detekt lint test koverVerify :app:assembleDebug` (seluruh proyek): ✅
+- [x] Test unit `RoutesViewModelsTest`/`HistoryViewModelsTest` diperbarui (constructor baru)
+- [x] Tidak ada migrasi skema DB baru
+- [ ] Belum ada pengukuran performa scroll yang presisi (profiler) — hanya diverifikasi "tidak ada
+      crash" + pengamatan visual di device fisik, bukan systrace/macrobenchmark
+
+### 16.4 Hasil testing (perangkat fisik, realme RMX3830)
+- **Rute**: 3 kartu (online tiles) menampilkan peta jalan + garis rute oranye, snapshot muncul
+  bertahap (render async, beberapa kartu butuh ~1–3 detik baru muncul, sebelumnya placeholder
+  netral polos selama itu — tidak ada flicker/crash).
+- Layar **detail Rute** (live `RouteMap` interaktif) tetap normal — tidak ada regresi.
+- **Riwayat → Aktivitas**: kartu ride menampilkan peta + garis oranye, sama seperti Rute.
+- `adb logcat` sepanjang pengujian: tidak ada `FATAL`/`AndroidRuntime`.
+- **Belum diuji:** mode offline (fallback `TrackSketch`, logikanya sama dengan yang sudah
+  diverifikasi di layar detail ride existing, tapi belum dipicu manual di sesi ini), scroll cepat di
+  riwayat/rute dengan puluhan+ item sekaligus (indikasi jank hanya dari pengamatan 3 kartu, bukan
+  stress test), dan efek baterai/sinyal data dari snapshot tile berulang.
+
+### 16.5 Keamanan
+Tidak relevan.
+
+### 16.6 Penyimpangan dari spesifikasi / RULE-EXCEPTION
+**RULE-EXCEPTION:** `docs/phase/phase18-ui-redesign/T18.3-redesign-rute/PLAN.md §2.1` dan komentar
+kode asli `RoutesScreen.kt` eksplisit bilang peta tile per kartu "costly on battery/data — out of
+scope". Diubah atas keputusan pemilik eksplisit setelah risikonya disampaikan (§16 pembuka) — dicatat
+sebagai **D-172** di
+[`docs/reports/decisions/phase18-ui-redesign.md`](../../../reports/decisions/phase18-ui-redesign.md).
+
+### 16.7 Status
+Diimplementasikan dan diuji di perangkat fisik, tidak ada crash. **Masih menunggu:** (1) konfirmasi
+final pemilik di device sendiri, (2) sisa item lama yang belum dicek: layar 320 dp, kondisi training
+load terisi, ride indoor, unit test repository `ActivityRoutePreviewRepositoryImpl`, performa dengan
+riwayat/rute yang jauh lebih banyak.

@@ -53,8 +53,15 @@ Peta lengkap: [INDEX.md](INDEX.md).
     dikerjakan — perlu use case/repository baru (`LoadRoutePreviewUseCase`,
     `ActivityRoutePreviewRepository`) karena jalur detail existing (`LoadRideChartUseCase`) baca
     seluruh track ride, terlalu berat untuk per-kartu di list; dibuat agregasi di DB (SQL
-    `GROUP BY` bucket waktu) biar murah. **Kartu Rute (`:feature-routes`) masih placeholder** —
-    tidak diminta, follow-up tetap terbuka.
+    `GROUP BY` bucket waktu) biar murah.
+  - §16: pemilik lalu minta **peta tile beneran** (bukan `TrackSketch`) di kartu Rute, lalu juga
+    di Riwayat — sudah diberi tahu risiko performa (satu `MapSnapshotter` render per kartu di
+    list), pemilik tetap pilih ini. Dicatat sebagai **D-172**
+    ([decisions/phase18-ui-redesign.md](reports/decisions/phase18-ui-redesign.md)), RULE-EXCEPTION
+    terhadap keputusan lama T18.3 yang sengaja menghindari ini. Kartu Rute & Riwayat sekarang
+    sama-sama pakai `rememberRouteSnapshot` (bitmap statis off-screen, bukan `MapView` live) +
+    garis rute digambar di atasnya, fallback `TrackSketch` kalau offline tanpa tile, fallback
+    placeholder netral kalau titik < 2.
   - Semua `ktlintCheck detekt lint test koverVerify assembleDebug` ✅, diuji berkali-kali di HP
     fisik (realme RMX3830) via adb, tanpa crash di logcat sepanjang sesi.
   - **Belum dicek:** light theme untuk perubahan §13–15, layar 320 dp, kondisi training load
@@ -65,9 +72,9 @@ Peta lengkap: [INDEX.md](INDEX.md).
 - **Task berikutnya:** Pemilik cek sendiri hasil di perangkat (atau terima laporan di atas), lalu
   merge kalau diterima. Setelah itu: cek & merge branch
   `feature/T17.2-redesign-recording-notification` ke `main` (lihat catatan Fase 17 di atas), lalu
-  lanjut **T17.3 — Verifikasi & uji perangkat**. Follow-up lain (belum dijadwalkan): track-sketch/
-  peta nyata (bukan placeholder) di kartu **Rute** (T18.3) — bagian **Riwayat** (T18.1) sudah
-  dikerjakan di revisi T18.2 lanjutan §15 di atas.
+  lanjut **T17.3 — Verifikasi & uji perangkat**. Follow-up track-sketch/peta nyata kartu Riwayat
+  (T18.1) & Rute (T18.3) **sudah dikerjakan** di revisi T18.2 lanjutan §15–§16 di atas (keduanya
+  kini pakai peta tile beneran, bukan placeholder/`TrackSketch`).
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
