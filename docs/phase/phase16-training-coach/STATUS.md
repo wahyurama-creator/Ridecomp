@@ -14,11 +14,11 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T16.8 Pengingat harian (toggle + local notification), sudah di-merge ke `main` (PR #13) — [Report](T16.8-pengingat-harian/REPORT.md)
 - [x] T16.10 Perbaikan konten ketutup FAB Ride + kapsul abu-abu di belakang FAB (ditemukan uji user awam) — [Report](T16.10-fix-fab-content-overlap/REPORT.md)
 - [x] T16.11 Redesign layar Latihan (hierarki visual + copy coach) — [Report](T16.11-redesign-latihan-screen/REPORT.md)
-- [ ] T16.9 Penutup fase (docs, screenshot, dependency check, MEMORY/ROADMAP final)
+- [⏸] T16.9 Penutup fase — docs (`12-FEATURE-SPECS.md` §10.4, `05-DATA-MODEL.md`) sudah diperbarui, tanpa dependency baru di fase ini. **Blocked:** screenshot layar baru (gelap+terang, 320 dp) perlu perangkat fisik, belum dibuat — [Report](T16.9-penutup-fase/REPORT.md)
 
 **Penutup fase**
-- [ ] Semua task di atas selesai & Report terisi
-- [ ] `scripts/check-docs-links.sh` & `scripts/check-status-sync.py` exit 0
-- [ ] `docs/MEMORY.md` & `docs/core/06-ROADMAP.md` diperbarui ke status akhir
+- [ ] Semua task di atas selesai & Report terisi *(T16.9 blocked, screenshot menunggu perangkat fisik)*
+- [x] `scripts/check-docs-links.sh` & `scripts/check-status-sync.py` exit 0
+- [x] `docs/MEMORY.md` & `docs/core/06-ROADMAP.md` diperbarui ke status akhir
 
 **Fase dibuka:** 2026-12-09.

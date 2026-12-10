@@ -86,12 +86,14 @@ Urutan task mengikuti dependency (schema → logic → UI → integrasi). Tiap t
 - [x] T16.3 Domain: engine rekomendasi harian — `GenerateDailyPlanUseCase` (§6), pakai CTL/ATL/TSB existing + objektif + histori 4 minggu → jenis hari & durasi target hari ini & besok (preview). Dipanggil ulang dari trigger recalculation training-load existing.
 - [x] T16.4 Domain: `ReviewTrainingDayUseCase` (§5) — bandingkan plan vs ride aktual hari itu, hasilkan status compliance + insight singkat.
 - [x] T16.5 BottomNav redesign (§3): tombol RIDE jadi FAB tengah, Sensor pindah keluar nav permanen (akses dari Home/alur persiapan ride), tab Latihan ditambah (reuse `TrainingRoute` sementara, sampai T16.6). Audit tap target & layout di 320 dp selesai — [Report](T16.5-bottomnav-redesign/REPORT.md).
-- [ ] T16.6 Layar Latihan baru (§5): gantikan #20 — kartu hari ini/besok, grafik Fitness/Kelelahan/Form + rekor (pindahan dari Riwayat), kartu review, pengaturan objektif. Hapus tab "Latihan" dari SegmentedTabs Riwayat (#11).
+- [x] T16.6 Layar Latihan baru (§5): gantikan #20 — kartu hari ini/besok, grafik Fitness/Kelelahan/Form + rekor (pindahan dari Riwayat), kartu review, pengaturan objektif. Hapus tab "Latihan" dari SegmentedTabs Riwayat (#11). — [Report](T16.6-layar-latihan-baru/REPORT.md)
 - [x] T16.7 Kartu "Latihan hari ini" di Home (§4), termasuk state belum pilih objektif. — [Report](T16.7-home-training-card/REPORT.md)
-- [ ] T16.8 Pengingat harian (§7): toggle opt-in + jam, local notification (`AlarmManager.setAndAllowWhileIdle`, D-165; 04-INTEGRATIONS tidak punya pola notifikasi existing, tanpa dependency baru), izin `POST_NOTIFICATIONS` (sudah ada dari onboarding). Kode + test otomatis selesai; menunggu uji perangkat fisik pemilik — [Report](T16.8-pengingat-harian/REPORT.md).
-- [ ] T16.9 Penutup fase: update `12-FEATURE-SPECS.md` §10, `05-DATA-MODEL.md`, `09-RELIABILITY-RULES.md` §1 (tabel resource notifikasi terjadwal), screenshot semua layar baru (gelap+terang, 320 dp), `dependencyCheckAggregate` bila ada dependency baru, `docs/MEMORY.md`/`06-ROADMAP.md`/`STATUS.md` final.
+- [x] T16.8 Pengingat harian (§7): toggle opt-in + jam, local notification (`AlarmManager.setAndAllowWhileIdle`, D-165; 04-INTEGRATIONS tidak punya pola notifikasi existing, tanpa dependency baru), izin `POST_NOTIFICATIONS` (sudah ada dari onboarding). Sudah di-merge ke `main` (PR #13) — [Report](T16.8-pengingat-harian/REPORT.md).
+- [ ] T16.10 Perbaikan konten ketutup FAB Ride + kapsul abu-abu di belakang FAB (ditemukan uji user awam, di luar breakdown awal) — [Report](T16.10-fix-fab-content-overlap/REPORT.md)
+- [ ] T16.11 Redesign layar Latihan (hierarki visual + copy coach, di luar breakdown awal) — [Report](T16.11-redesign-latihan-screen/REPORT.md)
+- [⏸] T16.9 Penutup fase: `12-FEATURE-SPECS.md` §10, `05-DATA-MODEL.md`, `09-RELIABILITY-RULES.md` §1 (tabel resource notifikasi terjadwal — sudah dari T16.8) sudah diperbarui; tanpa dependency baru di fase ini. **Blocked:** screenshot semua layar baru (gelap+terang, 320 dp) perlu perangkat fisik, belum dibuat. [Report](T16.9-penutup-fase/REPORT.md).
 
 **Penutup fase**
-- [ ] Semua task di atas selesai & Report terisi
-- [ ] `scripts/check-docs-links.sh` & `scripts/check-status-sync.py` exit 0
-- [ ] `docs/MEMORY.md` & `docs/core/06-ROADMAP.md` diperbarui ke status akhir
+- [ ] Semua task di atas selesai & Report terisi *(T16.9 blocked oleh screenshot)*
+- [x] `scripts/check-docs-links.sh` & `scripts/check-status-sync.py` exit 0
+- [x] `docs/MEMORY.md` & `docs/core/06-ROADMAP.md` diperbarui ke status akhir

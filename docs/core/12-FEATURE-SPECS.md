@@ -261,6 +261,15 @@ Form     (TSB) = CTL_kemarin − ATL_kemarin
 ### 10.3 Profil aktivitas
 Lihat §4; beban dari semua profil digabung (Indoor ikut dihitung).
 
+### 10.4 Coach: objektif, rencana harian & pengingat (Fase 16)
+Satu **objektif latihan** aktif per profil aktivitas (`training_goals`, §1 05-DATA-MODEL): **bangun ketahanan**, **naikin performa**, **turun berat badan/bakar kalori**, atau **persiapan event** (dengan tanggal target). Mengganti objektif menimpa baris (tanpa riwayat).
+
+Selama profil punya objektif aktif, **`GenerateDailyPlanUseCase`** menghasilkan rencana hari ini & besok (preview) — jenis hari (`rest|easy|tempo|interval`) + durasi target + alasan (`PlanReason`) — dari CTL/ATL/TSB (§10.1–10.2) + rata-rata durasi histori 4 minggu + objektif, disimpan ke `daily_plans`. Dipicu ulang dari trigger recompute training load yang sudah ada (ride disimpan/dihapus), **bukan** proses terjadwal baru (BAT-05).
+
+**`ReviewTrainingDayUseCase`** membandingkan rencana vs ride aktual tercatat pada tanggal yang sama (on-demand, tanpa tabel baru): status kepatuhan `ON_TARGET|LIGHTER|HEAVIER` + `ReviewInsight` (kunci alasan satu-kalimat). Layar **Latihan** (BottomNav, menggantikan #20 lama) menampilkan kartu Hari ini/Besok/Review + pengaturan objektif, plus grafik Fitness/Kelelahan/Form & rekor (pindahan dari Riwayat). Home menampilkan kartu ringkas "Latihan hari ini" (atau ajakan atur objektif bila belum ada).
+
+**Pengingat harian** (opt-in, default mati): toggle + jam di layar Latihan, tersimpan di `settings` (`training.reminder_enabled`, `training.reminder_hour`, `training.reminder_minute`). Saat ON, alarm lokal (`AlarmManager.setAndAllowWhileIdle`, D-165) dijadwalkan sekali sehari via `AlarmManagerTrainingReminderScheduler`; saat berbunyi (`TrainingReminderReceiver`), notifikasi menampilkan ringkasan rencana hari itu lalu menjadwalkan ulang untuk esok. Murni lokal (tanpa push/server, tanpa WorkManager/dependency baru). Lihat tabel resource §1 09-RELIABILITY-RULES.
+
 ---
 
 ## 11. Kartu share WA/IG (SC)

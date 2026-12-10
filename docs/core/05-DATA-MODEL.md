@@ -109,6 +109,8 @@ Tanpa perubahan tabel: migrasi 9→10 hanya menambah baris profil bawaan `FOLDIN
 ### `daily_plans` (skema v11, T16.1)
 `id, activity_profile_id (FK activity_profiles, CASCADE)`, `date_epoch_day, day_type (rest|easy|tempo|interval), target_duration_s, reason?, generated_at`. Satu baris per hari per profil (index unik `date_epoch_day, activity_profile_id`); dihitung ulang tiap ride baru/terhapus (12-FEATURE-SPECS §10), baris lama tetap tersimpan untuk kartu review (bandingkan rencana vs aktual) walau app ditutup di antaranya.
 
+Pengingat harian (T16.8, opt-in, default mati) disimpan di `settings` (bukan tabel baru): `training.reminder_enabled` (bool), `training.reminder_hour`, `training.reminder_minute`. Lihat 12-FEATURE-SPECS §10.4.
+
 ### `emergency_contacts`
 `id, display_name, phone_e164, sort_order` (maks 3). **Data pribadi pihak ketiga**: tidak pernah di-log atau ikut export/share (`11-SECURITY-RULES.md` SEC-SMS-*).
 
