@@ -136,6 +136,69 @@ revisi ini**, bukan lagi ditunda.
 
 ### 11.7 Status
 Diuji di perangkat fisik (§11.4), tidak ada crash/regresi pada bagian yang bisa dicek dengan data
-akun tes saat ini. **Belum diterima secara resmi** — pemilik belum melihat sendiri (light theme,
-320 dp, dan kondisi training load terisi juga belum dicek); tandai diterima di
-`docs/MEMORY.md`/`STATUS.md` setelah pemilik konfirmasi.
+akun tes saat ini. Lanjut ke revisi kedua, §12, sebelum diterima — lihat status final di §12.6.
+
+## 12. Revisi kedua (2026-12-11) — dialog/bottom sheet reusable + kartu netral
+
+Pemilik lihat hasil §11 di device dan kasih 2 feedback: (1) kartu "Hari ini" masih terlalu "loud"
+(full tone hijau/oranye penuh) dibanding mockup yang disetujui (netral + ikon berwarna), (2)
+dialog & bottom sheet di seluruh Latihan/Rencana masih pakai `AlertDialog`/`ModalBottomSheet`
+bawaan Material (abu-abu generik, tidak senada) — diminta bikin komponen reusable sendiri.
+
+### 12.1 Perubahan
+| File | Perubahan |
+|---|---|
+| `TrainingUi.kt` | `TodayHeroCard` balik ke `RideCompCard` tanpa `tone` (plain, netral) — fungsi `toneForDayType` (sudah tidak dipakai) dihapus. Hanya angka durasi & `IconTile` yang tetap berwarna sesuai jenis hari. `ReminderTimePickerDialog` & `GoalSheet` kini pakai `RideCompDialog`/`RideCompBottomSheet` baru, bukan `AlertDialog`/`ModalBottomSheet` langsung. |
+| `PlansUi.kt` | `DayDialog` (pilih zona + durasi di builder) pakai `RideCompDialog`, isi `ChoiceChips` tidak diubah (sudah komponen RideComp sendiri, bukan Material default — hanya *shell* dialognya yang diganti). |
+| `ui-common/Dialogs.kt` **(baru)** | `RideCompDialog` (shell `AlertDialog` direskin: `shape`=`cornerRadiusCard`, `containerColor`=`colors.surface`, title+subtitle slot, tombol konfirmasi warna `accent`/`danger`) dan `RideCompBottomSheet` (shell `ModalBottomSheet` direskin: sudut atas `cornerRadiusHero`, `containerColor`=`colors.surface`, drag handle warna `divider`, judul opsional via `SectionHeader`). |
+| `ui-common/FormComponents.kt` | `ConfirmDialog` (dipakai hapus rencana di `PlanDetailScreen`) kini memanggil `RideCompDialog` di dalamnya — API publik tidak berubah, pemanggil lain tidak perlu diubah. |
+
+### 12.2 Keputusan scope (dicatat, bukan RULE-EXCEPTION)
+- `RideCompDialog`/`RideCompBottomSheet` **membungkus** `AlertDialog`/`ModalBottomSheet` Material3
+  (pakai parameter `shape`/`containerColor`/`dragHandle` yang sudah disediakan), bukan menulis
+  ulang dari nol dengan `Dialog`/gesture handling sendiri — paling kecil risikonya (aksesibilitas,
+  swipe-to-dismiss, back-handling Material tetap dipakai), tapi tampilannya sudah sesuai mockup
+  yang disetujui pemilik (bukan abu-abu generik lagi).
+- `TimePicker` (jam pengingat) dan `DatePicker` (tanggal event) **widget bawaannya sendiri tidak
+  diubah** — hanya shell dialog di sekelilingnya yang diganti (`DatePickerDialog` Material malah
+  belum disentuh sama sekali karena API `colors`-nya beda dari `AlertDialog`, akan butuh sesi
+  terpisah kalau pemilik mau itu juga direskin; dampaknya kecil karena cuma dipakai untuk goal
+  "Persiapan event").
+- Grid zona dengan dot warna (seperti di mockup) **tidak dibuat** — `DayDialog` tetap pakai
+  `ChoiceChips` existing (2 kolom) di dalam shell baru, karena keluhan utama pemilik soal "bawaan
+  jelek" ada di kerangka dialognya, bukan `ChoiceChips` (yang memang sudah komponen RideComp
+  sendiri). Kalau pemilik tetap mau grid+dot, itu task kecil terpisah.
+- `PickerDialog` (ui-common, dipakai fitur lain di luar Latihan) **tidak disentuh** — di luar
+  scope halaman Latihan yang diminta sesi ini.
+
+### 12.3 Dependency baru
+Tidak ada.
+
+### 12.4 Checklist kode
+- [x] `./gradlew ktlintCheck detekt lint test koverVerify` (seluruh proyek): ✅
+- [x] `./gradlew :app:assembleDebug`: ✅
+- [x] Tidak menyentuh ViewModel/use case/model domain
+- [ ] Preview eksplisit untuk `RideCompDialog`/`RideCompBottomSheet` di `ui-common` — **belum
+      ditambahkan**; komponennya sederhana (reskin parameter Material yang sudah ada), diverifikasi
+      langsung di perangkat (§12.5) alih-alih preview statis
+
+### 12.5 Hasil testing
+- Diuji ulang di perangkat fisik yang sama (realme RMX3830, via adb):
+  - Kartu "Hari ini": sekarang netral (`surface` polos), cuma angka durasi hijau + `IconTile` hati
+    yang berwarna — sesuai mockup.
+  - Bottom sheet "Ganti tujuan": rounded top + drag handle + judul "GANTI TUJUAN" dari `ChoiceChips`
+    sendiri (tidak dobel dengan judul sheet, karena `title` sheet dibiarkan `null` di sini).
+  - Dialog pilih zona (builder "Rencana baru" → Hari 2): kartu gelap senada radius sama dengan kartu
+    lain, tombol "Batal"/"OK" oranye — bukan lagi abu-abu generik.
+  - Dialog jam pengingat: shell sama (judul "Pengingat harian", tombol oranye), widget jam analog
+    bawaan Android tetap seperti biasa (sesuai §12.2).
+  - `adb logcat` setelah seluruh sesi: tidak ada `FATAL`/`AndroidRuntime`.
+  - **Belum dicek:** dialog `ConfirmDialog` (hapus rencana custom) di device nyata — tidak ada
+    rencana custom tersimpan di akun tes untuk memicunya; secara kode memakai `RideCompDialog` yang
+    sama persis dengan yang sudah diverifikasi di §12.5 (DayDialog), risiko regresi rendah.
+
+### 12.6 Status
+Diuji di perangkat fisik, tidak ada crash. **Belum diterima** — menunggu konfirmasi pemilik sendiri
+(termasuk hal yang belum dicek: `ConfirmDialog` hapus rencana, light theme, 320 dp, training load
+terisi). Tandai diterima di `docs/MEMORY.md`/`STATUS.md` setelah pemilik konfirmasi, baru merge ke
+`main`.

@@ -15,18 +15,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -65,7 +62,6 @@ import com.ridecomp.feature.training.viewmodel.TrainingViewModel
 import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.component.Badge
 import com.ridecomp.ui.component.BadgeTone
-import com.ridecomp.ui.component.CardTone
 import com.ridecomp.ui.component.ChartSeries
 import com.ridecomp.ui.component.Choice
 import com.ridecomp.ui.component.ChoiceChips
@@ -74,7 +70,9 @@ import com.ridecomp.ui.component.IconTile
 import com.ridecomp.ui.component.LineStyle
 import com.ridecomp.ui.component.ListCard
 import com.ridecomp.ui.component.ListCardRow
+import com.ridecomp.ui.component.RideCompBottomSheet
 import com.ridecomp.ui.component.RideCompCard
+import com.ridecomp.ui.component.RideCompDialog
 import com.ridecomp.ui.component.SectionHeader
 import com.ridecomp.ui.component.StatGrid
 import com.ridecomp.ui.component.StatItem
@@ -199,15 +197,16 @@ fun TrainingContent(
 /**
  * Today's recommendation (§5 "kartu Hari ini", redesigned T16.11/D-169, duration-forward layout T18.2
  * lanjutan): the target duration leads as a big number (what a rider checks first), the day type and an
- * icon tile sit above/beside it, reason below. The card's [CardTone] follows the day type (rest=neutral,
- * easy=calm, tempo=focus, interval=high intensity) so today's card reads as the screen's one highlight.
+ * icon tile sit above/beside it, reason below. The card itself is a plain, neutral [RideCompCard] —
+ * mockup feedback found a full colored card (previous tone-per-day-type) too loud next to the big
+ * number; only the duration and icon tint now carry the day type's color.
  */
 @Composable
 private fun TodayHeroCard(plan: DailyPlan?) {
     if (plan == null) return
     val colors = RideCompTheme.colors
     val accentColor = colorForDayType(plan.dayType, colors)
-    RideCompCard(tone = toneForDayType(plan.dayType)) {
+    RideCompCard {
         Text(
             text = stringResource(R.string.training_today).uppercase() + TODAY_SEPARATOR +
                 stringResource(dayTypeRes(plan.dayType)),
@@ -252,14 +251,6 @@ private fun TodayHeroCard(plan: DailyPlan?) {
 }
 
 private const val TODAY_SEPARATOR = " · "
-
-@Composable
-private fun toneForDayType(dayType: TrainingDayType): CardTone = when (dayType) {
-    TrainingDayType.REST -> CardTone.NORMAL
-    TrainingDayType.EASY -> CardTone.OK
-    TrainingDayType.TEMPO -> CardTone.ACCENT
-    TrainingDayType.INTERVAL -> CardTone.WARNING
-}
 
 private fun colorForDayType(dayType: TrainingDayType, colors: RideCompColors): Color = when (dayType) {
     TrainingDayType.REST -> colors.textSecondary
@@ -374,15 +365,14 @@ private fun ReminderTimePickerDialog(
     onDismiss: () -> Unit,
 ) {
     val state = rememberTimePickerState(initialHour = initialHour, initialMinute = initialMinute, is24Hour = true)
-    AlertDialog(
+    RideCompDialog(
         onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = { onPick(state.hour, state.minute) }) {
-                Text(stringResource(android.R.string.ok))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
-        text = { TimePicker(state = state) },
+        title = stringResource(R.string.training_reminder_title),
+        confirmLabel = stringResource(android.R.string.ok),
+        onConfirm = { onPick(state.hour, state.minute) },
+        dismissLabel = stringResource(android.R.string.cancel),
+        onDismiss = onDismiss,
+        content = { TimePicker(state = state) },
     )
 }
 
@@ -391,7 +381,7 @@ private fun ReminderTimePickerDialog(
 private fun GoalSheet(current: TrainingGoalType?, onPick: (TrainingGoalType, Long?) -> Unit, onDismiss: () -> Unit) {
     var pendingEventDateMs by rememberSaveable { mutableStateOf<Long?>(null) }
     var isDatePickerOpen by rememberSaveable { mutableStateOf(false) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState()) {
+    RideCompBottomSheet(onDismissRequest = onDismiss) {
         ChoiceChips(
             label = stringResource(
                 if (current == null) R.string.training_goal_pick_title else R.string.training_goal_change,

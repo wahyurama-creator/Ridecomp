@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -62,6 +61,7 @@ import com.ridecomp.ui.component.ConfirmDialog
 import com.ridecomp.ui.component.ListCard
 import com.ridecomp.ui.component.ListCardRow
 import com.ridecomp.ui.component.RideCompCard
+import com.ridecomp.ui.component.RideCompDialog
 import com.ridecomp.ui.component.RideCompTextField
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SectionHeader
@@ -540,10 +540,14 @@ private fun BuilderWeek(state: PlanBuilderUiState, onEvent: (PlanBuilderUiEvent)
 private fun DayDialog(day: Int, current: PlanSession?, onEvent: (PlanBuilderUiEvent) -> Unit) {
     var intensity by rememberSaveable(day) { mutableStateOf(current?.intensity) }
     var minutes by rememberSaveable(day) { mutableIntStateOf(current?.durationMin ?: DEFAULT_MINUTES) }
-    AlertDialog(
+    RideCompDialog(
         onDismissRequest = { onEvent(PlanBuilderUiEvent.DismissDay) },
-        title = { Text(stringResource(R.string.plan_day, day + 1)) },
-        text = {
+        title = stringResource(R.string.plan_day, day + 1),
+        confirmLabel = stringResource(R.string.plan_ok),
+        onConfirm = { onEvent(PlanBuilderUiEvent.DaySet(intensity?.let { PlanSession(it, minutes) })) },
+        dismissLabel = stringResource(R.string.plan_cancel),
+        onDismiss = { onEvent(PlanBuilderUiEvent.DismissDay) },
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
                 ChoiceChips(
                     label = stringResource(R.string.plan_builder_intensity),
@@ -569,16 +573,6 @@ private fun DayDialog(day: Int, current: PlanSession?, onEvent: (PlanBuilderUiEv
                     )
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onEvent(PlanBuilderUiEvent.DaySet(intensity?.let { PlanSession(it, minutes) })) }) {
-                Text(stringResource(R.string.plan_ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = {
-                onEvent(PlanBuilderUiEvent.DismissDay)
-            }) { Text(stringResource(R.string.plan_cancel)) }
         },
     )
 }

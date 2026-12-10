@@ -38,15 +38,18 @@ Peta lengkap: [INDEX.md](INDEX.md).
 - **Task terakhir:** **T18.4 — Redesign Setelan** (diterima 2026-12-11, di-merge ke `main`) —
   lihat ringkasan Fase 18 lengkap di atas (semua T18.1–T18.4 sudah di-merge).
 - **Revisi lanjutan T18.2 (2026-12-11, branch `feature/T18.2-redesign-latihan-lanjutan`, BELUM
-  di-merge):** pemilik minta Latihan+Rencana dirombak lagi (masih "membosankan"). Dikerjakan lewat
-  brainstorming+mockup browser → kartu "Hari ini" jadi durasi-angka-besar, `MetricCard` pakai
-  `Badge` pill, `PlansUi.kt` (follow-up T18.2 yang sempat ditunda) kini direstyle jadi timeline
-  per-hari (`ListCard`+`PlanDayRow`), list rencana dapat progress dot. `ktlintCheck detekt lint
-  test koverVerify assembleDebug` ✅, **diuji di HP fisik (realme RMX3830) via adb** — tab Latihan,
-  Rencana (list/detail/builder), Riwayat→Rekor semua render benar, tanpa crash di logcat. Belum
-  dicek: light theme, 320 dp, kondisi training load terisi — lihat
-  [REPORT T18.2 §11](phase/phase18-ui-redesign/T18.2-redesign-latihan/REPORT.md). Jangan ditandai
-  selesai sebelum pemilik sendiri konfirmasi diterima.
+  di-merge):** pemilik minta Latihan+Rencana dirombak lagi (masih "membosankan"). Round 1:
+  kartu "Hari ini" durasi-angka-besar, `MetricCard` pakai `Badge` pill, `PlansUi.kt` (follow-up
+  T18.2 yang sempat ditunda) direstyle jadi timeline per-hari (`ListCard`+`PlanDayRow`), list
+  rencana dapat progress dot. Round 2 (feedback device): kartu "Hari ini" dibalik netral (bukan
+  full-tone lagi), dan komponen baru `RideCompDialog`/`RideCompBottomSheet` di `ui-common`
+  (reskin `AlertDialog`/`ModalBottomSheet` bawaan Material) dipakai di semua dialog/sheet Latihan
+  (pilih zona, ganti tujuan, jam pengingat, `ConfirmDialog` hapus rencana). `ktlintCheck detekt
+  lint test koverVerify assembleDebug` ✅, diuji 2x di HP fisik (realme RMX3830) via adb, tanpa
+  crash di logcat. Belum dicek: `ConfirmDialog` di device (tidak ada rencana custom tersimpan di
+  akun tes), light theme, 320 dp, kondisi training load terisi — lihat
+  [REPORT T18.2 §11–12](phase/phase18-ui-redesign/T18.2-redesign-latihan/REPORT.md). Jangan
+  ditandai selesai sebelum pemilik sendiri konfirmasi diterima.
 - **Task berikutnya:** Pemilik cek sendiri hasil di perangkat (atau terima laporan di atas), lalu
   merge kalau diterima. Setelah itu: cek & merge branch
   `feature/T17.2-redesign-recording-notification` ke `main` (lihat catatan Fase 17 di atas), lalu
