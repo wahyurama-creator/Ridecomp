@@ -19,17 +19,24 @@ lewat 3 iterasi berdasarkan feedback pemilik langsung:
 1. **Iterasi 1:** tambah `SectionHeader` "Ride"/"Aplikasi" saja → pemilik: masih monoton.
 2. **Iterasi 2:** tambah `IconTile` berwarna-warni per baris (tiap section warna beda) → pemilik:
    "norak" (terlalu ramai).
-3. **Iterasi 3 (final):** profil pengendara dipromosikan jadi **hero card** di paling atas (keluar
-   dari grup "Ride"), dan 17 section sisanya **dikelompokkan ulang berdasarkan fungsi** jadi 5 grup
+3. **Iterasi 3:** profil pengendara dipromosikan jadi **hero card** di paling atas (keluar dari
+   grup "Ride"), dan 17 section sisanya **dikelompokkan ulang berdasarkan fungsi** jadi 5 grup
    (bukan 2 grup generik "Ride"/"Aplikasi"): *Sepeda & aktivitas*, *Saat ride*, *Tampilan & peta*,
    *Data & integrasi*, *Lainnya* — tiap grup **satu warna ikon konsisten**, bukan rainbow per baris.
+4. **Iterasi 4 (final):** pemilik minta hero card lebih "eye catch" lagi dan `WarningCard` "HP saya
+   mematikan app" diperbaiki. Hero: ikon diperbesar (kotak custom 48dp, bukan `IconTile` 40dp
+   default) + subtitle diganti baris `Badge` (berat badan, FTP bila ada, jumlah sepeda) alih-alih
+   satu baris teks kecil. `WarningCard` (`ui-common`, dipakai 3 tempat lain) dapat parameter
+   opsional `iconRes` — dipasang `ic_battery` di baris ini supaya konsisten dengan baris lain yang
+   sudah berikon, tanpa mengubah 3 pemanggil lain yang tidak memberi `iconRes` (default `null`).
 
 ## 2. Perubahan per lapisan
 | Lapisan | File/kelas | Keterangan |
 |---|---|---|
 | Domain/Data/Platform | — | Tidak disentuh |
-| Presentation (`:feature-settings`) | `ui/SettingsScreen.kt` | `ProfileHeroCard` baru; `SettingsGroup` (5 grup fungsional, satu tint per grup) menggantikan `RIDE_SECTIONS`/`APP_SECTIONS`; `SECTION_ICONS` map tetap (ikon per section, warna kini dari grup) |
-| Presentation | `res/values(-in)/strings.xml` | String baru: `settings_profile_hero_empty`, `settings_group_bike/ride/display/data/other`; `settings_section_ride/app` (iterasi 1) dihapus |
+| Presentation (`:feature-settings`) | `ui/SettingsScreen.kt` | `ProfileHeroCard` (ikon besar + `Badge` stat baris); `SettingsGroup` (5 grup fungsional, satu tint per grup); `SECTION_ICONS` map (ikon per section) |
+| Presentation (`:ui-common`) | `component/Cards.kt` | `WarningCard` dapat parameter opsional `iconRes: Int? = null` (default tidak mengubah 3 pemanggil lain) |
+| Presentation | `res/values(-in)/strings.xml` | String baru: `settings_profile_hero_empty`, `settings_group_bike/ride/display/data/other` |
 
 ## 3. Dependency baru
 Tidak ada.
@@ -48,16 +55,16 @@ Tidak relevan (murni Compose UI).
 
 ## 6. Hasil testing
 - Unit test baru: 0 (murni UI)
-- `./gradlew ktlintCheck detekt lint test koverVerify`: ✅ (setelah perbaikan `MaxLineLength` dan
-  `ktlintFormat`)
+- `./gradlew ktlintCheck detekt lint test koverVerify`: ✅ (2x `ktlintFormat` dijalankan untuk
+  `MaxLineLength`/spacing, iterasi 2 dan 4)
 - `./gradlew :app:assembleDebug`: ✅
-- Uji perangkat (realme, Android 15, build debug), 2 screenshot:
-  - Atas: hero card "Profil pengendara" (border accent, ikon hati, "70 kg · FTP —"), lalu
-    `WarningCard` baterai, lalu grup **"SEPEDA & AKTIVITAS"** (ikon biru/track) dan **"SAAT
-    RIDE"** (ikon oranye/accent) ✅
-  - Bawah (scroll): grup **"TAMPILAN & PETA"** (ikon hijau/ok), **"DATA & INTEGRASI"** (ikon
-    kuning/warn), **"LAINNYA"** (ikon abu/textSecondary) ✅ — tidak ada layout pecah meski judul
-    baris 2 baris ("Profil aktivitas", "Jeda & lanjut otomatis", "Backup & export data")
+- Uji perangkat (realme, Android 15, build debug), 3 screenshot sepanjang iterasi:
+  - Final: hero card "Profil pengendara" (ikon hati besar di kotak accent, badge "70 kg" + "1
+    sepeda" — FTP tidak tampil karena belum diisi, sesuai `?.let`), `WarningCard` "HP saya
+    mematikan app" kini dengan `IconTile` baterai, lalu grup **"SEPEDA & AKTIVITAS"** (biru) dan
+    **"SAAT RIDE"** (oranye) ✅
+  - Grup **"TAMPILAN & PETA"** (hijau), **"DATA & INTEGRASI"** (kuning), **"LAINNYA"** (abu) ✅ dari
+    iterasi 3, tidak terdampak perubahan iterasi 4 — tidak di-screenshot ulang
 
 ## 7. Keamanan
 Tidak relevan — tidak ada input eksternal/komponen baru/izin baru.
