@@ -5,8 +5,8 @@ import android.text.format.Formatter
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,13 +38,9 @@ import com.ridecomp.feature.settings.R
 import com.ridecomp.feature.settings.viewmodel.SettingsUiState
 import com.ridecomp.feature.settings.viewmodel.SettingsViewModel
 import com.ridecomp.ui.R as UiR
-import com.ridecomp.ui.component.Badge
-import com.ridecomp.ui.component.BadgeTone
-import com.ridecomp.ui.component.CardTone
 import com.ridecomp.ui.component.IconTile
 import com.ridecomp.ui.component.ListCard
 import com.ridecomp.ui.component.ListCardRow
-import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SectionHeader
 import com.ridecomp.ui.component.ValueTone
@@ -239,62 +236,70 @@ fun SettingsScreen(
 @Composable
 private fun ProfileHeroCard(state: SettingsUiState, onClick: () -> Unit) {
     val colors = RideCompTheme.colors
-    RideCompCard(onClick = onClick, tone = CardTone.ACCENT) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(RideCompDimens.iconSizeLarge)
-                    .clip(RoundedCornerShape(RideCompDimens.cornerRadiusSmall))
-                    .background(colors.accentTint),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(UiR.drawable.ic_heart),
-                    contentDescription = null,
-                    tint = colors.accent,
-                    modifier = Modifier.size(RideCompDimens.iconSize),
-                )
-            }
-            Column(
+    val onAccentDim = colors.onAccent.copy(alpha = HERO_LABEL_ALPHA)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(RideCompDimens.cornerRadiusCard))
+            .background(colors.accent)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = RideCompDimens.cardPaddingHorizontal, vertical = RideCompDimens.cardPaddingVertical),
+        verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.settings_profile).uppercase(),
+                style = RideCompTheme.typography.navLabel,
+                color = onAccentDim,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_profile),
-                    style = RideCompTheme.typography.title,
-                    color = colors.textPrimary,
-                )
-                if (state.profile != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs)) {
-                        Badge(text = "${state.profile.weightKg.plain()} kg", tone = BadgeTone.ACCENT)
-                        state.profile.ftpW?.let { Badge(text = "FTP $it", tone = BadgeTone.ACCENT) }
-                        Badge(
-                            text = pluralStringResource(
-                                R.plurals.settings_bikes_value,
-                                state.bikeCount,
-                                state.bikeCount,
-                            ),
-                            tone = BadgeTone.ACCENT,
-                        )
-                    }
-                } else {
-                    Text(
-                        text = stringResource(R.string.settings_profile_hero_empty),
-                        style = RideCompTheme.typography.caption,
-                        color = colors.textSecondary,
-                    )
-                }
-            }
+            )
             Icon(
                 painter = painterResource(UiR.drawable.ic_chevron_right),
                 contentDescription = null,
-                tint = colors.accent,
+                tint = colors.onAccent,
                 modifier = Modifier.size(RideCompDimens.iconSize),
             )
         }
+        if (state.profile != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap)) {
+                HeroStat(
+                    state.profile.weightKg.plain(),
+                    stringResource(R.string.settings_hero_weight_unit),
+                    colors.onAccent,
+                    onAccentDim,
+                )
+                HeroStat(
+                    state.profile.ftpW?.toString() ?: stringResource(R.string.settings_none),
+                    stringResource(R.string.settings_hero_ftp_unit),
+                    colors.onAccent,
+                    onAccentDim,
+                )
+                HeroStat(
+                    state.bikeCount.toString(),
+                    pluralStringResource(R.plurals.settings_hero_bike_unit, state.bikeCount),
+                    colors.onAccent,
+                    onAccentDim,
+                )
+            }
+        } else {
+            Text(
+                text = stringResource(R.string.settings_profile_hero_empty),
+                style = RideCompTheme.typography.body,
+                color = colors.onAccent,
+            )
+        }
+    }
+}
+
+private const val HERO_LABEL_ALPHA = 0.7f
+
+/** One "70 / KG" column of the hero (02-DESIGN §1: big number, small capitalized unit — the app's own
+ * language for a headline figure, not a generic badge). */
+@Composable
+private fun HeroStat(value: String, unit: String, valueColor: Color, unitColor: Color) {
+    Column {
+        Text(text = value, style = RideCompTheme.typography.statValue, color = valueColor)
+        Text(text = unit.uppercase(), style = RideCompTheme.typography.navLabel, color = unitColor)
     }
 }
 
