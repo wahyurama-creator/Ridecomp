@@ -22,7 +22,7 @@ Disimpan per **profil aktivitas** (bukan global), konsisten dengan pola profil y
 
 `[Riwayat] [Latihan]  ⬤RIDE  [Rute] [Setelan]`
 
-- **Ride** jadi tombol tengah mencolok (FAB-style, naik di atas bar, warna accent) — bukan tab biasa.
+- **Ride** jadi tombol tengah mencolok — kotak membulat warna accent, rata di dalam bar (tanpa label; diperbaiki dari desain awal "naik di atas bar" di T16.10/D-168, dirasa kurang natural) — bukan tab biasa.
 - **Sensor** keluar dari BottomNav permanen; diakses dari Home (kartu status sensor) dan dari alur persiapan ride (sebelum GPS waiting), bukan dihapus fungsinya.
 - Tab **Latihan** di SegmentedTabs layar Riwayat (#11) **dihapus**; Riwayat tinggal Aktivitas · Rekor · Segmen.
 - Layar Latihan (#20 lama) diganti total — lihat §5.

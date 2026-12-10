@@ -11,7 +11,8 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T16.5 BottomNav redesign (FAB Ride, Sensor keluar nav, tab Latihan) — [Report](T16.5-bottomnav-redesign/REPORT.md)
 - [x] T16.6 Layar Latihan baru (gantikan #20) — [Report](T16.6-layar-latihan-baru/REPORT.md)
 - [x] T16.7 Kartu "Latihan hari ini" di Home — [Report](T16.7-home-training-card/REPORT.md)
-- [x] T16.8 Pengingat harian (toggle + local notification) — [Report](T16.8-pengingat-harian/REPORT.md) — kode selesai, verifikasi otomatis lulus; **menunggu uji perangkat fisik pemilik** sebelum ditandai selesai — [Report](T16.8-pengingat-harian/REPORT.md)
+- [x] T16.8 Pengingat harian (toggle + local notification), sudah di-merge ke `main` (PR #13) — [Report](T16.8-pengingat-harian/REPORT.md)
+- [x] T16.10 Perbaikan konten ketutup FAB Ride + kapsul abu-abu di belakang FAB (ditemukan uji user awam) — [Report](T16.10-fix-fab-content-overlap/REPORT.md)
 - [ ] T16.9 Penutup fase (docs, screenshot, dependency check, MEMORY/ROADMAP final)
 
 **Penutup fase**
