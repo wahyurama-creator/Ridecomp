@@ -5,7 +5,6 @@
     <string name="routes_import_action">Import GPX</string>
     <string name="routes_importing">Mengimpor…</string>
     <string name="routes_unnamed">Rute impor</string>
-    <string name="routes_stats">%1$s %2$s · ↑ %3$s %4$s</string>
     <string name="routes_ok">OK</string>
     <string name="routes_error_too_large">File ini lebih besar dari 20 MB.</string>
     <string name="routes_error_too_many_points">Rute ini punya lebih dari 50.000 titik.</string>

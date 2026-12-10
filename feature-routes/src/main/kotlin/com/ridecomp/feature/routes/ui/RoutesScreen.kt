@@ -3,16 +3,24 @@ package com.ridecomp.feature.routes.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.engine.route.GpxError
@@ -25,14 +33,17 @@ import com.ridecomp.feature.routes.viewmodel.RoutesUiState
 import com.ridecomp.feature.routes.viewmodel.RoutesViewModel
 import com.ridecomp.ui.component.AlertBanner
 import com.ridecomp.ui.component.AlertSeverity
+import com.ridecomp.ui.component.Badge
+import com.ridecomp.ui.component.BadgeTone
 import com.ridecomp.ui.component.BannerAction
 import com.ridecomp.ui.component.BigButton
 import com.ridecomp.ui.component.EmptyState
-import com.ridecomp.ui.component.ListRow
+import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
+import com.ridecomp.ui.theme.RideCompTheme
 import com.ridecomp.ui.udf.ObserveEffects
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.androidx.compose.koinViewModel
@@ -119,8 +130,15 @@ fun RoutesScreen(
                 EmptyState(message = stringResource(R.string.routes_empty))
             } else {
                 val format = remember(state.unitSystem) { UnitFormatter(state.unitSystem) }
-                LazyColumn {
-                    items(state.routes, key = { it.id }) { route -> RouteRow(route, format) { onOpenRoute(route.id) } }
+                LazyColumn(
+                    contentPadding = PaddingValues(
+                        start = RideCompDimens.screenPaddingHorizontal,
+                        end = RideCompDimens.screenPaddingHorizontal,
+                        bottom = RideCompDimens.screenPaddingBottom,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap),
+                ) {
+                    items(state.routes, key = { it.id }) { route -> RouteCard(route, format) { onOpenRoute(route.id) } }
                 }
             }
         }
@@ -133,19 +151,30 @@ fun RoutesScreen(
     }
 }
 
+/**
+ * Route card (Fase 18 redesign — 13-UI-SCREENS §3.9): name, a neutral map-thumbnail placeholder
+ * (a real static map per row would mean a tile load per item, costly on battery/data — out of
+ * scope for this UI-only task, see T18.3 PLAN.md §2.1), then distance/elevation as [Badge]s.
+ */
 @Composable
-private fun RouteRow(route: Route, format: UnitFormatter, onClick: () -> Unit) {
-    ListRow(
-        title = route.name,
-        subtitle = stringResource(
-            R.string.routes_stats,
-            format.distance(route.distanceM),
-            format.distanceUnit,
-            format.elevation(route.ascentM),
-            format.elevationUnit,
-        ),
-        onClick = onClick,
-    )
+private fun RouteCard(route: Route, format: UnitFormatter, onClick: () -> Unit) {
+    RideCompCard(onClick = onClick) {
+        Text(text = route.name, style = RideCompTheme.typography.cardTitle, color = RideCompTheme.colors.textPrimary)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(RideCompDimens.cardTrackPlaceholderHeight)
+                .clip(RoundedCornerShape(RideCompDimens.cornerRadiusCard))
+                .background(RideCompTheme.colors.surfaceAlt),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
+            Badge(text = "${format.distance(route.distanceM)} ${format.distanceUnit}", tone = BadgeTone.NEUTRAL)
+            Badge(
+                text = "↑ ${format.elevation(route.ascentM)} ${format.elevationUnit}",
+                tone = BadgeTone.NEUTRAL,
+            )
+        }
+    }
 }
 
 @StringRes
