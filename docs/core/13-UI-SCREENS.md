@@ -73,7 +73,7 @@ Ikon garis (stroke 2–2.5) sederhana: lokasi, hati (HR), lingkaran+jarum (caden
 | **RideControlBar** | Semua layar ride | Dua tombol: **PAUSE** (oranye, tinggi 72, ikon jeda, mengisi sisa lebar) + **LAP** (outline putih 2 dp, lebar 120). |
 | **PageIndicator** | #6–8, #25, #31 | 4 titik; aktif = pil putih 20×6, lainnya titik 6×6 `#4A4A4A`. Urutan halaman: Utama · Peta · Tanjakan · Lap. |
 | **RideBanner** | #7, #14, #15, #16, #30 | Kartu di bawah status strip, tidak menutupi grid data kecuali di atas peta. Varian: `danger` (keluar jalur), `warn` (jeda otomatis, sensor putus), `info` biru (pengingat), putih (belokan), strip `warnTint` (mode hemat). Teks gelap di atas latar terang. |
-| **BottomNav** | #3, #11, #28 (dan #20 sebagai bagian Riwayat) | 5 tab: **Ride · Riwayat · Rute · Sensor · Setelan**; aktif = `accent` + label tebal. |
+| **BottomNav** | #3, #11, #28 (dan #20 sebagai bagian Riwayat) | **Riwayat · Latihan · ⬤Ride (FAB tengah, naik di atas bar) · Rute · Setelan** (T16.5); aktif = `accent` + label tebal. Sensor **bukan tab**, diakses dari Home dan alur persiapan ride. |
 | **SegmentedTabs** | #11, #20, #23, #28 | Latar `surface`, tab aktif putih dengan teks hitam. Riwayat: Aktivitas · Rekor · Segmen · Latihan. |
 | **OptionChips** | #2, #5, #21, #24 | Pilihan tunggal; terpilih = border 2 dp `accent` + `accentTint`. |
 | **Toggle** | #19, #21, #26, #27 | 56×34; aktif = latar `ok`, knob hitam di kanan; `aria-pressed`/semantik switch. |
@@ -102,14 +102,16 @@ Ikon garis (stroke 2–2.5) sederhana: lokasi, hati (HR), lingkaran+jarum (caden
  │                                                                            └─ Bagikan → #21 Kartu share
  ├─ Kartu "Ride belum tersimpan" → lanjutkan / simpan / buang (recovery)
  ├─ Kartu rute aktif → #12 Detail rute
- └─ BottomNav
+ ├─ Sensor (kartu status) → #4
+ └─ BottomNav (T16.5: Ride jadi FAB tengah, Sensor bukan tab)
      ├─ Riwayat → #11 (Aktivitas) / #28 (kosong) ─ item → #23 Detail aktivitas
-     │            tab Latihan/Rekor → #20 ; tab Segmen → daftar segmen
+     │            tab Rekor → #20 ; tab Segmen → daftar segmen ; tab Latihan (sementara, sampai T16.6)
+     ├─ Latihan → #20 (sementara reuse grafik Fitness/Kelelahan/Form, sampai T16.6 gantikan total)
      ├─ Rute → daftar rute → #12
-     ├─ Sensor → #4
      └─ Setelan → #13 → Profil aktivitas → #24 Editor halaman data
                        → Keselamatan → #19 · Peta offline → #26 · Backup → #27
                        → "HP saya mematikan app" → panduan per merek
+#5 Pre-ride check → Sensor (link "Kelola sensor") → #4
 ```
 
 ---

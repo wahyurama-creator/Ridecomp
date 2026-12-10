@@ -334,6 +334,7 @@
     <string name="unit_mm" translatable="false">mm</string>
     <string name="pre_ride_bike">Bike</string>
     <string name="pre_ride_manage_bikes">Manage</string>
+    <string name="pre_ride_manage_sensors">Manage sensors</string>
 
     <!-- Back to start (T7.2) -->
     <string name="ride_back_to_start">To start</string>
