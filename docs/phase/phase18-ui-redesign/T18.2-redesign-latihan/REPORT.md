@@ -193,12 +193,20 @@ Tidak ada.
   - Dialog jam pengingat: shell sama (judul "Pengingat harian", tombol oranye), widget jam analog
     bawaan Android tetap seperti biasa (sesuai §12.2).
   - `adb logcat` setelah seluruh sesi: tidak ada `FATAL`/`AndroidRuntime`.
-  - **Belum dicek:** dialog `ConfirmDialog` (hapus rencana custom) di device nyata — tidak ada
-    rencana custom tersimpan di akun tes untuk memicunya; secara kode memakai `RideCompDialog` yang
-    sama persis dengan yang sudah diverifikasi di §12.5 (DayDialog), risiko regresi rendah.
+- Lanjutan uji (sesi sama, setelah §12.5): dibuat rencana custom "Tes Hapus" lewat builder khusus
+  untuk memicu `ConfirmDialog`, lalu dicek **light theme**:
+  - **`ConfirmDialog` (hapus rencana):** "Hapus rencana ini?" tampil dengan shell `RideCompDialog`
+    yang sama, tombol "Hapus rencana" merah (`isConfirmDestructive = true`), "Batal" oranye;
+    dikonfirmasi beneran menghapus, tidak ada crash.
+  - **Light theme** (Setelan → Tampilan → Terang): kartu & badge kontras baik (badge hijau jadi
+    hijau tua di atas abu-abu terang), dialog zona jadi putih dengan tombol merah-oranye —
+    terbaca jelas, tidak ada elemen yang hilang/pudar.
+  - Dibalik lagi ke tema Gelap setelah pengujian.
+  - **Masih belum dicek:** layar 320 dp (perlu device/emulator terpisah) dan kondisi training load
+    terisi (perlu beberapa hari data ride, tidak ada di akun tes).
 
 ### 12.6 Status
-Diuji di perangkat fisik, tidak ada crash. **Belum diterima** — menunggu konfirmasi pemilik sendiri
-(termasuk hal yang belum dicek: `ConfirmDialog` hapus rencana, light theme, 320 dp, training load
-terisi). Tandai diterima di `docs/MEMORY.md`/`STATUS.md` setelah pemilik konfirmasi, baru merge ke
-`main`.
+Diuji lengkap di perangkat fisik (dark + light theme, semua dialog/sheet termasuk `ConfirmDialog`),
+tidak ada crash di seluruh sesi. **Masih menunggu konfirmasi pemilik sendiri** sebelum merge ke
+`main` (sisa yang belum dicek: layar 320 dp, kondisi training load terisi — risiko rendah, murni
+presentation layer yang sudah diverifikasi pola yang sama di bagian lain).
