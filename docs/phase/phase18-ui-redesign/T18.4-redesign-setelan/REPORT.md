@@ -23,20 +23,25 @@ lewat 3 iterasi berdasarkan feedback pemilik langsung:
    grup "Ride"), dan 17 section sisanya **dikelompokkan ulang berdasarkan fungsi** jadi 5 grup
    (bukan 2 grup generik "Ride"/"Aplikasi"): *Sepeda & aktivitas*, *Saat ride*, *Tampilan & peta*,
    *Data & integrasi*, *Lainnya* — tiap grup **satu warna ikon konsisten**, bukan rainbow per baris.
-4. **Iterasi 4 (final):** pemilik minta hero card lebih "eye catch" lagi dan `WarningCard` "HP saya
-   mematikan app" diperbaiki. Hero: ikon diperbesar (kotak custom 48dp, bukan `IconTile` 40dp
-   default) + subtitle diganti baris `Badge` (berat badan, FTP bila ada, jumlah sepeda) alih-alih
-   satu baris teks kecil. `WarningCard` (`ui-common`, dipakai 3 tempat lain) dapat parameter
-   opsional `iconRes` — dipasang `ic_battery` di baris ini supaya konsisten dengan baris lain yang
-   sudah berikon, tanpa mengubah 3 pemanggil lain yang tidak memberi `iconRes` (default `null`).
+4. **Iterasi 4:** hero diperbesar & dikasih baris `Badge` (berat, FTP, jumlah sepeda);
+   `WarningCard` dapat parameter opsional `iconRes` (ikon baterai) — pemilik: "kurang bagus,
+   redesign dan anti slop".
+5. **Iterasi 5:** hero dirombak total jadi kartu solid `colors.accent` penuh dengan baris angka
+   besar ala `DataField` ("70 KG", "— FTP", "1 SEPEDA") memakai bahasa visual khas RideComp sendiri
+   (02-DESIGN §1: angka besar, label kecil) — bukan lagi ikon-dalam-kotak + badge + border generik.
+6. **Iterasi 6 (final):** pemilik: jangan ada hero sama sekali, dan warning jangan jadi kartu
+   sendiri — gabung jadi kategori seperti item lain. **Hero card dan `WarningCard` dihapus total**
+   dari layar ini: `PROFILE` dipindah jadi baris pertama grup "Profil & Sepeda" (sebelumnya "Profil
+   & Sepeda" bernama "Sepeda & Aktivitas"), `BATTERY_HELP` dipindah jadi baris di grup "Lainnya" —
+   keduanya kini `ListCardRow` biasa, sama persis perlakuannya dengan 16 section lain.
 
-## 2. Perubahan per lapisan
+## 2. Perubahan per lapisan (keadaan final)
 | Lapisan | File/kelas | Keterangan |
 |---|---|---|
 | Domain/Data/Platform | — | Tidak disentuh |
-| Presentation (`:feature-settings`) | `ui/SettingsScreen.kt` | `ProfileHeroCard` (ikon besar + `Badge` stat baris); `SettingsGroup` (5 grup fungsional, satu tint per grup); `SECTION_ICONS` map (ikon per section) |
-| Presentation (`:ui-common`) | `component/Cards.kt` | `WarningCard` dapat parameter opsional `iconRes: Int? = null` (default tidak mengubah 3 pemanggil lain) |
-| Presentation | `res/values(-in)/strings.xml` | String baru: `settings_profile_hero_empty`, `settings_group_bike/ride/display/data/other` |
+| Presentation (`:feature-settings`) | `ui/SettingsScreen.kt` | `SettingsGroup` (5 grup fungsional, satu tint ikon per grup, `PROFILE`+`BATTERY_HELP` ikut jadi baris biasa di grup); `SECTION_ICONS` map (ikon per section); `batteryHelpSubtitle()` (pesan per-merek HP, dipakai sebagai `subtitle` baris) |
+| Presentation (`:ui-common`) | `component/Cards.kt` | `WarningCard` dapat parameter opsional `iconRes: Int? = null` (tidak dipakai lagi di Setelan setelah iterasi 6, tapi tersedia untuk pemanggil lain — default `null` tidak mengubah perilaku 3 pemanggil existing) |
+| Presentation | `res/values(-in)/strings.xml` | String baru: `settings_group_bike/ride/display/data/other` (judul `settings_group_bike` final: "Profil & sepeda") |
 
 ## 3. Dependency baru
 Tidak ada.
@@ -55,16 +60,18 @@ Tidak relevan (murni Compose UI).
 
 ## 6. Hasil testing
 - Unit test baru: 0 (murni UI)
-- `./gradlew ktlintCheck detekt lint test koverVerify`: ✅ (2x `ktlintFormat` dijalankan untuk
-  `MaxLineLength`/spacing, iterasi 2 dan 4)
+- `./gradlew ktlintCheck detekt lint test koverVerify`: ✅ (beberapa kali `ktlintFormat` dijalankan
+  antar iterasi untuk `MaxLineLength`/spacing)
 - `./gradlew :app:assembleDebug`: ✅
-- Uji perangkat (realme, Android 15, build debug), 3 screenshot sepanjang iterasi:
-  - Final: hero card "Profil pengendara" (ikon hati besar di kotak accent, badge "70 kg" + "1
-    sepeda" — FTP tidak tampil karena belum diisi, sesuai `?.let`), `WarningCard` "HP saya
-    mematikan app" kini dengan `IconTile` baterai, lalu grup **"SEPEDA & AKTIVITAS"** (biru) dan
-    **"SAAT RIDE"** (oranye) ✅
-  - Grup **"TAMPILAN & PETA"** (hijau), **"DATA & INTEGRASI"** (kuning), **"LAINNYA"** (abu) ✅ dari
-    iterasi 3, tidak terdampak perubahan iterasi 4 — tidak di-screenshot ulang
+- Uji perangkat (realme, Android 15, build debug), screenshot tiap iterasi; **final (iterasi 6)**:
+  - Grup **"PROFIL & SEPEDA"** (biru): "Profil pengendara" (70 kg · FTP —), "Sepeda saya", "Profil
+    aktivitas" — semua baris seragam ✅
+  - Grup **"SAAT RIDE"** (oranye): Layar & baterai, Jeda & lanjut otomatis, Pengingat, Keselamatan ✅
+  - Grup **"LAINNYA"** (abu): Bantuan & panduan, **"HP saya mematikan app"** (kini baris biasa
+    dengan subtitle "Panduan Autostart & baterai untuk realme", bukan kartu kuning sendiri),
+    Pembaruan aplikasi, Lisensi open source ✅
+  - Tidak ada kartu/hero/warning-box berdiri sendiri lagi di layar ini — seluruhnya konsisten
+    `ListCardRow` dalam `ListCard` per grup
 
 ## 7. Keamanan
 Tidak relevan — tidak ada input eksternal/komponen baru/izin baru.
