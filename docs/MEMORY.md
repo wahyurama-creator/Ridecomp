@@ -1,6 +1,6 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-11 (Fase 18 ditutup total; Fase 17 T17.1-T17.2 di-merge) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+**Diperbarui:** 2026-12-11 (Fase 18 & 17 ditutup; Fase 19 jadi fase aktif, belum mulai) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Cara baca docs ini
 1. Baca file ini dulu.
@@ -11,7 +11,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 
 ## Posisi saat ini
 - **Rilis terakhir:** **0.10.2** (beta), 2026-11-22 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases). Skema DB **v11** (belum dirilis; v10 masih yang terakhir dirilis publik).
-- **Fase selesai:** 0–5, 7, 9, 10 (rilis beta & masukan pengguna, termasuk Fase 8), 11, 12 (5/7, sisanya ditunda), 13, 14 (device verification dilewati, D-153), **16** (coach latihan — ditutup tanpa screenshot layar baru, D-171), dan **18** (redesign UI, 4/4 + revisi lanjutan, lihat di bawah). Ringkasan: [core/06-ROADMAP.md](core/06-ROADMAP.md).
+- **Fase selesai:** 0–5, 7, 9, 10 (rilis beta & masukan pengguna, termasuk Fase 8), 11, 12 (5/7, sisanya ditunda), 13, 14 (device verification dilewati, D-153), **16** (coach latihan — ditutup tanpa screenshot layar baru, D-171), **17** (Live Update Notification, 3/4, T17.3 di-skip total D-176), dan **18** (redesign UI, 4/4 + revisi lanjutan, lihat di bawah). Ringkasan: [core/06-ROADMAP.md](core/06-ROADMAP.md).
 - **Fase 18 — Redesign UI (Riwayat, Latihan, Rute, Setelan) SELESAI TOTAL, di-merge ke `main` 2026-12-11.** Dikerjakan 2026-12-10—11 mendahului Fase 17 atas permintaan pemilik. Palet warna tidak berubah
   (`RideCompColors` tetap), murni restyle komponen & layout. Komponen baru reusable: `Badge`,
   `RideCompDialog`/`RideCompBottomSheet` (ui-common). Ringkasan tiap task:
@@ -34,35 +34,37 @@ Peta lengkap: [INDEX.md](INDEX.md).
     yang jauh lebih panjang/banyak.
   - [PHASE-PLAN](phase/phase18-ui-redesign/PHASE-PLAN.md) · [STATUS](phase/phase18-ui-redesign/STATUS.md)
     · Mockup acuan: `docs/design/RideComp-Fase18-Mockups.figcraft`.
-- **Fase aktif:** **Fase 17 — Live Update Notification (rekaman ride)** — T17.1 & T17.2 di-merge
-  ke `main` 2026-12-11 (branch `feature/T17.2-redesign-recording-notification`). `build()` kini
-  memakai `NotificationCompat.ProgressStyle` (1 `Segment` berwarna oranye brand, ikon sepeda yang
-  mengikuti posisi progress, ikon awal/akhir segmen; progress generik wrap tiap 1 jam waktu
-  bergerak via `NotificationProgress.segmentProgress` baru di `:core`/`NotificationProgressConfig`),
-  plus `setRequestPromotedOngoing(true)` untuk promosi Android 16+. Semua fungsi lama (judul per
-  status, data, Pause/Resume, incident, channel) **tidak berubah**. **D-173:** warna & ikon
-  dikonfirmasi *tidak terlihat* di Android 15 (realme RMX3830) **maupun** Android 11 (vivo 1904,
-  Funtouch OS) — rendering kaya `ProgressStyle` baru didukung System UI Android 16+; bukan bug,
-  dikonfirmasi di 2 versi/OEM berbeda. Pemilik pilih tetap simpan kode ini (tanpa biaya, otomatis
-  aktif di Android 16+). **D-174 (lihat `BUGS.md`):** mode layar mati tidak tampil di lock screen
-  kalau setting sistem "Hide silent notifications on lock screen" aktif — akar masalah setting
-  privasi device-wide, tidak diperbaiki karena satu-satunya fix melanggar BAT-06. 7 unit test baru
-  (`NotificationProgressTest`), semua lint/detekt/test lulus.
+- **Fase 17 — Live Update Notification (rekaman ride) DITUTUP (3/4; T17.3 di-skip total, D-176),
+  2026-12-11.** T17.1 & T17.2 di-merge ke `main`. `build()` memakai `NotificationCompat.ProgressStyle`
+  (1 `Segment` berwarna oranye brand, ikon sepeda yang mengikuti posisi progress, ikon awal/akhir
+  segmen; progress generik wrap tiap 1 jam waktu bergerak via `NotificationProgress.segmentProgress`
+  baru di `:core`/`NotificationProgressConfig`), plus `setRequestPromotedOngoing(true)` untuk
+  promosi Android 16+. Semua fungsi lama (judul per status, data, Pause/Resume, incident, channel)
+  **tidak berubah**. **D-173:** warna & ikon dikonfirmasi *tidak terlihat* di Android 15 (realme
+  RMX3830) **maupun** Android 11 (vivo 1904, Funtouch OS) — rendering kaya `ProgressStyle` baru
+  didukung System UI Android 16+; bukan bug, dikonfirmasi di 2 versi/OEM berbeda. Pemilik pilih
+  tetap simpan kode ini (tanpa biaya, otomatis aktif di Android 16+). **D-174 (lihat `BUGS.md`):**
+  mode layar mati tidak tampil di lock screen kalau setting sistem "Hide silent notifications on
+  lock screen" aktif — akar masalah setting privasi device-wide, tidak diperbaiki karena
+  satu-satunya fix melanggar BAT-06. **D-176:** T17.3 (verifikasi & uji perangkat) **di-skip total**
+  atas keputusan pemilik — butuh emulator Android 16 yang dilarang install (laptop lag), dan
+  sub-cek lain (battery mode/incident/layar mati) dinilai risiko regresinya rendah karena T17.2
+  cuma ganti gaya tampilan `build()`, bukan fungsi. Fase ditutup di 3/4 tanpa uji perangkat
+  tambahan. 7 unit test baru (`NotificationProgressTest`), semua lint/detekt/test lulus.
   [Report](phase/phase17-live-update-notification/T17.2-redesign-recording-notification/REPORT.md).
-  Rencana: [phase/phase17-live-update-notification/PHASE-PLAN.md](phase/phase17-live-update-notification/PHASE-PLAN.md).
-- **Task terakhir:** **T17.2 — Redesign `RecordingNotification.kt`** (diterima pemilik, di-merge
-  ke `main` 2026-12-11).
-- **Task berikutnya:** **T17.3 — Verifikasi & uji perangkat** (di-skip sementara atas keputusan
-  pemilik 2026-12-10, belum dikerjakan): device/Android lama (API 26, build release), battery mode
-  (SAVER/CRITICAL/EMERGENCY), incident countdown/alerted/safe, mode layar mati, dan **terutama**
-  tampilan nyata warna/ikon + promosi Android 16+ (D-173 masih terbuka). Butuh device/emulator API
-  36 — **jangan install emulator Android di laptop pemilik tanpa tanya dulu**: pemilik eksplisit
-  minta jangan, karena bikin laptop lag. Setelah Fase 17 ditutup, lanjut **Fase 19 — Halaman peta
-  detail interaktif** (rencana: [phase/phase19-map-detail/PHASE-PLAN.md](phase/phase19-map-detail/PHASE-PLAN.md),
-  mulai dari T19.1 riset style 3D, perlu persetujuan final breakdown dulu).
+  [PHASE-PLAN](phase/phase17-live-update-notification/PHASE-PLAN.md) ·
+  [STATUS](phase/phase17-live-update-notification/STATUS.md).
+- **Task terakhir:** **T17.4 — Penutup fase (Fase 17)** — T17.3 di-skip total (D-176), fase ditutup
+  3/4, 2026-12-11.
+- **Fase aktif:** **Fase 19 — Halaman peta detail interaktif** (belum mulai, 0/4). Rencana:
+  [phase/phase19-map-detail/PHASE-PLAN.md](phase/phase19-map-detail/PHASE-PLAN.md). Pemilik minta:
+  klik peta kartu Rute/Riwayat (snapshot statis hasil T18.2 §16) → buka halaman full-screen
+  `MapView` MapLibre hidup, bisa zoom/recenter/toggle 2D-3D, marker custom, garis rute gradient
+  kecepatan. Tanpa dependency baru (MapLibre sudah di catalog).
+- **Task berikutnya:** **T19.1 — Riset style/tile 3D building + opsi `line-gradient` MapLibre** —
+  breakdown task T19.1–T19.4 masih draft di PHASE-PLAN, perlu persetujuan final sebelum dimulai.
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
-- **Fase 19 — Halaman peta detail interaktif (rencana diajukan 2026-12-11, belum mulai).** Pemilik minta: klik peta kartu Rute/Riwayat (snapshot statis hasil T18.2 §16) → buka halaman full-screen `MapView` MapLibre hidup, bisa zoom/recenter/toggle 2D-3D, marker custom, garis rute gradient kecepatan. Tanpa dependency baru (MapLibre sudah di catalog). Dikerjakan setelah Fase 17 ditutup. Rencana: [phase/phase19-map-detail/PHASE-PLAN.md](phase/phase19-map-detail/PHASE-PLAN.md) — breakdown task T19.1–T19.4 masih draft, perlu persetujuan final sebelum T19.1 dimulai.
 
 ## Status semua fase
 | Fase | Nama | Status | Detail |
@@ -84,7 +86,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 14 | Akurasi perhitungan fisik (power, kecepatan) | Selesai (2/2; verifikasi ride nyata dilewati, D-152, D-153) | [STATUS](phase/phase14-physics-accuracy/STATUS.md) |
 | 15 | Strava webhook & deauthorization | Selesai (2/2) | [STATUS](phase/phase15-strava-webhook/STATUS.md) |
 | 16 | Latihan — rekomendasi & pengingat (coach) | Selesai (9/9; ditutup tanpa screenshot, D-171) | [PHASE-PLAN](phase/phase16-training-coach/PHASE-PLAN.md) |
-| 17 | Live Update Notification (rekaman ride) | Berjalan (2/4; T17.1-T17.2 di-merge, T17.3 verifikasi di-skip sementara) | [PHASE-PLAN](phase/phase17-live-update-notification/PHASE-PLAN.md) |
+| 17 | Live Update Notification (rekaman ride) | Ditutup (3/4; T17.3 di-skip total, D-176) | [PHASE-PLAN](phase/phase17-live-update-notification/PHASE-PLAN.md) |
 | 18 | Redesign UI (Riwayat, Latihan, Rute, Setelan) | Selesai total (4/4 + revisi lanjutan) | [PHASE-PLAN](phase/phase18-ui-redesign/PHASE-PLAN.md) |
 | 19 | Halaman peta detail interaktif | Belum mulai (0/4) | [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) |
 
