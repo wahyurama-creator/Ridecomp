@@ -1,6 +1,6 @@
 ---
 Phase: phase18-ui-redesign
-Status: in-progress
+Status: done
 Depends on: -
 Related: -
 ---
@@ -9,7 +9,7 @@ Related: -
 
 **Tanggal:** 2026-12-10
 **Branch:** `feature/T18.1-redesign-riwayat`
-**Status:** Menunggu review pemilik
+**Status:** Diterima (2026-12-10)
 
 ## 1. Ringkasan
 Restyle halaman Riwayat (list aktivitas + detail satu ride) sesuai arah Fase 18: palet warna
