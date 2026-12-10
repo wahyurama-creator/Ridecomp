@@ -80,6 +80,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
   kini pakai peta tile beneran, bukan placeholder/`TrackSketch`).
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
+- **Fase 19 — Halaman peta detail interaktif (rencana diajukan 2026-12-11, belum mulai).** Pemilik minta: klik peta kartu Rute/Riwayat (snapshot statis hasil T18.2 §16) → buka halaman full-screen `MapView` MapLibre hidup, bisa zoom/recenter/toggle 2D-3D, marker custom, garis rute gradient kecepatan. Tanpa dependency baru (MapLibre sudah di catalog). Dikerjakan setelah Fase 17 & revisi T18.2 lanjutan selesai/di-merge. Rencana: [phase/phase19-map-detail/PHASE-PLAN.md](phase/phase19-map-detail/PHASE-PLAN.md) — breakdown task T19.1–T19.4 masih draft, perlu persetujuan final sebelum T19.1 dimulai.
 
 ## Status semua fase
 | Fase | Nama | Status | Detail |
