@@ -62,6 +62,7 @@ import com.ridecomp.core.usecase.GetShareTargetsUseCase
 import com.ridecomp.core.usecase.GetStravaAccessTokenUseCase
 import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
 import com.ridecomp.core.usecase.GetTrainingGoalUseCase
+import com.ridecomp.core.usecase.GetTrainingReminderContentUseCase
 import com.ridecomp.core.usecase.HandleRecoveredRideUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.HasProfileUseCase
@@ -121,6 +122,7 @@ import com.ridecomp.core.usecase.ObserveStravaStatusUseCase
 import com.ridecomp.core.usecase.ObserveStravaUploadUseCase
 import com.ridecomp.core.usecase.ObserveTrainerUseCase
 import com.ridecomp.core.usecase.ObserveTrainingGoalUseCase
+import com.ridecomp.core.usecase.ObserveTrainingReminderUseCase
 import com.ridecomp.core.usecase.ObserveTrainingUseCase
 import com.ridecomp.core.usecase.ObserveUpdateSettingsUseCase
 import com.ridecomp.core.usecase.PairSensorUseCase
@@ -134,6 +136,7 @@ import com.ridecomp.core.usecase.QueueStravaUploadUseCase
 import com.ridecomp.core.usecase.ReadBackupSummaryUseCase
 import com.ridecomp.core.usecase.ReadBatteryUseCase
 import com.ridecomp.core.usecase.ReadRideTrackUseCase
+import com.ridecomp.core.usecase.RearmTrainingReminderUseCase
 import com.ridecomp.core.usecase.RecomputeTrainingUseCase
 import com.ridecomp.core.usecase.RemoveEmergencyContactUseCase
 import com.ridecomp.core.usecase.RenameActivityUseCase
@@ -172,6 +175,7 @@ import com.ridecomp.core.usecase.SetSafetyEnabledUseCase
 import com.ridecomp.core.usecase.SetStravaAutoUploadUseCase
 import com.ridecomp.core.usecase.SetTrainerTargetUseCase
 import com.ridecomp.core.usecase.SetTrainingGoalUseCase
+import com.ridecomp.core.usecase.SetTrainingReminderUseCase
 import com.ridecomp.core.usecase.ShareActivityFileUseCase
 import com.ridecomp.core.usecase.ShareCardFiles
 import com.ridecomp.core.usecase.ShareCardImageUseCase
@@ -363,6 +367,10 @@ val useCaseModule = module {
     factory { GenerateDailyPlanUseCase(get(), get(), get(), get(), get(), get()) }
     factory { ReviewTrainingDayUseCase(get(), get(), get()) }
     factory { GetTrainingDashboardUseCase(get(), get(), get()) }
+    factory { ObserveTrainingReminderUseCase(get()) }
+    factory { SetTrainingReminderUseCase(get(), get()) }
+    factory { RearmTrainingReminderUseCase(get(), get()) }
+    factory { GetTrainingReminderContentUseCase(get(), get(), get()) }
     factory { GetTrainingGoalUseCase(get()) }
     factory { ObserveTrainingGoalUseCase(get()) }
     factory { SetTrainingGoalUseCase(get(), get()) }

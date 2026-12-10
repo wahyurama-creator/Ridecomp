@@ -114,6 +114,10 @@
     <string name="training_goal_event_prep">Persiapan event</string>
     <string name="training_goal_event_date">Tanggal target</string>
     <string name="training_goal_event_date_pick">Pilih tanggal</string>
+    <!-- Pengingat harian (T16.8, Fase 16 §7) -->
+    <string name="training_reminder_title">Pengingat harian</string>
+    <string name="training_reminder_description">Notifikasi rekomendasi hari ini, pada jam di bawah.</string>
+    <string name="training_reminder_time">Jam: %1$02d:%2$02d</string>
     <string name="training_goal_save">Simpan</string>
     <string name="training_today">Hari ini</string>
     <string name="training_tomorrow">Besok</string>

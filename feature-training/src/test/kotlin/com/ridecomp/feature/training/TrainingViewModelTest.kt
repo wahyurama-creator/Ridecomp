@@ -16,6 +16,7 @@ import com.ridecomp.core.testing.FakeProfileRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeTrainingGoalRepository
 import com.ridecomp.core.testing.FakeTrainingPlanRepository
+import com.ridecomp.core.testing.FakeTrainingReminderScheduler
 import com.ridecomp.core.testing.FakeTrainingRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.ExtendTrainingToTodayUseCase
@@ -26,11 +27,13 @@ import com.ridecomp.core.usecase.ObserveActivePlanUseCase
 import com.ridecomp.core.usecase.ObserveProfileChoiceUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveTrainingGoalUseCase
+import com.ridecomp.core.usecase.ObserveTrainingReminderUseCase
 import com.ridecomp.core.usecase.ObserveTrainingUseCase
 import com.ridecomp.core.usecase.ReadRideTrackUseCase
 import com.ridecomp.core.usecase.RecomputeTrainingUseCase
 import com.ridecomp.core.usecase.ReviewTrainingDayUseCase
 import com.ridecomp.core.usecase.SetTrainingGoalUseCase
+import com.ridecomp.core.usecase.SetTrainingReminderUseCase
 import com.ridecomp.core.usecase.TrainingCalendar
 import com.ridecomp.feature.training.viewmodel.TrainingCoachUseCases
 import com.ridecomp.feature.training.viewmodel.TrainingUiEvent
@@ -63,6 +66,8 @@ class TrainingViewModelTest {
     private val activityProfiles = FakeActivityProfileRepository()
     private val goals = FakeTrainingGoalRepository()
     private val dailyPlans = FakeDailyPlanRepository()
+    private val settings = FakeSettingsRepository()
+    private val scheduler = FakeTrainingReminderScheduler()
 
     @BeforeTest
     fun setUp() {
@@ -84,7 +89,7 @@ class TrainingViewModelTest {
             clock,
             dispatchers,
         ),
-        ObserveRideSettingsUseCase(FakeSettingsRepository()),
+        ObserveRideSettingsUseCase(settings),
         ExtendTrainingToTodayUseCase(RecomputeTrainingUseCase(training, calendar, dispatchers), calendar),
         ObserveActivePlanUseCase(FakeTrainingPlanRepository(), calendar),
         TrainingCoachUseCases(
@@ -97,6 +102,8 @@ class TrainingViewModelTest {
             ),
             SetTrainingGoalUseCase(goals, clock),
             GenerateDailyPlanUseCase(activityProfiles, goals, training, dailyPlans, calendar, dispatchers),
+            ObserveTrainingReminderUseCase(settings),
+            SetTrainingReminderUseCase(settings, scheduler),
         ),
     )
 
@@ -128,6 +135,16 @@ class TrainingViewModelTest {
         vm.onEvent(TrainingUiEvent.SetGoal(TrainingGoalType.ENDURANCE, null))
 
         assertEquals(today, vm.uiState.value.todayPlan?.date)
+    }
+
+    @Test
+    fun `setting the reminder through the event saves it and schedules the alarm`() = runTest(dispatcher) {
+        val vm = viewModel()
+
+        vm.onEvent(TrainingUiEvent.SetReminder(isEnabled = true, hour = 6, minute = 30))
+
+        assertEquals(true, vm.uiState.value.reminder.isEnabled)
+        assertEquals(6 to 30, scheduler.scheduledAt)
     }
 
     @Test

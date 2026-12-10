@@ -20,6 +20,7 @@ import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RiderProfile
 import com.ridecomp.core.model.SafetySettings
 import com.ridecomp.core.model.TrainingGoal
+import com.ridecomp.core.model.TrainingReminderSettings
 import kotlinx.coroutines.flow.Flow
 
 /** Rider profile, single row (05-DATA-MODEL `profile`). */
@@ -65,6 +66,13 @@ public interface SettingsRepository {
     public fun observeMapCacheFilled(): Flow<Boolean>
 
     public suspend fun setMapCacheFilled(isFilled: Boolean)
+
+    /** Daily training reminder (Fase 16 §7); off by default. */
+    public fun observeTrainingReminder(): Flow<TrainingReminderSettings>
+
+    public suspend fun getTrainingReminder(): TrainingReminderSettings
+
+    public suspend fun saveTrainingReminder(settings: TrainingReminderSettings)
 }
 
 /** Activity profiles (05-DATA-MODEL `activity_profiles`) and the last one used (`settings`). */

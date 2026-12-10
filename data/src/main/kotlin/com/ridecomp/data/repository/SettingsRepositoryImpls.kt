@@ -4,6 +4,7 @@ import com.ridecomp.core.model.AppTheme
 import com.ridecomp.core.model.DataPagesLayout
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RiderProfile
+import com.ridecomp.core.model.TrainingReminderSettings
 import com.ridecomp.core.repository.ProfileRepository
 import com.ridecomp.core.repository.SettingsRepository
 import com.ridecomp.data.db.dao.ProfileDao
@@ -17,6 +18,7 @@ import com.ridecomp.data.mapper.toEntities
 import com.ridecomp.data.mapper.toEntity
 import com.ridecomp.data.mapper.toEnumOrNull
 import com.ridecomp.data.mapper.toRideSettings
+import com.ridecomp.data.mapper.toTrainingReminderSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -77,5 +79,14 @@ class SettingsRepositoryImpl(private val dao: SettingsDao) : SettingsRepository 
         } else {
             dao.upsert(SettingEntity(SettingsKeys.DATA_PAGES, DataPagesJson.encode(layout)))
         }
+    }
+
+    override fun observeTrainingReminder(): Flow<TrainingReminderSettings> =
+        dao.observeAll().map { it.toTrainingReminderSettings() }.distinctUntilChanged()
+
+    override suspend fun getTrainingReminder(): TrainingReminderSettings = dao.getAll().toTrainingReminderSettings()
+
+    override suspend fun saveTrainingReminder(settings: TrainingReminderSettings) {
+        dao.upsertAll(settings.toEntities())
     }
 }

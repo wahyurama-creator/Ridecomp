@@ -27,7 +27,7 @@ val trainingFeatureModule = module {
     viewModel { params -> NewRecordsViewModel(params.get(), get(), get()) }
     viewModel { params -> RideResultsViewModel(params.get(), get(), get()) }
     viewModel { SegmentsViewModel(get(), get()) }
-    factory { TrainingCoachUseCases(get(), get(), get(), get(), get()) }
+    factory { TrainingCoachUseCases(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { TrainingViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { PlansViewModel(get(), get()) }
     factory { PlanDetailUseCases(get(), get(), get(), get(), get()) }
