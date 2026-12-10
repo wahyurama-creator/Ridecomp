@@ -24,16 +24,23 @@ Peta lengkap: [INDEX.md](INDEX.md).
 - **Fase selesai sebagian:** T18.1 — Redesign Riwayat **diterima & sudah di-merge ke `main`**
   (Badge pill status ekspor, kartu per-lap, `ui-common/Badge.kt` baru).
   [Report](phase/phase18-ui-redesign/T18.1-redesign-riwayat/REPORT.md).
-- **Fase selesai sebagian:** T18.2 — Redesign Latihan **diterima & sudah di-merge ke `main`**
-  (Badge pada PR/segmen, section header analisis, bar zona pill; `PlansUi.kt` ditunda).
-  [Report](phase/phase18-ui-redesign/T18.2-redesign-latihan/REPORT.md).
-- **Task terakhir (menunggu review):** **T18.3 — Redesign Rute** (branch
-  `feature/T18.3-redesign-rute`, belum di-merge) — list Rute (`ListRow` polos, tanpa card/spacing)
-  diganti `RouteCard`: placeholder thumbnail peta + `Badge` jarak/elevasi. `RouteDetailScreen`
-  tidak disentuh (sudah bagus). `ktlintCheck detekt lint test koverVerify assembleDebug` ✅,
-  terverifikasi visual di device (3 rute test). [Report](phase/phase18-ui-redesign/T18.3-redesign-rute/REPORT.md).
-- **Task berikutnya:** Review & terima T18.3, lalu **T18.4 — Redesign Setelan** (task terakhir Fase
-  18). Setelah itu lanjut Fase 17 (T17.1 — Riset & POC `NotificationCompat.ProgressStyle`).
+- **Fase selesai sebagian:** T18.2 (Badge PR/segmen, section header analisis, bar zona pill;
+  `PlansUi.kt` ditunda) dan T18.3 (list Rute → `RouteCard` dengan placeholder peta + Badge)
+  **diterima & sudah di-merge ke `main`**.
+  [Report T18.2](phase/phase18-ui-redesign/T18.2-redesign-latihan/REPORT.md) ·
+  [Report T18.3](phase/phase18-ui-redesign/T18.3-redesign-rute/REPORT.md).
+- **Task terakhir (menunggu review):** **T18.4 — Redesign Setelan** (branch
+  `feature/T18.4-redesign-setelan`, belum di-merge, task terakhir Fase 18) — `SettingsScreen`
+  ternyata sudah cukup modern (ListCard dikelompokkan); ditambah `SectionHeader` "Ride"/"Aplikasi"
+  di atas tiap kartu. Icon tile per baris kategori **ditunda** (butuh pemetaan 17
+  `SettingsSection` → ikon, follow-up terpisah). `ktlintCheck detekt lint test koverVerify
+  assembleDebug` ✅, label "Ride" terverifikasi visual; "Aplikasi" pakai komponen identik (resiko
+  rendah, tidak sempat discreenshot terpisah).
+  [Report](phase/phase18-ui-redesign/T18.4-redesign-setelan/REPORT.md).
+- **Task berikutnya:** Review & terima T18.4 → **Fase 18 selesai (4/4)**. Lanjut Fase 17
+  (T17.1 — Riset & POC `NotificationCompat.ProgressStyle`). Follow-up tercatat (belum dijadwalkan):
+  icon tile per kategori di Setelan (T18.4), restyle `PlansUi.kt` (T18.2), track-sketch/peta nyata
+  per kartu di Riwayat & Rute (T18.1/T18.3).
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
