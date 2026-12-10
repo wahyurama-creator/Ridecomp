@@ -160,6 +160,10 @@ fun TrainingContent(
         if (overview == null || !state.hasLoad) {
             TrainingLoadEmptyNotice(stringResource(R.string.training_empty))
         } else {
+            SectionHeader(
+                text = stringResource(R.string.training_analysis_section),
+                horizontalPadding = RideCompDimens.none,
+            )
             Text(
                 text = stringResource(R.string.training_disclaimer),
                 style = RideCompTheme.typography.caption,
@@ -574,6 +578,7 @@ private fun ZonesCard(zonesS: List<Long>, formatter: UnitFormatter) {
                         modifier = Modifier
                             .fillMaxWidth(seconds.toFloat() / longest)
                             .fillMaxHeight()
+                            .clip(RoundedCornerShape(RideCompDimens.storageBarHeight))
                             .background(colors.gradeBands.getOrElse(index) { colors.accent }),
                     )
                 }
