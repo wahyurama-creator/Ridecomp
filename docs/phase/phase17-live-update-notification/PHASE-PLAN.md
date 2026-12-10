@@ -1,6 +1,6 @@
 # Rencana Fase 17: Live Update Notification (Notifikasi Rekaman Ride)
 
-**Status:** rencana disetujui pemilik (2026-12-10) — **menunggu Fase 16 selesai** (aturan "satu fase per sesi", CLAUDE.md §Prinsip kerja #3). Belum ada kode ditulis.
+**Status:** rencana disetujui pemilik (2026-12-10). Fase 16 sudah ditutup (D-171) — Fase 17 aktif, belum ada kode ditulis.
 **Acuan:** referensi visual `Downloads/live-update-notification.JPG` (Alfagift — notifikasi tracking pengiriman bergaya "Live Update" Android); `platform/src/main/kotlin/com/ridecomp/platform/service/RecordingNotification.kt` (implementasi existing yang diganti); `docs/core/02-DESIGN.md` §6 (mode layar mati); `docs/core/09-RELIABILITY-RULES.md` (notifikasi foreground service).
 
 ---

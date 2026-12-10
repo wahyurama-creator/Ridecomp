@@ -1,6 +1,6 @@
 # Rencana Fase 16: Latihan — Rekomendasi & Pengingat (Coach di Genggaman)
 
-**Status:** rencana, disetujui pemilik (brainstorming 2026-12-09) — menunggu breakdown task (`writing-plans`).
+**Status:** ✅ Selesai (9/9), ditutup 2026-12-10 (D-171: tanpa screenshot layar baru, atas keputusan pemilik).
 **Acuan:** `docs/core/12-FEATURE-SPECS.md` §10 (beban latihan existing: CTL/ATL/TSB, Fase 4/11); `docs/core/13-UI-SCREENS.md` (#11, #20, BottomNav); `docs/core/09-RELIABILITY-RULES.md` (notifikasi lokal, tanpa proses latar belakang berat).
 
 ---
@@ -89,11 +89,11 @@ Urutan task mengikuti dependency (schema → logic → UI → integrasi). Tiap t
 - [x] T16.6 Layar Latihan baru (§5): gantikan #20 — kartu hari ini/besok, grafik Fitness/Kelelahan/Form + rekor (pindahan dari Riwayat), kartu review, pengaturan objektif. Hapus tab "Latihan" dari SegmentedTabs Riwayat (#11). — [Report](T16.6-layar-latihan-baru/REPORT.md)
 - [x] T16.7 Kartu "Latihan hari ini" di Home (§4), termasuk state belum pilih objektif. — [Report](T16.7-home-training-card/REPORT.md)
 - [x] T16.8 Pengingat harian (§7): toggle opt-in + jam, local notification (`AlarmManager.setAndAllowWhileIdle`, D-165; 04-INTEGRATIONS tidak punya pola notifikasi existing, tanpa dependency baru), izin `POST_NOTIFICATIONS` (sudah ada dari onboarding). Sudah di-merge ke `main` (PR #13) — [Report](T16.8-pengingat-harian/REPORT.md).
-- [ ] T16.10 Perbaikan konten ketutup FAB Ride + kapsul abu-abu di belakang FAB (ditemukan uji user awam, di luar breakdown awal) — [Report](T16.10-fix-fab-content-overlap/REPORT.md)
-- [ ] T16.11 Redesign layar Latihan (hierarki visual + copy coach, di luar breakdown awal) — [Report](T16.11-redesign-latihan-screen/REPORT.md)
-- [⏸] T16.9 Penutup fase: `12-FEATURE-SPECS.md` §10, `05-DATA-MODEL.md`, `09-RELIABILITY-RULES.md` §1 (tabel resource notifikasi terjadwal — sudah dari T16.8) sudah diperbarui; tanpa dependency baru di fase ini. **Blocked:** screenshot semua layar baru (gelap+terang, 320 dp) perlu perangkat fisik, belum dibuat. [Report](T16.9-penutup-fase/REPORT.md).
+- [x] T16.10 Perbaikan konten ketutup FAB Ride + kapsul abu-abu di belakang FAB (ditemukan uji user awam, di luar breakdown awal) — [Report](T16.10-fix-fab-content-overlap/REPORT.md)
+- [x] T16.11 Redesign layar Latihan (hierarki visual + copy coach, di luar breakdown awal) — [Report](T16.11-redesign-latihan-screen/REPORT.md)
+- [x] T16.9 Penutup fase: `12-FEATURE-SPECS.md` §10, `05-DATA-MODEL.md`, `09-RELIABILITY-RULES.md` §1 (tabel resource notifikasi terjadwal — sudah dari T16.8) diperbarui; tanpa dependency baru di fase ini. Screenshot semua layar baru dilewati atas keputusan pemilik (D-171). [Report](T16.9-penutup-fase/REPORT.md).
 
 **Penutup fase**
-- [ ] Semua task di atas selesai & Report terisi *(T16.9 blocked oleh screenshot)*
+- [x] Semua task di atas selesai & Report terisi
 - [x] `scripts/check-docs-links.sh` & `scripts/check-status-sync.py` exit 0
 - [x] `docs/MEMORY.md` & `docs/core/06-ROADMAP.md` diperbarui ke status akhir

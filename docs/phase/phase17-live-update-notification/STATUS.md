@@ -1,6 +1,6 @@
 # STATUS — Fase 17: Live Update Notification
 
-**Status fase:** ⬜ Belum mulai (0/4) — menunggu Fase 16 selesai (T16.8 merge + T16.9 penutup).
+**Status fase:** 🟡 Berjalan (0/4) — Fase 16 sudah ditutup, siap mulai T17.1.
 
 | Task | Deskripsi | Status |
 |---|---|---|
