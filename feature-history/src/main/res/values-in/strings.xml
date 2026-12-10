@@ -36,6 +36,7 @@
     <string name="strava_step_3">3. Pilih “File”, pilih file .fit lalu simpan. Kecepatan, jarak, elevasi, dan (mulai Fase 2) heart rate, cadence, serta power tampil di Strava.</string>
     <string name="strava_note">Upload otomatis lewat Strava API adalah fitur opsional berikutnya dan memerlukan langganan Strava.</string>
     <string name="strava_open">BUKA HALAMAN UPLOAD STRAVA</string>
+    <string name="history_month_summary_title">Ringkasan bulan ini</string>
     <string name="history_month">Bulan ini</string>
     <string name="history_month_rides">Ride</string>
     <string name="history_month_ascent">Tanjakan</string>
@@ -47,10 +48,7 @@
     <string name="history_empty_title">Belum ada ride</string>
     <string name="history_empty_restore">Punya backup? Restore dari file</string>
     <string name="detail_back">Kembali</string>
-    <string name="detail_lap_column">LAP</string>
-    <string name="detail_lap_distance">JARAK</string>
-    <string name="detail_lap_time">WAKTU</string>
-    <string name="detail_lap_hr">HR</string>
+    <string name="detail_lap_fastest">Tercepat</string>
     <string name="detail_create_segment">Buat segmen dari ride ini</string>
     <string name="detail_route">Rute ride ini</string>
     <string name="detail_avg_hr">Rata HR</string>
