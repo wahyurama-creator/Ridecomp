@@ -60,6 +60,8 @@ import com.ridecomp.core.usecase.GetRoutePointsUseCase
 import com.ridecomp.core.usecase.GetSelectedBikeUseCase
 import com.ridecomp.core.usecase.GetShareTargetsUseCase
 import com.ridecomp.core.usecase.GetStravaAccessTokenUseCase
+import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
+import com.ridecomp.core.usecase.GetTrainingGoalUseCase
 import com.ridecomp.core.usecase.HandleRecoveredRideUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.HasProfileUseCase
@@ -118,6 +120,7 @@ import com.ridecomp.core.usecase.ObserveSegmentsUseCase
 import com.ridecomp.core.usecase.ObserveStravaStatusUseCase
 import com.ridecomp.core.usecase.ObserveStravaUploadUseCase
 import com.ridecomp.core.usecase.ObserveTrainerUseCase
+import com.ridecomp.core.usecase.ObserveTrainingGoalUseCase
 import com.ridecomp.core.usecase.ObserveTrainingUseCase
 import com.ridecomp.core.usecase.ObserveUpdateSettingsUseCase
 import com.ridecomp.core.usecase.PairSensorUseCase
@@ -168,6 +171,7 @@ import com.ridecomp.core.usecase.SetRiderLevelUseCase
 import com.ridecomp.core.usecase.SetSafetyEnabledUseCase
 import com.ridecomp.core.usecase.SetStravaAutoUploadUseCase
 import com.ridecomp.core.usecase.SetTrainerTargetUseCase
+import com.ridecomp.core.usecase.SetTrainingGoalUseCase
 import com.ridecomp.core.usecase.ShareActivityFileUseCase
 import com.ridecomp.core.usecase.ShareCardFiles
 import com.ridecomp.core.usecase.ShareCardImageUseCase
@@ -358,6 +362,10 @@ val useCaseModule = module {
     factory { RecomputeTrainingUseCase(get(), get(), get()) }
     factory { GenerateDailyPlanUseCase(get(), get(), get(), get(), get(), get()) }
     factory { ReviewTrainingDayUseCase(get(), get(), get()) }
+    factory { GetTrainingDashboardUseCase(get(), get(), get()) }
+    factory { GetTrainingGoalUseCase(get()) }
+    factory { ObserveTrainingGoalUseCase(get()) }
+    factory { SetTrainingGoalUseCase(get(), get()) }
     factory { ObserveTrainingUseCase(get(), get()) }
     factory { LoadWeekZonesUseCase(get(), get(), get(), get(), get(), get()) }
     factory { ExtendTrainingToTodayUseCase(get(), get()) }

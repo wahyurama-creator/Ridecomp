@@ -14,10 +14,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,29 +37,42 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.training.ComplianceStatus
+import com.ridecomp.core.engine.training.DailyPlan
 import com.ridecomp.core.engine.training.LoadMethod
+import com.ridecomp.core.engine.training.PlanReason
+import com.ridecomp.core.engine.training.ReviewInsight
 import com.ridecomp.core.engine.training.TrainingConfig
+import com.ridecomp.core.engine.training.TrainingDayReview
+import com.ridecomp.core.engine.training.TrainingDayType
 import com.ridecomp.core.model.PlanRef
+import com.ridecomp.core.model.TrainingGoalType
 import com.ridecomp.core.usecase.TrainingOverview
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.training.R
+import com.ridecomp.feature.training.viewmodel.TrainingUiEvent
 import com.ridecomp.feature.training.viewmodel.TrainingUiState
 import com.ridecomp.feature.training.viewmodel.TrainingViewModel
 import com.ridecomp.ui.component.ChartSeries
+import com.ridecomp.ui.component.Choice
+import com.ridecomp.ui.component.ChoiceChips
 import com.ridecomp.ui.component.EmptyState
 import com.ridecomp.ui.component.LineStyle
+import com.ridecomp.ui.component.LinkText
 import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.StatGrid
 import com.ridecomp.ui.component.StatItem
 import com.ridecomp.ui.component.TrendChart
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
+import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.koin.androidx.compose.koinViewModel
 
-/** Training tab of History (T4.4, 13-UI-SCREENS #20). Values are estimates for trends (§10). */
+/** Training tab (T4.4/T16.6, 13-UI-SCREENS #20). Values are estimates for trends (§10). */
 @Composable
 fun TrainingRoute(
     modifier: Modifier = Modifier,
@@ -57,18 +81,25 @@ fun TrainingRoute(
     viewModel: TrainingViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TrainingContent(state, modifier, onOpenPlans, onOpenPlan)
+    TrainingContent(
+        state = state,
+        modifier = modifier,
+        onOpenPlans = onOpenPlans,
+        onOpenPlan = onOpenPlan,
+        onSetGoal = { goal, eventDateEpochMs -> viewModel.onEvent(TrainingUiEvent.SetGoal(goal, eventDateEpochMs)) },
+    )
 }
 
-/** The training plan card first (T7.4), then the load overview once there are rides with load. */
+/** Goal + today/tomorrow/review cards (T16.6, §5) first, then the plan card (T7.4) and load overview. */
 @Composable
 fun TrainingContent(
     state: TrainingUiState,
     modifier: Modifier = Modifier,
     onOpenPlans: () -> Unit = {},
     onOpenPlan: (PlanRef) -> Unit = {},
+    onSetGoal: (TrainingGoalType, Long?) -> Unit = { _, _ -> },
 ) {
-    val overview = state.overview ?: return
+    var isGoalSheetOpen by rememberSaveable { mutableStateOf(false) }
     val formatter = remember(state.unitSystem) { UnitFormatter(state.unitSystem) }
     Column(
         modifier = modifier
@@ -80,21 +111,208 @@ fun TrainingContent(
             ),
         verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap),
     ) {
+        if (state.goal == null) {
+            EmptyState(
+                message = stringResource(R.string.training_goal_empty_body),
+                actionLabel = stringResource(R.string.training_goal_empty_cta),
+                onAction = { isGoalSheetOpen = true },
+            )
+        } else {
+            TodayCard(state.todayPlan, formatter)
+            TomorrowCard(state.tomorrowPlan, formatter)
+            ReviewCard(state.review)
+            LinkText(
+                text = stringResource(R.string.training_goal_change),
+                onClick = { isGoalSheetOpen = true },
+            )
+        }
         PlanCard(state.activePlan, onOpenPlans, onOpenPlan)
-        if (!state.hasLoad) {
+        val overview = state.overview
+        if (overview == null || !state.hasLoad) {
             EmptyState(message = stringResource(R.string.training_empty))
-            return@Column
+        } else {
+            Text(
+                text = stringResource(R.string.training_disclaimer),
+                style = RideCompTheme.typography.caption,
+                color = RideCompTheme.colors.textTertiary,
+            )
+            FitnessCards(overview)
+            TrendCard(overview)
+            WeekCard(overview, formatter)
+            ZonesCard(state.zonesS, formatter)
+        }
+    }
+    if (isGoalSheetOpen) {
+        GoalSheet(
+            current = state.goal?.goal,
+            onPick = { goal, eventDateEpochMs ->
+                onSetGoal(goal, eventDateEpochMs)
+                isGoalSheetOpen = false
+            },
+            onDismiss = { isGoalSheetOpen = false },
+        )
+    }
+}
+
+/** Today's recommendation (§5 "kartu Hari ini"): day type, duration, one-line reason. Hidden without a plan. */
+@Composable
+private fun TodayCard(plan: DailyPlan?, formatter: UnitFormatter) {
+    if (plan == null) return
+    RideCompCard {
+        Text(
+            text = stringResource(R.string.training_today).uppercase(),
+            style = RideCompTheme.typography.dataLabel,
+            color = RideCompTheme.colors.textSecondary,
+        )
+        Text(text = stringResource(dayTypeRes(plan.dayType)), style = RideCompTheme.typography.statValue)
+        if (plan.dayType != TrainingDayType.REST) {
+            Text(
+                text = formatter.duration(plan.targetDurationS * Units.MS_PER_SECOND),
+                style = RideCompTheme.typography.body,
+                color = RideCompTheme.colors.textSecondary,
+            )
+        }
+        plan.reason?.let {
+            Text(
+                text = stringResource(reasonRes(it)),
+                style = RideCompTheme.typography.caption,
+                color = RideCompTheme.colors.textTertiary,
+            )
+        }
+    }
+}
+
+/** Tomorrow's preview (§5 "kartu Besok"): explicitly labeled as subject to change. */
+@Composable
+private fun TomorrowCard(plan: DailyPlan?, formatter: UnitFormatter) {
+    if (plan == null) return
+    RideCompCard {
+        Text(
+            text = stringResource(R.string.training_tomorrow).uppercase(),
+            style = RideCompTheme.typography.dataLabel,
+            color = RideCompTheme.colors.textSecondary,
+        )
+        Text(text = stringResource(dayTypeRes(plan.dayType)), style = RideCompTheme.typography.statValue)
+        if (plan.dayType != TrainingDayType.REST) {
+            Text(
+                text = formatter.duration(plan.targetDurationS * Units.MS_PER_SECOND),
+                style = RideCompTheme.typography.body,
+                color = RideCompTheme.colors.textSecondary,
+            )
         }
         Text(
-            text = stringResource(R.string.training_disclaimer),
+            text = stringResource(R.string.training_tomorrow_note),
             style = RideCompTheme.typography.caption,
             color = RideCompTheme.colors.textTertiary,
         )
-        FitnessCards(overview)
-        TrendCard(overview)
-        WeekCard(overview, formatter)
-        ZonesCard(state.zonesS, formatter)
     }
+}
+
+/** Plan vs actual once the day is settled (§5 "kartu review"); hidden otherwise. */
+@Composable
+private fun ReviewCard(review: TrainingDayReview?) {
+    if (review == null) return
+    RideCompCard {
+        Text(
+            text = stringResource(R.string.training_review_title).uppercase(),
+            style = RideCompTheme.typography.dataLabel,
+            color = RideCompTheme.colors.textSecondary,
+        )
+        Text(text = stringResource(complianceRes(review.status)), style = RideCompTheme.typography.statValue)
+        Text(
+            text = stringResource(insightRes(review.insight)),
+            style = RideCompTheme.typography.caption,
+            color = RideCompTheme.colors.textTertiary,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GoalSheet(current: TrainingGoalType?, onPick: (TrainingGoalType, Long?) -> Unit, onDismiss: () -> Unit) {
+    var pendingEventDateMs by rememberSaveable { mutableStateOf<Long?>(null) }
+    var isDatePickerOpen by rememberSaveable { mutableStateOf(false) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState()) {
+        ChoiceChips(
+            label = stringResource(
+                if (current == null) R.string.training_goal_pick_title else R.string.training_goal_change,
+            ),
+            choices = persistentListOf(
+                Choice(TrainingGoalType.ENDURANCE, stringResource(R.string.training_goal_endurance)),
+                Choice(TrainingGoalType.PERFORMANCE, stringResource(R.string.training_goal_performance)),
+                Choice(TrainingGoalType.WEIGHT_LOSS, stringResource(R.string.training_goal_weight_loss)),
+                Choice(TrainingGoalType.EVENT_PREP, stringResource(R.string.training_goal_event_prep)),
+            ),
+            selected = current ?: TrainingGoalType.ENDURANCE,
+            onSelect = { goal ->
+                if (goal == TrainingGoalType.EVENT_PREP) {
+                    isDatePickerOpen = true
+                } else {
+                    onPick(goal, null)
+                }
+            },
+        )
+    }
+    if (isDatePickerOpen) {
+        val todayStartMs = remember { LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = pendingEventDateMs,
+            selectableDates = remember(todayStartMs) {
+                object : SelectableDates {
+                    override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= todayStartMs
+                }
+            },
+        )
+        DatePickerDialog(
+            onDismissRequest = { isDatePickerOpen = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingEventDateMs = datePickerState.selectedDateMillis
+                        datePickerState.selectedDateMillis?.let { onPick(TrainingGoalType.EVENT_PREP, it) }
+                        isDatePickerOpen = false
+                    },
+                ) { Text(stringResource(R.string.training_goal_save)) }
+            },
+        ) { DatePicker(state = datePickerState) }
+    }
+}
+
+@StringRes
+private fun dayTypeRes(dayType: TrainingDayType): Int = when (dayType) {
+    TrainingDayType.REST -> R.string.training_day_rest
+    TrainingDayType.EASY -> R.string.training_day_easy
+    TrainingDayType.TEMPO -> R.string.training_day_tempo
+    TrainingDayType.INTERVAL -> R.string.training_day_interval
+}
+
+@StringRes
+private fun reasonRes(reason: PlanReason): Int = when (reason) {
+    PlanReason.REST_SCHEDULED -> R.string.training_reason_rest_scheduled
+    PlanReason.REST_LOW_FORM -> R.string.training_reason_rest_low_form
+    PlanReason.EASY_LOW_FORM -> R.string.training_reason_easy_low_form
+    PlanReason.EASY_WEIGHT_LOSS -> R.string.training_reason_easy_weight_loss
+    PlanReason.TEMPO_BUILD -> R.string.training_reason_tempo_build
+    PlanReason.INTERVAL_FRESH -> R.string.training_reason_interval_fresh
+    PlanReason.EVENT_TAPER -> R.string.training_reason_event_taper
+    PlanReason.EVENT_BUILD -> R.string.training_reason_event_build
+}
+
+@StringRes
+private fun complianceRes(status: ComplianceStatus): Int = when (status) {
+    ComplianceStatus.ON_TARGET -> R.string.training_review_on_target
+    ComplianceStatus.LIGHTER -> R.string.training_review_lighter
+    ComplianceStatus.HEAVIER -> R.string.training_review_heavier
+}
+
+@StringRes
+private fun insightRes(insight: ReviewInsight): Int = when (insight) {
+    ReviewInsight.REST_TAKEN -> R.string.training_review_insight_rest_taken
+    ReviewInsight.RODE_ON_REST_DAY -> R.string.training_review_insight_rode_on_rest_day
+    ReviewInsight.ON_TARGET -> R.string.training_review_insight_on_target
+    ReviewInsight.LIGHTER_THAN_PLAN -> R.string.training_review_insight_lighter_than_plan
+    ReviewInsight.HEAVIER_THAN_PLAN -> R.string.training_review_insight_heavier_than_plan
+    ReviewInsight.NO_RIDE_RECORDED -> R.string.training_review_insight_no_ride_recorded
 }
 
 /** FITNESS (blue) · KELELAHAN (orange) · FORM with its status. */
