@@ -178,15 +178,7 @@
     <string name="settings_auto_pause">Auto pause &amp; resume</string>
     <string name="settings_reminders">Drink &amp; eat reminders</string>
     <string name="settings_battery_help_brand">Autostart &amp; battery guide for %1$s</string>
-    <string name="settings_battery_help_generic">How to keep the phone from stopping rides</string>
-    <string name="settings_profile_hero_empty">Set your weight, HR max, FTP</string>
-    <string name="settings_hero_weight_unit">kg</string>
-    <string name="settings_hero_ftp_unit">FTP</string>
-    <plurals name="settings_hero_bike_unit">
-        <item quantity="one">bike</item>
-        <item quantity="other">bikes</item>
-    </plurals>
-    <string name="settings_group_bike">Bike &amp; activity</string>
+    <string name="settings_battery_help_generic">How to keep the phone from stopping rides</string>    <string name="settings_group_bike">Profile &amp; bike</string>
     <string name="settings_group_ride">While riding</string>
     <string name="settings_group_display">Display &amp; maps</string>
     <string name="settings_group_data">Data &amp; integrations</string>

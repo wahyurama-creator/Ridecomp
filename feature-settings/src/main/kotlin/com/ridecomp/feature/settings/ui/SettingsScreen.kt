@@ -4,31 +4,22 @@ import android.os.Build
 import android.text.format.Formatter
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,7 +35,6 @@ import com.ridecomp.ui.component.ListCardRow
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SectionHeader
 import com.ridecomp.ui.component.ValueTone
-import com.ridecomp.ui.component.WarningCard
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
@@ -108,10 +98,11 @@ private val SECTION_ICONS: Map<SettingsSection, Int> = mapOf(
 private fun SettingsSection.iconRes(): Int = requireNotNull(SECTION_ICONS[this])
 
 /**
- * A functional group of settings (Fase 18 redesign, revision 2): one [SectionHeader], one
+ * A functional group of settings (Fase 18 redesign, revision 6): one [SectionHeader], one
  * [ListCard], one icon color for every row in it — a rainbow per row read as "norak" (pemilik
- * feedback 2026-12-11); one color per group is calmer while still telling groups apart.
- * `PROFILE` is not listed here — it is promoted to [ProfileHeroCard] instead.
+ * feedback 2026-12-11); one color per group is calmer while still telling groups apart. No more
+ * hero card or standalone warning card (pemilik feedback 2026-12-11): `PROFILE` and
+ * `BATTERY_HELP` are regular rows in a group like everything else, not special-cased.
  */
 private class SettingsGroup(@StringRes val titleRes: Int, val tint: Color, val sections: List<SettingsSection>)
 
@@ -122,7 +113,7 @@ private fun settingsGroups(): List<SettingsGroup> {
         SettingsGroup(
             R.string.settings_group_bike,
             tint = colors.track,
-            sections = listOf(SettingsSection.BIKES, SettingsSection.ACTIVITY_PROFILES),
+            sections = listOf(SettingsSection.PROFILE, SettingsSection.BIKES, SettingsSection.ACTIVITY_PROFILES),
         ),
         SettingsGroup(
             R.string.settings_group_ride,
@@ -150,6 +141,7 @@ private fun settingsGroups(): List<SettingsGroup> {
             tint = colors.textSecondary,
             sections = listOf(
                 SettingsSection.HELP,
+                SettingsSection.BATTERY_HELP,
                 SettingsSection.APP_UPDATE,
                 SettingsSection.OPEN_SOURCE_LICENSES,
                 SettingsSection.DEVELOPER,
@@ -187,7 +179,6 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     isDeveloperMenuVisible: Boolean = false,
 ) {
-    val brand = remember { PhoneBrand.of(Build.MANUFACTURER) }
     ScreenScaffold(modifier = modifier, title = stringResource(R.string.settings_title)) {
         Column(
             modifier = Modifier
@@ -199,17 +190,6 @@ fun SettingsScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap),
         ) {
-            ProfileHeroCard(state) { onSectionClick(SettingsSection.PROFILE) }
-            WarningCard(
-                title = stringResource(R.string.settings_battery_help),
-                message = if (brand == PhoneBrand.OTHER) {
-                    stringResource(R.string.settings_battery_help_generic)
-                } else {
-                    stringResource(R.string.settings_battery_help_brand, Build.MANUFACTURER)
-                },
-                onClick = { onSectionClick(SettingsSection.BATTERY_HELP) },
-                iconRes = UiR.drawable.ic_battery,
-            )
             settingsGroups().forEach { group ->
                 val sections = group.sections.filter {
                     it != SettingsSection.DEVELOPER || isDeveloperMenuVisible
@@ -229,80 +209,6 @@ fun SettingsScreen(
     }
 }
 
-/**
- * Hero card (Fase 18 redesign, revision 2): the rider's own profile, promoted out of the "Ride"
- * group to the top of the screen so Setelan opens on something personal, not a wall of rows.
- */
-@Composable
-private fun ProfileHeroCard(state: SettingsUiState, onClick: () -> Unit) {
-    val colors = RideCompTheme.colors
-    val onAccentDim = colors.onAccent.copy(alpha = HERO_LABEL_ALPHA)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(RideCompDimens.cornerRadiusCard))
-            .background(colors.accent)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = RideCompDimens.cardPaddingHorizontal, vertical = RideCompDimens.cardPaddingVertical),
-        verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.settings_profile).uppercase(),
-                style = RideCompTheme.typography.navLabel,
-                color = onAccentDim,
-                modifier = Modifier.weight(1f),
-            )
-            Icon(
-                painter = painterResource(UiR.drawable.ic_chevron_right),
-                contentDescription = null,
-                tint = colors.onAccent,
-                modifier = Modifier.size(RideCompDimens.iconSize),
-            )
-        }
-        if (state.profile != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap)) {
-                HeroStat(
-                    state.profile.weightKg.plain(),
-                    stringResource(R.string.settings_hero_weight_unit),
-                    colors.onAccent,
-                    onAccentDim,
-                )
-                HeroStat(
-                    state.profile.ftpW?.toString() ?: stringResource(R.string.settings_none),
-                    stringResource(R.string.settings_hero_ftp_unit),
-                    colors.onAccent,
-                    onAccentDim,
-                )
-                HeroStat(
-                    state.bikeCount.toString(),
-                    pluralStringResource(R.plurals.settings_hero_bike_unit, state.bikeCount),
-                    colors.onAccent,
-                    onAccentDim,
-                )
-            }
-        } else {
-            Text(
-                text = stringResource(R.string.settings_profile_hero_empty),
-                style = RideCompTheme.typography.body,
-                color = colors.onAccent,
-            )
-        }
-    }
-}
-
-private const val HERO_LABEL_ALPHA = 0.7f
-
-/** One "70 / KG" column of the hero (02-DESIGN §1: big number, small capitalized unit — the app's own
- * language for a headline figure, not a generic badge). */
-@Composable
-private fun HeroStat(value: String, unit: String, valueColor: Color, unitColor: Color) {
-    Column {
-        Text(text = value, style = RideCompTheme.typography.statValue, color = valueColor)
-        Text(text = unit.uppercase(), style = RideCompTheme.typography.navLabel, color = unitColor)
-    }
-}
-
 @Composable
 private fun SectionCard(
     sections: List<SettingsSection>,
@@ -315,6 +221,7 @@ private fun SectionCard(
             val (value, tone) = section.summary(state)
             ListCardRow(
                 title = stringResource(section.titleRes),
+                subtitle = if (section == SettingsSection.BATTERY_HELP) batteryHelpSubtitle() else null,
                 value = if (section.isAvailable) value else stringResource(R.string.settings_coming_soon),
                 valueTone = tone,
                 onClick = if (section.isAvailable) {
@@ -326,6 +233,17 @@ private fun SectionCard(
                 leading = { IconTile(section.iconRes(), tint = tint) },
             )
         }
+    }
+}
+
+/** "Panduan Autostart & baterai untuk <merek>" (settings_battery_help's own row, no card of its own). */
+@Composable
+private fun batteryHelpSubtitle(): String {
+    val brand = remember { PhoneBrand.of(Build.MANUFACTURER) }
+    return if (brand == PhoneBrand.OTHER) {
+        stringResource(R.string.settings_battery_help_generic)
+    } else {
+        stringResource(R.string.settings_battery_help_brand, Build.MANUFACTURER)
     }
 }
 
