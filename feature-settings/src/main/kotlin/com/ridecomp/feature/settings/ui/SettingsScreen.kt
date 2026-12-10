@@ -6,17 +6,22 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -28,9 +33,11 @@ import com.ridecomp.feature.settings.R
 import com.ridecomp.feature.settings.viewmodel.SettingsUiState
 import com.ridecomp.feature.settings.viewmodel.SettingsViewModel
 import com.ridecomp.ui.R as UiR
+import com.ridecomp.ui.component.CardTone
 import com.ridecomp.ui.component.IconTile
 import com.ridecomp.ui.component.ListCard
 import com.ridecomp.ui.component.ListCardRow
+import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SectionHeader
 import com.ridecomp.ui.component.ValueTone
@@ -97,41 +104,56 @@ private val SECTION_ICONS: Map<SettingsSection, Int> = mapOf(
 @DrawableRes
 private fun SettingsSection.iconRes(): Int = requireNotNull(SECTION_ICONS[this])
 
-/** A spread of the existing status/zone tokens so the icon row doesn't read as one flat orange column. */
-@Composable
-private fun SettingsSection.iconTint(): Color = when (this) {
-    SettingsSection.PROFILE, SettingsSection.ACTIVITY_PROFILES, SettingsSection.STRAVA -> RideCompTheme.colors.accent
-    SettingsSection.BIKES, SettingsSection.OFFLINE_MAPS -> RideCompTheme.colors.track
-    SettingsSection.RIDE_SCREEN_BATTERY, SettingsSection.BACKUP, SettingsSection.HELP -> RideCompTheme.colors.ok
-    SettingsSection.AUTO_PAUSE, SettingsSection.DISPLAY, SettingsSection.DEVELOPER -> RideCompTheme.colors.textSecondary
-    SettingsSection.REMINDERS -> RideCompTheme.colors.warn
-    SettingsSection.SAFETY, SettingsSection.BATTERY_HELP -> RideCompTheme.colors.danger
-    SettingsSection.DATA_PAGES, SettingsSection.LANGUAGE -> RideCompTheme.colors.accent
-    SettingsSection.OPEN_SOURCE_LICENSES, SettingsSection.APP_UPDATE -> RideCompTheme.colors.textSecondary
-}
+/**
+ * A functional group of settings (Fase 18 redesign, revision 2): one [SectionHeader], one
+ * [ListCard], one icon color for every row in it — a rainbow per row read as "norak" (pemilik
+ * feedback 2026-12-11); one color per group is calmer while still telling groups apart.
+ * `PROFILE` is not listed here — it is promoted to [ProfileHeroCard] instead.
+ */
+private class SettingsGroup(@StringRes val titleRes: Int, val tint: Color, val sections: List<SettingsSection>)
 
-/** The design's two cards (13-UI-SCREENS #13). */
-private val RIDE_SECTIONS = listOf(
-    SettingsSection.PROFILE,
-    SettingsSection.BIKES,
-    SettingsSection.ACTIVITY_PROFILES,
-    SettingsSection.RIDE_SCREEN_BATTERY,
-    SettingsSection.AUTO_PAUSE,
-    SettingsSection.REMINDERS,
-    SettingsSection.SAFETY,
-)
-private val APP_SECTIONS = listOf(
-    SettingsSection.HELP,
-    SettingsSection.DATA_PAGES,
-    SettingsSection.OFFLINE_MAPS,
-    SettingsSection.DISPLAY,
-    SettingsSection.LANGUAGE,
-    SettingsSection.BACKUP,
-    SettingsSection.STRAVA,
-    SettingsSection.APP_UPDATE,
-    SettingsSection.OPEN_SOURCE_LICENSES,
-    SettingsSection.DEVELOPER,
-)
+@Composable
+private fun settingsGroups(): List<SettingsGroup> {
+    val colors = RideCompTheme.colors
+    return listOf(
+        SettingsGroup(
+            R.string.settings_group_bike,
+            tint = colors.track,
+            sections = listOf(SettingsSection.BIKES, SettingsSection.ACTIVITY_PROFILES),
+        ),
+        SettingsGroup(
+            R.string.settings_group_ride,
+            tint = colors.accent,
+            sections = listOf(
+                SettingsSection.RIDE_SCREEN_BATTERY,
+                SettingsSection.AUTO_PAUSE,
+                SettingsSection.REMINDERS,
+                SettingsSection.SAFETY,
+                SettingsSection.DATA_PAGES,
+            ),
+        ),
+        SettingsGroup(
+            R.string.settings_group_display,
+            tint = colors.ok,
+            sections = listOf(SettingsSection.DISPLAY, SettingsSection.LANGUAGE, SettingsSection.OFFLINE_MAPS),
+        ),
+        SettingsGroup(
+            R.string.settings_group_data,
+            tint = colors.warn,
+            sections = listOf(SettingsSection.BACKUP, SettingsSection.STRAVA),
+        ),
+        SettingsGroup(
+            R.string.settings_group_other,
+            tint = colors.textSecondary,
+            sections = listOf(
+                SettingsSection.HELP,
+                SettingsSection.APP_UPDATE,
+                SettingsSection.OPEN_SOURCE_LICENSES,
+                SettingsSection.DEVELOPER,
+            ),
+        ),
+    )
+}
 
 /** Settings entry point (UI-01). */
 @Composable
@@ -174,6 +196,7 @@ fun SettingsScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap),
         ) {
+            ProfileHeroCard(state) { onSectionClick(SettingsSection.PROFILE) }
             WarningCard(
                 title = stringResource(R.string.settings_battery_help),
                 message = if (brand == PhoneBrand.OTHER) {
@@ -183,22 +206,14 @@ fun SettingsScreen(
                 },
                 onClick = { onSectionClick(SettingsSection.BATTERY_HELP) },
             )
-            SectionHeader(
-                text = stringResource(R.string.settings_section_ride),
-                horizontalPadding = RideCompDimens.none,
-            )
-            SectionCard(RIDE_SECTIONS, state, onSectionClick)
-            SectionHeader(
-                text = stringResource(R.string.settings_section_app),
-                horizontalPadding = RideCompDimens.none,
-            )
-            SectionCard(
-                APP_SECTIONS.filter {
+            settingsGroups().forEach { group ->
+                val sections = group.sections.filter {
                     it != SettingsSection.DEVELOPER || isDeveloperMenuVisible
-                },
-                state,
-                onSectionClick,
-            )
+                }
+                if (sections.isEmpty()) return@forEach
+                SectionHeader(text = stringResource(group.titleRes), horizontalPadding = RideCompDimens.none)
+                SectionCard(sections, state, group.tint, onSectionClick)
+            }
             Text(
                 text = stringResource(R.string.settings_footer),
                 style = RideCompTheme.typography.caption,
@@ -210,10 +225,46 @@ fun SettingsScreen(
     }
 }
 
+/**
+ * Hero card (Fase 18 redesign, revision 2): the rider's own profile, promoted out of the "Ride"
+ * group to the top of the screen so Setelan opens on something personal, not a wall of rows.
+ */
+@Composable
+private fun ProfileHeroCard(state: SettingsUiState, onClick: () -> Unit) {
+    val colors = RideCompTheme.colors
+    RideCompCard(onClick = onClick, tone = CardTone.ACCENT) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+        ) {
+            IconTile(UiR.drawable.ic_heart, tint = colors.accent)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.settings_profile),
+                    style = RideCompTheme.typography.cardTitle,
+                    color = colors.textPrimary,
+                )
+                Text(
+                    text = profileSummary(state) ?: stringResource(R.string.settings_profile_hero_empty),
+                    style = RideCompTheme.typography.caption,
+                    color = colors.textSecondary,
+                )
+            }
+            Icon(
+                painter = painterResource(UiR.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = colors.accent,
+                modifier = Modifier.size(RideCompDimens.iconSize),
+            )
+        }
+    }
+}
+
 @Composable
 private fun SectionCard(
     sections: List<SettingsSection>,
     state: SettingsUiState,
+    tint: Color,
     onSectionClick: (SettingsSection) -> Unit,
 ) {
     ListCard {
@@ -229,7 +280,7 @@ private fun SectionCard(
                     null
                 },
                 hasDivider = index < sections.lastIndex,
-                leading = { IconTile(section.iconRes(), tint = section.iconTint()) },
+                leading = { IconTile(section.iconRes(), tint = tint) },
             )
         }
     }
