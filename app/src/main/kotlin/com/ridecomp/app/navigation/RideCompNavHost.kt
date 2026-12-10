@@ -297,6 +297,7 @@ private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
                 GuideTip(GuideTip.FIRST_RIDE, onLearnMore = { navController.navigate(AppRoutes.helpTopic(it)) })
             },
             onOpenSensors = { navController.navigate(AppRoutes.SENSORS) },
+            onOpenTraining = { navController.navigateToTopLevel(TopLevelDestination.TRAINING) },
         )
     }
     preRideDestination(navController)
