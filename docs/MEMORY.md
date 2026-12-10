@@ -24,16 +24,16 @@ Peta lengkap: [INDEX.md](INDEX.md).
 - **Fase selesai sebagian:** T18.1 — Redesign Riwayat **diterima & sudah di-merge ke `main`**
   (Badge pill status ekspor, kartu per-lap, `ui-common/Badge.kt` baru).
   [Report](phase/phase18-ui-redesign/T18.1-redesign-riwayat/REPORT.md).
-- **Task terakhir (diterima):** **T18.2 — Redesign Latihan** (branch
-  `feature/T18.2-redesign-latihan`, merge ke `main` menyusul) — `RecordRow`/`SegmentRow` pakai
-  `Badge` untuk nilai PR/waktu terbaik, `TrainingUi` dapat `SectionHeader` "Analisis beban latihan",
-  bar zona jadi pill. `ktlintCheck detekt lint test koverVerify assembleDebug` ✅. **Catatan belum
-  terverifikasi visual** (diterima tanpa itu, resiko rendah — pola sama dengan yang sudah
-  terbukti): badge Segmen, blok Analisis/ZonesCard di Latihan. `PlansUi.kt` (editor rencana)
-  **ditunda**, belum direstyle — kandidat task kecil terpisah nanti.
+- **Fase selesai sebagian:** T18.2 — Redesign Latihan **diterima & sudah di-merge ke `main`**
+  (Badge pada PR/segmen, section header analisis, bar zona pill; `PlansUi.kt` ditunda).
   [Report](phase/phase18-ui-redesign/T18.2-redesign-latihan/REPORT.md).
-- **Task berikutnya:** **T18.3 — Redesign Rute** (rencana ① perlu ditulis & disetujui dulu).
-  Setelah T18.3–T18.4 kelar, lanjut Fase 17 (T17.1 — Riset & POC `NotificationCompat.ProgressStyle`).
+- **Task terakhir (menunggu review):** **T18.3 — Redesign Rute** (branch
+  `feature/T18.3-redesign-rute`, belum di-merge) — list Rute (`ListRow` polos, tanpa card/spacing)
+  diganti `RouteCard`: placeholder thumbnail peta + `Badge` jarak/elevasi. `RouteDetailScreen`
+  tidak disentuh (sudah bagus). `ktlintCheck detekt lint test koverVerify assembleDebug` ✅,
+  terverifikasi visual di device (3 rute test). [Report](phase/phase18-ui-redesign/T18.3-redesign-rute/REPORT.md).
+- **Task berikutnya:** Review & terima T18.3, lalu **T18.4 — Redesign Setelan** (task terakhir Fase
+  18). Setelah itu lanjut Fase 17 (T17.1 — Riset & POC `NotificationCompat.ProgressStyle`).
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
