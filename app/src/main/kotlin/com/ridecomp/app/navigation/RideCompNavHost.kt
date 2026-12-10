@@ -19,6 +19,7 @@ import com.ridecomp.core.model.GuideTip
 import com.ridecomp.core.model.GuideTopic
 import com.ridecomp.core.model.PlanRef
 import com.ridecomp.feature.history.ui.ActivityDetailRoute
+import com.ridecomp.feature.history.ui.ActivityMapDetailRoute
 import com.ridecomp.feature.history.ui.HistoryRoute
 import com.ridecomp.feature.history.ui.StravaHelpRoute
 import com.ridecomp.feature.ride.ui.ActivityProfileEditorRoute
@@ -35,6 +36,7 @@ import com.ridecomp.feature.ride.ui.SummaryRoute
 import com.ridecomp.feature.ride.viewmodel.BikeTarget
 import com.ridecomp.feature.ride.viewmodel.ComponentTarget
 import com.ridecomp.feature.routes.ui.RouteDetailRoute
+import com.ridecomp.feature.routes.ui.RouteMapDetailRoute
 import com.ridecomp.feature.routes.ui.RoutesRoute
 import com.ridecomp.feature.sensors.ui.SensorsRoute
 import com.ridecomp.feature.settings.ui.AppUpdateRoute
@@ -69,6 +71,7 @@ import com.ridecomp.feature.training.ui.TrainingRoute
 import com.ridecomp.ui.component.ScreenScaffold
 
 /** Routes that are not bottom-bar tabs, in one place. */
+@Suppress("TooManyFunctions") // One route builder per destination.
 object AppRoutes {
     const val ONBOARDING = "onboarding"
 
@@ -103,6 +106,10 @@ object AppRoutes {
     const val ROUTE_DETAIL = "route/{$ARG_ROUTE_ID}"
 
     fun routeDetail(routeId: Long): String = "route/$routeId"
+
+    const val ROUTE_MAP = "route_map/{$ARG_ROUTE_ID}"
+
+    fun routeMap(routeId: Long): String = "route_map/$routeId"
     const val ACTIVITY_PROFILE = "activity_profile/{$ARG_PROFILE_ID}"
 
     fun dataPages(profileId: Long? = null): String =
@@ -112,6 +119,7 @@ object AppRoutes {
     const val STRAVA_HELP = "strava_help"
     const val DEVELOPER = "developer"
     const val ARG_ACTIVITY_ID = "activityId"
+    const val ACTIVITY_MAP = "activity_map/{$ARG_ACTIVITY_ID}"
     const val ACTIVITY_DETAIL = "activity/{$ARG_ACTIVITY_ID}"
 
     const val NO_ACTIVITY = -1L
@@ -120,6 +128,8 @@ object AppRoutes {
     const val NO_ID = -1L
 
     fun activityDetail(activityId: Long): String = "activity/$activityId"
+
+    fun activityMap(activityId: Long): String = "activity_map/$activityId"
 
     const val ARG_SEGMENT_ID = "segmentId"
     const val SEGMENT_DETAIL = "segment/{$ARG_SEGMENT_ID}"
@@ -175,11 +185,21 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
             val incoming by IncomingGpx.uri.collectAsStateWithLifecycle()
             RoutesRoute(
                 onOpenRoute = { navController.navigate(AppRoutes.routeDetail(it)) },
+                onOpenRouteMap = { navController.navigate(AppRoutes.routeMap(it)) },
                 incomingUri = incoming,
                 onIncomingHandled = IncomingGpx::consumed,
                 tipContent = {
                     GuideTip(GuideTip.ROUTES, onLearnMore = { navController.navigate(AppRoutes.helpTopic(it)) })
                 },
+            )
+        }
+        composable(
+            AppRoutes.ROUTE_MAP,
+            arguments = listOf(navArgument(AppRoutes.ARG_ROUTE_ID) { type = NavType.LongType }),
+        ) { entry ->
+            RouteMapDetailRoute(
+                routeId = entry.arguments?.getLong(AppRoutes.ARG_ROUTE_ID) ?: AppRoutes.NO_ID,
+                onBack = { navController.popBackStack() },
             )
         }
         composable(
@@ -326,6 +346,7 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
         HistoryRoute(
             onStartRide = { navController.navigate(AppRoutes.preRide()) },
             onOpenActivity = { id -> navController.navigate(AppRoutes.activityDetail(id)) },
+            onOpenActivityMap = { id -> navController.navigate(AppRoutes.activityMap(id)) },
             onRestore = { navController.navigate(AppRoutes.BACKUP) },
             recordsContent = {
                 RecordsRoute(onOpenActivity = { id -> navController.navigate(AppRoutes.activityDetail(id)) })
@@ -333,6 +354,15 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
             segmentsContent = {
                 SegmentsRoute(onOpenSegment = { id -> navController.navigate(AppRoutes.segmentDetail(id)) })
             },
+        )
+    }
+    composable(
+        AppRoutes.ACTIVITY_MAP,
+        arguments = listOf(navArgument(AppRoutes.ARG_ACTIVITY_ID) { type = NavType.LongType }),
+    ) { entry ->
+        ActivityMapDetailRoute(
+            activityId = entry.arguments?.getLong(AppRoutes.ARG_ACTIVITY_ID) ?: AppRoutes.NO_ACTIVITY,
+            onBack = { navController.popBackStack() },
         )
     }
     composable(

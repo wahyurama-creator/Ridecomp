@@ -2,6 +2,7 @@ package com.ridecomp.feature.history.di
 
 import com.ridecomp.feature.history.viewmodel.ActivityDetailUseCases
 import com.ridecomp.feature.history.viewmodel.ActivityDetailViewModel
+import com.ridecomp.feature.history.viewmodel.ActivityMapDetailViewModel
 import com.ridecomp.feature.history.viewmodel.ActivityStravaUseCases
 import com.ridecomp.feature.history.viewmodel.HistoryViewModel
 import com.ridecomp.feature.history.viewmodel.RoutePreviewViewModel
@@ -19,4 +20,5 @@ val historyFeatureModule = module {
         ActivityDetailViewModel(activityId = params.get(), useCases = get(), strava = get(), dispatchers = get())
     }
     viewModel { params -> RoutePreviewViewModel(activityId = params.get(), loadPreview = get()) }
+    viewModel { params -> ActivityMapDetailViewModel(params.get(), get(), get(), get(), get()) }
 }

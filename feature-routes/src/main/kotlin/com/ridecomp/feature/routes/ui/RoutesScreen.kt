@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -81,6 +82,7 @@ private val GPX_MIME_TYPES = arrayOf(
 @Composable
 fun RoutesRoute(
     onOpenRoute: (Long) -> Unit,
+    onOpenRouteMap: (Long) -> Unit,
     modifier: Modifier = Modifier,
     incomingUri: String? = null,
     onIncomingHandled: () -> Unit = {},
@@ -109,6 +111,7 @@ fun RoutesRoute(
         mapSource = mapSource,
         onImport = { picker.launch(GPX_MIME_TYPES) },
         onOpenRoute = onOpenRoute,
+        onOpenRouteMap = onOpenRouteMap,
         onErrorShown = { viewModel.onEvent(RoutesUiEvent.ErrorShown) },
         modifier = modifier,
         tipContent = tipContent,
@@ -122,6 +125,7 @@ fun RoutesScreen(
     onOpenRoute: (Long) -> Unit,
     onErrorShown: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenRouteMap: (Long) -> Unit = {},
     mapSource: MapSource = MapSource(),
     tipContent: (@Composable () -> Unit)? = null,
 ) {
@@ -155,7 +159,9 @@ fun RoutesScreen(
                     verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap),
                 ) {
                     items(state.routes, key = { it.id }) { route ->
-                        RouteCard(route, format, mapSource) { onOpenRoute(route.id) }
+                        RouteCard(route, format, mapSource, onOpenMap = {
+                            onOpenRouteMap(route.id)
+                        }) { onOpenRoute(route.id) }
                     }
                 }
             }
@@ -174,10 +180,16 @@ fun RoutesScreen(
  * snapshot of the route, then distance/elevation as [Badge]s.
  */
 @Composable
-private fun RouteCard(route: Route, format: UnitFormatter, mapSource: MapSource, onClick: () -> Unit) {
+private fun RouteCard(
+    route: Route,
+    format: UnitFormatter,
+    mapSource: MapSource,
+    onOpenMap: () -> Unit,
+    onClick: () -> Unit,
+) {
     RideCompCard(onClick = onClick) {
         Text(text = route.name, style = RideCompTheme.typography.cardTitle, color = RideCompTheme.colors.textPrimary)
-        RouteCardMap(routeId = route.id, mapSource = mapSource)
+        RouteCardMap(routeId = route.id, mapSource = mapSource, onOpenMap = onOpenMap)
         Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
             Badge(text = "${format.distance(route.distanceM)} ${format.distanceUnit}", tone = BadgeTone.NEUTRAL)
             Badge(
@@ -196,7 +208,7 @@ private fun RouteCard(route: Route, format: UnitFormatter, mapSource: MapSource,
  * show (offline, no cached/downloaded region) — same rule as the ride detail screen's route sketch.
  */
 @Composable
-private fun RouteCardMap(routeId: Long, mapSource: MapSource) {
+private fun RouteCardMap(routeId: Long, mapSource: MapSource, onOpenMap: () -> Unit) {
     val pointsViewModel: RouteSnapshotPointsViewModel =
         koinViewModel(key = "routeMap$routeId") { parametersOf(routeId) }
     val pointsState by pointsViewModel.uiState.collectAsStateWithLifecycle()
@@ -205,6 +217,12 @@ private fun RouteCardMap(routeId: Long, mapSource: MapSource) {
         .fillMaxWidth()
         .height(RideCompDimens.cardTrackPlaceholderHeight)
         .clip(RoundedCornerShape(RideCompDimens.cornerRadiusCard))
+        // The map opens the interactive page (Fase 19); the rest of the card still opens the route.
+        .clickable(
+            enabled = trail.size >= MIN_SNAPSHOT_POINTS,
+            onClickLabel = stringResource(R.string.route_open_map),
+            onClick = onOpenMap,
+        )
     if (trail.size < MIN_SNAPSHOT_POINTS) {
         Box(modifier = modifier.background(RideCompTheme.colors.surfaceAlt))
         return

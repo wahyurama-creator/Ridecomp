@@ -153,4 +153,6 @@
     <string name="detail_ftp_profile">Based on FTP %1$d W</string>
     <string name="detail_ftp_best_20_min">Based on estimated FTP %1$d W (95%% of your best 20-minute power in the last 6 weeks)</string>
     <string name="detail_ftp_weight">Based on weight %1$s kg and estimated FTP %2$d W</string>
+    <string name="history_open_map">Open interactive map</string>
+    <string name="history_map_title">Ride map</string>
 </resources>

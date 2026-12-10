@@ -247,6 +247,9 @@ public object ActivityConfig {
      */
     public const val CHART_MAX_POINTS: Int = 300
 
+    /** Points of a ride on the interactive map page (Fase 19): finer than a chart so the line follows the road. */
+    public const val MAP_DETAIL_MAX_POINTS: Int = 1_500
+
     /** A list card's track-sketch thumbnail (Fase 18 lanjutan): far fewer points than a chart — it is
      * a few cm tall, so detail beyond this is invisible, and the query stays cheap for a scrolling list. */
     public const val ROUTE_PREVIEW_MAX_POINTS: Int = 40

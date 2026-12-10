@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,6 +92,7 @@ private const val LOAD_MORE_THRESHOLD = 5
 fun HistoryRoute(
     onStartRide: () -> Unit,
     onOpenActivity: (Long) -> Unit,
+    onOpenActivityMap: (Long) -> Unit,
     modifier: Modifier = Modifier,
     onRestore: () -> Unit = {},
     recordsContent: (@Composable () -> Unit)? = null,
@@ -104,6 +106,7 @@ fun HistoryRoute(
         mapSource = mapSource,
         onStartRide = onStartRide,
         onOpenActivity = onOpenActivity,
+        onOpenActivityMap = onOpenActivityMap,
         onLoadMore = { viewModel.onEvent(HistoryUiEvent.LoadMore) },
         onRestore = onRestore,
         recordsContent = recordsContent,
@@ -130,6 +133,7 @@ fun HistoryScreen(
     onOpenActivity: (Long) -> Unit,
     onLoadMore: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenActivityMap: (Long) -> Unit = {},
     mapSource: MapSource = MapSource(),
     onRestore: () -> Unit = {},
     recordsContent: (@Composable () -> Unit)? = null,
@@ -150,7 +154,15 @@ fun HistoryScreen(
             )
         }
         when (tab) {
-            HistoryTab.ACTIVITIES -> ActivitiesTab(state, mapSource, onStartRide, onOpenActivity, onLoadMore, onRestore)
+            HistoryTab.ACTIVITIES -> ActivitiesTab(
+                state,
+                mapSource,
+                onStartRide,
+                onOpenActivity,
+                onOpenActivityMap,
+                onLoadMore,
+                onRestore,
+            )
             HistoryTab.RECORDS -> recordsContent?.invoke()
             HistoryTab.SEGMENTS -> segmentsContent?.invoke()
         }
@@ -163,6 +175,7 @@ private fun ActivitiesTab(
     mapSource: MapSource,
     onStartRide: () -> Unit,
     onOpenActivity: (Long) -> Unit,
+    onOpenActivityMap: (Long) -> Unit,
     onLoadMore: () -> Unit,
     onRestore: () -> Unit,
 ) {
@@ -195,6 +208,7 @@ private fun ActivitiesTab(
                     state.nowMs,
                     mapSource = mapSource,
                     isOnStrava = ride.id in state.onStrava,
+                    onOpenMap = { onOpenActivityMap(ride.id) },
                     onClick = { onOpenActivity(ride.id) },
                 )
             }
@@ -245,6 +259,7 @@ private fun ActivityCard(
     nowMs: Long,
     mapSource: MapSource,
     isOnStrava: Boolean,
+    onOpenMap: () -> Unit,
     onClick: () -> Unit,
 ) {
     val colors = RideCompTheme.colors
@@ -273,7 +288,7 @@ private fun ActivityCard(
             style = RideCompTheme.typography.caption,
             color = colors.textSecondary,
         )
-        RideTrackPreview(activityId = ride.id, mapSource = mapSource)
+        RideTrackPreview(activityId = ride.id, mapSource = mapSource, onOpenMap = onOpenMap)
         Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingM)) {
             CardStat(format.distance(ride.totals.distanceM), format.distanceUnit)
             CardStat(
@@ -298,7 +313,12 @@ private fun ActivityCard(
  * placeholder for an indoor ride or one with no GPS fix (fewer than 2 points).
  */
 @Composable
-private fun RideTrackPreview(activityId: Long, mapSource: MapSource, modifier: Modifier = Modifier) {
+private fun RideTrackPreview(
+    activityId: Long,
+    mapSource: MapSource,
+    onOpenMap: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val viewModel: RoutePreviewViewModel =
         koinViewModel(key = "routePreview$activityId") { parametersOf(activityId) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -307,6 +327,12 @@ private fun RideTrackPreview(activityId: Long, mapSource: MapSource, modifier: M
         .fillMaxWidth()
         .height(RideCompDimens.cardTrackPlaceholderHeight)
         .clip(RoundedCornerShape(RideCompDimens.cornerRadiusCard))
+        // The map opens the interactive page (Fase 19); the rest of the card still opens the ride.
+        .clickable(
+            enabled = trail.size >= MIN_PREVIEW_POINTS,
+            onClickLabel = stringResource(R.string.history_open_map),
+            onClick = onOpenMap,
+        )
     if (trail.size < MIN_PREVIEW_POINTS) {
         Box(modifier = cardModifier.background(RideCompTheme.colors.surfaceAlt))
         return
