@@ -1,6 +1,8 @@
 package com.ridecomp.feature.history.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +31,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -37,6 +43,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.model.Activity
@@ -46,6 +53,7 @@ import com.ridecomp.feature.history.R
 import com.ridecomp.feature.history.viewmodel.HistoryUiEvent
 import com.ridecomp.feature.history.viewmodel.HistoryUiState
 import com.ridecomp.feature.history.viewmodel.HistoryViewModel
+import com.ridecomp.feature.history.viewmodel.RoutePreviewViewModel
 import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.component.Badge
 import com.ridecomp.ui.component.BadgeTone
@@ -55,6 +63,11 @@ import com.ridecomp.ui.component.LinkText
 import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SegmentedTabs
+import com.ridecomp.ui.component.StatGrid
+import com.ridecomp.ui.component.StatItem
+import com.ridecomp.ui.component.TrackSketch
+import com.ridecomp.ui.map.MapSource
+import com.ridecomp.ui.map.rememberRouteSnapshot
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
@@ -65,8 +78,10 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /** Loads the next page when this many rows remain below the visible ones. */
 private const val LOAD_MORE_THRESHOLD = 5
@@ -83,8 +98,10 @@ fun HistoryRoute(
     viewModel: HistoryViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val mapSource by viewModel.mapSource.collectAsStateWithLifecycle()
     HistoryScreen(
         state = state,
+        mapSource = mapSource,
         onStartRide = onStartRide,
         onOpenActivity = onOpenActivity,
         onLoadMore = { viewModel.onEvent(HistoryUiEvent.LoadMore) },
@@ -113,6 +130,7 @@ fun HistoryScreen(
     onOpenActivity: (Long) -> Unit,
     onLoadMore: () -> Unit,
     modifier: Modifier = Modifier,
+    mapSource: MapSource = MapSource(),
     onRestore: () -> Unit = {},
     recordsContent: (@Composable () -> Unit)? = null,
     segmentsContent: (@Composable () -> Unit)? = null,
@@ -132,7 +150,7 @@ fun HistoryScreen(
             )
         }
         when (tab) {
-            HistoryTab.ACTIVITIES -> ActivitiesTab(state, onStartRide, onOpenActivity, onLoadMore, onRestore)
+            HistoryTab.ACTIVITIES -> ActivitiesTab(state, mapSource, onStartRide, onOpenActivity, onLoadMore, onRestore)
             HistoryTab.RECORDS -> recordsContent?.invoke()
             HistoryTab.SEGMENTS -> segmentsContent?.invoke()
         }
@@ -142,6 +160,7 @@ fun HistoryScreen(
 @Composable
 private fun ActivitiesTab(
     state: HistoryUiState,
+    mapSource: MapSource,
     onStartRide: () -> Unit,
     onOpenActivity: (Long) -> Unit,
     onLoadMore: () -> Unit,
@@ -174,6 +193,7 @@ private fun ActivitiesTab(
                     ride,
                     formatter,
                     state.nowMs,
+                    mapSource = mapSource,
                     isOnStrava = ride.id in state.onStrava,
                     onClick = { onOpenActivity(ride.id) },
                 )
@@ -182,43 +202,40 @@ private fun ActivitiesTab(
     }
 }
 
-/** "BULAN INI · RIDE · TANJAKAN" (13-UI-SCREENS #11, Fase 18: label section + hierarki diperkuat). */
+/**
+ * "BULAN INI · RIDE · TANJAKAN" (13-UI-SCREENS #11, T18.2 lanjutan — redesign: [StatGrid] (sama
+ * komponen dipakai di Latihan "MINGGU INI") menggantikan `Row`+label/value ad hoc, biar konsisten
+ * 1 sistem dan unit satuan tidak lagi disambung manual ke teks (celah pembungkusan di layar sempit
+ * dari audit T13.1 #2 — [StatGrid]'s `unit` sudah menangani ini).
+ */
 @Composable
 private fun MonthCard(month: PeriodTotals, format: UnitFormatter) {
-    RideCompCard {
+    Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs)) {
         Text(
-            text = stringResource(R.string.history_month_summary_title),
-            style = RideCompTheme.typography.navLabel,
+            text = stringResource(R.string.history_month_summary_title).uppercase(),
+            style = RideCompTheme.typography.dataLabel,
             color = RideCompTheme.colors.textSecondary,
         )
-        // Below 360 dp a gap keeps "1.234,5 km" off the next column (audit T13.1 #2); none above (R1).
-        Row(horizontalArrangement = Arrangement.spacedBy(RideCompTheme.dimens.statColumnGap)) {
-            MonthStat(
-                stringResource(R.string.history_month),
-                "${format.distance(month.distanceM)} ${format.distanceUnit}",
-                Modifier.weight(1f),
-            )
-            MonthStat(stringResource(R.string.history_month_rides), month.rides.toString(), Modifier.weight(1f))
-            MonthStat(
-                stringResource(R.string.history_month_ascent),
-                "${format.elevation(month.ascentM)} ${format.elevationUnit}",
-                Modifier.weight(1f),
-            )
-        }
+        StatGrid(
+            items = persistentListOf(
+                StatItem(
+                    label = stringResource(R.string.history_month),
+                    value = format.distance(month.distanceM),
+                    unit = format.distanceUnit,
+                ),
+                StatItem(label = stringResource(R.string.history_month_rides), value = month.rides.toString()),
+                StatItem(
+                    label = stringResource(R.string.history_month_ascent),
+                    value = format.elevation(month.ascentM),
+                    unit = format.elevationUnit,
+                ),
+            ),
+            columns = MONTH_STAT_COLUMNS,
+        )
     }
 }
 
-@Composable
-private fun MonthStat(label: String, value: String, modifier: Modifier) {
-    Column(modifier = modifier) {
-        Text(
-            text = label.uppercase(),
-            style = RideCompTheme.typography.navLabel,
-            color = RideCompTheme.colors.textSecondary,
-        )
-        Text(text = value, style = RideCompTheme.typography.statValue, color = RideCompTheme.colors.textPrimary)
-    }
-}
+private const val MONTH_STAT_COLUMNS = 3
 
 /** Ride card: name, export status, relative time, distance · time · climbing (13-UI-SCREENS #11). */
 @Composable
@@ -226,6 +243,7 @@ private fun ActivityCard(
     ride: Activity,
     format: UnitFormatter,
     nowMs: Long,
+    mapSource: MapSource,
     isOnStrava: Boolean,
     onClick: () -> Unit,
 ) {
@@ -255,16 +273,7 @@ private fun ActivityCard(
             style = RideCompTheme.typography.caption,
             color = colors.textSecondary,
         )
-        // Track sketch needs the ride's polyline, not yet in HistoryUiState (T18.1 is UI-only,
-        // see docs/phase/phase18-ui-redesign/T18.1-redesign-riwayat/PLAN.md §4.1): neutral
-        // placeholder for now, swapped for a real TrackSketch once the state carries points.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(RideCompDimens.cardTrackPlaceholderHeight)
-                .clip(RoundedCornerShape(RideCompDimens.cornerRadiusCard))
-                .background(colors.surfaceAlt),
-        )
+        RideTrackPreview(activityId = ride.id, mapSource = mapSource)
         Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingM)) {
             CardStat(format.distance(ride.totals.distanceM), format.distanceUnit)
             CardStat(
@@ -278,6 +287,85 @@ private fun ActivityCard(
         }
     }
 }
+
+/**
+ * A ride card's map snapshot (Fase 18 lanjutan, owner's explicit choice over the lighter
+ * [TrackSketch] used at first — see the Route card's [RouteCardMap] in `:feature-routes`, same
+ * pattern): loaded lazily per card from [RoutePreviewViewModel], which reads only a handful of
+ * points, never the whole ride (DATA-04). [rememberRouteSnapshot] cancels its render when the card
+ * scrolls off (09 §1), so this never keeps a snapshotter running for an off-screen row. Falls back
+ * to [TrackSketch] when there are no tiles (offline, nothing cached/downloaded), and to the neutral
+ * placeholder for an indoor ride or one with no GPS fix (fewer than 2 points).
+ */
+@Composable
+private fun RideTrackPreview(activityId: Long, mapSource: MapSource, modifier: Modifier = Modifier) {
+    val viewModel: RoutePreviewViewModel =
+        koinViewModel(key = "routePreview$activityId") { parametersOf(activityId) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val trail = state.points
+    val cardModifier = modifier
+        .fillMaxWidth()
+        .height(RideCompDimens.cardTrackPlaceholderHeight)
+        .clip(RoundedCornerShape(RideCompDimens.cornerRadiusCard))
+    if (trail.size < MIN_PREVIEW_POINTS) {
+        Box(modifier = cardModifier.background(RideCompTheme.colors.surfaceAlt))
+        return
+    }
+    if (!mapSource.hasTiles) {
+        TrackSketch(
+            points = trail,
+            description = stringResource(R.string.history_track_description),
+            hasEndpoints = true,
+            modifier = cardModifier,
+        )
+        return
+    }
+    val density = LocalDensity.current
+    val isDark = RideCompTheme.colors.isDark
+    val snapshot = rememberRouteSnapshot(
+        trail = trail,
+        isOnline = mapSource.isOnline,
+        regionPaths = persistentListOf(),
+        widthPx = with(density) { TRACK_PREVIEW_WIDTH_DP.dp.roundToPx() },
+        heightPx = with(density) { RideCompDimens.cardTrackPlaceholderHeight.roundToPx() },
+        isDark = isDark,
+    )
+    if (snapshot == null) {
+        Box(modifier = cardModifier.background(RideCompTheme.colors.surfaceAlt))
+    } else {
+        val accent = RideCompTheme.colors.accent
+        Box(modifier = cardModifier) {
+            Image(
+                bitmap = snapshot.image,
+                contentDescription = stringResource(R.string.history_track_description),
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val path = Path()
+                snapshot.line.forEachIndexed { index, point ->
+                    val x = point.x * size.width
+                    val y = point.y * size.height
+                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                drawPath(
+                    path,
+                    accent,
+                    style = Stroke(
+                        width =
+                        RideCompDimens.chartStroke.toPx() * TRACK_LINE_STROKE_SCALE,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+/** A ride card is as wide as the screen minus its padding; this is a fixed render size, not measured
+ * per device (the share card picks its snapshot size the same way, see `:feature-routes` RouteCardMap). */
+private const val TRACK_PREVIEW_WIDTH_DP = 400
+private const val TRACK_LINE_STROKE_SCALE = 1.5f
+private const val MIN_PREVIEW_POINTS = 2
 
 @Composable
 private fun CardStat(value: String, unit: String) {

@@ -116,6 +116,10 @@
     <string name="training_goal_performance">Boost performance</string>
     <string name="training_goal_weight_loss">Lose weight</string>
     <string name="training_goal_event_prep">Prepare for an event</string>
+    <string name="training_goal_endurance_hint">Zone 2 base, the foundation for every goal</string>
+    <string name="training_goal_performance_hint">Threshold and VO2max work</string>
+    <string name="training_goal_weight_loss_hint">More volume, moderate intensity</string>
+    <string name="training_goal_event_prep_hint">Base, then taper before race day</string>
     <string name="training_goal_event_date">Target date</string>
     <string name="training_goal_event_date_pick">Pick a date</string>
     <!-- Daily reminder (T16.8, Fase 16 §7) -->
@@ -124,6 +128,7 @@
     <string name="training_reminder_time">Time: %1$02d:%2$02d</string>
     <string name="training_goal_save">Save</string>
     <string name="training_today">Today</string>
+    <string name="training_today_minutes_unit">min</string>
     <string name="training_tomorrow">Tomorrow</string>
     <string name="training_tomorrow_note">Can still change depending on today\'s result</string>
     <string name="training_day_rest">Rest</string>
@@ -231,6 +236,7 @@
     <string name="plan_card_title">Training plan</string>
     <string name="plan_card_none">Pick a goal (zone 2 base, race prep, Gran Fondo) or build your own; today\'s ride shows here.</string>
     <string name="plan_card_week">%1$s · week %2$d/%3$d</string>
+    <string name="plan_progress">Week %1$d/%2$d</string>
     <string name="plan_card_today">Today: %1$s</string>
     <string name="plan_card_finished">Plan finished. Well done!</string>
     <string name="plans_title">Training plans</string>

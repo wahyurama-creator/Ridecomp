@@ -126,6 +126,7 @@ class HistoryViewModelsTest {
             ObserveMonthTotalsUseCase(repository, FakeClock()),
             FakeClock(),
             ObserveRidesOnStravaUseCase(stravaUploads),
+            ObserveMapTilesUseCase(FakeNetworkStatusSource(), settings, FakeOfflineMapRepository()),
         )
         stravaUploads.save(StravaUpload(3, StravaUploadState.DONE, 1, 2))
         stravaUploads.save(StravaUpload(4, StravaUploadState.QUEUED))

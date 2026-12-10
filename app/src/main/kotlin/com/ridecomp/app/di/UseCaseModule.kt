@@ -72,6 +72,7 @@ import com.ridecomp.core.usecase.LoadActivityAnalysisUseCase
 import com.ridecomp.core.usecase.LoadMapRegionIndexUseCase
 import com.ridecomp.core.usecase.LoadRideChartUseCase
 import com.ridecomp.core.usecase.LoadRideTrailUseCase
+import com.ridecomp.core.usecase.LoadRoutePreviewUseCase
 import com.ridecomp.core.usecase.LoadShareCardUseCase
 import com.ridecomp.core.usecase.LoadTrackOutlineUseCase
 import com.ridecomp.core.usecase.LoadWeekZonesUseCase
@@ -215,6 +216,7 @@ val useCaseModule = module {
     factory { RenameActivityUseCase(get()) }
     factory { DeleteActivityUseCase(get(), get(), get()) }
     factory { LoadRideChartUseCase(get()) }
+    factory { LoadRoutePreviewUseCase(get()) }
     factory { LoadActivityAnalysisUseCase(get(), get(), get(), get(), get()) }
     factory { HasBarometerUseCase(get()) }
     factory { EstimateFtpUseCase(get(), get(), get(), get()) }

@@ -247,6 +247,10 @@ public object ActivityConfig {
      */
     public const val CHART_MAX_POINTS: Int = 300
 
+    /** A list card's track-sketch thumbnail (Fase 18 lanjutan): far fewer points than a chart — it is
+     * a few cm tall, so detail beyond this is invisible, and the query stays cheap for a scrolling list. */
+    public const val ROUTE_PREVIEW_MAX_POINTS: Int = 40
+
     /** Local hours where the default ride name changes: morning/noon/afternoon/evening. */
     public const val NOON_START_HOUR: Int = 11
     public const val AFTERNOON_START_HOUR: Int = 15
