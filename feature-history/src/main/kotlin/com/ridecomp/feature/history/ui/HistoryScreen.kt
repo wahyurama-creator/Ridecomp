@@ -63,6 +63,8 @@ import com.ridecomp.ui.component.LinkText
 import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SegmentedTabs
+import com.ridecomp.ui.component.StatGrid
+import com.ridecomp.ui.component.StatItem
 import com.ridecomp.ui.component.TrackSketch
 import com.ridecomp.ui.map.MapSource
 import com.ridecomp.ui.map.rememberRouteSnapshot
@@ -200,43 +202,40 @@ private fun ActivitiesTab(
     }
 }
 
-/** "BULAN INI · RIDE · TANJAKAN" (13-UI-SCREENS #11, Fase 18: label section + hierarki diperkuat). */
+/**
+ * "BULAN INI · RIDE · TANJAKAN" (13-UI-SCREENS #11, T18.2 lanjutan — redesign: [StatGrid] (sama
+ * komponen dipakai di Latihan "MINGGU INI") menggantikan `Row`+label/value ad hoc, biar konsisten
+ * 1 sistem dan unit satuan tidak lagi disambung manual ke teks (celah pembungkusan di layar sempit
+ * dari audit T13.1 #2 — [StatGrid]'s `unit` sudah menangani ini).
+ */
 @Composable
 private fun MonthCard(month: PeriodTotals, format: UnitFormatter) {
-    RideCompCard {
+    Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs)) {
         Text(
-            text = stringResource(R.string.history_month_summary_title),
-            style = RideCompTheme.typography.navLabel,
+            text = stringResource(R.string.history_month_summary_title).uppercase(),
+            style = RideCompTheme.typography.dataLabel,
             color = RideCompTheme.colors.textSecondary,
         )
-        // Below 360 dp a gap keeps "1.234,5 km" off the next column (audit T13.1 #2); none above (R1).
-        Row(horizontalArrangement = Arrangement.spacedBy(RideCompTheme.dimens.statColumnGap)) {
-            MonthStat(
-                stringResource(R.string.history_month),
-                "${format.distance(month.distanceM)} ${format.distanceUnit}",
-                Modifier.weight(1f),
-            )
-            MonthStat(stringResource(R.string.history_month_rides), month.rides.toString(), Modifier.weight(1f))
-            MonthStat(
-                stringResource(R.string.history_month_ascent),
-                "${format.elevation(month.ascentM)} ${format.elevationUnit}",
-                Modifier.weight(1f),
-            )
-        }
+        StatGrid(
+            items = persistentListOf(
+                StatItem(
+                    label = stringResource(R.string.history_month),
+                    value = format.distance(month.distanceM),
+                    unit = format.distanceUnit,
+                ),
+                StatItem(label = stringResource(R.string.history_month_rides), value = month.rides.toString()),
+                StatItem(
+                    label = stringResource(R.string.history_month_ascent),
+                    value = format.elevation(month.ascentM),
+                    unit = format.elevationUnit,
+                ),
+            ),
+            columns = MONTH_STAT_COLUMNS,
+        )
     }
 }
 
-@Composable
-private fun MonthStat(label: String, value: String, modifier: Modifier) {
-    Column(modifier = modifier) {
-        Text(
-            text = label.uppercase(),
-            style = RideCompTheme.typography.navLabel,
-            color = RideCompTheme.colors.textSecondary,
-        )
-        Text(text = value, style = RideCompTheme.typography.statValue, color = RideCompTheme.colors.textPrimary)
-    }
-}
+private const val MONTH_STAT_COLUMNS = 3
 
 /** Ride card: name, export status, relative time, distance · time · climbing (13-UI-SCREENS #11). */
 @Composable

@@ -411,7 +411,32 @@ sebagai **D-172** di
 [`docs/reports/decisions/phase18-ui-redesign.md`](../../../reports/decisions/phase18-ui-redesign.md).
 
 ### 16.7 Status
-Diimplementasikan dan diuji di perangkat fisik, tidak ada crash. **Masih menunggu:** (1) konfirmasi
-final pemilik di device sendiri, (2) sisa item lama yang belum dicek: layar 320 dp, kondisi training
-load terisi, ride indoor, unit test repository `ActivityRoutePreviewRepositoryImpl`, performa dengan
-riwayat/rute yang jauh lebih banyak.
+Diimplementasikan dan diuji di perangkat fisik, tidak ada crash. Lanjut ke §17 (kartu ringkasan
+bulan ini) sebelum status final.
+
+## 17. Redesign kartu "Ringkasan bulan ini" (2026-12-11)
+
+Kartu `MonthCard` (`HistoryScreen.kt`) sebelumnya `RideCompCard` + `Row` tiga `MonthStat` ad hoc
+(label+value manual, unit disambung string manual — ini sumber celah pembungkusan teks di layar
+sempit, dicatat di audit T13.1 #2). Diganti pakai **`StatGrid`** (`ui-common`, komponen yang sama
+dipakai di Latihan "MINGGU INI"): grid 3 kolom dengan divider tipis, `StatItem.unit` menampilkan
+satuan kecil di samping angka alih-alih disambung manual ke teks — otomatis lebih konsisten dan
+menutup celah pembungkusan itu tanpa logika tambahan. `MonthStat` (fungsi lokal) dihapus karena
+sudah tidak dipakai.
+
+### 17.1 Checklist kode
+- [x] Reuse komponen existing (`StatGrid`/`StatItem`), tidak bikin komponen baru
+- [x] `./gradlew ktlintCheck detekt lint test koverVerify :app:assembleDebug`: ✅
+- [x] Tidak menyentuh ViewModel/model
+
+### 17.2 Hasil testing
+Diuji di perangkat fisik (realme RMX3830): kartu tampil dengan label uppercase "RINGKASAN BULAN
+INI" + grid 3 kolom (jarak/ride/tanjakan) dengan divider, satuan kecil di sebelah angka. Tidak ada
+crash di `adb logcat`. **Belum dicek:** layar 320 dp (celah T13.1 #2 yang jadi alasan perubahan ini
+seharusnya membaik, tapi belum diverifikasi visual langsung di lebar itu).
+
+### 17.3 Status
+Diimplementasikan dan diuji di perangkat fisik, tidak ada crash. **Menunggu konfirmasi final
+pemilik** sebelum merge ke `main` — sisa item lama yang belum dicek: layar 320 dp (termasuk kartu
+ini), kondisi training load terisi, ride indoor, unit test repository
+`ActivityRoutePreviewRepositoryImpl`, performa dengan riwayat/rute yang jauh lebih banyak.

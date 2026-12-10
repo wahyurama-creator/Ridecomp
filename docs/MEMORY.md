@@ -62,6 +62,9 @@ Peta lengkap: [INDEX.md](INDEX.md).
     sama-sama pakai `rememberRouteSnapshot` (bitmap statis off-screen, bukan `MapView` live) +
     garis rute digambar di atasnya, fallback `TrackSketch` kalau offline tanpa tile, fallback
     placeholder netral kalau titik < 2.
+  - §17: kartu "Ringkasan bulan ini" (Riwayat) diredesign — `Row`+label/value ad hoc diganti
+    `StatGrid` (reuse komponen yang sama dipakai di Latihan), sekalian menutup celah pembungkusan
+    teks di layar sempit dari audit T13.1 #2.
   - Semua `ktlintCheck detekt lint test koverVerify assembleDebug` ✅, diuji berkali-kali di HP
     fisik (realme RMX3830) via adb, tanpa crash di logcat sepanjang sesi.
   - **Belum dicek:** light theme untuk perubahan §13–15, layar 320 dp, kondisi training load
