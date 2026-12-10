@@ -1,6 +1,6 @@
 ---
 Phase: phase18-ui-redesign
-Status: in-progress
+Status: done
 Depends on: T18.1 (Badge component)
 Related: -
 ---
@@ -9,7 +9,7 @@ Related: -
 
 **Tanggal:** 2026-12-10
 **Branch:** `feature/T18.2-redesign-latihan`
-**Status:** Menunggu review pemilik
+**Status:** Diterima (2026-12-10)
 
 ## 1. Ringkasan
 Restyle halaman Latihan, Rekor, dan Segmen. Layar utama Latihan (`TrainingUi.kt`) ternyata sudah
