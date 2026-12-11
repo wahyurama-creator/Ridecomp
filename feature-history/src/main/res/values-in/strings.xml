@@ -153,4 +153,6 @@
     <string name="detail_ftp_profile">Berdasarkan FTP %1$d W</string>
     <string name="detail_ftp_best_20_min">Berdasarkan perkiraan FTP %1$d W (95%% dari power 20 menit terbaik, 6 minggu terakhir)</string>
     <string name="detail_ftp_weight">Berdasarkan berat %1$s kg dan perkiraan FTP %2$d W</string>
+    <string name="history_open_map">Buka peta interaktif</string>
+    <string name="history_map_title">Peta aktivitas</string>
 </resources>

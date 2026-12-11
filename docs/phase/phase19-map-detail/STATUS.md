@@ -1,12 +1,10 @@
-# STATUS — Fase 19: Halaman Peta Detail Interaktif
+# Status — Fase 19: Halaman Peta Detail Interaktif
 
-**Status fase:** ⬜ Belum mulai (0/4) — rencana diajukan, menunggu persetujuan final & giliran setelah Fase 17 + revisi T18.2 lanjutan di-merge.
+**Status fase:** ✅ Selesai di branch (4/4), `feature/T19.1-T19.3-map-detail`, belum di-merge, menunggu penerimaan pemilik.
 
-| Task | Deskripsi | Status |
-|---|---|---|
-| T19.1 | Riset style/tile 3D building + opsi `line-gradient` MapLibre, lapor opsi ke pemilik | - [ ] |
-| T19.2 | `RouteMapDetailScreen` + navigasi dari kartu Rute/Riwayat, kontrol dasar (recenter, zoom, 2D/3D) | - [ ] |
-| T19.3 | Marker custom + garis rute gradient kecepatan + layer 3D | - [ ] |
-| T19.4 | Verifikasi & uji perangkat + Feature Report + penutup fase | - [ ] |
+- [x] T19.1 — Riset: 3D bangunan layak dari tile yang sudah dipakai (D-177), `line-gradient` didukung (D-178) [Report](T19.1-T19.3-peta-detail-interaktif/REPORT.md)
+- [x] T19.2 — `RouteMapDetailScreen` + navigasi dari peta kartu Rute/Riwayat, kontrol recenter/zoom/2D-3D [Report](T19.1-T19.3-peta-detail-interaktif/REPORT.md)
+- [x] T19.3 — Marker Mulai/Selesai + garis gradient kecepatan + bangunan 3D [Report](T19.1-T19.3-peta-detail-interaktif/REPORT.md)
+- [x] T19.4 — Verifikasi & penutup fase: kontras terang/gelap, 3D, 320 dp, landscape, offline (cache/region), release R8, ride riil [Report](T19.1-T19.3-peta-detail-interaktif/REPORT.md) (§11)
 
 Rencana: [PHASE-PLAN.md](PHASE-PLAN.md).

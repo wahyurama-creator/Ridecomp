@@ -1,6 +1,6 @@
 # Rencana Fase 19: Halaman Peta Detail Interaktif
 
-**Status:** rencana diajukan, menunggu persetujuan final pemilik untuk breakdown task (2026-12-11). Belum ada kode ditulis. Dikerjakan setelah revisi T18.2 lanjutan (branch `feature/T18.2-redesign-latihan-lanjutan`) diterima/di-merge dan setelah Fase 17 selesai, sesuai urutan roadmap (satu fase per sesi).
+**Status:** T19.1–T19.3 dikerjakan 2026-12-11 (pemilik mendelegasikan keputusan, "pilih yang terbaik"), branch `feature/T19.1-T19.3-map-detail`, menunggu review. Keputusan: D-177 (3D feasible tanpa dependency/API key), D-178 (line-gradient), D-179 (pintu masuk & struktur). Dikerjakan setelah revisi T18.2 lanjutan (branch `feature/T18.2-redesign-latihan-lanjutan`) diterima/di-merge dan setelah Fase 17 selesai, sesuai urutan roadmap (satu fase per sesi).
 **Acuan:** kartu peta Rute & Riwayat hasil T18.2 lanjutan §16 (`rememberRouteSnapshot`, D-175); `docs/core/09-RELIABILITY-RULES.md` (siklus hidup `MapView`); `docs/core/08-CODING-RULES.md`; `gradle/libs.versions.toml` (MapLibre `13.7.1`, `android-sdk-opengl` sudah ada — **tanpa dependency baru**).
 
 ---
@@ -30,9 +30,9 @@ Kartu peta di Rute & Riwayat saat ini hanya snapshot statis (bitmap off-screen, 
 
 ## 5. Task breakdown (draft — direvisi saat breakdown resmi via `writing-plans`, perlu persetujuan sebelum T19.1 dimulai)
 
-- [ ] **T19.1** — Riset style/tile 3D building + opsi `line-gradient` MapLibre versi terkunci; lapor pilihan & dampak (biaya, lisensi, ukuran APK) ke pemilik sebelum lanjut.
-- [ ] **T19.2** — Halaman `RouteMapDetailScreen` + navigasi dari kartu Rute & Riwayat, kontrol dasar (recenter, zoom, toggle 2D/3D).
-- [ ] **T19.3** — Marker custom + garis rute gradient kecepatan + layer 3D (kalau T19.1 menemukan opsi yang layak).
+- [x] **T19.1** — Riset style/tile 3D building + opsi `line-gradient` MapLibre versi terkunci; lapor pilihan & dampak (biaya, lisensi, ukuran APK) ke pemilik sebelum lanjut.
+- [x] **T19.2** — Halaman `RouteMapDetailScreen` + navigasi dari kartu Rute & Riwayat, kontrol dasar (recenter, zoom, toggle 2D/3D).
+- [x] **T19.3** — Marker custom + garis rute gradient kecepatan + layer 3D (kalau T19.1 menemukan opsi yang layak).
 - [ ] **T19.4** — Verifikasi & uji perangkat (low-end, LeakCanary/StrictMode, lifecycle MapView, 320 dp, light/dark theme) + Feature Report + penutup fase.
 
 ## 6. Acceptance criteria (ringkas)
