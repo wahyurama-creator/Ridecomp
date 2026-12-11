@@ -15,7 +15,7 @@ enum class TopLevelDestination(
     @param:StringRes val labelRes: Int,
     @param:DrawableRes val iconRes: Int,
 ) {
-    HOME(route = "home", labelRes = R.string.nav_home, iconRes = UiR.drawable.ic_nav_ride),
+    HOME(route = "home", labelRes = R.string.nav_home, iconRes = UiR.drawable.ic_play),
     HISTORY(route = "history", labelRes = R.string.nav_history, iconRes = UiR.drawable.ic_nav_history),
     TRAINING(route = "training", labelRes = R.string.nav_training, iconRes = UiR.drawable.ic_nav_training),
     ROUTES(route = "routes", labelRes = R.string.nav_routes, iconRes = UiR.drawable.ic_nav_routes),
