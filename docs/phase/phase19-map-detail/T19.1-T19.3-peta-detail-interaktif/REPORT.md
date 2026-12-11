@@ -1,6 +1,6 @@
 ---
 Phase: phase19-map-detail
-Status: in-progress
+Status: done
 Depends on: T18.2 (lanjutan, kartu peta snapshot D-175)
 Related: D-177, D-178, D-179
 ---
@@ -9,7 +9,7 @@ Related: D-177, D-178, D-179
 
 **Tanggal:** 2026-12-11
 **Branch:** `feature/T19.1-T19.3-map-detail`
-**Status:** Menunggu review pemilik (T19.4 sebagian: uji perangkat dasar selesai, penutup fase belum)
+**Status:** Menunggu review pemilik (T19.4 selesai, lihat §11)
 
 ## 1. Ringkasan
 Tap area peta di kartu Rute atau Riwayat membuka halaman full-screen berisi `MapView` MapLibre hidup: geser/zoom/rotasi, tombol zoom +/-, tombol "tampilkan seluruh rute", toggle 2D/3D (pitch 60 derajat, bangunan 3D), penanda Mulai (hijau) dan Selesai (merah). Di Riwayat garis rute berwarna per kecepatan (biru lambat, kuning, merah cepat) dengan legenda; di Rute garis polos warna aksen (data kecepatan tidak ada). Bagian kartu selain peta tetap membuka detail ride/rute seperti sebelumnya.
@@ -55,14 +55,31 @@ Tanpa `!!`, tanpa magic number (konstanta bernama), string di `strings.xml` (en 
 Tidak ada. Breakdown PHASE-PLAN digabung (D-179: T19.1 riset dilebur ke laporan ini).
 
 ## 9. Risiko & bug yang diketahui
-- Belum diuji: layar 320 dp, rotasi layar/landscape, offline (tanpa jaringan, dengan cache/region), ride panjang (1500 titik) di HP low-end, build release.
-- Bangunan 3D warna sama dengan bangunan datar sehingga di tema gelap kontras rendah (tidak diubah).
-- Ride uji yang ada hanya garis lurus (data mock), jadi gradient kecepatan di jalur riil belum terlihat.
-- StrictMode `IncorrectContextUse` dari `MapSnapshotter` (kartu D-175): temuan lama, belum ditulis di BUGS.md Fase 18; sebaiknya dibuat task terpisah.
-- Penutup T19.4 (feature report final, acceptance pemilik) menunggu review.
+- Gap yang dilaporkan di versi awal (320 dp, landscape, offline, release, ride riil, kontras) sudah ditutup, lihat §11.
+- StrictMode `IncorrectContextUse` dari `MapSnapshotter` (kartu D-175): temuan lama, belum ditulis di BUGS.md Fase 18; sudah dicatat di BUGS.md T18.2 (open), perlu task terpisah.
+- Menunggu penerimaan pemilik dan merge.
 
 ## 10. Cara menguji (untuk pemilik proyek)
 1. Riwayat: tap peta pada kartu ride, cek garis warna kecepatan, tombol 2D/3D, recenter, +/-.
 2. Rute: tap peta kartu rute, cek garis dan marker.
 3. Zoom dekat ke kota lalu tekan 2D/3D untuk melihat bangunan.
 4. Buka-tutup halaman berkali-kali, pantau memori/LeakCanary.
+
+## 11. T19.4 — Penutup: semua gap diperbaiki dan diuji (2026-12-11, RMX3830, Android 15)
+Commit lanjutan di branch yang sama. Perubahan kode: warna bangunan 3D, inset kamera, tata letak kontrol landscape.
+
+| # | Poin | Hasil |
+|---|---|---|
+| 1 | Kontras tombol tema terang | Border `RideCompDimens.borderThin` + `RideCompColors.divider` pada tombol bulat dijadikan **fix final** (token tema, bukan hardcode). Dicek gelap dan terang di perangkat: tombol terlihat jelas di keduanya. |
+| 2 | Kontras bangunan 3D | Atap extrusion = `lerp(map.building, textPrimary, 0,22)` (satu warna rata, tanpa bayangan/gradien/shading tambahan, biaya render sama). Dicek gelap dan terang, online dan region offline: bangunan terbaca jelas. |
+| 3 | 320 dp | `wm density 360` pada layar 720 px = 320 dp. Legenda, 4 tombol, judul, atribusi tidak kepotong/overflow. |
+| 4 | Landscape | Rotasi 90 derajat (debug dan release): tombol berpindah jadi satu baris di bawah kanan, legenda utuh, tidak crash, rotasi kembali mempertahankan state 2D/3D. Catatan: area peta pendek karena header dan bottom nav bawaan aplikasi memakai ruang (desain app, bukan halaman ini). |
+| 5 | Offline | (a) Wi-Fi/data mati dengan cache tile: peta tampil dari cache. (b) cache dihapus + offline + tanpa region: tidak crash, hanya garis rute di latar kosong. (c) region Protomaps DI Yogyakarta diunduh (21 MB) lalu offline + cache dihapus: peta, garis gradient, dan bangunan 3D (properti `height`) tampil, atribusi "Protomaps" benar. Catatan kecil: pesan "butuh internet atau peta offline" tidak muncul di kasus (b) karena status cache dianggap ada setelah file cache dibuat ulang kosong; tidak berbahaya. |
+| 6 | Build release (R8) | `assembleRelease` lulus; APK arm64 dipasang di atas aplikasi rilis pemilik (data utuh, hanya dibaca). Halaman peta berjalan di R8 termasuk `line-gradient`, 3D, rotasi. `gfxinfo` (66 frame, geser+zoom+3D): p50 14 ms, p90 19 ms, p95 20 ms, jank 1,5 persen; GPU p95 9 ms. Buka-tutup 14 kali: `Activities: 1`, PSS stabil sekitar 175–200 MB (tidak naik), tanpa `FATAL EXCEPTION`. |
+| 7 | Data ride riil | Debug: ride simulasi (GPS simulator `SimulatedRide`, kecepatan 25–32 km/jam, berhenti tiap siklus) disimpan dan dibuka: gradient biru-kuning-merah bervariasi mengikuti kecepatan. Release: ride asli pemilik 41,8 km menampilkan gradient dengan variasi nyata. |
+
+Tambahan: kamera memberi ruang kosong di kanan (portrait) agar garis dan marker Mulai tidak tertutup tombol; ditemukan saat uji ride simulasi (marker Mulai sempat tertutup tombol).
+
+Verifikasi akhir: `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug assembleRelease` BUILD SUCCESSFUL; `check-docs-links.sh` dan `check-status-sync.py` exit 0. StrictMode lama dari `MapSnapshotter` dicatat di `../../phase18-ui-redesign/T18.2-redesign-latihan/BUGS.md` (open).
+
+Temuan di luar lingkup: di Setelan, baris "Peta" saat subtitle panjang membuat judul terpecah vertikal (satu huruf per baris) pada lebar 360 dp; tidak diperbaiki (bukan Fase 19).

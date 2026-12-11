@@ -1,6 +1,6 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-11 (Fase 19: T19.1–T19.3 selesai di branch, menunggu review) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+**Diperbarui:** 2026-12-11 (Fase 19: 4/4 selesai di branch, menunggu penerimaan) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Cara baca docs ini
 1. Baca file ini dulu.
@@ -56,16 +56,16 @@ Peta lengkap: [INDEX.md](INDEX.md).
   [STATUS](phase/phase17-live-update-notification/STATUS.md).
 - **Task terakhir:** **T17.4 — Penutup fase (Fase 17)** — T17.3 di-skip total (D-176), fase ditutup
   3/4, 2026-12-11.
-- **Fase aktif:** **Fase 19 — Halaman peta detail interaktif** (3/4, T19.1–T19.3 selesai di branch
+- **Fase aktif:** **Fase 19 — Halaman peta detail interaktif** (4/4, semua task selesai di branch
   `feature/T19.1-T19.3-map-detail`, belum di-merge ke `main`, menunggu review pemilik). Tap peta kartu
   Rute/Riwayat membuka `RouteMapDetailScreen` (MapView hidup: zoom, recenter, 2D/3D dengan bangunan 3D
   dari tile yang sama, marker Mulai/Selesai, garis gradient kecepatan di Riwayat). Tanpa dependency baru
-  (D-177–D-179). Diuji di RMX3830: buka-tutup 7x tanpa crash, tema gelap/terang. Gap: 320 dp, offline,
-  landscape, ride riil, build release. [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) ·
+  (D-177–D-179). Diuji di RMX3830 (debug dan release R8): tema gelap/terang, 320 dp, landscape, offline (cache + region),
+  ride simulasi dan ride asli, tanpa crash/leak (detail: REPORT §11). [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) ·
   [STATUS](phase/phase19-map-detail/STATUS.md) ·
   [Report](phase/phase19-map-detail/T19.1-T19.3-peta-detail-interaktif/REPORT.md).
-- **Task terakhir:** **T19.3 — Marker custom + gradient kecepatan + 3D** (2026-12-11, di branch, belum merge).
-- **Task berikutnya:** **T19.4 — sisa verifikasi & penutup fase** (uji 320 dp/offline/landscape/ride riil, penerimaan pemilik, merge).
+- **Task terakhir:** **T19.4 — Verifikasi & penutup Fase 19** (2026-12-11, di branch, belum merge).
+- **Task berikutnya:** menunggu penerimaan pemilik + merge `feature/T19.1-T19.3-map-detail`; bug open: `BUG-snapshotter-incorrect-context` ([BUGS T18.2](phase/phase18-ui-redesign/T18.2-redesign-latihan/BUGS.md)).
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 

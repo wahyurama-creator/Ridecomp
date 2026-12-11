@@ -1,5 +1,6 @@
 package com.ridecomp.ui.map
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,7 +33,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -151,6 +154,13 @@ private fun PreparedDetailMap(
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
     var isTilted by rememberSaveable { mutableStateOf(false) }
+    // Landscape is short: the buttons sit in a row along the bottom instead of a column at the right.
+    val isCompact = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val controlsPx =
+        with(LocalDensity.current) { (RideCompDimens.touchTargetMin + RideCompDimens.spacingM * 2).roundToPx() }
+    // The camera keeps clear of the buttons, so the line is never hidden under them.
+    // (In landscape the map is too short for an inset; the wide row of buttons only covers a corner.)
+    val insets = FitInsets(rightPx = if (isCompact) 0 else controlsPx, bottomPx = 0)
     val mapView = remember { MapView(context, options).apply { onCreate(null) } }
     // The MapView follows the screen lifecycle and is destroyed with the composable (09 §1).
     DisposableEffect(lifecycle, mapView) {
@@ -173,11 +183,13 @@ private fun PreparedDetailMap(
         style = null
         loaded.setStyle(Style.Builder().fromJson(styleJson)) { style = it }
     }
-    LaunchedEffect(style, route, stops) {
+    LaunchedEffect(style, route, stops, isCompact) {
         val ready = style ?: return@LaunchedEffect
         ready.showRoute(route, stops, colors)
         ready.geoJson(MapSourceIds.ENDPOINTS)?.setGeoJson(route.endpoints())
-        map?.let { loaded -> mapView.afterLayout { loaded.fitTo(route, tiltDeg(isTilted), animate = false) } }
+        map?.let { loaded ->
+            mapView.afterLayout { loaded.fitTo(route, tiltDeg(isTilted), insets, animate = false) }
+        }
     }
     LaunchedEffect(style, isTilted) {
         val ready = style ?: return@LaunchedEffect
@@ -190,9 +202,10 @@ private fun PreparedDetailMap(
         MapControls(
             isTilted = isTilted,
             onToggleTilt = { isTilted = !isTilted },
-            onRecenter = { map?.fitTo(route, tiltDeg(isTilted), animate = true) },
+            onRecenter = { map?.fitTo(route, tiltDeg(isTilted), insets, animate = true) },
             onZoomIn = { map?.animateCamera(CameraUpdateFactory.zoomIn()) },
             onZoomOut = { map?.animateCamera(CameraUpdateFactory.zoomOut()) },
+            isCompact = isCompact,
             modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = RideCompDimens.spacingL),
         )
         MapAttribution(
@@ -211,12 +224,11 @@ private fun MapControls(
     onRecenter: () -> Unit,
     onZoomIn: () -> Unit,
     onZoomOut: () -> Unit,
+    isCompact: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.padding(end = RideCompDimens.spacingSm),
-        verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
-    ) {
+    val gap = Arrangement.spacedBy(RideCompDimens.spacingSm)
+    val buttons: @Composable () -> Unit = {
         MapControlButton(
             label = stringResource(if (isTilted) R.string.map_detail_to_2d else R.string.map_detail_to_3d),
             onClick = onToggleTilt,
@@ -234,6 +246,12 @@ private fun MapControls(
         MapControlButton(stringResource(R.string.map_detail_zoom_out), onZoomOut) {
             MapControlIcon(R.drawable.ic_minus)
         }
+    }
+    val padded = modifier.padding(end = RideCompDimens.spacingSm)
+    if (isCompact) {
+        Row(modifier = padded, horizontalArrangement = gap) { buttons() }
+    } else {
+        Column(modifier = padded, verticalArrangement = gap) { buttons() }
     }
 }
 
@@ -307,7 +325,7 @@ private val LEGEND_BAR_WIDTH = 120.dp
 private val LEGEND_BAR_HEIGHT = 8.dp
 private val LEGEND_DOT_SIZE = 10.dp
 private const val TILT_3D_DEG = 60.0
-private const val DETAIL_PADDING_PX = 96
+private const val DETAIL_PADDING_PX = 64
 private const val MID_LEVEL = 0.5f
 
 private fun attributionRes(source: MapSource, hasRegions: Boolean): Int = when {
@@ -332,11 +350,21 @@ private fun MapLibreMap.configureForDetail() {
     setMaxZoomPreference(OfflineMapZoom.MAX)
 }
 
-private fun MapLibreMap.fitTo(route: List<MapPoint>, tilt: Double, animate: Boolean) {
+private class FitInsets(val rightPx: Int, val bottomPx: Int)
+
+private fun MapLibreMap.fitTo(route: List<MapPoint>, tilt: Double, insets: FitInsets, animate: Boolean) {
     if (route.size < 2) return
     val bounds = LatLngBounds.Builder().includes(route.map { it.toLatLng() }).build()
-    val update = CameraUpdateFactory.newLatLngBounds(bounds, 0.0, tilt, DETAIL_PADDING_PX)
-    if (animate) animateCamera(update) else moveCamera(update)
+    val pad = DETAIL_PADDING_PX
+    val fit = CameraUpdateFactory.newLatLngBounds(bounds, pad, pad, pad + insets.rightPx, pad + insets.bottomPx)
+    val tiltTo = CameraUpdateFactory.tiltTo(tilt)
+    if (animate) {
+        animateCamera(fit)
+        animateCamera(tiltTo)
+    } else {
+        moveCamera(fit)
+        moveCamera(tiltTo)
+    }
 }
 
 /** Speed color: blue (slow), yellow, red (fast); the legend bar uses the same three. */

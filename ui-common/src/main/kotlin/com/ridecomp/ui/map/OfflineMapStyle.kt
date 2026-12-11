@@ -1,6 +1,7 @@
 package com.ridecomp.ui.map
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import com.ridecomp.ui.theme.RideCompColors
 
@@ -131,15 +132,19 @@ internal object OfflineMapStyle {
                     ONLINE_SOURCE,
                     "building",
                     "render_height",
-                    colors.map.building,
+                    extrusionColor(colors),
                 ),
             )
         }
         regionIndexes.forEach { i ->
             val source = "$SOURCE_PREFIX$i"
-            add(extrusion("${source}_buildings_3d", source, "buildings", "height", colors.map.building))
+            add(extrusion("${source}_buildings_3d", source, "buildings", "height", extrusionColor(colors)))
         }
     }
+
+    /** Roofs a step lighter than the flat buildings (flat color, no shading cost): readable on both themes. */
+    private fun extrusionColor(colors: RideCompColors): Color =
+        lerp(colors.map.building, colors.textPrimary, EXTRUSION_LIGHTEN)
 
     private fun extrusion(id: String, source: String, layer: String, heightKey: String, color: Color) =
         "{\"id\":\"$id\",\"type\":\"fill-extrusion\",\"source\":\"$source\",\"source-layer\":\"$layer\"," +
@@ -220,6 +225,7 @@ internal object OfflineMapStyle {
     private const val ENDPOINT_RADIUS = 8f
     private const val DEFAULT_BUILDING_HEIGHT_M = 8
     private const val EXTRUSION_OPACITY = 0.9f
+    private const val EXTRUSION_LIGHTEN = 0.22f
 }
 
 /** GeoJSON sources the map composable updates while riding. */
