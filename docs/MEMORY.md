@@ -1,6 +1,6 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-11 (Fase 18 & 17 ditutup; Fase 19 jadi fase aktif, belum mulai) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+**Diperbarui:** 2026-12-11 (Fase 20 di branch; Fase 18 & 17 ditutup; Fase 19 jadi fase aktif, belum mulai) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Cara baca docs ini
 1. Baca file ini dulu.
@@ -54,7 +54,8 @@ Peta lengkap: [INDEX.md](INDEX.md).
   [Report](phase/phase17-live-update-notification/T17.2-redesign-recording-notification/REPORT.md).
   [PHASE-PLAN](phase/phase17-live-update-notification/PHASE-PLAN.md) ·
   [STATUS](phase/phase17-live-update-notification/STATUS.md).
-- **Task terakhir:** **T17.4 — Penutup fase (Fase 17)** — T17.3 di-skip total (D-176), fase ditutup
+- **Fase 20 — Redesign layar ride & ikon Play tab Ride (2/2, di branch `feature/T20.1-redesign-layar-ride`, belum di-merge, menunggu penerimaan pemilik, D-180).** Layar ride: kartu datar bulat per data field, pil REC/JEDA, tombol LAP tonal; tab tengah "Ride" memakai ikon Play. Palet & logika tidak berubah, diuji merekam ride di RMX3830 (simulator GPS), gelap/terang. [PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [STATUS](phase/phase20-ride-screen-redesign/STATUS.md).
+- **Task terakhir:** **T20.2 — Ikon Play tab Ride** (2026-12-11, di branch, belum merge).
   3/4, 2026-12-11.
 - **Fase aktif:** **Fase 19 — Halaman peta detail interaktif** (belum mulai, 0/4). Rencana:
   [phase/phase19-map-detail/PHASE-PLAN.md](phase/phase19-map-detail/PHASE-PLAN.md). Pemilik minta:
