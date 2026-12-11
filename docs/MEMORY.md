@@ -1,6 +1,6 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-11 (Fase 19: 4/4 selesai di branch, menunggu penerimaan) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+**Diperbarui:** 2026-12-11 (Fase 19 4/4 dan Fase 20 2/2 selesai, di-merge ke `main`; menunggu penerimaan pemilik) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Cara baca docs ini
 1. Baca file ini dulu.
@@ -54,18 +54,16 @@ Peta lengkap: [INDEX.md](INDEX.md).
   [Report](phase/phase17-live-update-notification/T17.2-redesign-recording-notification/REPORT.md).
   [PHASE-PLAN](phase/phase17-live-update-notification/PHASE-PLAN.md) ·
   [STATUS](phase/phase17-live-update-notification/STATUS.md).
-- **Task terakhir:** **T17.4 — Penutup fase (Fase 17)** — T17.3 di-skip total (D-176), fase ditutup
-  3/4, 2026-12-11.
-- **Fase aktif:** **Fase 19 — Halaman peta detail interaktif** (4/4, semua task selesai di branch
-  `feature/T19.1-T19.3-map-detail`, belum di-merge ke `main`, menunggu review pemilik). Tap peta kartu
-  Rute/Riwayat membuka `RouteMapDetailScreen` (MapView hidup: zoom, recenter, 2D/3D dengan bangunan 3D
-  dari tile yang sama, marker Mulai/Selesai, garis gradient kecepatan di Riwayat). Tanpa dependency baru
-  (D-177–D-179). Diuji di RMX3830 (debug dan release R8): tema gelap/terang, 320 dp, landscape, offline (cache + region),
-  ride simulasi dan ride asli, tanpa crash/leak (detail: REPORT §11). [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) ·
-  [STATUS](phase/phase19-map-detail/STATUS.md) ·
-  [Report](phase/phase19-map-detail/T19.1-T19.3-peta-detail-interaktif/REPORT.md).
-- **Task terakhir:** **T19.4 — Verifikasi & penutup Fase 19** (2026-12-11, di branch, belum merge).
-- **Task berikutnya:** menunggu penerimaan pemilik + merge `feature/T19.1-T19.3-map-detail`; bug open: `BUG-snapshotter-incorrect-context` ([BUGS T18.2](phase/phase18-ui-redesign/T18.2-redesign-latihan/BUGS.md)).
+- **Fase 20 — Redesign layar ride & ikon Play tab Ride (2/2, di-merge ke `main`, menunggu penerimaan pemilik, D-180).** Layar ride: kartu datar bulat per data field, pil REC/JEDA, tombol LAP tonal; tab tengah "Ride" memakai ikon Play. Palet & logika tidak berubah, diuji merekam ride di RMX3830 (simulator GPS), gelap/terang. [PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [STATUS](phase/phase20-ride-screen-redesign/STATUS.md).
+- **Fase 19 — Halaman peta detail interaktif (4/4, di-merge ke `main`, menunggu penerimaan pemilik).** Tap peta kartu
+  Rute/Riwayat membuka `RouteMapDetailScreen` (MapView hidup: zoom, recenter, 2D/3D dengan bangunan 3D dari tile yang sama,
+  marker Mulai/Selesai, garis gradient kecepatan di Riwayat). Tanpa dependency baru (D-177–D-179). Diuji di RMX3830 (debug dan
+  release R8): gelap/terang, 320 dp, landscape, offline (cache + region), ride simulasi dan ride asli (REPORT §11). Fix bug
+  `ListCardRow` (judul Setelan "Peta" terpecah) ikut masuk. [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) ·
+  [STATUS](phase/phase19-map-detail/STATUS.md) · [Report](phase/phase19-map-detail/T19.1-T19.3-peta-detail-interaktif/REPORT.md).
+- **Task terakhir:** **T20.2 — Ikon Play tab Ride** dan **T20.1 — redesign layar ride** (Fase 20), 2026-12-11.
+- **Fase aktif:** tidak ada; Fase 19 dan 20 menunggu penerimaan pemilik.
+- **Task berikutnya:** belum ditentukan. Bug open: `BUG-snapshotter-incorrect-context` ([BUGS T18.2](phase/phase18-ui-redesign/T18.2-redesign-latihan/BUGS.md)).
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
@@ -91,7 +89,8 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 16 | Latihan — rekomendasi & pengingat (coach) | Selesai (9/9; ditutup tanpa screenshot, D-171) | [PHASE-PLAN](phase/phase16-training-coach/PHASE-PLAN.md) |
 | 17 | Live Update Notification (rekaman ride) | Ditutup (3/4; T17.3 di-skip total, D-176) | [PHASE-PLAN](phase/phase17-live-update-notification/PHASE-PLAN.md) |
 | 18 | Redesign UI (Riwayat, Latihan, Rute, Setelan) | Selesai total (4/4 + revisi lanjutan) | [PHASE-PLAN](phase/phase18-ui-redesign/PHASE-PLAN.md) |
-| 19 | Halaman peta detail interaktif | Belum mulai (0/4) | [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) |
+| 19 | Halaman peta detail interaktif | Selesai (4/4, di-merge; menunggu penerimaan) | [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) · [STATUS](phase/phase19-map-detail/STATUS.md) |
+| 20 | Redesign layar ride & ikon Play tab Ride | Selesai (2/2, di-merge; menunggu penerimaan) | [PHASE-PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [STATUS](phase/phase20-ride-screen-redesign/STATUS.md) |
 
 ## Setup di device baru
 1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`).

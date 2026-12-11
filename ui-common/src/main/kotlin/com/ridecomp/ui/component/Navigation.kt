@@ -293,7 +293,7 @@ private fun NavigationPreview() {
                     BottomNavItem("Setelan", R.drawable.ic_nav_settings, isSelected = false),
                 ),
                 onSelect = {},
-                centerItem = BottomNavItem("Ride", R.drawable.ic_nav_ride, isSelected = true),
+                centerItem = BottomNavItem("Ride", R.drawable.ic_play, isSelected = true),
                 onCenterClick = {},
             )
         }
