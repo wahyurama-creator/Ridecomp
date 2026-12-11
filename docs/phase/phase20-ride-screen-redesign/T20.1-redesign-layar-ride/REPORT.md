@@ -9,7 +9,7 @@ Related: D-180, T20.2
 
 **Tanggal:** 2026-12-11
 **Branch:** `feature/T20.1-redesign-layar-ride`
-**Status:** Menunggu review pemilik
+**Status:** Selesai; regression check penuh di `main` lulus 2026-12-11 (§11)
 
 ## 1. Ringkasan
 Layar rekaman ride dirombak visualnya, tanpa mengubah logika. Data field tampil sebagai kartu bulat `surface` dengan jarak antar kartu (bukan garis pemisah menyatu), dengan kartu hero kecepatan lebih besar. Indikator REC/JEDA di bar atas jadi pil solid, tombol LAP jadi tombol tonal (isi `surfaceRaised`) menggantikan outline putih tebal. Palet tidak berubah; tidak ada bayangan, blur, gradien, atau animasi.
@@ -53,3 +53,18 @@ Tidak ada. 02-DESIGN §3.4 menyebut grid "dipisah garis"; diubah jadi kartu data
 ## 10. Cara menguji
 1. Developer: aktifkan Simulated GPS, mulai ride, lihat halaman Utama, geser ke Peta, tekan Pause.
 2. Ganti tema Terang dan ulangi.
+
+## 11. Regression check penuh di `main` (2026-12-11, RMX3830, debug, simulator GPS)
+| Poin | Hasil |
+|---|---|
+| Tab tengah = Play; ikon sepeda lama tetap di onboarding, panduan, Strava, Setelan ("Halaman data"), kartu share | Lulus (`ic_nav_ride` masih dipakai di 5 file itu) |
+| Rekaman nyata: kartu `DataGrid`, data update, label tidak tumpang tindih | Lulus. Saat ada tag ("berhenti") label panjang dipotong ellipsis ("WAKTU BERG… berhenti"); di 320 dp "KEC. RATA-R… km/h". Terbaca, tidak tumpang tindih |
+| REC dan JEDA, tema gelap dan terang | Lulus (pil `danger`/`warn` dengan `onDanger`/`onWarn`) |
+| LAP | Lulus (banner "Lap 1 ...", halaman Lap menghitung Lap 2) |
+| Auto-pause, lanjut otomatis, pause manual, selesai, simpan | Lulus; ride tersimpan muncul di Riwayat dan detailnya benar |
+| Halaman Tanjakan dan Lap | Lulus (kartu tinggi, nilai di atas kartu; sama seperti perilaku lama) |
+| Halaman Peta ride + banner rute ("Keluar jalur") di tema terang | Lulus |
+| Halaman segmen (`SegmentPage`) | Tidak diuji hidup (tidak ada segmen aktif); memakai `DataField` yang sama |
+| Layar ride 320 dp | Lulus (tidak ada elemen terpotong selain ellipsis di atas) |
+| Pemulihan ride setelah force-close saat merekam | Lulus: kartu "Ride belum tersimpan ditemukan", Lanjutkan membuka layar jeda |
+Tidak ada `FATAL EXCEPTION`. Tidak ada perubahan logika.

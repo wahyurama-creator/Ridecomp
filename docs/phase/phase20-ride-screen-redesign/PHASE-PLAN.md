@@ -1,7 +1,7 @@
 ---
 phase: 20
 nama: "Redesign layar ride + ikon Play pada tab Ride"
-status: aktif
+status: selesai
 dibuat: 2026-12-11
 ---
 

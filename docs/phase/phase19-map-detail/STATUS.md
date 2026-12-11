@@ -1,6 +1,6 @@
 # Status — Fase 19: Halaman Peta Detail Interaktif
 
-**Status fase:** ✅ Selesai di branch (4/4), `feature/T19.1-T19.3-map-detail`, belum di-merge, menunggu penerimaan pemilik.
+**Status fase:** ✅ Selesai (4/4), di-merge ke `main`; regression check penuh di perangkat lulus 2026-12-11 ([REPORT §12](T19.1-T19.3-peta-detail-interaktif/REPORT.md)).
 
 - [x] T19.1 — Riset: 3D bangunan layak dari tile yang sudah dipakai (D-177), `line-gradient` didukung (D-178) [Report](T19.1-T19.3-peta-detail-interaktif/REPORT.md)
 - [x] T19.2 — `RouteMapDetailScreen` + navigasi dari peta kartu Rute/Riwayat, kontrol recenter/zoom/2D-3D [Report](T19.1-T19.3-peta-detail-interaktif/REPORT.md)

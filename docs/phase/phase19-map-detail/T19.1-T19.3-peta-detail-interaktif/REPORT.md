@@ -9,7 +9,7 @@ Related: D-177, D-178, D-179
 
 **Tanggal:** 2026-12-11
 **Branch:** `feature/T19.1-T19.3-map-detail`
-**Status:** Menunggu review pemilik (T19.4 selesai, lihat §11)
+**Status:** Selesai; regression check penuh di `main` lulus 2026-12-11 (§12). Belum ada uji langsung oleh pemilik.
 
 ## 1. Ringkasan
 Tap area peta di kartu Rute atau Riwayat membuka halaman full-screen berisi `MapView` MapLibre hidup: geser/zoom/rotasi, tombol zoom +/-, tombol "tampilkan seluruh rute", toggle 2D/3D (pitch 60 derajat, bangunan 3D), penanda Mulai (hijau) dan Selesai (merah). Di Riwayat garis rute berwarna per kecepatan (biru lambat, kuning, merah cepat) dengan legenda; di Rute garis polos warna aksen (data kecepatan tidak ada). Bagian kartu selain peta tetap membuka detail ride/rute seperti sebelumnya.
@@ -83,3 +83,16 @@ Tambahan: kamera memberi ruang kosong di kanan (portrait) agar garis dan marker 
 Verifikasi akhir: `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug assembleRelease` BUILD SUCCESSFUL; `check-docs-links.sh` dan `check-status-sync.py` exit 0. StrictMode lama dari `MapSnapshotter` dicatat di `../../phase18-ui-redesign/T18.2-redesign-latihan/BUGS.md` (open).
 
 Temuan di luar lingkup: di Setelan, baris "Peta" saat subtitle panjang membuat judul terpecah vertikal (satu huruf per baris) pada lebar 360 dp; tidak diperbaiki (bukan Fase 19).
+
+## 12. Regression check penuh di `main` (47ea29d + perbaikan kecil), 2026-12-11
+Perangkat RMX3830, build debug dari `main`, simulator GPS.
+| Poin | Hasil |
+|---|---|
+| Buka dari kartu Riwayat: marker Mulai/Selesai, gradient biru ke merah, legenda | Lulus |
+| Buka dari kartu Rute (garis polos, tanpa data kecepatan) | Lulus, tanpa crash |
+| Zoom +/-, fit-to-route, toggle 2D/3D (pitch) | Lulus. Rotasi dengan dua jari tidak bisa disimulasikan lewat adb; gesture diaktifkan di kode, tidak diuji |
+| Tema gelap dan terang (kontras tombol, bangunan 3D) | Lulus |
+| 320 dp (360 px density) dan landscape | Lulus setelah perbaikan BUG-tilt-fit-clipped (lihat BUGS.md) |
+| Offline: region Protomaps + tanpa cache; rute di luar region | Lulus: peta region tampil; di luar region hanya garis, tanpa crash |
+| Buka-tutup 12x | `Activities: 1`, tanpa `FATAL`, tanpa laporan LeakCanary, tanpa StrictMode dari halaman peta |
+| Baris Setelan "Peta" (gelap dan terang) | Judul tidak terpecah lagi |

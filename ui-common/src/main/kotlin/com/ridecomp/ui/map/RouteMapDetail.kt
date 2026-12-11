@@ -159,8 +159,11 @@ private fun PreparedDetailMap(
     val controlsPx =
         with(LocalDensity.current) { (RideCompDimens.touchTargetMin + RideCompDimens.spacingM * 2).roundToPx() }
     // The camera keeps clear of the buttons, so the line is never hidden under them.
-    // (In landscape the map is too short for an inset; the wide row of buttons only covers a corner.)
-    val insets = FitInsets(rightPx = if (isCompact) 0 else controlsPx, bottomPx = 0)
+    val insets = FitInsets(
+        rightPx = if (isCompact) 0 else controlsPx,
+        bottomPx = if (isCompact) controlsPx else 0,
+        isShort = isCompact,
+    )
     val mapView = remember { MapView(context, options).apply { onCreate(null) } }
     // The MapView follows the screen lifecycle and is destroyed with the composable (09 §1).
     DisposableEffect(lifecycle, mapView) {
@@ -326,6 +329,8 @@ private val LEGEND_BAR_HEIGHT = 8.dp
 private val LEGEND_DOT_SIZE = 10.dp
 private const val TILT_3D_DEG = 60.0
 private const val DETAIL_PADDING_PX = 64
+private const val TILTED_PADDING_FACTOR = 2
+private const val SHORT_PADDING_PX = 24
 private const val MID_LEVEL = 0.5f
 
 private fun attributionRes(source: MapSource, hasRegions: Boolean): Int = when {
@@ -350,12 +355,18 @@ private fun MapLibreMap.configureForDetail() {
     setMaxZoomPreference(OfflineMapZoom.MAX)
 }
 
-private class FitInsets(val rightPx: Int, val bottomPx: Int)
+private class FitInsets(val rightPx: Int, val bottomPx: Int, val isShort: Boolean)
 
 private fun MapLibreMap.fitTo(route: List<MapPoint>, tilt: Double, insets: FitInsets, animate: Boolean) {
     if (route.size < 2) return
     val bounds = LatLngBounds.Builder().includes(route.map { it.toLatLng() }).build()
-    val pad = DETAIL_PADDING_PX
+    // Tilted, the far end shrinks and the near end grows: leave more room so the line is not cut at the edges.
+    // A short (landscape) map has no room for big margins.
+    val pad = when {
+        insets.isShort -> SHORT_PADDING_PX
+        tilt > 0.0 -> DETAIL_PADDING_PX * TILTED_PADDING_FACTOR
+        else -> DETAIL_PADDING_PX
+    }
     val fit = CameraUpdateFactory.newLatLngBounds(bounds, pad, pad, pad + insets.rightPx, pad + insets.bottomPx)
     val tiltTo = CameraUpdateFactory.tiltTo(tilt)
     if (animate) {

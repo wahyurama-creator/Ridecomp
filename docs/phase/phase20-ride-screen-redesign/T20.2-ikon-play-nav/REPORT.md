@@ -9,7 +9,7 @@ Related: D-180
 
 **Tanggal:** 2026-12-11
 **Branch:** `feature/T20.1-redesign-layar-ride`
-**Status:** Menunggu review pemilik
+**Status:** Selesai; dicek ulang di `main` (lihat T20.1 REPORT §11)
 
 ## 1. Ringkasan
 Tombol tengah bottom navigation ("Ride") yang tadinya ikon sepeda kini ikon Play (segitiga).
