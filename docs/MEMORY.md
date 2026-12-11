@@ -61,9 +61,9 @@ Peta lengkap: [INDEX.md](INDEX.md).
   release R8): gelap/terang, 320 dp, landscape, offline (cache + region), ride simulasi dan ride asli (REPORT §11). Fix bug
   `ListCardRow` (judul Setelan "Peta" terpecah) ikut masuk. [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) ·
   [STATUS](phase/phase19-map-detail/STATUS.md) · [Report](phase/phase19-map-detail/T19.1-T19.3-peta-detail-interaktif/REPORT.md).
-- **Task terakhir:** **T20.2 — Ikon Play tab Ride** dan **T20.1 — redesign layar ride** (Fase 20), 2026-12-11.
+- **Task terakhir:** fix bug `BUG-snapshotter-incorrect-context` (StrictMode `IncorrectContextUse` dari `MapSnapshotter`, D-181), 2026-12-11. Akar: bug internal MapLibre 13.7.1, bukan kode kita; difilter di `DevTools.report()` (`app/src/debug/.../DevTools.kt`), pola sama dengan D-132/D-87. `ktlintCheck detekt lint test koverVerify` lulus. Detail: [BUGS T18.2](phase/phase18-ui-redesign/T18.2-redesign-latihan/BUGS.md).
 - **Fase aktif:** tidak ada; Fase 19 dan 20 selesai; belum ada uji langsung oleh pemilik (baru regression check agent di perangkat).
-- **Task berikutnya:** belum ditentukan. Bug open: `BUG-snapshotter-incorrect-context` ([BUGS T18.2](phase/phase18-ui-redesign/T18.2-redesign-latihan/BUGS.md)).
+- **Task berikutnya:** belum ditentukan.
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
