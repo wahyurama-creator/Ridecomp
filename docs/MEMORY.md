@@ -70,16 +70,18 @@ Peta lengkap: [INDEX.md](INDEX.md).
   RMX3830): UI toggle Waktu/Jarak berfungsi, LeakCanary bersih, StrictMode bersih dari kode kita,
   tanpa crash. Code review (`/code-review medium`) nemu 1 bug penting — toggle tidak clear basis
   lama — sudah diperbaiki & diverifikasi ulang di perangkat. Sudah **di-merge ke `main`**
-  (`feature/T21.1-alert-makan-minum`). **Belum diuji dengan rekam ride sungguhan** (alert jarak
-  benar-benar terpicu saat bersepeda). Detail: [REPORT T21.1](phase/phase21-ride-assist/T21.1-alert-makan-minum/REPORT.md).
+  (`feature/T21.1-alert-makan-minum`). Alert jarak disimulasikan end-to-end lewat test baru
+  (`RideRecorderTest`: GPS fix asli + tick satu per detik, bukan cuma `ReminderScheduler` terisolasi)
+  — lulus, alert muncul tepat melewati ambang km. **Belum dites rekam ride beneran di jalan**.
+  Detail: [REPORT T21.1](phase/phase21-ride-assist/T21.1-alert-makan-minum/REPORT.md).
 - **Fase aktif:** **Fase 21 — Bantuan saat ride** ([PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) ·
   [STATUS](phase/phase21-ride-assist/STATUS.md)), mulai 2026-12-21 (D-182). T21.0 (mockup + design
   system) dibuat di canvas live claude.ai, bukan file lokal (D-184) — pemilik belum review visual.
   Fase 22 — Setelah ride ([PLAN](phase/phase22-post-ride/PHASE-PLAN.md) ·
   [STATUS](phase/phase22-post-ride/STATUS.md)) belum dimulai. Fase 19 dan 20 belum diuji langsung
   oleh pemilik.
-- **Task berikutnya:** Uji T21.1 dengan rekam ride sungguhan (alert jarak kepicu beneran), lalu T21.2
-  (ETA & jam sunset) — mulai dengan Rencana tahap ①, tunggu persetujuan.
+- **Task berikutnya:** (opsional) Uji T21.1 dengan rekam ride beneran di jalan untuk konfirmasi
+  akhir, lalu T21.2 (ETA & jam sunset) — mulai dengan Rencana tahap ①, tunggu persetujuan.
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
