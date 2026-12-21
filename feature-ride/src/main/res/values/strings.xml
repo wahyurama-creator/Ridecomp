@@ -77,6 +77,8 @@
     <string name="metric_distance_remaining">To go</string>
     <string name="metric_route_eta">Time to go</string>
     <string name="metric_remaining_ascent">Climb to go</string>
+    <string name="metric_sunset">Sunset</string>
+    <string name="metric_arrival_eta">ETA</string>
     <string name="breadcrumb_description">Route line with your position, north up</string>
     <string name="breadcrumb_north" translatable="false">N ↑</string>
     <string name="ride_off_route">Off route · %1$s %2$s from the route</string>

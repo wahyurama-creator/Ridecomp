@@ -1,0 +1,127 @@
+package com.ridecomp.core.engine.sun
+
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import kotlin.math.acos
+import kotlin.math.atan
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.tan
+
+/** Constants of the NOAA/Sunrise Equation approximation (named so the formula below has no magic numbers). */
+private object SolarConstants {
+    /** Solar zenith angle at sunset, including atmospheric refraction and the sun's apparent radius. */
+    const val ZENITH_DEG = 90.833
+    const val HOURS_PER_DAY = 24.0
+    const val DEGREES_PER_HOUR = 15.0
+    const val DEGREES_PER_QUADRANT = 90.0
+    const val DEGREES_PER_CIRCLE = 360.0
+
+    /** Sunset local-hour offset used to start the approximation (18:00 local time). */
+    const val SUNSET_APPROX_LOCAL_HOUR = 18.0
+
+    /** Mean anomaly: degrees per day and the epoch offset. */
+    const val MEAN_ANOMALY_DEGREES_PER_DAY = 0.9856
+    const val MEAN_ANOMALY_OFFSET_DEG = 3.289
+
+    /** True longitude correction terms and epoch offset. */
+    const val EQUATION_OF_CENTER_C1 = 1.916
+    const val EQUATION_OF_CENTER_C2 = 0.020
+    const val DOUBLE_ANGLE_FACTOR = 2.0
+    const val TRUE_LONGITUDE_OFFSET_DEG = 282.634
+
+    /** Obliquity-of-the-ecliptic factor used to convert ecliptic longitude to right ascension. */
+    const val OBLIQUITY_FACTOR = 0.91764
+
+    /** Sine of the obliquity of the ecliptic, used for the declination of the sun. */
+    const val SIN_OBLIQUITY = 0.39782
+
+    /** Correction terms from solar time to local mean time. */
+    const val TIME_CORRECTION_FACTOR = 0.06571
+    const val TIME_CORRECTION_OFFSET = 6.622
+
+    const val MINUTES_PER_HOUR = 60.0
+    const val SECONDS_PER_MINUTE = 60.0
+    const val NANOS_PER_HOUR = 3_600_000_000_000L
+    const val NANOS_PER_MINUTE = 60_000_000_000L
+    const val NANOS_PER_SECOND = 1_000_000_000L
+}
+
+/**
+ * Offline sunset calculation from a position and a calendar date (T21.2, 12-FEATURE-SPECS). Pure math,
+ * no Android dependency, no network. Uses the classic NOAA/Sunrise Equation approximation, accurate to a
+ * few minutes almost everywhere; the polar regions where the sun does not rise or set that day return null.
+ */
+public object SunCalculator {
+
+    /**
+     * UTC instant of sunset at [latDeg]/[lonDeg] on [date] (local calendar date at that position), or null
+     * when the sun does not set that day (midnight sun or polar night).
+     */
+    public fun sunsetUtc(latDeg: Double, lonDeg: Double, date: LocalDate): ZonedDateTime? {
+        val lngHour = lonDeg / SolarConstants.DEGREES_PER_HOUR
+        val t = date.dayOfYear + ((SolarConstants.SUNSET_APPROX_LOCAL_HOUR - lngHour) / SolarConstants.HOURS_PER_DAY)
+
+        val meanAnomalyDeg = (SolarConstants.MEAN_ANOMALY_DEGREES_PER_DAY * t) - SolarConstants.MEAN_ANOMALY_OFFSET_DEG
+        val trueLongitudeDeg = trueLongitudeDeg(meanAnomalyDeg)
+        val rightAscensionHours = rightAscensionHours(trueLongitudeDeg)
+
+        val sinDeclination = SolarConstants.SIN_OBLIQUITY * sinDeg(trueLongitudeDeg)
+        val cosDeclination = cos(Math.asin(sinDeclination))
+        val cosLocalHour = (cosDeg(SolarConstants.ZENITH_DEG) - (sinDeclination * sinDeg(latDeg))) /
+            (cosDeclination * cosDeg(latDeg))
+        val sunSetsThatDay = cosLocalHour in -1.0..1.0
+        if (!sunSetsThatDay) return null
+
+        val localHourAngleHours = acosDeg(cosLocalHour) / SolarConstants.DEGREES_PER_HOUR
+        val localMeanTimeHours = localHourAngleHours + rightAscensionHours -
+            (SolarConstants.TIME_CORRECTION_FACTOR * t) - SolarConstants.TIME_CORRECTION_OFFSET
+        val utcHours = (localMeanTimeHours - lngHour).normalizedHours()
+
+        return date.atStartOfDay(ZoneOffset.UTC).plusNanos(utcHours.toNanosOfDay())
+    }
+
+    private fun trueLongitudeDeg(meanAnomalyDeg: Double): Double {
+        val raw = meanAnomalyDeg +
+            (SolarConstants.EQUATION_OF_CENTER_C1 * sinDeg(meanAnomalyDeg)) +
+            (SolarConstants.EQUATION_OF_CENTER_C2 * sinDeg(SolarConstants.DOUBLE_ANGLE_FACTOR * meanAnomalyDeg)) +
+            SolarConstants.TRUE_LONGITUDE_OFFSET_DEG
+        return raw.normalizedDeg()
+    }
+
+    private fun rightAscensionHours(trueLongitudeDeg: Double): Double {
+        var rightAscensionDeg = atanDeg(SolarConstants.OBLIQUITY_FACTOR * tanDeg(trueLongitudeDeg)).normalizedDeg()
+        // Right ascension must be in the same quadrant as the true longitude (within 90 degrees of it).
+        val quadrant = SolarConstants.DEGREES_PER_QUADRANT
+        val longitudeQuadrant = Math.floor(trueLongitudeDeg / quadrant) * quadrant
+        val raQuadrant = Math.floor(rightAscensionDeg / quadrant) * quadrant
+        rightAscensionDeg += (longitudeQuadrant - raQuadrant)
+        return rightAscensionDeg / SolarConstants.DEGREES_PER_HOUR
+    }
+
+    private fun Double.normalizedDeg(): Double = normalizedTo(SolarConstants.DEGREES_PER_CIRCLE)
+
+    private fun Double.normalizedHours(): Double = normalizedTo(SolarConstants.HOURS_PER_DAY)
+
+    private fun Double.normalizedTo(period: Double): Double {
+        var value = this % period
+        if (value < 0) value += period
+        return value
+    }
+
+    private fun Double.toNanosOfDay(): Long {
+        val minutes = (this % 1.0) * SolarConstants.MINUTES_PER_HOUR
+        val seconds = (minutes % 1.0) * SolarConstants.SECONDS_PER_MINUTE
+        val hourNanos = toLong() * SolarConstants.NANOS_PER_HOUR
+        val minuteNanos = minutes.toLong() * SolarConstants.NANOS_PER_MINUTE
+        val secondNanos = seconds.toLong() * SolarConstants.NANOS_PER_SECOND
+        return hourNanos + minuteNanos + secondNanos
+    }
+
+    private fun sinDeg(deg: Double): Double = sin(Math.toRadians(deg))
+    private fun cosDeg(deg: Double): Double = cos(Math.toRadians(deg))
+    private fun tanDeg(deg: Double): Double = tan(Math.toRadians(deg))
+    private fun atanDeg(value: Double): Double = Math.toDegrees(atan(value))
+    private fun acosDeg(value: Double): Double = Math.toDegrees(acos(value))
+}
