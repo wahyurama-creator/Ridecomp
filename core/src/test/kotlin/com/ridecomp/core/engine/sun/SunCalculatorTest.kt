@@ -5,6 +5,7 @@ import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SunCalculatorTest {
@@ -49,7 +50,21 @@ class SunCalculatorTest {
         requireNotNull(summer)
         // Compare time-of-day (both dates are UTC = London's own civil zone in winter), not the absolute
         // instant: December's calendar date is later in the year than June's regardless of sunset time.
-        assert(summer.toLocalTime().isAfter(winter.toLocalTime()))
+        assertTrue(summer.toLocalTime().isAfter(winter.toLocalTime()))
+    }
+
+    @Test
+    fun `honolulu sunset lands on the evening of the requested local date, not the day before in UTC`() {
+        // Honolulu is UTC-10 with no sunset-crossing DST; its evening sunset is always the next UTC
+        // calendar day. A naive "same UTC date as input" implementation returns a sunset a day too early.
+        val requestedDate = LocalDate.of(2026, 7, 15)
+        val sunset = SunCalculator.sunsetUtc(latDeg = 21.3069, lonDeg = -157.8583, date = requestedDate)
+        requireNotNull(sunset)
+        assertEquals(requestedDate.plusDays(1), sunset.toLocalDate())
+        // Local civil time (UTC-10, no DST) should read as an evening hour on the requested date.
+        val honoluluLocal = sunset.withZoneSameInstant(ZoneOffset.ofHours(-10))
+        assertEquals(requestedDate, honoluluLocal.toLocalDate())
+        assertTrue("expected an evening hour, got ${honoluluLocal.hour}", honoluluLocal.hour in 18..20)
     }
 
     private fun assertNotNullWithinMinutesOf(
@@ -61,6 +76,7 @@ class SunCalculatorTest {
         requireNotNull(actual)
         val expected = actual.toLocalDate().atTime(expectedHourUtc, expectedMinuteUtc).atZone(ZoneOffset.UTC)
         val diffMinutes = Math.abs(java.time.Duration.between(expected, actual).toMinutes())
-        assert(diffMinutes <= toleranceMinutes) { "expected within $toleranceMinutes min of $expected but was $actual" }
+        val message = "expected within $toleranceMinutes min of $expected but was $actual"
+        assertTrue(message, diffMinutes <= toleranceMinutes)
     }
 }

@@ -4,8 +4,10 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import kotlin.math.acos
+import kotlin.math.asin
 import kotlin.math.atan
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.sin
 import kotlin.math.tan
 
@@ -61,14 +63,31 @@ public object SunCalculator {
      */
     public fun sunsetUtc(latDeg: Double, lonDeg: Double, date: LocalDate): ZonedDateTime? {
         val lngHour = lonDeg / SolarConstants.DEGREES_PER_HOUR
-        val t = date.dayOfYear + ((SolarConstants.SUNSET_APPROX_LOCAL_HOUR - lngHour) / SolarConstants.HOURS_PER_DAY)
+        val candidate = sunsetForDayNumber(latDeg, lngHour, date) ?: return null
+
+        // The formula ties its day number to `date`, but for longitudes far from Greenwich the resulting
+        // UTC instant's own calendar date at that longitude ("local" here, approximated by lngHour, not a
+        // real time zone) can land on the day before or after `date` instead of on it. Re-run the formula
+        // one day either way and keep whichever instant actually falls on `date` at that longitude.
+        val candidateLocalDate = candidate.toLocalDateAt(lngHour)
+        return when {
+            candidateLocalDate == date -> candidate
+            candidateLocalDate.isBefore(date) -> sunsetForDayNumber(latDeg, lngHour, date.plusDays(1)) ?: candidate
+            else -> sunsetForDayNumber(latDeg, lngHour, date.minusDays(1)) ?: candidate
+        }
+    }
+
+    /** Sunset using [dayNumberDate]'s day-of-year as the formula's input day; may land on another UTC date. */
+    private fun sunsetForDayNumber(latDeg: Double, lngHour: Double, dayNumberDate: LocalDate): ZonedDateTime? {
+        val t = dayNumberDate.dayOfYear +
+            ((SolarConstants.SUNSET_APPROX_LOCAL_HOUR - lngHour) / SolarConstants.HOURS_PER_DAY)
 
         val meanAnomalyDeg = (SolarConstants.MEAN_ANOMALY_DEGREES_PER_DAY * t) - SolarConstants.MEAN_ANOMALY_OFFSET_DEG
         val trueLongitudeDeg = trueLongitudeDeg(meanAnomalyDeg)
         val rightAscensionHours = rightAscensionHours(trueLongitudeDeg)
 
         val sinDeclination = SolarConstants.SIN_OBLIQUITY * sinDeg(trueLongitudeDeg)
-        val cosDeclination = cos(Math.asin(sinDeclination))
+        val cosDeclination = cos(asin(sinDeclination))
         val cosLocalHour = (cosDeg(SolarConstants.ZENITH_DEG) - (sinDeclination * sinDeg(latDeg))) /
             (cosDeclination * cosDeg(latDeg))
         val sunSetsThatDay = cosLocalHour in -1.0..1.0
@@ -77,9 +96,19 @@ public object SunCalculator {
         val localHourAngleHours = acosDeg(cosLocalHour) / SolarConstants.DEGREES_PER_HOUR
         val localMeanTimeHours = localHourAngleHours + rightAscensionHours -
             (SolarConstants.TIME_CORRECTION_FACTOR * t) - SolarConstants.TIME_CORRECTION_OFFSET
-        val utcHours = (localMeanTimeHours - lngHour).normalizedHours()
+        // The UTC day must not simply wrap mod 24: the raw hour count can be negative or beyond 24, and that
+        // overflow is a real day, carried into the date instead of being discarded.
+        val rawUtcHours = localMeanTimeHours - lngHour
+        val dayOffset = floor(rawUtcHours / SolarConstants.HOURS_PER_DAY).toLong()
+        val utcHours = rawUtcHours - (dayOffset * SolarConstants.HOURS_PER_DAY)
 
-        return date.atStartOfDay(ZoneOffset.UTC).plusNanos(utcHours.toNanosOfDay())
+        return dayNumberDate.plusDays(dayOffset).atStartOfDay(ZoneOffset.UTC).plusNanos(utcHours.toNanosOfDay())
+    }
+
+    /** This instant's calendar date at an approximate longitude-based offset (not a real time zone). */
+    private fun ZonedDateTime.toLocalDateAt(lngHour: Double): LocalDate {
+        val offsetNanos = (lngHour * SolarConstants.NANOS_PER_HOUR).toLong()
+        return toInstant().plusNanos(offsetNanos).atZone(ZoneOffset.UTC).toLocalDate()
     }
 
     private fun trueLongitudeDeg(meanAnomalyDeg: Double): Double {
@@ -94,19 +123,15 @@ public object SunCalculator {
         var rightAscensionDeg = atanDeg(SolarConstants.OBLIQUITY_FACTOR * tanDeg(trueLongitudeDeg)).normalizedDeg()
         // Right ascension must be in the same quadrant as the true longitude (within 90 degrees of it).
         val quadrant = SolarConstants.DEGREES_PER_QUADRANT
-        val longitudeQuadrant = Math.floor(trueLongitudeDeg / quadrant) * quadrant
-        val raQuadrant = Math.floor(rightAscensionDeg / quadrant) * quadrant
+        val longitudeQuadrant = floor(trueLongitudeDeg / quadrant) * quadrant
+        val raQuadrant = floor(rightAscensionDeg / quadrant) * quadrant
         rightAscensionDeg += (longitudeQuadrant - raQuadrant)
         return rightAscensionDeg / SolarConstants.DEGREES_PER_HOUR
     }
 
-    private fun Double.normalizedDeg(): Double = normalizedTo(SolarConstants.DEGREES_PER_CIRCLE)
-
-    private fun Double.normalizedHours(): Double = normalizedTo(SolarConstants.HOURS_PER_DAY)
-
-    private fun Double.normalizedTo(period: Double): Double {
-        var value = this % period
-        if (value < 0) value += period
+    private fun Double.normalizedDeg(): Double {
+        var value = this % SolarConstants.DEGREES_PER_CIRCLE
+        if (value < 0) value += SolarConstants.DEGREES_PER_CIRCLE
         return value
     }
 
