@@ -9,7 +9,7 @@ Related: T21.0 (mockup Fase 21)
 
 **Tanggal:** 2026-12-21
 **Branch:** `feature/T21.1-alert-makan-minum`
-**Status:** Menunggu review pemilik (belum diuji di perangkat)
+**Status:** Menunggu review pemilik (UI sudah diuji di perangkat fisik)
 
 ## 1. Ringkasan
 Alert makan/minum berbasis **waktu** sudah ada sebelumnya di kode (`ReminderScheduler`, setelan
@@ -48,14 +48,20 @@ jalan di dalam pipeline rekaman yang sudah ada (bukan AlarmManager, BAT-05).
 - [x] Tidak ada `!!`, koleksi immutable, `when` exhaustive untuk `ReminderBasis`.
 - [x] Satu UseCase/komponen = satu aksi; `ReminderIntervalChoice` reusable untuk drink & eat.
 - [x] Dispatcher tidak berubah (logika sinkron, tidak ada I/O baru).
-- [ ] Device test (LeakCanary/StrictMode/dumpsys) — **belum dijalankan** (lihat §6).
+- [x] Device test (LeakCanary/StrictMode/dumpsys) — lihat §6.
+- [ ] Uji rekam ride sungguhan dengan alert jarak terpicu — **belum dilakukan** (butuh ride beneran/simulasi GPS, bukan cuma navigasi UI).
 
 ## 6. Hasil testing
 - Unit test baru: 7 (`ReminderSchedulerTest` 4 kasus jarak; `ModelDefaultsTest` 1; `MappersTest` 1 round-trip; `SettingsViewModelsTest` 1 mutual-exclusivity)
 - `./gradlew ktlintCheck detekt lint test koverVerify`: ✅ (semua modul lulus, termasuk `:core`, `:data`, `:feature-settings`)
 - `./gradlew assembleDebug`: ✅
-- LeakCanary / StrictMode / `dumpsys`: **belum diuji** — butuh install ke perangkat fisik (lihat catatan memory: tidak install emulator di laptop pemilik tanpa izin).
-- Uji perangkat (rekam ride dengan alert jarak aktif): **belum dilakukan**.
+- Device test (realme RMX3830, Android, build debug, dipasang & dites pemilik 2026-12-21):
+  - Install via `adb install -r -d`, buka app, navigasi ke Setelan → Pengingat minum & makan: render normal, tanpa crash (`logcat` bersih dari `FATAL EXCEPTION`).
+  - Toggle Waktu/Jarak dicoba untuk minum DAN makan secara independen; pilih interval km (mis. 8 km) langsung muncul chip baru (3/5/8/10/15/20 km), tersimpan, dan ringkasan di halaman Setelan utama berubah jadi **"8 km / 45 mnt"** (format gabungan tiap basis sudah benar, tak ada "mnt mnt" dobel).
+  - LeakCanary: aktif ("LeakCanary is running and ready to detect memory leaks"), **tidak ada leak dilaporkan** selama sesi.
+  - StrictMode: hanya pelanggaran `DiskRead/WriteViolation` berlabel "System service, not app code" (difilter `DevTools.report()`, bukan dari kode kita) — tidak ada pelanggaran dari kode T21.1.
+  - `dumpsys activity`: activity top sesuai (`MainActivity`), tidak ada crash loop.
+- Uji perangkat (rekam ride sungguhan dengan alert jarak benar-benar terpicu saat bersepeda): **belum dilakukan** — di atas hanya navigasi UI + setelan, bukan simulasi gerak GPS penuh satu siklus interval.
 
 ## 7. Keamanan
 - Checklist review manual (§D): tidak ada input eksternal baru (pilihan dari daftar tetap `INTERVAL_CHOICES_KM`, bukan teks bebas); tidak ada komponen baru; tidak ada izin baru; tidak ada jaringan/HTTP; tidak ada data sensitif di log.
