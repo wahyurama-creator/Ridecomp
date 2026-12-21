@@ -9,6 +9,13 @@ public enum class ReminderType(public val event: RideEventType) {
     EAT(RideEventType.REMINDER_EAT),
 }
 
+/** One reminder's trigger basis: moving time, or distance ridden (12-FEATURE-SPECS §2, T21.1). */
+public sealed interface ReminderBasis {
+    public data class Time(public val intervalMs: Long) : ReminderBasis
+
+    public data class Distance(public val intervalM: Double) : ReminderBasis
+}
+
 /** The banner currently shown (12-FEATURE-SPECS §2). */
 public data class ActiveReminder(val type: ReminderType, val shownAtMs: Long)
 
@@ -16,103 +23,149 @@ public data class ActiveReminder(val type: ReminderType, val shownAtMs: Long)
 public data class ReminderTick(val active: ActiveReminder?, val shown: ReminderType?)
 
 /**
- * Drink/eat reminders based on **moving time** (they do not run during pauses), computed inside the
- * recording pipeline — no AlarmManager (BAT-05).
+ * Drink/eat reminders based on **moving time** or **distance ridden** (they do not run during
+ * pauses either way: distance does not accumulate while paused) — computed inside the recording
+ * pipeline, no AlarmManager (BAT-05). A type with a non-null entry in [distanceIntervalsM] uses
+ * distance; otherwise it falls back to [intervalsMin]; neither set disables it.
  *
- * - "Done" resets the interval; "Snooze" re-reminds after 5 min of moving time.
- * - No response: hidden after 10 s, re-reminded after 5 min, at most twice; then the normal interval
- *   continues.
+ * - "Done" resets the interval; "Snooze" re-reminds after 5 min of moving time (or
+ *   [ReminderConfig.SNOOZE_DISTANCE_KM] for a distance-based reminder).
+ * - No response: hidden after 10 s, re-reminded after 5 min/snooze distance, at most twice; then
+ *   the normal interval continues.
  */
-public class ReminderScheduler(intervalsMin: Map<ReminderType, Int?>) {
-    private val intervalsMs: Map<ReminderType, Long> = intervalsMin
-        .mapNotNull { (type, minutes) -> minutes?.takeIf { it > 0 }?.let { type to it * Units.MS_PER_MINUTE } }
+public class ReminderScheduler(
+    intervalsMin: Map<ReminderType, Int?>,
+    distanceIntervalsM: Map<ReminderType, Double?> = emptyMap(),
+) {
+    private val bases: Map<ReminderType, ReminderBasis> = ReminderType.entries.mapNotNull { type ->
+        val km = distanceIntervalsM[type]
+        val minutes = intervalsMin[type]
+        val basis = when {
+            km != null && km > 0 -> ReminderBasis.Distance(km)
+            minutes != null && minutes > 0 -> ReminderBasis.Time(minutes * Units.MS_PER_MINUTE)
+            else -> null
+        }
+        basis?.let { type to it }
+    }.toMap()
+
+    private val nextDueMoving: MutableMap<ReminderType, Long> = bases
+        .mapNotNull { (type, basis) -> (basis as? ReminderBasis.Time)?.let { type to it.intervalMs } }
         .toMap()
-    private val nextDueMovingMs: MutableMap<ReminderType, Long> = intervalsMs.toMutableMap()
+        .toMutableMap()
+    private val nextDueDistance: MutableMap<ReminderType, Double> = bases
+        .mapNotNull { (type, basis) -> (basis as? ReminderBasis.Distance)?.let { type to it.intervalM } }
+        .toMap()
+        .toMutableMap()
     private val repeats: MutableMap<ReminderType, Int> = mutableMapOf()
     private var active: ActiveReminder? = null
 
-    /** Restores schedule after recovery: reminders continue relative to the restored moving time. */
-    public fun restore(movingMs: Long) {
-        intervalsMs.forEach { (type, interval) -> nextDueMovingMs[type] = movingMs + interval }
+    /** Restores schedule after recovery: reminders continue relative to the restored totals. */
+    public fun restore(movingMs: Long, distanceM: Double = 0.0) {
+        bases.forEach { (type, basis) ->
+            when (basis) {
+                is ReminderBasis.Time -> nextDueMoving[type] = movingMs + basis.intervalMs
+                is ReminderBasis.Distance -> nextDueDistance[type] = distanceM + basis.intervalM
+            }
+        }
     }
 
-    /** Called once per second with wall-clock [nowMs] and the ride's moving time. */
-    public fun onTick(nowMs: Long, movingMs: Long): ReminderTick {
+    /** Called once per second with wall-clock [nowMs], the ride's moving time and distance so far. */
+    public fun onTick(nowMs: Long, movingMs: Long, distanceM: Double = 0.0): ReminderTick {
         val current = active
         if (current != null && nowMs - current.shownAtMs >= ReminderConfig.AUTO_DISMISS_MS) {
-            onNoResponse(current.type, movingMs)
+            onNoResponse(current.type, movingMs, distanceM)
         }
-        val due = if (active == null) firstDue(movingMs) else null
+        val due = if (active == null) firstDue(movingMs, distanceM) else null
         if (due != null) active = ActiveReminder(due, nowMs)
         return ReminderTick(active, due)
     }
 
     /** "Done": the rider drank/ate; the next reminder comes one full interval later. */
-    public fun acknowledge(movingMs: Long): ReminderType? = active?.type?.also { type ->
-        schedule(type, movingMs + intervalOf(type))
+    public fun acknowledge(movingMs: Long, distanceM: Double = 0.0): ReminderType? = active?.type?.also { type ->
+        schedule(type, movingMs, distanceM)
         repeats[type] = 0
         active = null
     }
 
-    /** "Snooze 5 min". */
-    public fun snooze(movingMs: Long): ReminderType? = active?.type?.also { type ->
-        schedule(type, movingMs + SNOOZE_MS)
+    /** "Snooze 5 min" (or the snooze distance for a distance-based reminder). */
+    public fun snooze(movingMs: Long, distanceM: Double = 0.0): ReminderType? = active?.type?.also { type ->
+        scheduleSnooze(type, movingMs, distanceM)
         active = null
     }
 
-    private fun onNoResponse(type: ReminderType, movingMs: Long) {
+    private fun onNoResponse(type: ReminderType, movingMs: Long, distanceM: Double) {
         val count = (repeats[type] ?: 0) + 1
         if (count > ReminderConfig.MAX_REPEATS) {
             repeats[type] = 0
-            schedule(type, movingMs + intervalOf(type))
+            schedule(type, movingMs, distanceM)
         } else {
             repeats[type] = count
-            schedule(type, movingMs + SNOOZE_MS)
+            scheduleSnooze(type, movingMs, distanceM)
         }
         active = null
     }
 
-    private fun firstDue(movingMs: Long): ReminderType? =
-        ReminderType.entries.firstOrNull { type -> nextDueMovingMs[type]?.let { movingMs >= it } == true }
+    private fun firstDue(movingMs: Long, distanceM: Double): ReminderType? =
+        ReminderType.entries.firstOrNull { type -> isDue(type, movingMs, distanceM) }
 
-    private fun schedule(type: ReminderType, dueMovingMs: Long) {
-        nextDueMovingMs[type] = dueMovingMs
+    private fun isDue(type: ReminderType, movingMs: Long, distanceM: Double): Boolean = when (bases[type]) {
+        is ReminderBasis.Time -> nextDueMoving[type]?.let { movingMs >= it } == true
+        is ReminderBasis.Distance -> nextDueDistance[type]?.let { distanceM >= it } == true
+        null -> false
     }
 
-    private fun intervalOf(type: ReminderType): Long = intervalsMs[type] ?: SNOOZE_MS
+    private fun schedule(type: ReminderType, movingMs: Long, distanceM: Double) {
+        when (val basis = bases[type]) {
+            is ReminderBasis.Time -> nextDueMoving[type] = movingMs + basis.intervalMs
+            is ReminderBasis.Distance -> nextDueDistance[type] = distanceM + basis.intervalM
+            null -> Unit
+        }
+    }
+
+    private fun scheduleSnooze(type: ReminderType, movingMs: Long, distanceM: Double) {
+        when (bases[type]) {
+            is ReminderBasis.Time -> nextDueMoving[type] = movingMs + SNOOZE_MS
+            is ReminderBasis.Distance -> nextDueDistance[type] = distanceM + SNOOZE_DISTANCE_M
+            null -> Unit
+        }
+    }
 
     private companion object {
         const val SNOOZE_MS: Long = ReminderConfig.SNOOZE_MIN * Units.MS_PER_MINUTE
+        const val SNOOZE_DISTANCE_M: Double = ReminderConfig.SNOOZE_DISTANCE_KM * Units.METERS_PER_KM
     }
 }
 
 /** The recorder side of [ReminderScheduler]: the reminder shown on the ride screen and the events to log. */
-public class RideReminders(intervalsMin: Map<ReminderType, Int?>) {
-    private val scheduler = ReminderScheduler(intervalsMin)
+public class RideReminders(
+    intervalsMin: Map<ReminderType, Int?>,
+    distanceIntervalsM: Map<ReminderType, Double?> = emptyMap(),
+) {
+    private val scheduler = ReminderScheduler(intervalsMin, distanceIntervalsM)
 
     public var active: ActiveReminder? = null
         private set
 
-    public fun restore(movingMs: Long) {
-        scheduler.restore(movingMs)
+    public fun restore(movingMs: Long, distanceM: Double = 0.0) {
+        scheduler.restore(movingMs, distanceM)
     }
 
     /** The event of a reminder shown this second, if any. */
-    public fun onTick(nowMs: Long, movingMs: Long): RideEventType? {
-        val tick = scheduler.onTick(nowMs, movingMs)
+    public fun onTick(nowMs: Long, movingMs: Long, distanceM: Double = 0.0): RideEventType? {
+        val tick = scheduler.onTick(nowMs, movingMs, distanceM)
         active = tick.active
         return tick.shown?.event
     }
 
     /** True when a shown reminder was acknowledged (logged as REMINDER_ACK). */
-    public fun acknowledge(movingMs: Long): Boolean {
-        val type = scheduler.acknowledge(movingMs)
+    public fun acknowledge(movingMs: Long, distanceM: Double = 0.0): Boolean {
+        val type = scheduler.acknowledge(movingMs, distanceM)
         active = null
         return type != null
     }
 
-    public fun snooze(movingMs: Long) {
-        scheduler.snooze(movingMs)
+    public fun snooze(movingMs: Long, distanceM: Double = 0.0) {
+        scheduler.snooze(movingMs, distanceM)
         active = null
     }
 }

@@ -47,6 +47,9 @@
     <string name="ride_settings_drink">Drink reminder</string>
     <string name="ride_settings_eat">Eat reminder</string>
     <string name="ride_settings_minutes">%1$d min</string>
+    <string name="ride_settings_reminder_by_time">Time</string>
+    <string name="ride_settings_reminder_by_distance">Distance</string>
+    <string name="ride_settings_reminder_interval">Interval</string>
     <string name="ride_settings_screen">Screen during the ride</string>
     <string name="ride_settings_screen_always_on">Always on</string>
     <string name="ride_settings_screen_auto_dim">Auto dim</string>
@@ -188,7 +191,7 @@
     <string name="settings_none">—</string>
     <string name="settings_auto_pause_on">On · still %1$d s</string>
     <string name="settings_off">Off</string>
-    <string name="settings_reminders_value">%1$s / %2$s min</string>
+    <string name="settings_reminders_value">%1$s / %2$s</string>
     <string name="settings_units_metric">Metric</string>
     <string name="settings_units_imperial">Imperial</string>
     <string name="settings_backup_value">All on this phone</string>

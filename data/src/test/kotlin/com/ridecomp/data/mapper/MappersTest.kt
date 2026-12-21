@@ -96,6 +96,7 @@ class MappersTest {
             autoPauseDelayS = 10,
             autoLapM = 5_000.0,
             drinkIntervalMin = null,
+            drinkIntervalKm = 8.0,
             eatIntervalMin = 30,
             screenMode = ScreenMode.OFF,
             isBatterySaverEnabled = false,

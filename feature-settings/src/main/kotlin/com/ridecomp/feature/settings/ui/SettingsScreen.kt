@@ -258,8 +258,8 @@ private fun SettingsSection.summary(state: SettingsUiState): Pair<String?, Value
         SettingsSection.AUTO_PAUSE -> autoPauseSummary(settings)
         SettingsSection.REMINDERS -> stringResource(
             R.string.settings_reminders_value,
-            settings.drinkIntervalMin?.toString() ?: stringResource(R.string.settings_none),
-            settings.eatIntervalMin?.toString() ?: stringResource(R.string.settings_none),
+            reminderSummary(settings.drinkIntervalMin, settings.drinkIntervalKm),
+            reminderSummary(settings.eatIntervalMin, settings.eatIntervalKm),
         ) to ValueTone.NORMAL
         SettingsSection.SAFETY -> safetySummary(state)
         SettingsSection.DISPLAY, SettingsSection.LANGUAGE -> appearanceSummary(state) to ValueTone.NORMAL
@@ -321,6 +321,14 @@ private fun profileSummary(state: SettingsUiState): String? = state.profile?.let
         profile.weightKg.plain(),
         profile.ftpW?.toString() ?: stringResource(R.string.settings_none),
     )
+}
+
+/** "20 min", "6 km" or "—" (T21.1: a reminder is either time- or distance-based). */
+@Composable
+private fun reminderSummary(minutes: Int?, km: Double?): String = when {
+    km != null -> stringResource(R.string.ride_settings_km, km.toInt())
+    minutes != null -> stringResource(R.string.ride_settings_minutes, minutes)
+    else -> stringResource(R.string.settings_none)
 }
 
 @Composable

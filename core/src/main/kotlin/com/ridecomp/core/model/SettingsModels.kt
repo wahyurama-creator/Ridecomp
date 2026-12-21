@@ -63,10 +63,14 @@ public data class RideSettings(
     val idlePromptMin: Int = AutoPauseConfig.IDLE_PROMPT_DEFAULT_MIN,
     /** Auto lap distance; null = off. */
     val autoLapM: Double? = null,
-    /** Drink reminder interval of moving time; null = off. */
+    /** Drink reminder interval of moving time; null = off, or [drinkIntervalKm] is used instead. */
     val drinkIntervalMin: Int? = ReminderConfig.DRINK_INTERVAL_DEFAULT_MIN,
-    /** Eat reminder interval of moving time; null = off. */
+    /** Drink reminder interval of distance ridden, km; null = unused. Exclusive with [drinkIntervalMin] (T21.1). */
+    val drinkIntervalKm: Double? = null,
+    /** Eat reminder interval of moving time; null = off, or [eatIntervalKm] is used instead. */
     val eatIntervalMin: Int? = ReminderConfig.EAT_INTERVAL_DEFAULT_MIN,
+    /** Eat reminder interval of distance ridden, km; null = unused. Exclusive with [eatIntervalMin] (T21.1). */
+    val eatIntervalKm: Double? = null,
     val screenMode: ScreenMode = ScreenMode.AUTO_DIM,
     /** The user may disable the Saver mode only (12-FEATURE-SPECS §3). */
     val isBatterySaverEnabled: Boolean = true,

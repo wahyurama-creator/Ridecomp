@@ -175,6 +175,21 @@ class SettingsViewModelsTest {
     }
 
     @Test
+    fun `a distance reminder interval clears its time interval, and vice versa`() = runTest {
+        val repository = FakeSettingsRepository()
+        val viewModel =
+            RideSettingsViewModel(ObserveRideSettingsUseCase(repository), SaveRideSettingsUseCase(repository))
+
+        viewModel.onEvent(RideSettingsUiEvent.DrinkIntervalKm(8.0))
+        assertEquals(8.0, repository.getRideSettings().drinkIntervalKm)
+        assertEquals(null, repository.getRideSettings().drinkIntervalMin)
+
+        viewModel.onEvent(RideSettingsUiEvent.DrinkInterval(20))
+        assertEquals(20, repository.getRideSettings().drinkIntervalMin)
+        assertEquals(null, repository.getRideSettings().drinkIntervalKm)
+    }
+
+    @Test
     fun `onboarding walks through the steps and completes`() = runTest {
         val settings = FakeSettingsRepository()
         val viewModel =

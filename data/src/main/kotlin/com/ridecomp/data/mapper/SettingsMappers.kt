@@ -23,7 +23,9 @@ internal object SettingsKeys {
     const val IDLE_PROMPT_MIN = "ride.idle_prompt_min"
     const val AUTO_LAP_M = "ride.auto_lap_m"
     const val DRINK_INTERVAL_MIN = "ride.drink_interval_min"
+    const val DRINK_INTERVAL_KM = "ride.drink_interval_km"
     const val EAT_INTERVAL_MIN = "ride.eat_interval_min"
+    const val EAT_INTERVAL_KM = "ride.eat_interval_km"
     const val SCREEN_MODE = "ride.screen_mode"
     const val BATTERY_SAVER_ENABLED = "ride.battery_saver_enabled"
     const val VOLUME_BUTTONS_ENABLED = "ride.volume_buttons_enabled"
@@ -110,7 +112,11 @@ internal fun List<SettingEntity>.toRideSettings(): RideSettings {
         drinkIntervalMin = values.optional(SettingsKeys.DRINK_INTERVAL_MIN, defaults.drinkIntervalMin) {
             it.toIntOrNull()
         },
+        drinkIntervalKm = values.optional(SettingsKeys.DRINK_INTERVAL_KM, defaults.drinkIntervalKm) {
+            it.toDoubleOrNull()
+        },
         eatIntervalMin = values.optional(SettingsKeys.EAT_INTERVAL_MIN, defaults.eatIntervalMin) { it.toIntOrNull() },
+        eatIntervalKm = values.optional(SettingsKeys.EAT_INTERVAL_KM, defaults.eatIntervalKm) { it.toDoubleOrNull() },
         screenMode = values[SettingsKeys.SCREEN_MODE]?.toEnumOrNull<ScreenMode>() ?: defaults.screenMode,
         isBatterySaverEnabled = values[SettingsKeys.BATTERY_SAVER_ENABLED]?.toBooleanStrictOrNull()
             ?: defaults.isBatterySaverEnabled,
@@ -138,7 +144,9 @@ internal fun RideSettings.toEntities(): List<SettingEntity> = listOf(
     SettingEntity(SettingsKeys.IDLE_PROMPT_MIN, idlePromptMin.toString()),
     SettingEntity(SettingsKeys.AUTO_LAP_M, autoLapM?.toString() ?: SettingsKeys.OFF),
     SettingEntity(SettingsKeys.DRINK_INTERVAL_MIN, drinkIntervalMin?.toString() ?: SettingsKeys.OFF),
+    SettingEntity(SettingsKeys.DRINK_INTERVAL_KM, drinkIntervalKm?.toString() ?: SettingsKeys.OFF),
     SettingEntity(SettingsKeys.EAT_INTERVAL_MIN, eatIntervalMin?.toString() ?: SettingsKeys.OFF),
+    SettingEntity(SettingsKeys.EAT_INTERVAL_KM, eatIntervalKm?.toString() ?: SettingsKeys.OFF),
     SettingEntity(SettingsKeys.SCREEN_MODE, screenMode.toDbValue()),
     SettingEntity(SettingsKeys.BATTERY_SAVER_ENABLED, isBatterySaverEnabled.toString()),
     SettingEntity(SettingsKeys.VOLUME_BUTTONS_ENABLED, isVolumeButtonsEnabled.toString()),

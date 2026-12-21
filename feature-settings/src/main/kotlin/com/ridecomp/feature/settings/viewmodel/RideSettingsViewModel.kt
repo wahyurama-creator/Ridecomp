@@ -20,7 +20,13 @@ sealed interface RideSettingsUiEvent {
 
     data class DrinkInterval(val minutes: Int?) : RideSettingsUiEvent
 
+    /** Distance-based alternative to [DrinkInterval] (T21.1); setting either clears the other. */
+    data class DrinkIntervalKm(val km: Double?) : RideSettingsUiEvent
+
     data class EatInterval(val minutes: Int?) : RideSettingsUiEvent
+
+    /** Distance-based alternative to [EatInterval] (T21.1); setting either clears the other. */
+    data class EatIntervalKm(val km: Double?) : RideSettingsUiEvent
 
     data class Screen(val mode: ScreenMode) : RideSettingsUiEvent
 
@@ -49,8 +55,14 @@ class RideSettingsViewModel(
             is RideSettingsUiEvent.AutoPauseEnabled -> currentState.copy(isAutoPauseEnabled = event.isEnabled)
             is RideSettingsUiEvent.AutoPauseDelay -> currentState.copy(autoPauseDelayS = event.seconds)
             is RideSettingsUiEvent.AutoLap -> currentState.copy(autoLapM = event.meters)
-            is RideSettingsUiEvent.DrinkInterval -> currentState.copy(drinkIntervalMin = event.minutes)
-            is RideSettingsUiEvent.EatInterval -> currentState.copy(eatIntervalMin = event.minutes)
+            is RideSettingsUiEvent.DrinkInterval ->
+                currentState.copy(drinkIntervalMin = event.minutes, drinkIntervalKm = null)
+            is RideSettingsUiEvent.DrinkIntervalKm ->
+                currentState.copy(drinkIntervalKm = event.km, drinkIntervalMin = null)
+            is RideSettingsUiEvent.EatInterval ->
+                currentState.copy(eatIntervalMin = event.minutes, eatIntervalKm = null)
+            is RideSettingsUiEvent.EatIntervalKm ->
+                currentState.copy(eatIntervalKm = event.km, eatIntervalMin = null)
             is RideSettingsUiEvent.Screen -> currentState.copy(screenMode = event.mode)
             is RideSettingsUiEvent.BatterySaver -> currentState.copy(isBatterySaverEnabled = event.isEnabled)
             is RideSettingsUiEvent.VolumeButtons -> currentState.copy(isVolumeButtonsEnabled = event.isEnabled)
