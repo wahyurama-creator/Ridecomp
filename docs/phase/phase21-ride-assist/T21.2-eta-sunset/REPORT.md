@@ -51,9 +51,14 @@ Mengacu `10-FEATURE-CHECKLIST.md` §②:
 - UI: tidak ada layar baru, field memakai komponen `DataField` yang sudah ada.
 
 ## 6. Hasil testing
-- Unit test baru: 9
-  - `SunCalculatorTest` (5): sunset ekuator ~18:00 solar time, Jakarta sore hari, lintang ekstrem Juni &
-    Desember → null (polar day/night), sunset mundur dari musim dingin ke musim panas (London).
+- Code review (`/code-review medium`) sebelum merge menemukan 1 bug penting — lihat
+  [BUGS.md](BUGS.md#bug-1-suncalculatorsunsetutc-salah-hari-utc-di-bujur-jauh-dari-greenwich) — sudah
+  diperbaiki & diverifikasi ulang (test + `ktlintCheck detekt lint test koverVerify assembleDebug`).
+- Unit test baru: 10
+  - `SunCalculatorTest` (6): sunset ekuator ~18:00 solar time, Jakarta sore hari, lintang ekstrem Juni &
+    Desember → null (polar day/night), sunset mundur dari musim dingin ke musim panas (London), Honolulu
+    (bujur jauh di barat) jatuh di tanggal lokal yang diminta — bukan satu hari sebelumnya (regression
+    test BUG-1).
   - `SunAndEtaMetricsTest` (4): `SUNSET` tanpa fix GPS → "--", `SUNSET` dengan fix → format jam valid,
     `ARRIVAL_ETA` tanpa rute → "--", `ARRIVAL_ETA` = sekarang + sisa waktu rute, `ARRIVAL_ETA` tanpa nilai
     eta rute → "--".
@@ -89,11 +94,16 @@ ETA diimplementasikan sebagai field baru `ARRIVAL_ETA` (jam kedatangan), bukan m
 crash).
 
 ## 9. Risiko & bug yang diketahui
+- Lihat [BUGS.md](BUGS.md) — 1 bug ditemukan saat review, sudah fixed sebelum merge.
 - Algoritma sunset adalah pendekatan klasik (akurasi umum ±beberapa menit); belum divalidasi dengan tabel
   almanak resmi untuk banyak lokasi/tanggal — satu titik data di perangkat (Jakarta, Desember, 18:05)
   cocok dengan ekspektasi umum, tapi acceptance fase ("akurasi ±2 menit vs tabel acuan") belum diverifikasi
   dengan tabel pembanding resmi secara formal. Disarankan verifikasi tambahan saat T21.3 (pengingat lampu)
   yang bergantung pada jam ini.
+- `ARRIVAL_ETA` (field "Jam tiba") menampilkan HH:mm tanpa penanda hari — pada ride sangat panjang yang
+  sisa waktunya melewati tengah malam, jam yang tampil bisa terlihat seperti sudah lewat (mis. berangkat
+  22:00 + sisa 5 jam → tampil "03:00" tanpa indikasi "besok"). Dianggap dampak rendah (kasus ride ultra
+  yang jarang) dan tidak diperbaiki di task ini; dicatat sebagai keterbatasan yang diketahui.
 - Sunset dihitung ulang tiap kali field dibaca (tiap tick ≤1 Hz saat field ini ada di halaman aktif),
   bukan di-cache per hari — perhitungannya murni aritmatika (trig sederhana), dampak CPU diabaikan,
   tidak diukur terpisah.
