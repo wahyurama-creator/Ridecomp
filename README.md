@@ -6,9 +6,13 @@
 
 > 🇮🇩 **Bahasa Indonesia** — RideComp mengubah HP Android murah menjadi *cycling computer*. Aplikasi tersedia dalam Bahasa Indonesia dan English. Panduan singkat berbahasa Indonesia ada di bagian [Panduan singkat (ID)](#panduan-singkat-id).
 
-Status: **beta 0.9.0**, distributed as an APK on [GitHub Releases](../../releases) (not on the Play Store yet).
+Distributed as an APK on [GitHub Releases](../../releases) (not on the Play Store yet).
 
-[![Downloads](https://img.shields.io/github/downloads/wahyurama-creator/Ridecomp/total.svg)](../../releases)
+[![Latest release](https://img.shields.io/github/v/release/wahyurama-creator/Ridecomp?include_prereleases&label=release)](../../releases)
+[![Downloads](https://img.shields.io/github/downloads/wahyurama-creator/Ridecomp/total.svg?label=downloads)](../../releases)
+[![License](https://img.shields.io/github/license/wahyurama-creator/Ridecomp)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white)](#installation-apk)
+[![Stars](https://img.shields.io/github/stars/wahyurama-creator/Ridecomp?style=social)](../../stargazers)
 
 <p align="center">
   <img src="docs/brand/RideComp-poster.png" alt="RideComp poster: the ride screen with speed, distance, time, heart rate and power, and six feature cards" width="540">
