@@ -10,7 +10,7 @@
 Peta lengkap: [INDEX.md](INDEX.md).
 
 ## Posisi saat ini
-- **Rilis terakhir:** **0.10.2** (beta), 2026-11-22 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases). Skema DB **v11** (belum dirilis; v10 masih yang terakhir dirilis publik).
+- **Rilis terakhir:** **0.11.0** (beta), 2026-12-11 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases) · [Release notes](releases/RELEASE-NOTES-0.11.0.md). Skema DB **v11**.
 - **Fase selesai:** 0–5, 7, 9, 10 (rilis beta & masukan pengguna, termasuk Fase 8), 11, 12 (5/7, sisanya ditunda), 13, 14 (device verification dilewati, D-153), **16** (coach latihan — ditutup tanpa screenshot layar baru, D-171), **17** (Live Update Notification, 3/4, T17.3 di-skip total D-176), dan **18** (redesign UI, 4/4 + revisi lanjutan, lihat di bawah). Ringkasan: [core/06-ROADMAP.md](core/06-ROADMAP.md).
 - **Fase 18 — Redesign UI (Riwayat, Latihan, Rute, Setelan) SELESAI TOTAL, di-merge ke `main` 2026-12-11.** Dikerjakan 2026-12-10—11 mendahului Fase 17 atas permintaan pemilik. Palet warna tidak berubah
   (`RideCompColors` tetap), murni restyle komponen & layout. Komponen baru reusable: `Badge`,
