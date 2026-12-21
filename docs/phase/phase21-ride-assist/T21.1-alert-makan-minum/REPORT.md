@@ -61,15 +61,27 @@ jalan di dalam pipeline rekaman yang sudah ada (bukan AlarmManager, BAT-05).
   - LeakCanary: aktif ("LeakCanary is running and ready to detect memory leaks"), **tidak ada leak dilaporkan** selama sesi.
   - StrictMode: hanya pelanggaran `DiskRead/WriteViolation` berlabel "System service, not app code" (difilter `DevTools.report()`, bukan dari kode kita) — tidak ada pelanggaran dari kode T21.1.
   - `dumpsys activity`: activity top sesuai (`MainActivity`), tidak ada crash loop.
-- Rekam ride sungguhan di jalan: **belum dilakukan** (butuh pemilik beneran gowes). Sebagai
-  pengganti, ditambah test `drink reminder appears on distance ridden, end to end from GPS fixes`
-  di `RideRecorderTest` — mensimulasikan 1.050 m fix GPS asli (bukan unit test `ReminderScheduler`
-  yang terisolasi) lewat `RideRecorder.onLocation()` + `tick()` satu per detik seperti service
-  beneran, dan verifikasi alert jarak benar muncul tepat melewati 1 km. Test ini sempat **gagal**
-  saat pertama ditulis (ride 150 detik, jauh melewati ambang) karena reminder sempat tampil lalu
-  auto-dismiss (`AUTO_DISMISS_MS`) dan reschedule beberapa kali sebelum assert — bukan bug kode,
-  tapi test yang kurang presisi; diperbaiki dengan memangkas durasi ride supaya assert terjadi
-  tepat setelah ambang terlewati.
+- Rekam ride sungguhan di jalan: **belum dilakukan** (butuh pemilik beneran gowes). Dua pengganti
+  dilakukan sebagai bukti:
+  1. Test `drink reminder appears on distance ridden, end to end from GPS fixes` di
+     `RideRecorderTest` — mensimulasikan 1.050 m fix GPS asli (bukan unit test `ReminderScheduler`
+     yang terisolasi) lewat `RideRecorder.onLocation()` + `tick()` satu per detik seperti service
+     beneran, verifikasi alert jarak muncul tepat melewati 1 km. Sempat **gagal** saat pertama
+     ditulis (ride 150 detik, jauh melewati ambang) karena reminder sempat tampil lalu auto-dismiss
+     (`AUTO_DISMISS_MS`) dan reschedule beberapa kali sebelum assert — bukan bug kode, test kurang
+     presisi; diperbaiki dengan memangkas durasi ride.
+  2. **Simulasi GPS di perangkat fisik** (realme RMX3830, 2026-12-21): `adb shell cmd location
+     providers add-test-provider gps` + `set-test-provider-location` satu per detik untuk
+     mensimulasikan pergerakan 3 km lewat app Android sungguhan (bukan JVM test) sambil ride
+     beneran berjalan (START → tick 1 Hz → reminder → UI). Pada percobaan pertama, feeder GPS
+     berjalan tanpa diawasi terus-menerus (jeda polling >30 detik) sehingga alert sempat muncul lalu
+     auto-dismiss sebelum sempat dicek — dua kali kejadian ini sampai akhirnya feeder+poller
+     digabung jadi satu loop ketat (step 50 m, cek layar tiap ~1 detik) supaya menangkap banner
+     tepat saat muncul. **Berhasil**: banner "Waktunya minum" / "Ketuk Sudah setelah minum" dengan
+     tombol "Sudah" dan "Tunda 5 mnt" terbukti muncul tepat di JARAK 3,05 km (dump UI), persis
+     sesuai setelan 3 km yang diatur lewat layar Setelan. `logcat` bersih, tidak ada crash selama
+     simulasi. Mock location dicabut & dibersihkan setelah selesai (`remove-test-provider`,
+     `appops ... deny`), ride percobaan dibuang (tidak tersimpan ke riwayat).
 
 ### Code review (`/code-review medium`)
 1 bug penting ditemukan & diperbaiki: toggle Waktu/Jarak di `ReminderIntervalChoice` cuma ubah
