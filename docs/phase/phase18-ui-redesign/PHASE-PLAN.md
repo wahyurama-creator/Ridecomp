@@ -103,7 +103,7 @@ dan di-reuse (bukan dibuat ulang) di task-task berikutnya.
 
 1. **Fase 18 jalan duluan**, mendahului Fase 17 (T17.3 tetap tercatat tertunda, lihat
    `docs/MEMORY.md`).
-2. **Mockup dulu, dibuat di Figcraft** (`docs/design/RideComp-Fase18-Mockups.figcraft`, 1 frame
+2. **Mockup dulu, dibuat di Figcraft** (`docs/design/RideComp.figcraft` (halaman "Redesign Mockups — Fase 18"), 1 frame
    mobile per halaman: Riwayat, Latihan, Rute, Setelan) sebelum coding tiap task.
 3. **Palet warna TIDAK berubah** — tetap persis token `RideCompColors`/`02-DESIGN.md` §4.1
    (bg/surface/accent/ok/warn/danger/track/zona, dst). Redesign murni di komponen & layout:
@@ -117,7 +117,7 @@ dan di-reuse (bukan dibuat ulang) di task-task berikutnya.
 
 ## 5. Mockup acuan
 
-`docs/design/RideComp-Fase18-Mockups.figcraft` — dibuat 2026-12-10, mockup kasar awal
+`docs/design/RideComp.figcraft` (halaman "Redesign Mockups — Fase 18") — dibuat 2026-12-10, mockup kasar awal
 (placeholder untuk map/chart/track sketch) sebagai acuan arah layout, direview ✅ oleh pemilik
 dengan catatan "palet warna tetap sama, hanya desain & komponen yang diperbarui". Tiap task
 T18.x merujuk frame yang sesuai di file ini saat menulis rencana ①-nya, dan boleh diperhalus

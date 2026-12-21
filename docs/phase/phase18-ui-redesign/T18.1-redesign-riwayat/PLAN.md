@@ -5,7 +5,7 @@ fase: 18
 status: rencana (tahap ①) — menunggu persetujuan
 dibuat: 2026-12-10
 branch: feature/T18.1-redesign-riwayat
-mockup: docs/design/RideComp-Fase18-Mockups.figcraft (frame "1 — Riwayat")
+mockup: docs/design/RideComp.figcraft, halaman "Redesign Mockups — Fase 18" (frame "1 — Riwayat")
 ---
 
 # T18.1 — Redesign Riwayat (tahap ①: rencana)

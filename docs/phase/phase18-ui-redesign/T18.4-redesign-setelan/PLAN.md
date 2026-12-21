@@ -5,7 +5,7 @@ fase: 18
 status: rencana (tahap ①) — menunggu persetujuan
 dibuat: 2026-12-10
 branch: feature/T18.4-redesign-setelan
-mockup: docs/design/RideComp-Fase18-Mockups.figcraft (frame "4 — Setelan")
+mockup: docs/design/RideComp.figcraft, halaman "Redesign Mockups — Fase 18" (frame "4 — Setelan")
 ---
 
 # T18.4 — Redesign Setelan (tahap ①: rencana)

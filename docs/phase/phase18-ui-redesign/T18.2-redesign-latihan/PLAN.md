@@ -5,7 +5,7 @@ fase: 18
 status: rencana (tahap ①) — menunggu persetujuan
 dibuat: 2026-12-10
 branch: feature/T18.2-redesign-latihan
-mockup: docs/design/RideComp-Fase18-Mockups.figcraft (frame "2 — Latihan")
+mockup: docs/design/RideComp.figcraft, halaman "Redesign Mockups — Fase 18" (frame "2 — Latihan")
 ---
 
 # T18.2 — Redesign Latihan (tahap ①: rencana)

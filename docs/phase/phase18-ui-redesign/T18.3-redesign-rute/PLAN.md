@@ -5,7 +5,7 @@ fase: 18
 status: rencana (tahap ①) — menunggu persetujuan
 dibuat: 2026-12-10
 branch: feature/T18.3-redesign-rute
-mockup: docs/design/RideComp-Fase18-Mockups.figcraft (frame "3 — Rute")
+mockup: docs/design/RideComp.figcraft, halaman "Redesign Mockups — Fase 18" (frame "3 — Rute")
 ---
 
 # T18.3 — Redesign Rute (tahap ①: rencana)

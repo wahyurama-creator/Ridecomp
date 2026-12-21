@@ -1,6 +1,6 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-11 (Fase 19 4/4 dan Fase 20 2/2 selesai di `main`; regression check penuh lulus) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+**Diperbarui:** 2026-12-21 (Fase 21 & 22 direncanakan, D-182; Fase 19 4/4 dan Fase 20 2/2 selesai di `main`; regression check penuh lulus) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Cara baca docs ini
 1. Baca file ini dulu.
@@ -33,7 +33,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
     `ActivityRoutePreviewRepositoryImpl` (gap, lihat REPORT §15.3), performa dengan riwayat ride
     yang jauh lebih panjang/banyak.
   - [PHASE-PLAN](phase/phase18-ui-redesign/PHASE-PLAN.md) · [STATUS](phase/phase18-ui-redesign/STATUS.md)
-    · Mockup acuan: `docs/design/RideComp-Fase18-Mockups.figcraft`.
+    · Mockup acuan: `docs/design/RideComp.figcraft` (halaman "Redesign Mockups — Fase 18").
 - **Fase 17 — Live Update Notification (rekaman ride) DITUTUP (3/4; T17.3 di-skip total, D-176),
   2026-12-11.** T17.1 & T17.2 di-merge ke `main`. `build()` memakai `NotificationCompat.ProgressStyle`
   (1 `Segment` berwarna oranye brand, ikon sepeda yang mengikuti posisi progress, ikon awal/akhir
@@ -62,8 +62,8 @@ Peta lengkap: [INDEX.md](INDEX.md).
   `ListCardRow` (judul Setelan "Peta" terpecah) ikut masuk. [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) ·
   [STATUS](phase/phase19-map-detail/STATUS.md) · [Report](phase/phase19-map-detail/T19.1-T19.3-peta-detail-interaktif/REPORT.md).
 - **Task terakhir:** fix bug `BUG-snapshotter-incorrect-context` (StrictMode `IncorrectContextUse` dari `MapSnapshotter`, D-181), 2026-12-11. Akar: bug internal MapLibre 13.7.1, bukan kode kita; difilter di `DevTools.report()` (`app/src/debug/.../DevTools.kt`), pola sama dengan D-132/D-87. `ktlintCheck detekt lint test koverVerify` lulus. Detail: [BUGS T18.2](phase/phase18-ui-redesign/T18.2-redesign-latihan/BUGS.md).
-- **Fase aktif:** tidak ada; Fase 19 dan 20 selesai; belum ada uji langsung oleh pemilik (baru regression check agent di perangkat).
-- **Task berikutnya:** belum ditentukan.
+- **Fase aktif:** belum mulai. Direncanakan 2026-12-21 (D-182): **Fase 21 — Bantuan saat ride** ([PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md)) dan **Fase 22 — Setelah ride** ([PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md)). Fase 19 dan 20 belum diuji langsung oleh pemilik.
+- **Task berikutnya:** T21.0 — Update mockup Figcraft Fase 21, lalu T21.1 alert makan/minum (Rencana tahap ① dulu, tunggu persetujuan).
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
@@ -91,6 +91,8 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 18 | Redesign UI (Riwayat, Latihan, Rute, Setelan) | Selesai total (4/4 + revisi lanjutan) | [PHASE-PLAN](phase/phase18-ui-redesign/PHASE-PLAN.md) |
 | 19 | Halaman peta detail interaktif | Selesai (4/4, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) · [STATUS](phase/phase19-map-detail/STATUS.md) |
 | 20 | Redesign layar ride & ikon Play tab Ride | Selesai (2/2, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [STATUS](phase/phase20-ride-screen-redesign/STATUS.md) |
+| 21 | Bantuan saat ride | Belum mulai (0/5) | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md) |
+| 22 | Setelah ride | Belum mulai (0/5) | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
 
 ## Setup di device baru
 1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`).
