@@ -30,6 +30,8 @@ class ModelDefaultsTest {
         assertEquals(AutoPauseConfig.DELAY_DEFAULT_S, settings.autoPauseDelayS)
         assertEquals(ReminderConfig.DRINK_INTERVAL_DEFAULT_MIN, settings.drinkIntervalMin)
         assertEquals(ReminderConfig.EAT_INTERVAL_DEFAULT_MIN, settings.eatIntervalMin)
+        assertNull(settings.drinkIntervalKm)
+        assertNull(settings.eatIntervalKm)
         assertEquals(ScreenMode.AUTO_DIM, settings.screenMode)
         assertEquals(UnitSystem.METRIC, settings.unitSystem)
         assertNull(settings.autoLapM)

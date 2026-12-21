@@ -8,6 +8,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -86,21 +89,74 @@ fun RideSettingsScreen(settings: RideSettings, onEvent: (RideSettingsUiEvent) ->
 
 @Composable
 private fun ReminderChoices(settings: RideSettings, onEvent: (RideSettingsUiEvent) -> Unit) {
-    val minuteChoices = ReminderConfig.INTERVAL_CHOICES_MIN.map {
-        Choice<Int?>(it, stringResource(R.string.ride_settings_minutes, it))
-    }
-    ChoiceChips(
+    ReminderIntervalChoice(
         label = stringResource(R.string.ride_settings_drink),
-        choices = offOr(minuteChoices),
-        selected = settings.drinkIntervalMin,
-        onSelect = { onEvent(RideSettingsUiEvent.DrinkInterval(it)) },
+        minutes = settings.drinkIntervalMin,
+        km = settings.drinkIntervalKm,
+        onMinutes = { onEvent(RideSettingsUiEvent.DrinkInterval(it)) },
+        onKm = { onEvent(RideSettingsUiEvent.DrinkIntervalKm(it)) },
     )
-    ChoiceChips(
+    ReminderIntervalChoice(
         label = stringResource(R.string.ride_settings_eat),
-        choices = offOr(minuteChoices),
-        selected = settings.eatIntervalMin,
-        onSelect = { onEvent(RideSettingsUiEvent.EatInterval(it)) },
+        minutes = settings.eatIntervalMin,
+        km = settings.eatIntervalKm,
+        onMinutes = { onEvent(RideSettingsUiEvent.EatInterval(it)) },
+        onKm = { onEvent(RideSettingsUiEvent.EatIntervalKm(it)) },
     )
+}
+
+/**
+ * One reminder's interval: a Waktu/Jarak mode toggle (defaults to whichever basis is currently
+ * set, time otherwise) that clears the other basis on switch, then the matching choice chips
+ * (T21.1).
+ */
+@Composable
+private fun ReminderIntervalChoice(
+    label: String,
+    minutes: Int?,
+    km: Double?,
+    onMinutes: (Int?) -> Unit,
+    onKm: (Double?) -> Unit,
+) {
+    var isDistanceMode by rememberSaveable(label) { mutableStateOf(km != null) }
+    ChoiceChips(
+        label = label,
+        choices = listOf(
+            Choice(false, stringResource(R.string.ride_settings_reminder_by_time)),
+            Choice(true, stringResource(R.string.ride_settings_reminder_by_distance)),
+        ).toImmutableList(),
+        selected = isDistanceMode,
+        onSelect = { distanceMode ->
+            isDistanceMode = distanceMode
+            if (distanceMode) {
+                if (minutes != null) onMinutes(null)
+            } else {
+                if (km != null) onKm(null)
+            }
+        },
+    )
+    val intervalLabel = stringResource(R.string.ride_settings_reminder_interval)
+    if (isDistanceMode) {
+        val kmChoices = ReminderConfig.INTERVAL_CHOICES_KM.map {
+            Choice<Double?>(it, stringResource(R.string.ride_settings_km, it.toInt()))
+        }
+        ChoiceChips(
+            label = intervalLabel,
+            choices = offOr(kmChoices),
+            selected = km,
+            onSelect = onKm,
+        )
+    } else {
+        val minuteChoices = ReminderConfig.INTERVAL_CHOICES_MIN.map {
+            Choice<Int?>(it, stringResource(R.string.ride_settings_minutes, it))
+        }
+        ChoiceChips(
+            label = intervalLabel,
+            choices = offOr(minuteChoices),
+            selected = minutes,
+            onSelect = onMinutes,
+        )
+    }
 }
 
 /** Voice announcements (T7.1): every N km (or mi), laps; reminders are spoken too when on. */

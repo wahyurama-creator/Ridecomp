@@ -1,6 +1,6 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-21 (Fase 21 & 22 direncanakan, D-182; Fase 19 4/4 dan Fase 20 2/2 selesai di `main`; regression check penuh lulus) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+**Diperbarui:** 2026-12-21 (T21.0 mockup + design system dibuat di canvas live, D-184; T21.1 kode selesai belum diuji perangkat, D-185; Fase 19 4/4 dan Fase 20 2/2 selesai di `main`; regression check penuh lulus) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Cara baca docs ini
 1. Baca file ini dulu.
@@ -61,9 +61,22 @@ Peta lengkap: [INDEX.md](INDEX.md).
   release R8): gelap/terang, 320 dp, landscape, offline (cache + region), ride simulasi dan ride asli (REPORT §11). Fix bug
   `ListCardRow` (judul Setelan "Peta" terpecah) ikut masuk. [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) ·
   [STATUS](phase/phase19-map-detail/STATUS.md) · [Report](phase/phase19-map-detail/T19.1-T19.3-peta-detail-interaktif/REPORT.md).
-- **Task terakhir:** fix bug `BUG-snapshotter-incorrect-context` (StrictMode `IncorrectContextUse` dari `MapSnapshotter`, D-181), 2026-12-11. Akar: bug internal MapLibre 13.7.1, bukan kode kita; difilter di `DevTools.report()` (`app/src/debug/.../DevTools.kt`), pola sama dengan D-132/D-87. `ktlintCheck detekt lint test koverVerify` lulus. Detail: [BUGS T18.2](phase/phase18-ui-redesign/T18.2-redesign-latihan/BUGS.md).
-- **Fase aktif:** belum mulai. Direncanakan 2026-12-21 (D-182): **Fase 21 — Bantuan saat ride** ([PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md)) dan **Fase 22 — Setelah ride** ([PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md)). Fase 19 dan 20 belum diuji langsung oleh pemilik.
-- **Task berikutnya:** T21.0 — Update mockup Figcraft Fase 21, lalu T21.1 alert makan/minum (Rencana tahap ① dulu, tunggu persetujuan).
+- **Task terakhir:** T21.1 — alert makan/minum, opsi interval jarak (D-185). Fitur basis-waktu
+  ternyata sudah ada sebelumnya; task ini cuma nambah `ReminderBasis.Distance` di `ReminderScheduler`
+  (`:core`), setelan `drinkIntervalKm`/`eatIntervalKm` (mutually exclusive dgn basis menit), UI toggle
+  Waktu/Jarak di `:feature-settings`. Tanpa dependency/migrasi skema baru (kolom
+  `reminder_by_distance_m` di `ActivityProfileEntity` sudah ada tapi di luar scope). 7 unit test baru,
+  `ktlintCheck detekt lint test koverVerify assembleDebug` lulus. **Belum diuji di perangkat fisik**
+  (LeakCanary/StrictMode/dumpsys/rekam ride sungguhan) — menunggu pemilik. Kode masih di `main`
+  (belum di-branch/commit). Detail: [REPORT T21.1](phase/phase21-ride-assist/T21.1-alert-makan-minum/REPORT.md).
+- **Fase aktif:** **Fase 21 — Bantuan saat ride** ([PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) ·
+  [STATUS](phase/phase21-ride-assist/STATUS.md)), mulai 2026-12-21 (D-182). T21.0 (mockup + design
+  system) dibuat di canvas live claude.ai, bukan file lokal (D-184) — pemilik belum review visual.
+  Fase 22 — Setelah ride ([PLAN](phase/phase22-post-ride/PHASE-PLAN.md) ·
+  [STATUS](phase/phase22-post-ride/STATUS.md)) belum dimulai. Fase 19 dan 20 belum diuji langsung
+  oleh pemilik.
+- **Task berikutnya:** Uji T21.1 di perangkat fisik (pemilik), lalu commit ke
+  `feature/T21.1-alert-makan-minum` + merge, baru lanjut T21.2 (ETA & jam sunset).
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 

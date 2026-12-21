@@ -5,10 +5,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 private const val MIN = 60_000L
+private const val KM = 1_000.0
 
 class ReminderSchedulerTest {
     private fun scheduler(drink: Int? = 20, eat: Int? = 45) =
         ReminderScheduler(mapOf(ReminderType.DRINK to drink, ReminderType.EAT to eat))
+
+    private fun distanceScheduler(drinkKm: Double? = 6.0, eatKm: Double? = null) = ReminderScheduler(
+        mapOf(ReminderType.DRINK to 20, ReminderType.EAT to 45),
+        mapOf(ReminderType.DRINK to drinkKm?.let { it * KM }, ReminderType.EAT to eatKm?.let { it * KM }),
+    )
 
     @Test
     fun `drink reminder appears after 20 minutes of moving time`() {
@@ -98,6 +104,49 @@ class ReminderSchedulerTest {
 
         assertNull(scheduler.onTick(0, 49 * MIN).active)
         assertEquals(ReminderType.DRINK, scheduler.onTick(1_000, 50 * MIN).shown)
+    }
+
+    @Test
+    fun `distance interval overrides the time interval when both are set`() {
+        val scheduler = distanceScheduler(drinkKm = 6.0)
+
+        // Time interval would fire at 20 min, but distance (6 km) takes priority.
+        assertNull(scheduler.onTick(nowMs = 0, movingMs = 20 * MIN, distanceM = 5 * KM).shown)
+        assertEquals(
+            ReminderType.DRINK,
+            scheduler.onTick(nowMs = 1_000, movingMs = 20 * MIN, distanceM = 6 * KM).shown,
+        )
+    }
+
+    @Test
+    fun `distance done resets the full distance interval`() {
+        val scheduler = distanceScheduler(drinkKm = 6.0)
+        scheduler.onTick(nowMs = 0, movingMs = 0, distanceM = 6 * KM)
+
+        assertEquals(ReminderType.DRINK, scheduler.acknowledge(movingMs = 0, distanceM = 6 * KM))
+        assertNull(scheduler.onTick(nowMs = 1_000, movingMs = 0, distanceM = 11 * KM).active)
+        assertEquals(ReminderType.DRINK, scheduler.onTick(nowMs = 2_000, movingMs = 0, distanceM = 12 * KM).shown)
+    }
+
+    @Test
+    fun `distance snooze re-reminds after the snooze distance`() {
+        val scheduler = distanceScheduler(drinkKm = 6.0)
+        scheduler.onTick(nowMs = 0, movingMs = 0, distanceM = 6 * KM)
+
+        scheduler.snooze(movingMs = 0, distanceM = 6 * KM)
+
+        assertNull(scheduler.onTick(nowMs = 1_000, movingMs = 0, distanceM = 7 * KM).active)
+        assertEquals(ReminderType.DRINK, scheduler.onTick(nowMs = 2_000, movingMs = 0, distanceM = 8 * KM).shown)
+    }
+
+    @Test
+    fun `distance reminder restore continues relative to the recovered distance`() {
+        val scheduler = distanceScheduler(drinkKm = 6.0)
+
+        scheduler.restore(movingMs = 0, distanceM = 10 * KM)
+
+        assertNull(scheduler.onTick(0, movingMs = 0, distanceM = 15 * KM).active)
+        assertEquals(ReminderType.DRINK, scheduler.onTick(1_000, movingMs = 0, distanceM = 16 * KM).shown)
     }
 
     @Test

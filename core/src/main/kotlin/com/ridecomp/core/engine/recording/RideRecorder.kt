@@ -145,6 +145,7 @@ public class RideRecorder(
     )
     private val reminders = RideReminders(
         mapOf(ReminderType.DRINK to settings.drinkIntervalMin, ReminderType.EAT to settings.eatIntervalMin),
+        reminderDistanceBasesM(settings),
     )
     private val battery = BatteryModePolicy(settings.isBatterySaverEnabled)
     private val pendingEvents = mutableListOf<RideEvent>()
@@ -186,7 +187,7 @@ public class RideRecorder(
         this.startedAtMs = startedAtMs
         metrics.restore(totals)
         elevation.restore(totals.ascentM, totals.descentM)
-        reminders.restore(totals.movingMs)
+        reminders.restore(totals.movingMs, totals.distanceM)
         laps.start(totals.lapStart ?: progress(nowMs), startIndex = totals.lapIndex)
         status = resumeAs
         lastTickMs = nowMs
@@ -247,11 +248,10 @@ public class RideRecorder(
                 pendingEvents += RideEvent(nowMs, RideEventType.LAP)
             }
             RideAction.ACK_REMINDER ->
-                if (reminders.acknowledge(metrics.movingMs)) {
-                    pendingEvents +=
-                        RideEvent(nowMs, RideEventType.REMINDER_ACK)
+                if (reminders.acknowledge(metrics.movingMs, metrics.distanceM)) {
+                    pendingEvents += RideEvent(nowMs, RideEventType.REMINDER_ACK)
                 }
-            RideAction.SNOOZE_REMINDER -> reminders.snooze(metrics.movingMs)
+            RideAction.SNOOZE_REMINDER -> reminders.snooze(metrics.movingMs, metrics.distanceM)
             RideAction.KEEP_RIDING -> isIdlePromptDismissed = true
             RideAction.START, RideAction.PAUSE, RideAction.RESUME, RideAction.FINISH, RideAction.SAVE,
             RideAction.DISCARD,
@@ -289,7 +289,7 @@ public class RideRecorder(
             }
         }
         if (RideStateMachine.isActive(status)) {
-            reminders.onTick(nowMs, metrics.movingMs)?.let { pendingEvents += RideEvent(nowMs, it) }
+            reminders.onTick(nowMs, metrics.movingMs, metrics.distanceM)?.let { pendingEvents += RideEvent(nowMs, it) }
         }
         val sample = buildSample(nowMs, elevationSnapshot)
         val batteryChange = pendingBatteryChange.also { pendingBatteryChange = null }
@@ -479,3 +479,9 @@ public class RideRecorder(
         )
     }
 }
+
+/** [RideSettings]' km reminder intervals in meters, for [RideReminders] (T21.1). */
+private fun reminderDistanceBasesM(settings: RideSettings): Map<ReminderType, Double?> = mapOf(
+    ReminderType.DRINK to settings.drinkIntervalKm,
+    ReminderType.EAT to settings.eatIntervalKm,
+).mapValues { it.value?.let { km -> km * Units.METERS_PER_KM } }

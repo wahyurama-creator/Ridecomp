@@ -161,16 +161,22 @@ public object LapConfig {
     public val AUTO_LAP_CHOICES_M: List<Double> = listOf(1_000.0, 5_000.0, 10_000.0)
 }
 
-/** Drink/eat reminders (12-FEATURE-SPECS §2). */
+/** Drink/eat reminders (12-FEATURE-SPECS §2; distance basis: Fase 21 T21.1, D-184). */
 public object ReminderConfig {
     public const val DRINK_INTERVAL_DEFAULT_MIN: Int = 20
     public const val EAT_INTERVAL_DEFAULT_MIN: Int = 45
     public const val SNOOZE_MIN: Int = 5
+
+    /** Snooze distance when the reminder is distance-based, roughly 5 min at a typical moving speed. */
+    public const val SNOOZE_DISTANCE_KM: Double = 2.0
     public const val AUTO_DISMISS_MS: Long = 10_000L
     public const val MAX_REPEATS: Int = 2
 
     /** Interval choices offered in settings, minutes of moving time. */
     public val INTERVAL_CHOICES_MIN: List<Int> = listOf(15, 20, 30, 45, 60)
+
+    /** Interval choices offered in settings, km ridden (alternative to moving time, T21.1). */
+    public val INTERVAL_CHOICES_KM: List<Double> = listOf(3.0, 5.0, 8.0, 10.0, 15.0, 20.0)
 }
 
 /** Automatic battery modes (12-FEATURE-SPECS §3). */
