@@ -280,6 +280,18 @@ class RideRecorderTest {
     }
 
     @Test
+    fun `drink reminder appears on distance ridden, end to end from GPS fixes`() {
+        val sim = RideSimulator(RideSettings(drinkIntervalMin = null, eatIntervalMin = null, drinkIntervalKm = 1.0))
+        sim.action(RideAction.START)
+        sim.ride(105, kmh = 36.0) // 10 m/s * 105 s = 1,050 m, just past the 1 km mark
+
+        assertNotNull(sim.live().reminder)
+        sim.action(RideAction.ACK_REMINDER)
+        assertNull(sim.live().reminder)
+        assertTrue(sim.events.containsAll(listOf(RideEventType.REMINDER_DRINK, RideEventType.REMINDER_ACK)))
+    }
+
+    @Test
     fun `battery change is reported and logged`() {
         val sim = RideSimulator()
         sim.action(RideAction.START)

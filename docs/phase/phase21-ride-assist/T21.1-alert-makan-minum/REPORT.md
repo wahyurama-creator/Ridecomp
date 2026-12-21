@@ -61,7 +61,15 @@ jalan di dalam pipeline rekaman yang sudah ada (bukan AlarmManager, BAT-05).
   - LeakCanary: aktif ("LeakCanary is running and ready to detect memory leaks"), **tidak ada leak dilaporkan** selama sesi.
   - StrictMode: hanya pelanggaran `DiskRead/WriteViolation` berlabel "System service, not app code" (difilter `DevTools.report()`, bukan dari kode kita) — tidak ada pelanggaran dari kode T21.1.
   - `dumpsys activity`: activity top sesuai (`MainActivity`), tidak ada crash loop.
-- Uji perangkat (rekam ride sungguhan dengan alert jarak benar-benar terpicu saat bersepeda): **belum dilakukan** — di atas hanya navigasi UI + setelan, bukan simulasi gerak GPS penuh satu siklus interval.
+- Rekam ride sungguhan di jalan: **belum dilakukan** (butuh pemilik beneran gowes). Sebagai
+  pengganti, ditambah test `drink reminder appears on distance ridden, end to end from GPS fixes`
+  di `RideRecorderTest` — mensimulasikan 1.050 m fix GPS asli (bukan unit test `ReminderScheduler`
+  yang terisolasi) lewat `RideRecorder.onLocation()` + `tick()` satu per detik seperti service
+  beneran, dan verifikasi alert jarak benar muncul tepat melewati 1 km. Test ini sempat **gagal**
+  saat pertama ditulis (ride 150 detik, jauh melewati ambang) karena reminder sempat tampil lalu
+  auto-dismiss (`AUTO_DISMISS_MS`) dan reschedule beberapa kali sebelum assert — bukan bug kode,
+  tapi test yang kurang presisi; diperbaiki dengan memangkas durasi ride supaya assert terjadi
+  tepat setelah ambang terlewati.
 
 ### Code review (`/code-review medium`)
 1 bug penting ditemukan & diperbaiki: toggle Waktu/Jarak di `ReminderIntervalChoice` cuma ubah
