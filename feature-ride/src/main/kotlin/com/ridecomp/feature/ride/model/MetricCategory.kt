@@ -52,7 +52,14 @@ enum class MetricCategory(@param:StringRes val labelRes: Int, val metrics: List<
     LAP(R.string.metric_category_lap, listOf(RideMetric.LAP_NUMBER, RideMetric.LAP_TIME, RideMetric.LAP_DISTANCE)),
     NAVIGATION(
         R.string.metric_category_navigation,
-        listOf(RideMetric.DISTANCE_REMAINING, RideMetric.ROUTE_ETA, RideMetric.REMAINING_ASCENT, RideMetric.NEXT_TURN),
+        listOf(
+            RideMetric.DISTANCE_REMAINING,
+            RideMetric.ROUTE_ETA,
+            RideMetric.ARRIVAL_ETA,
+            RideMetric.REMAINING_ASCENT,
+            RideMetric.NEXT_TURN,
+            RideMetric.SUNSET,
+        ),
     ),
     ;
 

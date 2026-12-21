@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.route.TurnDirection
 import com.ridecomp.core.engine.sensors.SensorKind
+import com.ridecomp.core.engine.sun.SunCalculator
 import com.ridecomp.core.model.DataPageLayout
 import com.ridecomp.core.model.DataPagesLayout
 import com.ridecomp.core.util.UnitFormatter
@@ -47,6 +48,17 @@ private const val ONE_DECIMAL = "%.1f"
 
 private fun MetricContext.decimal(value: Double?): String =
     value?.let { String.format(Locale.getDefault(), ONE_DECIMAL, it) } ?: UnitFormatter.NO_VALUE
+
+private fun MetricContext.clockAt(epochMs: Long?): String =
+    epochMs?.let { CLOCK_FORMAT.format(Instant.ofEpochMilli(it).atZone(zone)) } ?: UnitFormatter.NO_VALUE
+
+/** Sunset at the rider's current position (T21.2); null without a fresh GPS fix or in polar day/night. */
+private fun MetricContext.sunsetEpochMs(): Long? {
+    val today = Instant.ofEpochMilli(live.nowMs).atZone(zone).toLocalDate()
+    return live.latDeg?.let { lat ->
+        live.lonDeg?.let { lon -> SunCalculator.sunsetUtc(lat, lon, today)?.toInstant()?.toEpochMilli() }
+    }
+}
 
 /**
  * Every metric a data field can show (02-DESIGN §5): label, unit, the sensor it depends on (for the
@@ -143,6 +155,10 @@ enum class RideMetric(
     NEXT_TURN(R.string.metric_next_turn, MetricUnit.SHORT_DISTANCE, null, {
         live.route?.nextTurn?.let { "${TurnArrows.of(it.direction)} ${format.shortDistance(it.distanceM)}" }
             ?: UnitFormatter.NO_VALUE
+    }),
+    SUNSET(R.string.metric_sunset, MetricUnit.NONE, null, { clockAt(sunsetEpochMs()) }),
+    ARRIVAL_ETA(R.string.metric_arrival_eta, MetricUnit.NONE, null, {
+        clockAt(live.route?.etaMs?.let { live.nowMs + it })
     }),
     ;
 

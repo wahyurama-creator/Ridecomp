@@ -1,0 +1,82 @@
+package com.ridecomp.core.engine.sun
+
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SunCalculatorTest {
+
+    @Test
+    fun `equator sunset stays close to 18 00 local solar time`() {
+        // At the equator and near the equinox the sun sets close to 18:00 local solar time
+        // (longitude 0 = solar time equals UTC) all year round.
+        val sunset = SunCalculator.sunsetUtc(latDeg = 0.0, lonDeg = 0.0, date = LocalDate.of(2026, 3, 20))
+        assertNotNullWithinMinutesOf(sunset, expectedHourUtc = 18, 0, toleranceMinutes = 20)
+    }
+
+    @Test
+    fun `jakarta sunset is in the evening`() {
+        val sunset = SunCalculator.sunsetUtc(latDeg = -6.2088, lonDeg = 106.8456, date = LocalDate.of(2026, 7, 15))
+        requireNotNull(sunset)
+        // WIB = UTC+7; Jakarta's sunset is always roughly 17:40-18:10 local.
+        val localHour = sunset.withZoneSameInstant(ZoneOffset.ofHours(7)).hour
+        assertEquals(17, localHour)
+    }
+
+    @Test
+    fun `far north has no sunset in local summer`() {
+        // Above the Arctic Circle in June the sun does not set (midnight sun).
+        val sunset = SunCalculator.sunsetUtc(latDeg = 78.0, lonDeg = 15.0, date = LocalDate.of(2026, 6, 21))
+        assertNull(sunset)
+    }
+
+    @Test
+    fun `far north has no sunset in local winter either`() {
+        // Above the Arctic Circle in December the sun never rises (polar night), so there is no sunset.
+        val sunset = SunCalculator.sunsetUtc(latDeg = 78.0, lonDeg = 15.0, date = LocalDate.of(2026, 12, 21))
+        assertNull(sunset)
+    }
+
+    @Test
+    fun `mid latitude sunset moves later from winter to summer`() {
+        // Jakarta is too close to the equator to show seasonal drift; use a mid-latitude city instead.
+        val winter = SunCalculator.sunsetUtc(latDeg = 51.5074, lonDeg = -0.1278, date = LocalDate.of(2026, 12, 21))
+        val summer = SunCalculator.sunsetUtc(latDeg = 51.5074, lonDeg = -0.1278, date = LocalDate.of(2026, 6, 21))
+        requireNotNull(winter)
+        requireNotNull(summer)
+        // Compare time-of-day (both dates are UTC = London's own civil zone in winter), not the absolute
+        // instant: December's calendar date is later in the year than June's regardless of sunset time.
+        assertTrue(summer.toLocalTime().isAfter(winter.toLocalTime()))
+    }
+
+    @Test
+    fun `honolulu sunset lands on the evening of the requested local date, not the day before in UTC`() {
+        // Honolulu is UTC-10 with no sunset-crossing DST; its evening sunset is always the next UTC
+        // calendar day. A naive "same UTC date as input" implementation returns a sunset a day too early.
+        val requestedDate = LocalDate.of(2026, 7, 15)
+        val sunset = SunCalculator.sunsetUtc(latDeg = 21.3069, lonDeg = -157.8583, date = requestedDate)
+        requireNotNull(sunset)
+        assertEquals(requestedDate.plusDays(1), sunset.toLocalDate())
+        // Local civil time (UTC-10, no DST) should read as an evening hour on the requested date.
+        val honoluluLocal = sunset.withZoneSameInstant(ZoneOffset.ofHours(-10))
+        assertEquals(requestedDate, honoluluLocal.toLocalDate())
+        assertTrue("expected an evening hour, got ${honoluluLocal.hour}", honoluluLocal.hour in 18..20)
+    }
+
+    private fun assertNotNullWithinMinutesOf(
+        actual: ZonedDateTime?,
+        expectedHourUtc: Int,
+        expectedMinuteUtc: Int,
+        toleranceMinutes: Long,
+    ) {
+        requireNotNull(actual)
+        val expected = actual.toLocalDate().atTime(expectedHourUtc, expectedMinuteUtc).atZone(ZoneOffset.UTC)
+        val diffMinutes = Math.abs(java.time.Duration.between(expected, actual).toMinutes())
+        val message = "expected within $toleranceMinutes min of $expected but was $actual"
+        assertTrue(message, diffMinutes <= toleranceMinutes)
+    }
+}
