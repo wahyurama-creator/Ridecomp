@@ -66,17 +66,20 @@ Peta lengkap: [INDEX.md](INDEX.md).
   (`:core`), setelan `drinkIntervalKm`/`eatIntervalKm` (mutually exclusive dgn basis menit), UI toggle
   Waktu/Jarak di `:feature-settings`. Tanpa dependency/migrasi skema baru (kolom
   `reminder_by_distance_m` di `ActivityProfileEntity` sudah ada tapi di luar scope). 7 unit test baru,
-  `ktlintCheck detekt lint test koverVerify assembleDebug` lulus. **Belum diuji di perangkat fisik**
-  (LeakCanary/StrictMode/dumpsys/rekam ride sungguhan) — menunggu pemilik. Kode masih di `main`
-  (belum di-branch/commit). Detail: [REPORT T21.1](phase/phase21-ride-assist/T21.1-alert-makan-minum/REPORT.md).
+  `ktlintCheck detekt lint test koverVerify assembleDebug` lulus. Diuji di perangkat fisik (realme
+  RMX3830): UI toggle Waktu/Jarak berfungsi, LeakCanary bersih, StrictMode bersih dari kode kita,
+  tanpa crash. Code review (`/code-review medium`) nemu 1 bug penting — toggle tidak clear basis
+  lama — sudah diperbaiki & diverifikasi ulang di perangkat. Sudah **di-merge ke `main`**
+  (`feature/T21.1-alert-makan-minum`). **Belum diuji dengan rekam ride sungguhan** (alert jarak
+  benar-benar terpicu saat bersepeda). Detail: [REPORT T21.1](phase/phase21-ride-assist/T21.1-alert-makan-minum/REPORT.md).
 - **Fase aktif:** **Fase 21 — Bantuan saat ride** ([PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) ·
   [STATUS](phase/phase21-ride-assist/STATUS.md)), mulai 2026-12-21 (D-182). T21.0 (mockup + design
   system) dibuat di canvas live claude.ai, bukan file lokal (D-184) — pemilik belum review visual.
   Fase 22 — Setelah ride ([PLAN](phase/phase22-post-ride/PHASE-PLAN.md) ·
   [STATUS](phase/phase22-post-ride/STATUS.md)) belum dimulai. Fase 19 dan 20 belum diuji langsung
   oleh pemilik.
-- **Task berikutnya:** Uji T21.1 di perangkat fisik (pemilik), lalu commit ke
-  `feature/T21.1-alert-makan-minum` + merge, baru lanjut T21.2 (ETA & jam sunset).
+- **Task berikutnya:** Uji T21.1 dengan rekam ride sungguhan (alert jarak kepicu beneran), lalu T21.2
+  (ETA & jam sunset) — mulai dengan Rencana tahap ①, tunggu persetujuan.
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
