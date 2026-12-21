@@ -106,8 +106,9 @@ private fun ReminderChoices(settings: RideSettings, onEvent: (RideSettingsUiEven
 }
 
 /**
- * One reminder's interval: a Waktu/Jarak mode toggle (UI-only, not stored; defaults to whichever
- * basis is currently set, time otherwise), then the matching choice chips (T21.1).
+ * One reminder's interval: a Waktu/Jarak mode toggle (defaults to whichever basis is currently
+ * set, time otherwise) that clears the other basis on switch, then the matching choice chips
+ * (T21.1).
  */
 @Composable
 private fun ReminderIntervalChoice(
@@ -125,7 +126,14 @@ private fun ReminderIntervalChoice(
             Choice(true, stringResource(R.string.ride_settings_reminder_by_distance)),
         ).toImmutableList(),
         selected = isDistanceMode,
-        onSelect = { isDistanceMode = it },
+        onSelect = { distanceMode ->
+            isDistanceMode = distanceMode
+            if (distanceMode) {
+                if (minutes != null) onMinutes(null)
+            } else {
+                if (km != null) onKm(null)
+            }
+        },
     )
     val intervalLabel = stringResource(R.string.ride_settings_reminder_interval)
     if (isDistanceMode) {

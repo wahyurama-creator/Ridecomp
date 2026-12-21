@@ -63,6 +63,18 @@ jalan di dalam pipeline rekaman yang sudah ada (bukan AlarmManager, BAT-05).
   - `dumpsys activity`: activity top sesuai (`MainActivity`), tidak ada crash loop.
 - Uji perangkat (rekam ride sungguhan dengan alert jarak benar-benar terpicu saat bersepeda): **belum dilakukan** — di atas hanya navigasi UI + setelan, bukan simulasi gerak GPS penuh satu siklus interval.
 
+### Code review (`/code-review medium`)
+1 bug penting ditemukan & diperbaiki: toggle Waktu/Jarak di `ReminderIntervalChoice` cuma ubah
+state UI lokal, tidak clear basis yang ditinggalkan. Contoh: minum di-set 8 km, lalu tap "Waktu" →
+chip menit tampil "Mati", padahal `drinkIntervalKm` masih 8 di `RideSettings` dan scheduler tetap
+prioritaskan basis jarak — reminder tetap bunyi tiap 8 km walau UI bilang mati. **Fix:** `onSelect`
+toggle sekarang juga panggil `onMinutes(null)`/`onKm(null)` untuk basis yang ditinggalkan. Diverifikasi
+ulang di perangkat: set minum ke 8 km → tap "Waktu" → ringkasan berubah jadi "— / 45 mnt" (km benar
+ter-clear). 3 temuan nit (truncation `.toInt()` pada km non-integer, snooze jarak tetap 2 km walau
+interval cuma 3 km, distance basis tidak digating ke status "moving" — ini pre-existing, dipakai juga
+oleh total jarak ride yang sudah ada) dicatat tapi tidak diperbaiki (dampak kecil/di luar scope; nilai
+km selalu datang dari `INTERVAL_CHOICES_KM` yang semuanya bilangan bulat).
+
 ## 7. Keamanan
 - Checklist review manual (§D): tidak ada input eksternal baru (pilihan dari daftar tetap `INTERVAL_CHOICES_KM`, bukan teks bebas); tidak ada komponen baru; tidak ada izin baru; tidak ada jaringan/HTTP; tidak ada data sensitif di log.
 - Android Lint Security: 0 temuan (bagian dari `./gradlew lint` yang lulus).
