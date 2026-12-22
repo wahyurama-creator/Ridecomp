@@ -44,8 +44,10 @@ migrasi eksplisit.
   sementara yang sudah dibuang. Workout 30 dtk → 300 m → 10 dtk → 60 dtk → 20 dtk tersimpan sebagai 5 lap persis sepanjang
   itu; berhenti 22 detik tidak memotong step; proses dimatikan paksa di tengah step → lanjut sendiri di step dan sisa yang
   sama; lewati step; mati di layar ringkasan → lanjut di step yang sama.
-- Skenario workout itu dijalankan sebelum perbaikan code review ronde 2; build final diuji ulang dengan ride tanpa
-  workout saja (lap manual, mati di layar ringkasan, pulih, simpan: lap dan kecepatan maksimum utuh, tanpa crash atau pelanggaran StrictMode). Perbaikan ronde 2 sendiri dijaga unit test dan belum di-review ulang.
+- Setelah code review ronde 3 workout diuji ulang pada kode final: berhenti tepat saat step berakhir, lalu dimatikan paksa di
+  tengah step. Ride lanjut di step yang sama dan jumlah waktu lap (111 dtk) = waktu gerak ride. Ride tanpa workout juga
+  diuji setelah ronde 2 (lap manual, mati di layar ringkasan, pulih, simpan). Tidak ada crash atau pelanggaran StrictMode.
+- `/code-review medium` tiga ronde; perbaikan ronde 3 dijaga unit test dan uji emulator, tidak di-review lagi.
 - **Belum diuji:** suara dan getar di HP fisik (di emulator hanya teks ucapannya yang dicek lewat log), sensor HR/power
   sungguhan, build release.
 
