@@ -9,7 +9,7 @@ Related: -
 
 **Tanggal:** 2026-12-22
 **Branch:** `feature/T22.4-tantangan-badge`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-22, merge ke `main`
 
 ## 1. Ringkasan
 Kartu baru "Tantangan bulan ini" di tab Riwayat (di antara ringkasan bulan ini dan kartu "Year in Ride"):

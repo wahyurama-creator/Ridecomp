@@ -1,7 +1,7 @@
 ---
 phase: 22
 nama: "Setelah ride (ride jadi rute, garasi sepeda, rekap tahunan, tantangan lokal)"
-status: berjalan (5/5, T22.4 menunggu review pemilik)
+status: selesai (5/5)
 dibuat: 2026-12-21
 ---
 
@@ -24,7 +24,7 @@ Dipilih pemilik 2026-12-21 dari bank ide berusaha kecil (D-182). Referensi: Stra
 - [x] **T22.4** — Tantangan & badge lokal: target bulanan tetap (jarak 100 km, tanjakan 1000 m, 8 ride)
   dengan progress bar dan badge "Tercapai", dihitung dari total bulan berjalan yang sudah ada (tanpa migrasi
   DB, tanpa tabel baru, tanpa histori badge bulan lalu — keputusan efisiensi 2026-12-22). Referensi: Strava
-  Challenges, Garmin Badges. Diuji di perangkat fisik (RMX3830). Menunggu review pemilik.
+  Challenges, Garmin Badges. Diuji di perangkat fisik (RMX3830), diterima pemilik 2026-12-22.
 
 ## 4. Acceptance
 Rute hasil T22.1 bisa dinavigasi; migrasi v11→v12 lulus test tanpa kehilangan data; pengingat servis muncul tepat sekali per ambang; rekap & badge benar untuk data uji; `ktlintCheck detekt lint test koverVerify` lulus; uji di perangkat.
