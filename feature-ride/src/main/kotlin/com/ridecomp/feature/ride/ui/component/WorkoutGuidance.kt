@@ -115,7 +115,7 @@ fun WorkoutStrip(status: WorkoutStatus, formatter: UnitFormatter, modifier: Modi
 
 /**
  * Workout page (T23.3b, mockup 8.4): the running step with what is left of it, the target, three live values with
- * the total left, and the next step. Data rows give way on a short screen or under many banners.
+ * the total left, and the next step. Data rows give way on a short screen or under many banners, then the next step.
  */
 @Composable
 fun WorkoutPage(live: State<LiveRide>, formatter: UnitFormatter, labels: MetricUnitLabels) {
@@ -126,7 +126,9 @@ fun WorkoutPage(live: State<LiveRide>, formatter: UnitFormatter, labels: MetricU
             .fillMaxSize()
             .padding(horizontal = RideCompDimens.spacingSm, vertical = RideCompDimens.spacingXs),
     ) {
+        val hasExtras = maxHeight >= RideCompDimens.workoutExtrasMinHeight
         val dataRows = when {
+            !hasExtras -> 0
             maxHeight >= RideCompDimens.workoutTwoDataRowsMinHeight -> MAX_DATA_ROWS
             // The "done" card is lower than the step and its target.
             status.isFinished -> if (maxHeight >= RideCompDimens.workoutOneDataRowMinHeight) MAX_DATA_ROWS else 1
@@ -141,7 +143,11 @@ fun WorkoutPage(live: State<LiveRide>, formatter: UnitFormatter, labels: MetricU
                 if (target != null) TargetCard(target, status, formatter, labels, Modifier.weight(TARGET_WEIGHT))
             }
             DataRows(dataRows, target, live, formatter, labels, Modifier.weight(1f))
-            if (!status.isFinished) NextStepRow(status.next?.step, live.value, formatter, labels)
+            if (!status.isFinished &&
+                (hasExtras || target == null)
+            ) {
+                NextStepRow(status.next?.step, live.value, formatter, labels)
+            }
         }
     }
 }

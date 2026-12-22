@@ -136,6 +136,9 @@ object RideCompDimens {
     val workoutTargetScaleHeight = 10.dp
     val workoutTargetMarkerWidth = 4.dp
     val workoutOneDataRowMinHeight = 380.dp
+
+    /** Lower than this (short screen, two banners) only the step and its target fit. */
+    val workoutExtrasMinHeight = 250.dp
     val workoutTwoDataRowsMinHeight = 460.dp
 
     /** Lowest window with room for the workout strip above a full page, also under one banner (T23.3b). */
