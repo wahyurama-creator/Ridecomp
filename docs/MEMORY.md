@@ -13,7 +13,7 @@ Perbarui file ini setiap task selesai
 Peta lengkap: [INDEX.md](INDEX.md).
 
 ## Posisi saat ini
-- **Rilis terakhir:** **0.11.0** (beta), 2026-12-11 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases) · [Release notes](releases/RELEASE-NOTES-0.11.0.md). Skema DB **v11**.
+- **Rilis terakhir:** **0.11.0** (beta), 2026-12-11 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases) · [Release notes](releases/RELEASE-NOTES-0.11.0.md). Skema DB rilis **v11**; kode terbaru v13, v14 di branch T23.2a.
 - **Fase selesai:** 0–5, 7, 9, 10 (rilis beta & masukan pengguna, termasuk Fase 8), 11, 12 (5/7, sisanya ditunda), 13, 14 (device verification dilewati, D-153), 15, **16** (coach latihan — ditutup tanpa screenshot layar baru, D-171), **17** (Live Update Notification, 3/4, T17.3 di-skip total D-176), **18** (redesign UI, 4/4 + revisi lanjutan, lihat di bawah), **19** (peta detail interaktif), **20** (redesign layar ride), **21** (bantuan saat ride), dan **22** (setelah ride — ride jadi rute, garasi sepeda, rekap tahunan, tantangan & badge). Ringkasan: [core/06-ROADMAP.md](core/06-ROADMAP.md).
 - **Fase 18 — Redesign UI (Riwayat, Latihan, Rute, Setelan) SELESAI TOTAL, di-merge ke `main` 2026-12-11.** Dikerjakan 2026-12-10—11 mendahului Fase 17 atas permintaan pemilik. Palet warna tidak berubah
   (`RideCompColors` tetap), murni restyle komponen & layout. Komponen baru reusable: `Badge`,
@@ -232,7 +232,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 - **Task terakhir (Fase 23):** T23.0 — Mockup 5 layar workout terstruktur di canvas "RideComp — Alur Desain
   Aplikasi" baris 8 (D-191–D-194), disetujui pemilik 2026-12-22.
 - **Task terakhir:** T23.1 — Model data workout (`:core`), diterima pemilik 2026-12-22, di `main`
-  ([REPORT](phase/phase23-structured-workout/T23.1-model-workout/REPORT.md)). **Task berikutnya:** T23.2 (Room + editor). Fase aktif: **23**
+  ([REPORT](phase/phase23-structured-workout/T23.1-model-workout/REPORT.md)). **Task berjalan:** T23.2a Room `workouts` v14, menunggu review ([Report](phase/phase23-structured-workout/T23.2a-room-workout/REPORT.md)); sesudahnya T23.2b (UI). Fase aktif: **23**
   ([PLAN](phase/phase23-structured-workout/PHASE-PLAN.md) · [STATUS](phase/phase23-structured-workout/STATUS.md)).
   Fase 24–30 sudah berupa kerangka, urutan bukan wajib.
 - **Alur kerja baru (2026-12-22):** setiap task sekarang mengikuti ① Rencana → ①b **Desain UI** (wajib
@@ -268,7 +268,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 20 | Redesign layar ride & ikon Play tab Ride | Selesai (2/2, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [STATUS](phase/phase20-ride-screen-redesign/STATUS.md) |
 | 21 | Bantuan saat ride | Selesai total (5/5, di `main`, mockup T21.0 disetujui pemilik) | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md) |
 | 22 | Setelah ride | Selesai total (5/5), di `main` | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
-| 23 | Workout terstruktur | Berjalan (2/5) | [PHASE-PLAN](phase/phase23-structured-workout/PHASE-PLAN.md) · [STATUS](phase/phase23-structured-workout/STATUS.md) |
+| 23 | Workout terstruktur | Berjalan (2/6) | [PHASE-PLAN](phase/phase23-structured-workout/PHASE-PLAN.md) · [STATUS](phase/phase23-structured-workout/STATUS.md) |
 | 24 | Integrasi intervals.icu | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase24-intervals-icu/PHASE-PLAN.md) · [STATUS](phase/phase24-intervals-icu/STATUS.md) |
 | 25 | BLE sosial | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase25-ble-social/PHASE-PLAN.md) · [STATUS](phase/phase25-ble-social/STATUS.md) |
 | 26 | Cuaca | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase26-weather/PHASE-PLAN.md) · [STATUS](phase/phase26-weather/STATUS.md) |
