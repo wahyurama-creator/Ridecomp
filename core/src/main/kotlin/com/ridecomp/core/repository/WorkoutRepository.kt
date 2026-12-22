@@ -10,8 +10,11 @@ public interface WorkoutRepository {
     public suspend fun get(id: Long): Workout?
 
     /**
-     * Inserts when [Workout.id] is 0, else updates; returns the id. If the workout was deleted meanwhile
-     * (the update matches no row), inserts it as new instead of silently losing the edit.
+     * Inserts when [Workout.id] is 0, else updates; returns the id, which the caller must then use in
+     * place of its own (if the workout was deleted meanwhile, the update matches no row and this inserts
+     * it as new, under a different id, instead of silently losing the edit).
+     *
+     * @throws IllegalArgumentException if `ValidateWorkoutUseCase` finds [workout] invalid; call it first.
      */
     public suspend fun save(workout: Workout): Long
 
