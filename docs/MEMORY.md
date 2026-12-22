@@ -229,12 +229,11 @@ Peta lengkap: [INDEX.md](INDEX.md).
   Fase 21 — Bantuan saat ride SELESAI TOTAL (5/5) di `main`
   ([PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md)).
   Fase 19 dan 20 belum diuji langsung oleh pemilik.
-- **Task berikutnya:** Fase 23–30 sudah dijadwalkan (2026-12-22, pemilik setuju pengelompokan) — kerangka
-  awal (PHASE-PLAN + STATUS) sudah dibuat, task detail per fase ditulis saat fase itu dimulai
-  (tahap ① `core/10-FEATURE-CHECKLIST.md`). **Belum dipilih fase mana yang dimulai duluan** — tanya
-  pemilik fase berapa yang mau dikerjakan. Urutan di roadmap (23 Workout terstruktur → 24 intervals.icu
-  → 25 BLE sosial → 26 Cuaca → 27 Peta lanjutan → 28 Baterai adaptif → 29 Analisis lanjutan → 30 Backup
-  Google Drive) bukan urutan wajib, hanya urutan penulisan.
+- **Task terakhir (Fase 23):** T23.0 — Mockup 5 layar workout terstruktur di canvas "RideComp — Alur Desain
+  Aplikasi" baris 8 (D-191–D-194), disetujui pemilik 2026-12-22.
+- **Task berikutnya:** T23.1 — Model data workout terstruktur (`:core`). Fase aktif: **23**
+  ([PLAN](phase/phase23-structured-workout/PHASE-PLAN.md) · [STATUS](phase/phase23-structured-workout/STATUS.md)).
+  Fase 24–30 sudah berupa kerangka, urutan bukan wajib.
 - **Alur kerja baru (2026-12-22):** setiap task sekarang mengikuti ① Rencana → ①b **Desain UI** (wajib
   bila task menyentuh tampilan, direview pemilik sebelum lanjut) → ② Implementasi + test → ③ Code
   review → ④ Uji device fisik/simulasi → ⑤ **Create MR** → ⑥ Feature Report. Detail lengkap:
@@ -268,7 +267,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 20 | Redesign layar ride & ikon Play tab Ride | Selesai (2/2, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [STATUS](phase/phase20-ride-screen-redesign/STATUS.md) |
 | 21 | Bantuan saat ride | Selesai total (5/5, di `main`, mockup T21.0 disetujui pemilik) | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md) |
 | 22 | Setelah ride | Selesai total (5/5), di `main` | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
-| 23 | Workout terstruktur | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase23-structured-workout/PHASE-PLAN.md) · [STATUS](phase/phase23-structured-workout/STATUS.md) |
+| 23 | Workout terstruktur | Berjalan (1/5, T23.0 mockup disetujui) | [PHASE-PLAN](phase/phase23-structured-workout/PHASE-PLAN.md) · [STATUS](phase/phase23-structured-workout/STATUS.md) |
 | 24 | Integrasi intervals.icu | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase24-intervals-icu/PHASE-PLAN.md) · [STATUS](phase/phase24-intervals-icu/STATUS.md) |
 | 25 | BLE sosial | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase25-ble-social/PHASE-PLAN.md) · [STATUS](phase/phase25-ble-social/STATUS.md) |
 | 26 | Cuaca | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase26-weather/PHASE-PLAN.md) · [STATUS](phase/phase26-weather/STATUS.md) |
