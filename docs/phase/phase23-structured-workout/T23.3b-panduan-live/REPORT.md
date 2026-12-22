@@ -44,8 +44,8 @@ UI tanpa logika domain, tanpa `!!`, tanpa `@Suppress` baru, konstanta di token/k
   - Workout + rute: tetap terpilih setelah batal dan memilih lagi; hilang setelah pindah tab; pilihan (dan "tanpa workout")
     bertahan setelah proses dimatikan.
   - Halaman workout, target pas/di bawah, banner "Sebentar lagi", strip, step jarak, lewati step, workout selesai → LAP kembali.
-  - Layar 427×952, 360×720, dan 320×569 dp; tema terang dan gelap; bahasa Indonesia.
-- `/code-review medium` satu ronde: 8 temuan diperbaiki. Perbaikannya diuji (unit + emulator), tidak di-review lagi.
+  - Layar 427×952, 360×760, 360×720, dan 320×569 dp; tema terang dan gelap; bahasa Indonesia.
+- `/code-review medium` dua ronde (8 + 4 temuan), semua diperbaiki dan diuji (unit + emulator).
 - **Belum diuji:** tombol di kartu saran coach (emulator tidak punya data beban latihan; hanya unit test ViewModel), sensor
   HR/power sungguhan, HP fisik, build release, tampilan bahasa Inggris, TalkBack.
 
@@ -57,7 +57,7 @@ ride tanpa workout. Poin §D lain: tidak ada perubahan.
 Tidak ada RULE-EXCEPTION. Beda dari mockup 8.4 tercatat di D-214.
 
 ## 9. Risiko & bug yang diketahui
-12 temuan diperbaiki, 1 batasan yang sudah ada sebelumnya masih terbuka: [BUGS.md](BUGS.md).
+16 temuan diperbaiki, 1 batasan yang sudah ada sebelumnya masih terbuka: [BUGS.md](BUGS.md).
 
 ## 10. Cara menguji (untuk pemilik proyek)
 1. Latihan → Workout → buka satu workout → **Mulai ride dengan workout ini** → MULAI.

@@ -200,6 +200,13 @@ fun RideScreen(
     ergPresets: ErgPresets? = null,
     onTrainer: (TrainerAction) -> Unit = {},
 ) {
+    // Every GPS ride has a map page (D-90); with a route it follows the route (T3.5).
+    val hasMapPage = route != null || live.value.isGpsEnabled
+    val workout = live.value.workout
+    val hasWorkout = workout != null
+    val screens = remember(pages, hasMapPage, hasWorkout) { ridePages(pages, hasMapPage, hasWorkout) }
+    // Before every early return: a pause or an incident must not lose the rider's page.
+    val pagerState = rememberPagerState { screens.size }
     val incident = live.value.incident
     if (incident is IncidentState.Countdown) {
         IncidentCountdown(incident, live.value.nowMs, contactNames, onIncident, modifier)
@@ -218,12 +225,6 @@ fun RideScreen(
             }
             return@Column
         }
-        // Every GPS ride has a map page (D-90); with a route it follows the route (T3.5).
-        val hasMapPage = route != null || live.value.isGpsEnabled
-        val workout = live.value.workout
-        val hasWorkout = workout != null
-        val screens = remember(pages, hasMapPage, hasWorkout) { ridePages(pages, hasMapPage, hasWorkout) }
-        val pagerState = rememberPagerState { screens.size }
         val isWorkoutRunning = workout?.isFinished == false
         // On every page but its own, the running workout stays in sight as a strip (T23.3b).
         val hasStrip = isWorkoutRunning && isTallWindow()

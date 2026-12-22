@@ -164,7 +164,7 @@ class PreRideViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), GpsStatus.Searching())
 
     /** Saved, also as "none": a check restored after its process was killed keeps the rider's choice. */
-    private val workoutId = savedState.getStateFlow(KEY_WORKOUT, args.workoutId)
+    val workoutId: StateFlow<Long?> = savedState.getStateFlow(KEY_WORKOUT, args.workoutId)
 
     init {
         viewModelScope.launch {
@@ -227,7 +227,8 @@ class PreRideViewModel(
             state.selected?.id,
             state.route?.id,
             withSession = state.session != null && state.isSessionOn && state.workout == null,
-            workoutId = state.workout?.workout?.id,
+            // Not from the state: there the workout is missing until the list is read.
+            workoutId = workoutId.value,
         )
         sendEffect(PreRideEffect.OpenRide)
     }

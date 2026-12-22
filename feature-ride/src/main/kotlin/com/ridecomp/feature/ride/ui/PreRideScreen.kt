@@ -85,7 +85,8 @@ fun PreRideRoute(
     pickedWorkoutId: Long? = null,
     onWorkoutTaken: () -> Unit = {},
     onCancel: () -> Unit = {},
-    /** Gets the chosen workout, to keep it for the ride with the new route. */
+    /** The workout chosen now, to keep it for a ride with another route. */
+    onWorkoutChange: (workoutId: Long?) -> Unit = {},
     onChooseRoute: (workoutId: Long?) -> Unit = {},
     onChooseWorkout: () -> Unit = {},
     onManageBikes: () -> Unit = {},
@@ -97,11 +98,13 @@ fun PreRideRoute(
 ) {
     val gps by viewModel.gpsStatus.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val workoutId by viewModel.workoutId.collectAsStateWithLifecycle()
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             PreRideEffect.OpenRide -> onStarted()
         }
     }
+    LaunchedEffect(workoutId) { onWorkoutChange(workoutId) }
     LaunchedEffect(pickedWorkoutId) {
         pickedWorkoutId?.let {
             viewModel.onEvent(PreRideUiEvent.SelectWorkout(it))
@@ -113,7 +116,7 @@ fun PreRideRoute(
         state = state,
         onEvent = viewModel::onEvent,
         onCancel = onCancel,
-        onChooseRoute = { onChooseRoute(state.workout?.workout?.id) },
+        onChooseRoute = { onChooseRoute(workoutId) },
         onChooseWorkout = onChooseWorkout,
         onManageBikes = onManageBikes,
         modifier = modifier,

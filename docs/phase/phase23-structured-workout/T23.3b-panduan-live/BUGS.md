@@ -11,7 +11,7 @@ Semua ditemukan sebelum merge (2026-12-23).
 4. **[fixed]** Layar 320×569 dp dengan dua banner: sisa step dan nilai target terpotong. Diperbaiki: baris "Berikutnya" ikut
    mengalah.
 
-## Code review (`/code-review medium`)
+## Code review ronde 1 (`/code-review medium`)
 
 5. **[fixed]** Workout yang menunggu pilihan rute bisa menempel ke ride lain. Diperbaiki: disimpan di tab Rute dan hilang saat
    rider meninggalkan tab itu.
@@ -25,7 +25,16 @@ Semua ditemukan sebelum merge (2026-12-23).
 11. **[fixed]** "Sebentar lagi" dan "Berikutnya" menyebut target yang tidak bisa diukur. Diperbaiki.
 12. **[fixed]** Angka tanpa nama di urutan halaman dan jumlah baris. Diperbaiki.
 
+## Code review ronde 2
+
+13. **[fixed]** Setelah PAUSE–LANJUTKAN, layar ride kembali ke halaman pertama (halaman workout), juga setelah workout selesai.
+    Diperbaiki: halaman terakhir diingat. Terbukti di emulator.
+14. **[fixed]** MULAI ditekan sebelum daftar workout terbaca: ride berjalan tanpa workout. Diperbaiki + test.
+15. **[fixed]** Workout yang dihapus/diganti di pra-ride muncul lagi saat memilih rute lain. Diperbaiki. Terbukti di emulator.
+16. **[fixed]** Strip dengan dua banner bisa memotong angka di layar 680–750 dp. Diperbaiki: strip mulai 760 dp; dicek di
+    360×760 dp dengan dua banner.
+
 ## Batasan yang diketahui
 
-13. **[open]** Halaman data biasa (8 kolom) di layar 320×569 dp memotong nilainya saat ada banner. Terjadi juga tanpa workout,
+17. **[open]** Halaman data biasa (8 kolom) di layar 320×569 dp memotong nilainya saat ada banner. Terjadi juga tanpa workout,
     jadi bukan dari task ini; perlu task tersendiri.

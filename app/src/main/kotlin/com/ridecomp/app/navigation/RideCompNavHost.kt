@@ -587,6 +587,11 @@ private fun NavHostController.chooseRouteFor(workoutId: Long?) {
     if (!popBackStack(TopLevelDestination.ROUTES.route, inclusive = false)) {
         navigateToTopLevel(TopLevelDestination.ROUTES)
     }
+    keepForNextRoute(workoutId)
+}
+
+/** Lets [workoutId] (null = none) wait with the routes list, when that is open. */
+private fun NavHostController.keepForNextRoute(workoutId: Long?) {
     routesEntry()?.savedStateHandle?.set(WorkoutRoutes.KEY_WAITING, workoutId)
 }
 
@@ -690,6 +695,7 @@ private fun NavGraphBuilder.preRideDestination(navController: NavHostController)
             onWorkoutTaken = { entry.savedStateHandle[WorkoutRoutes.KEY_PICKED] = null },
             onChooseWorkout = { navController.navigate(WorkoutRoutes.WORKOUTS) { launchSingleTop = true } },
             onCancel = { navController.popBackStack() },
+            onWorkoutChange = { navController.keepForNextRoute(it) },
             onChooseRoute = { navController.chooseRouteFor(it) },
             onManageBikes = { navController.navigate(BikeRoutes.BIKES) },
             onOpenProfile = { navController.navigate(AppRoutes.PROFILE) },

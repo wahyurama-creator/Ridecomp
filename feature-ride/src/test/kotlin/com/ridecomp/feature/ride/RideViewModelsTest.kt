@@ -223,6 +223,15 @@ class RideViewModelsTest {
     }
 
     @Test
+    fun `start uses the chosen workout even before the workout list is read`() = runTest {
+        val viewModel = preRideViewModel(args = PreRideArgs(workoutId = 7L))
+        assertNull(viewModel.uiState.value.workout)
+
+        viewModel.onEvent(PreRideUiEvent.Start)
+        assertEquals(7L, controller.startedWorkoutId)
+    }
+
+    @Test
     fun `a restored pre-ride check keeps the chosen or removed workout`() = runTest {
         val step = WorkoutItem.Single(WorkoutStep(StepKind.WORK, StepEnd.Time(60), StepTarget.None))
         val first = workouts.save(Workout(name = "Tempo", items = listOf(step)))
