@@ -53,6 +53,11 @@ class WorkoutLabelsTest {
         // Speed comes from the phone; a short GPS gap must not make the page jump.
         val speed = StepTarget.Speed(8.0, 9.0)
         assertEquals(speed, LiveRide(workout = status(speed)).shownTarget())
+        // Indoors there is no GPS: only a speed sensor (or a value from the trainer) can tell the speed.
+        val indoor = LiveRide(workout = status(speed), isGpsEnabled = false)
+        assertNull(indoor.shownTarget())
+        assertNull(indoor.withSensor(SensorKind.HEART_RATE).shownTarget())
+        assertEquals(speed, indoor.withSensor(SensorKind.SPEED_CADENCE).shownTarget())
         assertNull(LiveRide(workout = status()).shownTarget())
         assertNull(LiveRide().shownTarget())
     }

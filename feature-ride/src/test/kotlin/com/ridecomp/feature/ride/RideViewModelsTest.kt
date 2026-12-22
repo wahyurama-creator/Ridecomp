@@ -1,5 +1,6 @@
 package com.ridecomp.feature.ride
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.ridecomp.core.engine.map.NetworkStatus
 import com.ridecomp.core.engine.recording.LiveRide
@@ -148,6 +149,7 @@ class RideViewModelsTest {
     private fun preRideViewModel(
         location: FakeLocationSource = FakeLocationSource(),
         args: PreRideArgs = PreRideArgs(),
+        savedState: SavedStateHandle = SavedStateHandle(),
     ) = PreRideViewModel(
         args,
         PreRideUseCases(
@@ -170,6 +172,7 @@ class RideViewModelsTest {
             ),
             PreRideWorkoutUseCases(ObserveWorkoutsUseCase(workouts), SummarizeWorkoutUseCase()),
         ),
+        savedState,
     )
 
     @Test
@@ -217,6 +220,22 @@ class RideViewModelsTest {
         viewModel.onEvent(PreRideUiEvent.Start)
         assertNull(controller.startedWorkoutId)
         assertTrue(controller.startedWithSession)
+    }
+
+    @Test
+    fun `a restored pre-ride check keeps the chosen or removed workout`() = runTest {
+        val step = WorkoutItem.Single(WorkoutStep(StepKind.WORK, StepEnd.Time(60), StepTarget.None))
+        val first = workouts.save(Workout(name = "Tempo", items = listOf(step)))
+        val second = workouts.save(Workout(name = "Sprint", items = listOf(step)))
+        val args = PreRideArgs(workoutId = first)
+        val savedState = SavedStateHandle()
+        preRideViewModel(args = args, savedState = savedState).onEvent(PreRideUiEvent.SelectWorkout(second))
+
+        val restored = preRideViewModel(args = args, savedState = savedState)
+        assertEquals("Sprint", restored.uiState.value.workout?.workout?.name)
+
+        restored.onEvent(PreRideUiEvent.ClearWorkout)
+        assertNull(preRideViewModel(args = args, savedState = savedState).uiState.value.workout)
     }
 
     @Test

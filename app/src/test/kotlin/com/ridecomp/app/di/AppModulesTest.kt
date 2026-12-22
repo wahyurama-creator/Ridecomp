@@ -1,5 +1,6 @@
 package com.ridecomp.app.di
 
+import androidx.lifecycle.SavedStateHandle
 import com.ridecomp.app.AppViewModel
 import com.ridecomp.core.engine.backup.BackupManifestCodec
 import com.ridecomp.core.engine.safety.IncidentManager
@@ -128,6 +129,7 @@ import com.ridecomp.feature.ride.viewmodel.ComponentEditorViewModel
 import com.ridecomp.feature.ride.viewmodel.ComponentTarget
 import com.ridecomp.feature.ride.viewmodel.DataPagesEditorViewModel
 import com.ridecomp.feature.ride.viewmodel.HomeViewModel
+import com.ridecomp.feature.ride.viewmodel.PreRideArgs
 import com.ridecomp.feature.ride.viewmodel.PreRideViewModel
 import com.ridecomp.feature.ride.viewmodel.RideViewModel
 import com.ridecomp.feature.ride.viewmodel.SummaryViewModel
@@ -289,7 +291,7 @@ class AppModulesTest {
 
         assertNotNull(koin.get<AppViewModel>())
         assertNotNull(koin.get<HomeViewModel>())
-        assertNotNull(koin.get<PreRideViewModel>())
+        assertNotNull(koin.get<PreRideViewModel> { parametersOf(PreRideArgs(), SavedStateHandle()) })
         assertNotNull(koin.get<RideViewModel>())
         assertNotNull(koin.get<SummaryViewModel>())
         assertNotNull(koin.get<ProfileViewModel>())

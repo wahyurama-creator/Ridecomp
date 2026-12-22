@@ -43,6 +43,7 @@ import com.ridecomp.feature.ride.model.MetricUnitLabels
 import com.ridecomp.feature.ride.model.RideMetric
 import com.ridecomp.feature.ride.model.TARGET_RANGE_FRACTION
 import com.ridecomp.feature.ride.model.bounds
+import com.ridecomp.feature.ride.model.canMeasure
 import com.ridecomp.feature.ride.model.format
 import com.ridecomp.feature.ride.model.metric
 import com.ridecomp.feature.ride.model.range
@@ -68,11 +69,12 @@ import com.ridecomp.ui.theme.WindowWidthClass
  * the text: the page counts them down, and TalkBack would read a changing banner every second.
  */
 @Composable
-fun WorkoutStepBanner(status: WorkoutStatus?, formatter: UnitFormatter, labels: MetricUnitLabels) {
-    if (status?.isEndingSoon != true) return
+fun WorkoutStepBanner(live: LiveRide, formatter: UnitFormatter, labels: MetricUnitLabels) {
+    val status = live.workout?.takeIf { it.isEndingSoon } ?: return
     AlertBanner(
-        message = status.next?.let { stringResource(R.string.ride_workout_soon, it.step.summary(formatter, labels)) }
-            ?: stringResource(R.string.ride_workout_soon_finish),
+        message = status.next?.step?.let {
+            stringResource(R.string.ride_workout_soon, it.summary(formatter, labels, live.canMeasure(it.target)))
+        } ?: stringResource(R.string.ride_workout_soon_finish),
         severity = AlertSeverity.ACCENT,
         iconRes = UiR.drawable.ic_bell,
     )
@@ -125,9 +127,9 @@ fun WorkoutPage(live: State<LiveRide>, formatter: UnitFormatter, labels: MetricU
             .padding(horizontal = RideCompDimens.spacingSm, vertical = RideCompDimens.spacingXs),
     ) {
         val dataRows = when {
-            maxHeight >= RideCompDimens.workoutTwoDataRowsMinHeight -> 2
+            maxHeight >= RideCompDimens.workoutTwoDataRowsMinHeight -> MAX_DATA_ROWS
             // The "done" card is lower than the step and its target.
-            status.isFinished -> if (maxHeight >= RideCompDimens.workoutOneDataRowMinHeight) 2 else 1
+            status.isFinished -> if (maxHeight >= RideCompDimens.workoutOneDataRowMinHeight) MAX_DATA_ROWS else 1
             maxHeight >= RideCompDimens.workoutOneDataRowMinHeight -> 1
             else -> 0
         }
@@ -139,7 +141,7 @@ fun WorkoutPage(live: State<LiveRide>, formatter: UnitFormatter, labels: MetricU
                 if (target != null) TargetCard(target, status, formatter, labels, Modifier.weight(TARGET_WEIGHT))
             }
             DataRows(dataRows, target, live, formatter, labels, Modifier.weight(1f))
-            if (!status.isFinished) NextStepRow(status.next, formatter, labels)
+            if (!status.isFinished) NextStepRow(status.next?.step, live.value, formatter, labels)
         }
     }
 }
@@ -323,7 +325,7 @@ private fun TotalField(status: WorkoutStatus?, formatter: UnitFormatter, modifie
 }
 
 @Composable
-private fun NextStepRow(next: FlatStep?, formatter: UnitFormatter, labels: MetricUnitLabels) {
+private fun NextStepRow(next: WorkoutStep?, live: LiveRide, formatter: UnitFormatter, labels: MetricUnitLabels) {
     val colors = RideCompTheme.colors
     Row(
         modifier = Modifier
@@ -338,7 +340,8 @@ private fun NextStepRow(next: FlatStep?, formatter: UnitFormatter, labels: Metri
             color = colors.textSecondary,
         )
         Text(
-            text = next?.step?.summary(formatter, labels) ?: stringResource(R.string.ride_workout_next_finish),
+            text = next?.summary(formatter, labels, live.canMeasure(next.target))
+                ?: stringResource(R.string.ride_workout_next_finish),
             style = RideCompTheme.typography.bodyStrong,
             color = colors.textPrimary,
             maxLines = NEXT_STEP_MAX_LINES,
@@ -375,6 +378,7 @@ private val PAGE_METRICS =
     listOf(RideMetric.HEART_RATE, RideMetric.CADENCE, RideMetric.SPEED, RideMetric.DISTANCE)
 private const val PAGE_METRIC_COUNT = 3
 private const val COLUMNS = 2
+private const val MAX_DATA_ROWS = 2
 private const val NEXT_STEP_MAX_LINES = 2
 private const val STEP_WEIGHT = 1.6f
 private const val TARGET_WEIGHT = 1.4f
@@ -403,7 +407,7 @@ private fun WorkoutPreview(status: WorkoutStatus) {
     val labels = rememberMetricUnitLabels()
     RideCompPreview {
         Column(modifier = Modifier.height(RideCompDimens.previewPageHeight)) {
-            WorkoutStepBanner(status, formatter, labels)
+            WorkoutStepBanner(live.value, formatter, labels)
             WorkoutStrip(status, formatter)
             WorkoutPage(live, formatter, labels)
         }

@@ -229,7 +229,7 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
                     }
                 },
                 onDeleted = { navController.popBackStack() },
-                onRideRoute = { navController.navigate(AppRoutes.preRide(it, ChosenWorkout.take())) },
+                onRideRoute = { navController.navigate(AppRoutes.preRide(it, navController.workoutOfRouteChoice())) },
             )
         }
         composable(AppRoutes.SENSORS) {
@@ -320,10 +320,7 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
 private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
     composable(TopLevelDestination.HOME.route) {
         HomeRoute(
-            onOpenPreRide = {
-                ChosenWorkout.take()
-                navController.navigate(AppRoutes.preRide())
-            },
+            onOpenPreRide = { navController.navigate(AppRoutes.preRide()) },
             onOpenRide = { navController.navigate(AppRoutes.RIDE) { launchSingleTop = true } },
             onOpenBackup = { navController.navigate(AppRoutes.BACKUP) },
             tipContent = {
@@ -357,10 +354,7 @@ private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
 private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
     composable(TopLevelDestination.HISTORY.route) {
         HistoryRoute(
-            onStartRide = {
-                ChosenWorkout.take()
-                navController.navigate(AppRoutes.preRide())
-            },
+            onStartRide = { navController.navigate(AppRoutes.preRide()) },
             onOpenActivity = { id -> navController.navigate(AppRoutes.activityDetail(id)) },
             onOpenActivityMap = { id -> navController.navigate(AppRoutes.activityMap(id)) },
             onRestore = { navController.navigate(AppRoutes.BACKUP) },
@@ -522,6 +516,9 @@ object WorkoutRoutes {
 
     /** Saved state key of the pre-ride check: the workout picked for it. */
     const val KEY_PICKED = "pickedWorkoutId"
+
+    /** Saved state key of the routes tab: the workout of the pre-ride check that asked for a route. */
+    const val KEY_WAITING = "waitingWorkoutId"
     private const val EDITOR_PATH = "workout_editor"
     const val EDITOR = "$EDITOR_PATH?$ARG_WORKOUT_ID={$ARG_WORKOUT_ID}&$ARG_TEMPLATE={$ARG_TEMPLATE}"
 
@@ -582,17 +579,26 @@ private fun NavHostController.rideWorkout(workoutId: Long) {
 }
 
 /**
- * The workout of a pre-ride check whose rider went to choose a route: that is another tab, which ends in a new
- * check, so the workout waits here meanwhile.
+ * From the pre-ride check to the routes to choose one. That ends in a new check, so the chosen workout waits with
+ * the routes list: it stays for a second look at another route, survives process death, and goes when the rider
+ * leaves the tab ([navigateToTopLevel]).
  */
-private object ChosenWorkout {
-    private var id: Long? = null
-
-    fun keep(workoutId: Long?) {
-        id = workoutId
+private fun NavHostController.chooseRouteFor(workoutId: Long?) {
+    if (!popBackStack(TopLevelDestination.ROUTES.route, inclusive = false)) {
+        navigateToTopLevel(TopLevelDestination.ROUTES)
     }
+    routesEntry()?.savedStateHandle?.set(WorkoutRoutes.KEY_WAITING, workoutId)
+}
 
-    fun take(): Long? = id.also { id = null }
+/** The workout that waits for a route, or null. */
+private fun NavHostController.workoutOfRouteChoice(): Long? =
+    routesEntry()?.savedStateHandle?.get<Long>(WorkoutRoutes.KEY_WAITING)
+
+/** The routes tab, when it is open. */
+private fun NavHostController.routesEntry(): NavBackStackEntry? = try {
+    getBackStackEntry(TopLevelDestination.ROUTES.route)
+} catch (_: IllegalArgumentException) {
+    null
 }
 
 /** Training plans (T7.4). */
@@ -644,8 +650,11 @@ private fun NavGraphBuilder.planGraph(navController: NavHostController) {
     }
 }
 
-/** Switches tab without stacking duplicates and keeps each tab's state. */
+/** Switches tab without stacking duplicates and keeps each tab's state, but not a workout waiting for a route. */
 fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
+    if (destination != TopLevelDestination.ROUTES) {
+        routesEntry()?.savedStateHandle?.remove<Long>(WorkoutRoutes.KEY_WAITING)
+    }
     navigate(destination.route) {
         popUpTo(graph.startDestinationId) { saveState = true }
         launchSingleTop = true
@@ -681,10 +690,7 @@ private fun NavGraphBuilder.preRideDestination(navController: NavHostController)
             onWorkoutTaken = { entry.savedStateHandle[WorkoutRoutes.KEY_PICKED] = null },
             onChooseWorkout = { navController.navigate(WorkoutRoutes.WORKOUTS) { launchSingleTop = true } },
             onCancel = { navController.popBackStack() },
-            onChooseRoute = { workoutId ->
-                ChosenWorkout.keep(workoutId)
-                navController.navigateToTopLevel(TopLevelDestination.ROUTES)
-            },
+            onChooseRoute = { navController.chooseRouteFor(it) },
             onManageBikes = { navController.navigate(BikeRoutes.BIKES) },
             onOpenProfile = { navController.navigate(AppRoutes.PROFILE) },
             onOpenSensors = { navController.navigate(AppRoutes.SENSORS) },

@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -216,25 +218,30 @@ fun RideScreen(
             }
             return@Column
         }
-        RideBanners(live.value, formatter, onAction)
-        LapDoneBanner(live.value, formatter)
-        WorkoutStepBanner(live.value.workout, formatter, labels)
-        GuidanceBanners(live.value, formatter)
-        live.value.target?.let { SessionTargetBar(it, formatter) }
-        if (trainer.isConnected) TrainerBar(trainer, ergPresets, onTrainer)
         // Every GPS ride has a map page (D-90); with a route it follows the route (T3.5).
         val hasMapPage = route != null || live.value.isGpsEnabled
-        val hasWorkout = live.value.workout != null
+        val workout = live.value.workout
+        val hasWorkout = workout != null
         val screens = remember(pages, hasMapPage, hasWorkout) { ridePages(pages, hasMapPage, hasWorkout) }
         val pagerState = rememberPagerState { screens.size }
+        val isWorkoutRunning = workout?.isFinished == false
+        // On every page but its own, the running workout stays in sight as a strip (T23.3b).
+        val hasStrip = isWorkoutRunning && isTallWindow()
+        val isWorkoutInSight = hasStrip || screens.getOrNull(pagerState.currentPage) == RidePage.Workout
+        LiveBanners(live.value, formatter, labels, onAction, isWorkoutInSight)
+        if (trainer.isConnected) TrainerBar(trainer, ergPresets, onTrainer)
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.weight(1f).pointerInput(Unit) {
                 detectTapGestures(onDoubleTap = { isStatusBarVisible = !isStatusBarVisible })
             },
         ) { index ->
-            RidePageContent(screens[index], live, formatter, labels, route, isMain = index == mainIndex(screens)) {
-                NavigationPage(route, map, live, formatter, labels, onToggleBackToStart)
+            Column(modifier = Modifier.fillMaxSize()) {
+                val page = screens[index]
+                if (hasStrip && page != RidePage.Workout) WorkoutStrip(workout, formatter)
+                RidePageContent(page, live, formatter, labels, route, isMain = index == mainIndex(screens)) {
+                    NavigationPage(route, map, live, formatter, labels, onToggleBackToStart)
+                }
             }
         }
         if (screens.size > 1) {
@@ -244,14 +251,26 @@ fun RideScreen(
                 description = stringResource(R.string.ride_page_indicator, pagerState.currentPage + 1, screens.size),
             )
         }
-        RideControlBar(status, onAction, isSkippingStep = live.value.workout?.isFinished == false)
+        RideControlBar(status, onAction, isSkippingStep = isWorkoutRunning)
     }
 }
 
-/**
- * One page; on every page but its own, the workout stays in sight as a strip (T23.3b). Not on a short screen:
- * there the strip would cut off the page's values.
- */
+/** Everything that may show up above the pages. */
+@Composable
+private fun LiveBanners(
+    live: LiveRide,
+    formatter: UnitFormatter,
+    labels: MetricUnitLabels,
+    onAction: (RideAction) -> Unit,
+    isWorkoutInSight: Boolean,
+) {
+    RideBanners(live, formatter, onAction)
+    LapDoneBanner(live, formatter, isWorkoutInSight)
+    WorkoutStepBanner(live, formatter, labels)
+    GuidanceBanners(live, formatter)
+    live.target?.let { SessionTargetBar(it, formatter) }
+}
+
 @Composable
 private fun RidePageContent(
     page: RidePage,
@@ -262,17 +281,20 @@ private fun RidePageContent(
     isMain: Boolean,
     navigation: @Composable () -> Unit,
 ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val hasStrip = page != RidePage.Workout && maxHeight >= RideCompDimens.workoutStripMinPageHeight
-        Column {
-            if (hasStrip) live.value.workout?.let { WorkoutStrip(it, formatter) }
-            when (page) {
-                RidePage.Workout -> WorkoutPage(live, formatter, labels)
-                RidePage.Navigation -> navigation()
-                is RidePage.Data -> DataPageContent(page.page, live, formatter, labels, route, isMain)
-            }
-        }
+    when (page) {
+        RidePage.Workout -> WorkoutPage(live, formatter, labels)
+        RidePage.Navigation -> navigation()
+        is RidePage.Data -> DataPageContent(page.page, live, formatter, labels, route, isMain)
     }
+}
+
+/**
+ * Room for the workout strip above a full page. By the window, not the page: a banner makes the page lower, and
+ * the strip must not vanish while a step ends.
+ */
+@Composable
+private fun isTallWindow(): Boolean = with(LocalDensity.current) {
+    LocalWindowInfo.current.containerSize.height.toDp() >= RideCompDimens.workoutStripMinWindowHeight
 }
 
 /** The first data page: the one a live segment replaces. */
@@ -289,13 +311,16 @@ private sealed interface RidePage {
 
 /**
  * Page order Utama · Peta · Tanjakan · Lap (13-UI-SCREENS §2 PageIndicator, 02-DESIGN §3.4): the map
- * page comes second, after the first data page. A workout leads: its page opens first (T23.3b).
+ * page comes after the first data page. A workout leads: its page opens first (T23.3b).
  */
 private fun ridePages(pages: List<DataPage>, hasMapPage: Boolean, hasWorkout: Boolean): List<RidePage> = buildList {
-    if (hasWorkout) add(RidePage.Workout)
     addAll(pages.map { RidePage.Data(it) })
-    if (hasMapPage) add((if (hasWorkout) 2 else 1).coerceAtMost(size), RidePage.Navigation)
+    if (hasMapPage) add(MAP_PAGE_INDEX.coerceAtMost(size), RidePage.Navigation)
+    if (hasWorkout) add(0, RidePage.Workout)
 }
+
+/** Place of the map page among the data pages. */
+private const val MAP_PAGE_INDEX = 1
 
 @Composable
 private fun DataPageContent(
@@ -572,14 +597,21 @@ private fun RouteProfile(route: RouteView, live: State<LiveRide>) {
 
 /**
  * "Lap 1 done · 2:04 · 0.72 km" for the first seconds of the next lap: the LAP button (or an auto lap) gets
- * a visible answer on every page, not only on the lap page (novice test, D-86).
+ * a visible answer on every page, not only on the lap page (novice test, D-86). A step of a workout that is
+ * in sight ([isWorkoutInSight]) needs none; its last step tells that the workout is done.
  */
 @Composable
-private fun LapDoneBanner(live: LiveRide, formatter: UnitFormatter) {
-    val lap = live.lap?.takeIf { it.elapsedMs <= LAP_BANNER_MS && !live.isLapOfWorkout(it.number - 1) } ?: return
+private fun LapDoneBanner(live: LiveRide, formatter: UnitFormatter, isWorkoutInSight: Boolean) {
+    val lap = live.lap?.takeIf { it.elapsedMs <= LAP_BANNER_MS } ?: return
+    val number = lap.number - 1
     val previousMs = lap.previousLapMs
     val previousM = lap.previousLapDistanceM
-    if (previousMs != null && previousM != null) LapDoneMessage(lap.number - 1, previousMs, previousM, formatter)
+    when {
+        previousMs == null || previousM == null || (isWorkoutInSight && live.isLapOfWorkout(number)) -> Unit
+        live.workout?.stepCount == number ->
+            AlertBanner(message = stringResource(R.string.ride_workout_done), severity = AlertSeverity.OK)
+        else -> LapDoneMessage(number, previousMs, previousM, formatter)
+    }
 }
 
 @Composable

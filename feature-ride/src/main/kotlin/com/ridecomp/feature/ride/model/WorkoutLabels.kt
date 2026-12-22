@@ -6,6 +6,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.recording.LiveRide
+import com.ridecomp.core.engine.sensors.SensorKind
 import com.ridecomp.core.engine.training.WorkoutStatus
 import com.ridecomp.core.model.StepEnd
 import com.ridecomp.core.model.StepKind
@@ -45,15 +46,15 @@ fun WorkoutStatus.stepTitle(): String {
     }
 }
 
-/** "Recovery · 1 km · 85–95 rpm". */
+/** "Recovery · 1 km · 85–95 rpm"; the target only when the ride can measure it ([hasTarget]). */
 @Composable
-fun WorkoutStep.summary(formatter: UnitFormatter, labels: MetricUnitLabels): String = listOfNotNull(
+fun WorkoutStep.summary(formatter: UnitFormatter, labels: MetricUnitLabels, hasTarget: Boolean): String = listOfNotNull(
     stringResource(kind.labelRes()),
     when (val stepEnd = end) {
         is StepEnd.Time -> formatter.duration(stepEnd.durationS * Units.MS_PER_SECOND)
         is StepEnd.Distance -> formatter.planned(stepEnd.distanceM)
     },
-    target.range(formatter, labels),
+    if (hasTarget) target.range(formatter, labels) else null,
 ).joinToString(SEPARATOR)
 
 /** "55:00 · 10 steps", with the distance of distance steps when there are any. */
@@ -107,8 +108,18 @@ fun StepTarget.bounds(): Pair<Double, Double>? = when (this) {
 fun LiveRide.shownTarget(): StepTarget? {
     val status = workout ?: return null
     return status.step?.step?.target?.takeIf { target ->
-        val metric = target.metric()
-        metric != null && (status.targetValue != null || metric.isAvailable(sensors.snapshot.states.keys))
+        target != StepTarget.None && (status.targetValue != null || canMeasure(target))
+    }
+}
+
+/** This ride has a source for [target]'s value: its sensor, or for speed the GPS or a speed sensor. */
+fun LiveRide.canMeasure(target: StepTarget): Boolean {
+    val sensorsInUse = sensors.snapshot.states.keys
+    return when (target) {
+        StepTarget.None -> false
+        is StepTarget.Speed -> isGpsEnabled || SensorKind.SPEED_CADENCE in sensorsInUse
+        is StepTarget.HeartRate, is StepTarget.Power, is StepTarget.Cadence ->
+            target.metric()?.isAvailable(sensorsInUse) == true
     }
 }
 
@@ -133,5 +144,5 @@ fun WorkoutStatus.stepFraction(): Float {
     return (1.0 - left).toFloat().coerceIn(0f, 1f)
 }
 
-/** Lap [number] is a step of the workout: the workout page already told about it. */
+/** Lap [number] is a step of the workout. */
 fun LiveRide.isLapOfWorkout(number: Int): Boolean = workout?.let { number <= it.stepCount } == true

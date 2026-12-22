@@ -1,6 +1,7 @@
 package com.ridecomp.feature.ride.viewmodel
 
 import androidx.compose.runtime.Immutable
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.engine.recording.BatteryStatus
 import com.ridecomp.core.engine.route.Route
@@ -35,7 +36,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -150,8 +150,11 @@ private data class RideChoice(val bikes: BikeChoice, val profiles: ProfileChoice
  * location updates (BAT-01, CO-07).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class PreRideViewModel(args: PreRideArgs, private val useCases: PreRideUseCases) :
-    UdfViewModel<PreRideUiState, PreRideUiEvent, PreRideEffect>(PreRideUiState(useCases.readBattery())) {
+class PreRideViewModel(
+    args: PreRideArgs,
+    private val useCases: PreRideUseCases,
+    private val savedState: SavedStateHandle,
+) : UdfViewModel<PreRideUiState, PreRideUiEvent, PreRideEffect>(PreRideUiState(useCases.readBattery())) {
     private val choice = combine(useCases.bikes.observeBikes(), useCases.bikes.observeProfiles(), ::RideChoice)
 
     val gpsStatus: StateFlow<GpsStatus> = choice
@@ -160,7 +163,8 @@ class PreRideViewModel(args: PreRideArgs, private val useCases: PreRideUseCases)
         .flatMapLatest { isGpsUsed -> if (isGpsUsed) useCases.observeGps() else flowOf(GpsStatus.NotUsed) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), GpsStatus.Searching())
 
-    private val workoutId = MutableStateFlow(args.workoutId)
+    /** Saved, also as "none": a check restored after its process was killed keeps the rider's choice. */
+    private val workoutId = savedState.getStateFlow(KEY_WORKOUT, args.workoutId)
 
     init {
         viewModelScope.launch {
@@ -212,8 +216,8 @@ class PreRideViewModel(args: PreRideArgs, private val useCases: PreRideUseCases)
                 useCases.options.saveSettings(currentState.settings.copy(screenMode = event.mode))
             }
             is PreRideUiEvent.SessionOn -> updateState { copy(isSessionOn = event.isOn) }
-            is PreRideUiEvent.SelectWorkout -> workoutId.value = event.id
-            PreRideUiEvent.ClearWorkout -> workoutId.value = null
+            is PreRideUiEvent.SelectWorkout -> savedState[KEY_WORKOUT] = event.id
+            PreRideUiEvent.ClearWorkout -> savedState[KEY_WORKOUT] = null
             PreRideUiEvent.Start -> start(currentState)
         }
     }
@@ -231,5 +235,6 @@ class PreRideViewModel(args: PreRideArgs, private val useCases: PreRideUseCases)
     private companion object {
         /** Keeps GPS across quick configuration changes only (CO-07). */
         const val STOP_TIMEOUT_MS = 5_000L
+        const val KEY_WORKOUT = "chosenWorkoutId"
     }
 }
