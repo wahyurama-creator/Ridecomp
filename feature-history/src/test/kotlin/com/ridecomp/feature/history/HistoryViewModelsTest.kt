@@ -23,6 +23,7 @@ import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeOfflineMapRepository
 import com.ridecomp.core.testing.FakePressureSource
 import com.ridecomp.core.testing.FakeProfileRepository
+import com.ridecomp.core.testing.FakeRouteRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeStravaAccountStore
 import com.ridecomp.core.testing.FakeStravaApi
@@ -57,6 +58,7 @@ import com.ridecomp.core.usecase.ObserveStravaUploadUseCase
 import com.ridecomp.core.usecase.QueueStravaUploadUseCase
 import com.ridecomp.core.usecase.RecomputeTrainingUseCase
 import com.ridecomp.core.usecase.SaveActivityFileUseCase
+import com.ridecomp.core.usecase.SaveRideAsRouteUseCase
 import com.ridecomp.core.usecase.ShareActivityFileUseCase
 import com.ridecomp.core.usecase.StravaUploadRequests
 import com.ridecomp.core.usecase.SuggestExportFileNameUseCase
@@ -91,6 +93,7 @@ import kotlinx.coroutines.test.setMain
 class HistoryViewModelsTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val repository = FakeActivityRepository()
+    private val routeRepository = FakeRouteRepository()
     private val settings = FakeSettingsRepository()
     private val handler = FakeExportedFileHandler()
     private val store = FakeExportFileStore()
@@ -184,6 +187,12 @@ class HistoryViewModelsTest {
             dismissTip = DismissTipUseCase(guide),
             // The test phone has no barometer: climbing is shown as an estimate (D-148).
             hasBarometer = HasBarometerUseCase(FakePressureSource()),
+            saveAsRoute = SaveRideAsRouteUseCase(
+                repository,
+                routeRepository,
+                FakeClock(),
+                TestDispatcherProvider(dispatcher),
+            ),
         )
         val strava = ActivityStravaUseCases(
             ObserveStravaStatusUseCase(stravaStore, FakeStravaApi.SETUP),
@@ -341,6 +350,36 @@ class HistoryViewModelsTest {
         }
         assertNull(repository.get(id))
         assertTrue(viewModel.uiState.value.isMissing)
+    }
+
+    @Test
+    fun `save as route turns the ride's gps points into a route`() = runTest {
+        val id = repository.create(NewActivity("u1", "Gowes Pagi", FakeClock.DEFAULT_START_MS))
+        repository.appendSamples(
+            id,
+            (1..5).map {
+                RideSample(it * 1_000L, latDeg = -7.0 + it * 0.001, lonDeg = 110.0, distanceM = it * 10.0)
+            },
+        )
+        repository.finish(id, "Gowes Pagi", RideTotals(distanceM = 50.0), FakeClock.DEFAULT_START_MS + 5_000)
+        val viewModel = detailViewModel(id)
+
+        viewModel.onEvent(ActivityDetailUiEvent.SaveAsRoute)
+
+        assertEquals(FileMessage.ROUTE_SAVED, viewModel.uiState.value.message)
+        assertEquals(id, routeRepository.observeAll().first().single().sourceRideId)
+    }
+
+    @Test
+    fun `save as route fails for a ride without gps`() = runTest {
+        val id = repository.create(NewActivity("u2", "Indoor", FakeClock.DEFAULT_START_MS))
+        repository.finish(id, "Indoor", RideTotals(distanceM = 0.0), FakeClock.DEFAULT_START_MS + 1_000)
+        val viewModel = detailViewModel(id)
+
+        viewModel.onEvent(ActivityDetailUiEvent.SaveAsRoute)
+
+        assertEquals(FileMessage.ROUTE_FAILED, viewModel.uiState.value.message)
+        assertEquals(emptyList(), routeRepository.observeAll().first())
     }
 
     @Test

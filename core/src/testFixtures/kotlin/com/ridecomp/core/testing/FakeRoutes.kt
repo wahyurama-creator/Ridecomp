@@ -28,11 +28,22 @@ public class FakeRouteRepository : RouteRepository {
 
     override suspend fun save(route: NewRoute): Long {
         val id = nextId++
-        val saved = Route(id, route.name, route.sourceLabel, route.distanceM, route.ascentM, route.createdAtMs)
+        val saved = Route(
+            id,
+            route.name,
+            route.sourceLabel,
+            route.distanceM,
+            route.ascentM,
+            route.createdAtMs,
+            route.sourceRideId,
+        )
         routes.value = routes.value + (id to (saved to route.points))
         details[id] = route
         return id
     }
+
+    override suspend fun findIdsBySourceRide(rideId: Long): List<Long> =
+        routes.value.values.filter { it.first.sourceRideId == rideId }.map { it.first.id }
 
     override suspend fun getClimbs(id: Long): List<RouteClimb> = details[id]?.climbs.orEmpty()
 

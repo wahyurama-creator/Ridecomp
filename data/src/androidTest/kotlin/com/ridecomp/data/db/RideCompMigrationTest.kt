@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ridecomp.core.config.ProfileDefaults
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -216,6 +217,33 @@ class RideCompMigrationTest {
         }
     }
 
+    @Test
+    fun migrate_11_to_12_adds_source_ride_id_and_keeps_existing_routes() {
+        helper.createDatabase(TEST_DB_12, 11).apply {
+            execSQL(
+                "INSERT INTO routes (id, name, distance_m, ascent_m, created_at) " +
+                    "VALUES (1, 'Imported', 3000.0, 30.0, 5)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB_12, 12, true, RideCompMigrations.MIGRATION_11_12)
+
+        db.query("SELECT name, source_ride_id FROM routes WHERE id = 1").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals("Imported", cursor.getString(0))
+            assertTrue(cursor.isNull(1))
+        }
+        db.execSQL(
+            "INSERT INTO routes (id, name, distance_m, ascent_m, created_at, source_ride_id) " +
+                "VALUES (2, 'From ride', 1000.0, 10.0, 6, 42)",
+        )
+        db.query("SELECT source_ride_id FROM routes WHERE id = 2").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(42L, cursor.getLong(0))
+        }
+    }
+
     /** Road (id 1) and MTB (id 3), as seeded on a real install. */
     private fun SupportSQLiteDatabase.insertProfiles() {
         listOf(1 to "road", 3 to "mtb").forEachIndexed { order, (id, kind) ->
@@ -250,5 +278,6 @@ class RideCompMigrationTest {
         const val TEST_DB_8_EMPTY = "migration-8-empty-test.db"
         const val TEST_DB_9 = "migration-9-test.db"
         const val TEST_DB_11 = "migration-11-test.db"
+        const val TEST_DB_12 = "migration-12-test.db"
     }
 }

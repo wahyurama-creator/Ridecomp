@@ -18,7 +18,11 @@ public object RouteConfig {
 /** One stored route point with its distance from the start. */
 public data class RoutePoint(val latDeg: Double, val lonDeg: Double, val elevationM: Double?, val cumDistanceM: Double)
 
-/** A saved route (05-DATA-MODEL `routes`); [sourceLabel] is the original file name, text only (SEC-IN-04). */
+/**
+ * A saved route (05-DATA-MODEL `routes`); [sourceLabel] is the original file name, text only (SEC-IN-04).
+ * [sourceRideId] is the ride it was derived from (T22.1, "Jadikan rute"), null for GPX imports and reversed
+ * copies; no foreign key, a deleted ride does not take its derived route with it.
+ */
 public data class Route(
     val id: Long,
     val name: String,
@@ -26,6 +30,7 @@ public data class Route(
     val distanceM: Double,
     val ascentM: Double,
     val createdAtMs: Long,
+    val sourceRideId: Long? = null,
 )
 
 public data class NewRoute(
@@ -37,6 +42,7 @@ public data class NewRoute(
     val createdAtMs: Long,
     val climbs: List<RouteClimb> = emptyList(),
     val turns: List<RouteTurn> = emptyList(),
+    val sourceRideId: Long? = null,
 ) {
     public val hasElevation: Boolean get() = points.any { it.elevationM != null }
 

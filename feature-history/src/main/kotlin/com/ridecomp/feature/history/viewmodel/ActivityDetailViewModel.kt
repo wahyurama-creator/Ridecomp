@@ -30,6 +30,7 @@ import com.ridecomp.core.usecase.ObserveStravaStatusUseCase
 import com.ridecomp.core.usecase.ObserveStravaUploadUseCase
 import com.ridecomp.core.usecase.QueueStravaUploadUseCase
 import com.ridecomp.core.usecase.SaveActivityFileUseCase
+import com.ridecomp.core.usecase.SaveRideAsRouteUseCase
 import com.ridecomp.core.usecase.ShareActivityFileUseCase
 import com.ridecomp.core.usecase.SuggestExportFileNameUseCase
 import com.ridecomp.core.usecase.ZoneTimeSlice
@@ -53,7 +54,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Outcome message of the last file action, shown once. */
-enum class FileMessage { EXPORT_FAILED, SAVED }
+enum class FileMessage { EXPORT_FAILED, SAVED, ROUTE_SAVED, ROUTE_FAILED }
 
 @Immutable
 data class ActivityDetailUiState(
@@ -124,6 +125,9 @@ sealed interface ActivityDetailUiEvent {
     /** Queue (or retry) the upload to Strava. */
     data object UploadToStrava : ActivityDetailUiEvent
 
+    /** "Jadikan rute" (T22.1): saves the ride's track as a new route, replacing one made earlier from it. */
+    data object SaveAsRoute : ActivityDetailUiEvent
+
     /** "Jangan tampilkan lagi" on the heart-rate sensor card (T11.5). */
     data object DismissHeartRateTip : ActivityDetailUiEvent
 
@@ -148,6 +152,7 @@ data class ActivityDetailUseCases(
     val observeGuide: ObserveGuideUseCase,
     val dismissTip: DismissTipUseCase,
     val hasBarometer: HasBarometerUseCase,
+    val saveAsRoute: SaveRideAsRouteUseCase,
 )
 
 /** Activity detail (T1.13): totals, charts, laps; export/share FIT & GPX (T1.14); delete. */
@@ -182,6 +187,7 @@ class ActivityDetailViewModel(
     private val suggestName = useCases.suggestName
     private val delete = useCases.delete
     private val dismissTip = useCases.dismissTip
+    private val saveAsRoute = useCases.saveAsRoute
 
     init {
         viewModelScope.launch {
@@ -224,6 +230,9 @@ class ActivityDetailViewModel(
             ActivityDetailUiEvent.MessageShown -> updateState { copy(message = null) }
             ActivityDetailUiEvent.UploadToStrava -> viewModelScope.launch { strava.queueUpload(activityId) }
             ActivityDetailUiEvent.DismissHeartRateTip -> viewModelScope.launch { dismissTip(GuideTip.HEART_RATE_ZONES) }
+            ActivityDetailUiEvent.SaveAsRoute -> runFileAction(FileMessage.ROUTE_SAVED, FileMessage.ROUTE_FAILED) {
+                if (saveAsRoute(activityId) != null) Outcome.Success(Unit) else Outcome.Failure(Unit)
+            }
         }
     }
 
@@ -256,12 +265,16 @@ class ActivityDetailViewModel(
         }
     }
 
-    private fun runFileAction(successMessage: FileMessage?, action: suspend () -> Outcome<*, *>) {
+    private fun runFileAction(
+        successMessage: FileMessage?,
+        failureMessage: FileMessage = FileMessage.EXPORT_FAILED,
+        action: suspend () -> Outcome<*, *>,
+    ) {
         updateState { copy(isWorking = true) }
         viewModelScope.launch {
             val message = when (action()) {
                 is Outcome.Success -> successMessage
-                is Outcome.Failure -> FileMessage.EXPORT_FAILED
+                is Outcome.Failure -> failureMessage
             }
             updateState { copy(isWorking = false, message = message) }
         }

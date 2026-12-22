@@ -1,7 +1,7 @@
 ---
 phase: 22
 nama: "Setelah ride (ride jadi rute, garasi sepeda, rekap tahunan, tantangan lokal)"
-status: belum mulai
+status: berjalan (1/5, T22.1 menunggu review pemilik)
 dibuat: 2026-12-21
 ---
 
@@ -12,13 +12,14 @@ Dipilih pemilik 2026-12-21 dari bank ide berusaha kecil (D-182). Referensi: Stra
 
 ## 2. Batasan
 - Tanpa dependency baru, tanpa server; semua data lokal.
-- Migrasi DB v11 → v12 (T22.2) wajib `Migration` eksplisit + test migrasi; dilarang `fallbackToDestructiveMigration`.
+- Migrasi DB wajib `Migration` eksplisit + test migrasi; dilarang `fallbackToDestructiveMigration`.
+  v11→v12 sudah dipakai T22.1 (`routes.source_ride_id`, D-189); T22.2 memakai migrasi berikutnya (v12→v13).
 - Rekap & tantangan memakai komponen yang sudah ada (`StatGrid`, `Badge`, share card).
 
 ## 3. Task
-- [ ] **T22.0** — Update mockup di `docs/design/RideComp.figcraft` (halaman baru "Fase 22", file tunggal desain, D-183) untuk semua layar baru fase ini: aksi "Jadikan rute", layar garasi sepeda & komponen, rekap tahunan + share card, tantangan & badge. Dikerjakan sebelum implementasi; task lain mengacu ke mockup ini.
-- [ ] **T22.1** — Simpan ride jadi rute: aksi "Jadikan rute" di detail Riwayat, track disederhanakan lalu disimpan sebagai rute (muncul di tab Rute). Referensi: Strava, Garmin Courses.
-- [ ] **T22.2** — Garasi sepeda + pengingat servis: daftar komponen per sepeda (rantai, ban, kampas rem, dll.) dengan batas km; km dijumlah dari ride; notifikasi lokal saat lewat batas; tombol "sudah diganti" reset. Migrasi DB v12. Referensi: Strava Gear, ProBikeGarage.
+- [x] **T22.0** — Mockup 4 layar (aksi "Jadikan rute", garasi sepeda & komponen, rekap tahunan + share card, tantangan & badge) dibuat di canvas live claude.ai "RideComp — Alur Desain Aplikasi" (halaman "7 · Fase 22 — Setelah ride"), lanjutan pola D-184 (D-188). File lokal `docs/design/RideComp.figcraft` tetap tidak diperbarui. Disetujui pemilik tanpa revisi 2026-12-22.
+- [ ] **T22.1** — Simpan ride jadi rute: aksi "Jadikan rute" di detail Riwayat, track disederhanakan lalu disimpan sebagai rute (muncul di tab Rute). Migrasi DB **v11→v12** (`routes.source_ride_id`, D-189); tap ulang pada ride yang sama mengganti rute lama (bukan duplikat). Implementasi + verifikasi (kode, test, perangkat) selesai; menunggu Feature Report diterima pemilik.
+- [ ] **T22.2** — Garasi sepeda + pengingat servis: daftar komponen per sepeda (rantai, ban, kampas rem, dll.) dengan batas km; km dijumlah dari ride; notifikasi lokal saat lewat batas; tombol "sudah diganti" reset. Migrasi DB v12→v13. Referensi: Strava Gear, ProBikeGarage.
 - [ ] **T22.3** — Rekap tahunan "Year in Ride": total jarak/waktu/elevasi, bulan terbaik, ride terpanjang, PR; bisa dibagikan lewat share card. Referensi: Strava Year in Sport.
 - [ ] **T22.4** — Tantangan & badge lokal: target bulanan (jarak, elevasi, jumlah ride) dengan progress dan badge saat tercapai. Referensi: Strava Challenges, Garmin Badges.
 

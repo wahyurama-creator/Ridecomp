@@ -199,6 +199,9 @@ public interface RouteRepository {
     /** Saves route and points in one transaction; returns the id. */
     public suspend fun save(route: NewRoute): Long
 
+    /** Routes previously derived from [rideId] ("Jadikan rute", T22.1); normally none or one. */
+    public suspend fun findIdsBySourceRide(rideId: Long): List<Long>
+
     public suspend fun rename(id: Long, name: String)
 
     public suspend fun delete(id: Long)

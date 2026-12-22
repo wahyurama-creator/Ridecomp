@@ -26,6 +26,9 @@ interface RouteDao {
     @Query("SELECT * FROM ${DbNames.TABLE_ROUTES} WHERE id = :id")
     fun observe(id: Long): Flow<RouteEntity?>
 
+    @Query("SELECT id FROM ${DbNames.TABLE_ROUTES} WHERE source_ride_id = :rideId")
+    suspend fun findIdsBySourceRide(rideId: Long): List<Long>
+
     @Query("SELECT * FROM ${DbNames.TABLE_ROUTE_POINTS} WHERE route_id = :routeId ORDER BY seq ASC")
     suspend fun getPoints(routeId: Long): List<RoutePointEntity>
 
