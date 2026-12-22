@@ -1,6 +1,6 @@
 ---
 Phase: phase22-post-ride
-Status: in-progress
+Status: done
 Depends on: T22.0 (mockup)
 Related: -
 ---
@@ -9,7 +9,7 @@ Related: -
 
 **Tanggal:** 2026-12-22
 **Branch:** kerja langsung di `main` sesi ini (lihat catatan di §6)
-**Status:** Menunggu review pemilik
+**Status:** Diterima
 
 ## 1. Ringkasan
 Tombol "Jadikan rute" baru di layar detail Riwayat (bagian "LAINNYA"): track GPS ride yang sudah

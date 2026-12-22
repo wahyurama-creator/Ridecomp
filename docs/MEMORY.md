@@ -1,6 +1,6 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-22 (**Fase 22 — Setelah ride**: T22.0 mockup disetujui; **T22.1 "Jadikan rute" implementasi & verifikasi selesai, [REPORT](phase/phase22-post-ride/T22.1-ride-jadi-rute/REPORT.md) menunggu diterima pemilik**; Fase 21 selesai total 5/5 sebelumnya) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+**Diperbarui:** 2026-12-22 (**Fase 22 — Setelah ride (2/5)**: T22.0 mockup + **T22.1 "Jadikan rute" diterima pemilik**, [REPORT](phase/phase22-post-ride/T22.1-ride-jadi-rute/REPORT.md); Fase 21 selesai total 5/5 sebelumnya) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Cara baca docs ini
 1. Baca file ini dulu.
@@ -74,9 +74,10 @@ Peta lengkap: [INDEX.md](INDEX.md).
   ride, nama di-trim, pesan gagal dedicated, baris UI selalu tampil). **Diuji di perangkat fisik**
   (realme RMX3830, Android 15, build debug): alur penuh "Jadikan rute" → banner → muncul di tab Rute
   → terbuka & dinavigasi di peta; tap ulang mengganti rute lama (tidak dobel); `logcat` bersih tanpa
-  crash di kedua percobaan. Mockup acuan T22.0 (D-188). **[REPORT T22.1](phase/phase22-post-ride/T22.1-ride-jadi-rute/REPORT.md)
-  menunggu diterima pemilik** — belum di-commit/merge (checklist tahap ④). Task berikutnya setelah
-  diterima: T22.2 — garasi sepeda + pengingat servis.
+  crash di kedua percobaan. Mockup acuan T22.0 (D-188). **Diterima pemilik 2026-12-22**, di-commit ke
+  `feature/T22.1-ride-jadi-rute` lalu merge ke `main` (lihat di bawah).
+  [REPORT T22.1](phase/phase22-post-ride/T22.1-ride-jadi-rute/REPORT.md). **Task berikutnya:** T22.2 —
+  garasi sepeda + pengingat servis.
 - **Riwayat (task sebelumnya):** T22.0 — Mockup Fase 22 (D-188, lanjutan pola D-184). Halaman baru
   "7 · Fase 22 — Setelah ride" ditambahkan ke canvas live claude.ai yang sama dengan Fase 21
   ("RideComp — Alur Desain Aplikasi"), pakai token & komponen design system "RideComp" yang sudah
