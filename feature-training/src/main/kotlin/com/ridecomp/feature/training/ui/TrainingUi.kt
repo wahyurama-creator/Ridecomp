@@ -100,6 +100,7 @@ fun TrainingRoute(
     modifier: Modifier = Modifier,
     onOpenPlans: () -> Unit = {},
     onOpenPlan: (PlanRef) -> Unit = {},
+    onOpenWorkouts: () -> Unit = {},
     viewModel: TrainingViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -108,6 +109,7 @@ fun TrainingRoute(
         modifier = modifier,
         onOpenPlans = onOpenPlans,
         onOpenPlan = onOpenPlan,
+        onOpenWorkouts = onOpenWorkouts,
         onSetGoal = { goal, eventDateEpochMs -> viewModel.onEvent(TrainingUiEvent.SetGoal(goal, eventDateEpochMs)) },
         onSetReminder = { isEnabled, hour, minute ->
             viewModel.onEvent(TrainingUiEvent.SetReminder(isEnabled, hour, minute))
@@ -122,6 +124,7 @@ fun TrainingContent(
     modifier: Modifier = Modifier,
     onOpenPlans: () -> Unit = {},
     onOpenPlan: (PlanRef) -> Unit = {},
+    onOpenWorkouts: () -> Unit = {},
     onSetGoal: (TrainingGoalType, Long?) -> Unit = { _, _ -> },
     onSetReminder: (Boolean, Int, Int) -> Unit = { _, _, _ -> },
 ) {
@@ -166,6 +169,7 @@ fun TrainingContent(
             ReminderRows(state.reminder, onSetReminder)
         }
         PlanCard(state.activePlan, onOpenPlans, onOpenPlan)
+        WorkoutsEntryCard(onOpenWorkouts)
         val overview = state.overview
         if (overview == null || !state.hasLoad) {
             TrainingLoadEmptyNotice(stringResource(R.string.training_empty))

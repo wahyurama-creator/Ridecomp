@@ -27,6 +27,7 @@ import com.ridecomp.core.usecase.DeleteMapRegionUseCase
 import com.ridecomp.core.usecase.DeleteOfflineMapUseCase
 import com.ridecomp.core.usecase.DeleteRouteUseCase
 import com.ridecomp.core.usecase.DeleteSegmentUseCase
+import com.ridecomp.core.usecase.DeleteWorkoutUseCase
 import com.ridecomp.core.usecase.DisconnectStravaUseCase
 import com.ridecomp.core.usecase.DismissMapRegionOfferUseCase
 import com.ridecomp.core.usecase.DismissTipUseCase
@@ -64,6 +65,7 @@ import com.ridecomp.core.usecase.GetStravaAccessTokenUseCase
 import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
 import com.ridecomp.core.usecase.GetTrainingGoalUseCase
 import com.ridecomp.core.usecase.GetTrainingReminderContentUseCase
+import com.ridecomp.core.usecase.GetWorkoutUseCase
 import com.ridecomp.core.usecase.GetYearSummaryUseCase
 import com.ridecomp.core.usecase.HandleRecoveredRideUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
@@ -129,6 +131,7 @@ import com.ridecomp.core.usecase.ObserveTrainingGoalUseCase
 import com.ridecomp.core.usecase.ObserveTrainingReminderUseCase
 import com.ridecomp.core.usecase.ObserveTrainingUseCase
 import com.ridecomp.core.usecase.ObserveUpdateSettingsUseCase
+import com.ridecomp.core.usecase.ObserveWorkoutsUseCase
 import com.ridecomp.core.usecase.PairSensorUseCase
 import com.ridecomp.core.usecase.PerformIncidentActionUseCase
 import com.ridecomp.core.usecase.PerformRideActionUseCase
@@ -165,6 +168,7 @@ import com.ridecomp.core.usecase.SaveRideAsRouteUseCase
 import com.ridecomp.core.usecase.SaveRideSettingsUseCase
 import com.ridecomp.core.usecase.SaveRiderNameUseCase
 import com.ridecomp.core.usecase.SaveShareCardUseCase
+import com.ridecomp.core.usecase.SaveWorkoutUseCase
 import com.ridecomp.core.usecase.ScanSensorsUseCase
 import com.ridecomp.core.usecase.SegmentsStep
 import com.ridecomp.core.usecase.SelectActivityProfileUseCase
@@ -192,6 +196,7 @@ import com.ridecomp.core.usecase.StopPlanUseCase
 import com.ridecomp.core.usecase.StravaUploadRequests
 import com.ridecomp.core.usecase.SuggestBackupFileNameUseCase
 import com.ridecomp.core.usecase.SuggestExportFileNameUseCase
+import com.ridecomp.core.usecase.SuggestWorkoutUseCase
 import com.ridecomp.core.usecase.TrainingCalendar
 import com.ridecomp.core.usecase.TrainingLoadStep
 import com.ridecomp.platform.export.AndroidExportFileStore
@@ -328,6 +333,11 @@ val useCaseModule = module {
     factory { StopPlanUseCase(get()) }
     factory { SaveCustomPlanUseCase(get()) }
     factory { DeleteCustomPlanUseCase(get()) }
+    factory { ObserveWorkoutsUseCase(get()) }
+    factory { GetWorkoutUseCase(get()) }
+    factory { SaveWorkoutUseCase(get()) }
+    factory { DeleteWorkoutUseCase(get()) }
+    factory { SuggestWorkoutUseCase(get(), get(), get()) }
     factory { RideSessionUseCase(get(), get()) }
     factory { ObserveComponentWearUseCase(get()) }
     factory { ObserveBikeDistanceUseCase(get()) }

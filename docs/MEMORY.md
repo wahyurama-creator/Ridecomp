@@ -233,7 +233,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 - **Task terakhir (Fase 23):** T23.0 — Mockup 5 layar workout terstruktur di canvas "RideComp — Alur Desain
   Aplikasi" baris 8 (D-191–D-194), disetujui pemilik 2026-12-22.
 - **Task terakhir:** T23.1 — Model data workout (`:core`), diterima pemilik 2026-12-22, di `main`
-  ([REPORT](phase/phase23-structured-workout/T23.1-model-workout/REPORT.md)). **Task berjalan:** T23.2a Room `workouts` v14, menunggu review ([Report](phase/phase23-structured-workout/T23.2a-room-workout/REPORT.md)); sesudahnya T23.2b (UI). Fase aktif: **23**
+  ([REPORT](phase/phase23-structured-workout/T23.1-model-workout/REPORT.md)). T23.2a Room `workouts` v14 diterima 2026-12-22 ([Report](phase/phase23-structured-workout/T23.2a-room-workout/REPORT.md)). **Task berjalan:** T23.2b UI daftar & editor workout, menunggu review pemilik di branch `feature/T23.2b-workout-editor` ([Report](phase/phase23-structured-workout/T23.2b-editor-workout/REPORT.md)); sesudahnya T23.3 (eksekusi live). Fase aktif: **23**
   ([PLAN](phase/phase23-structured-workout/PHASE-PLAN.md) · [STATUS](phase/phase23-structured-workout/STATUS.md)).
   Fase 24–30 sudah berupa kerangka, urutan bukan wajib.
 - **Alur kerja baru (2026-12-22):** setiap task sekarang mengikuti ① Rencana → ①b **Desain UI** (wajib

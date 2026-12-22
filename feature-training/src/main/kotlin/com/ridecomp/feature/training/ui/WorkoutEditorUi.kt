@@ -1,0 +1,401 @@
+package com.ridecomp.feature.training.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ridecomp.core.model.BuiltInWorkout
+import com.ridecomp.core.model.Workout
+import com.ridecomp.core.model.WorkoutIssue
+import com.ridecomp.core.model.WorkoutItem
+import com.ridecomp.core.model.WorkoutStep
+import com.ridecomp.core.usecase.BuiltInWorkouts
+import com.ridecomp.core.usecase.FlattenWorkoutUseCase
+import com.ridecomp.core.usecase.StepRef
+import com.ridecomp.core.usecase.workoutTotals
+import com.ridecomp.core.util.UnitFormatter
+import com.ridecomp.feature.training.R
+import com.ridecomp.feature.training.model.color
+import com.ridecomp.feature.training.model.messageRes
+import com.ridecomp.feature.training.model.summary
+import com.ridecomp.feature.training.model.titleRes
+import com.ridecomp.feature.training.viewmodel.WorkoutDialog
+import com.ridecomp.feature.training.viewmodel.WorkoutEditorArgs
+import com.ridecomp.feature.training.viewmodel.WorkoutEditorEffect
+import com.ridecomp.feature.training.viewmodel.WorkoutEditorUiEvent
+import com.ridecomp.feature.training.viewmodel.WorkoutEditorUiState
+import com.ridecomp.feature.training.viewmodel.WorkoutEditorViewModel
+import com.ridecomp.feature.training.viewmodel.WorkoutListUiEvent
+import com.ridecomp.feature.training.viewmodel.ZoneReference
+import com.ridecomp.ui.R as UiR
+import com.ridecomp.ui.component.BigButton
+import com.ridecomp.ui.component.BigButtonSize
+import com.ridecomp.ui.component.BigButtonStyle
+import com.ridecomp.ui.component.ConfirmDialog
+import com.ridecomp.ui.component.IconSquareButton
+import com.ridecomp.ui.component.ReorderableColumn
+import com.ridecomp.ui.component.RideCompTextField
+import com.ridecomp.ui.component.ScreenScaffold
+import com.ridecomp.ui.component.TopBarBack
+import com.ridecomp.ui.component.TopBarIcon
+import com.ridecomp.ui.preview.RideCompPreview
+import com.ridecomp.ui.preview.ThemePreviews
+import com.ridecomp.ui.theme.RideCompDimens
+import com.ridecomp.ui.theme.RideCompTheme
+import com.ridecomp.ui.udf.ObserveEffects
+import com.ridecomp.ui.util.dashedBorder
+import kotlinx.collections.immutable.toImmutableList
+import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+@Composable
+fun WorkoutEditorRoute(
+    workoutId: Long?,
+    template: BuiltInWorkout?,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val args = WorkoutEditorArgs(workoutId, template, template?.let { stringResource(it.titleRes()) }.orEmpty())
+    val viewModel: WorkoutEditorViewModel = koinViewModel { parametersOf(args) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ObserveEffects(viewModel.effects) { effect ->
+        when (effect) {
+            WorkoutEditorEffect.Close -> onClose()
+        }
+    }
+    BackHandler { viewModel.onEvent(WorkoutEditorUiEvent.Back) }
+    WorkoutEditorScreen(state, viewModel::onEvent, modifier)
+}
+
+/** Name, totals, steps and repeat blocks in order; tap a step to edit it, hold and drag to move (mockup 8.2). */
+@Composable
+fun WorkoutEditorScreen(
+    state: WorkoutEditorUiState,
+    onEvent: (WorkoutEditorUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val formatter = remember(state.unitSystem) { UnitFormatter(state.unitSystem) }
+    ScreenScaffold(modifier = modifier) {
+        EditorTopBar(state, onEvent)
+        PinnedErrors(
+            messages = state.issues.map { stringResource(it.messageRes()) },
+            modifier = Modifier.padding(horizontal = RideCompDimens.screenPaddingHorizontal),
+        )
+        if (!state.isLoaded) return@ScreenScaffold
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    start = RideCompDimens.screenPaddingHorizontal,
+                    end = RideCompDimens.screenPaddingHorizontal,
+                    bottom = RideCompDimens.screenPaddingBottom,
+                ),
+            verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+        ) {
+            RideCompTextField(
+                label = stringResource(R.string.workout_name),
+                value = state.name,
+                onValueChange = { onEvent(WorkoutEditorUiEvent.NameChanged(it)) },
+            )
+            EditorTotals(state, formatter)
+            EditorItems(state, formatter, onEvent)
+            Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
+                BigButton(
+                    text = stringResource(R.string.workout_add_step),
+                    onClick = { onEvent(WorkoutEditorUiEvent.AddStep) },
+                    style = BigButtonStyle.OUTLINE,
+                    size = BigButtonSize.TERTIARY,
+                    modifier = Modifier.weight(1f),
+                )
+                BigButton(
+                    text = stringResource(R.string.workout_add_block),
+                    onClick = { onEvent(WorkoutListUiEvent.AddBlock) },
+                    style = BigButtonStyle.OUTLINE,
+                    size = BigButtonSize.TERTIARY,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Text(
+                text = stringResource(R.string.workout_editor_hint),
+                style = RideCompTheme.typography.caption,
+                color = RideCompTheme.colors.textSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (state.isSaved) {
+                BigButton(
+                    text = stringResource(R.string.workout_delete),
+                    onClick = { onEvent(WorkoutEditorUiEvent.AskDelete) },
+                    style = BigButtonStyle.TEXT_DANGER,
+                    size = BigButtonSize.TERTIARY,
+                )
+            }
+        }
+    }
+    state.editing?.let { StepSheet(it, state.zones, state.unitSystem, onEvent) }
+    state.dialog?.let { EditorDialog(it, onEvent) }
+}
+
+@Composable
+private fun EditorTopBar(state: WorkoutEditorUiState, onEvent: (WorkoutEditorUiEvent) -> Unit) {
+    Row(
+        modifier = Modifier.padding(
+            start = RideCompDimens.screenPaddingHorizontal,
+            end = RideCompDimens.screenPaddingHorizontal,
+            top = RideCompDimens.screenPaddingTop,
+            bottom = RideCompDimens.blockGap,
+        ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+    ) {
+        TopBarBack(
+            title = stringResource(if (state.isSaved) R.string.workout_edit_title else R.string.workout_new_title),
+            onBack = { onEvent(WorkoutEditorUiEvent.Back) },
+            backLabel = stringResource(R.string.workout_close),
+            icon = TopBarIcon.CLOSE,
+            modifier = Modifier.weight(1f),
+        )
+        BigButton(
+            text = stringResource(R.string.workout_save),
+            onClick = { onEvent(WorkoutEditorUiEvent.Save) },
+            isEnabled = state.isLoaded && !state.isSaving,
+            size = BigButtonSize.TERTIARY,
+            modifier = Modifier.widthIn(max = RideCompDimens.actionButtonMinWidth),
+        )
+    }
+}
+
+@Composable
+private fun EditorTotals(state: WorkoutEditorUiState, formatter: UnitFormatter) {
+    val totals =
+        remember(state.items) { workoutTotals(FlattenWorkoutUseCase()(Workout(name = "", items = state.items))) }
+    Text(
+        text = stringResource(R.string.workout_total, totals.summary(formatter)),
+        style = RideCompTheme.typography.caption,
+        color = RideCompTheme.colors.textSecondary,
+    )
+}
+
+@Composable
+private fun EditorItems(
+    state: WorkoutEditorUiState,
+    formatter: UnitFormatter,
+    onEvent: (WorkoutEditorUiEvent) -> Unit,
+) {
+    ReorderableColumn(
+        items = state.items,
+        onMove = { from, to -> onEvent(WorkoutListUiEvent.MoveItem(from, to)) },
+        spacing = RideCompDimens.spacingSm,
+        moveUpLabel = stringResource(R.string.workout_move_up),
+        moveDownLabel = stringResource(R.string.workout_move_down),
+    ) { index, item, dragModifier ->
+        when (item) {
+            is WorkoutItem.Single -> StepRow(
+                step = item.step,
+                zones = state.zones,
+                formatter = formatter,
+                dragModifier = dragModifier,
+                onClick = { onEvent(WorkoutEditorUiEvent.EditStep(StepRef(index))) },
+            )
+            is WorkoutItem.Repeat ->
+                RepeatBlock(index, item, state.zones, formatter, onEvent, dragModifier = dragModifier)
+        }
+    }
+}
+
+/** The header drags the whole block; the steps inside only move within it (2A). */
+@Composable
+private fun RepeatBlock(
+    itemIndex: Int,
+    block: WorkoutItem.Repeat,
+    zones: ZoneReference,
+    formatter: UnitFormatter,
+    onEvent: (WorkoutEditorUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    dragModifier: Modifier = Modifier,
+) {
+    val colors = RideCompTheme.colors
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(colors.bg)
+            .dashedBorder(colors.indicatorInactive, RideCompDimens.cornerRadiusCard)
+            .padding(RideCompDimens.cardGap),
+        verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS),
+    ) {
+        Row(
+            // Merged, so TalkBack can focus the header and offer its move actions.
+            modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.then(dragModifier),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS),
+        ) {
+            Text(
+                text = stringResource(R.string.workout_repeat).uppercase(),
+                style = RideCompTheme.typography.dataLabel,
+                color = colors.accent,
+                modifier = Modifier.weight(1f),
+            )
+            IconSquareButton(
+                iconRes = UiR.drawable.ic_minus,
+                contentDescription = stringResource(R.string.workout_repeat_less),
+                onClick = { onEvent(WorkoutListUiEvent.ChangeRepeat(itemIndex, -1)) },
+            )
+            Text(
+                text = stringResource(R.string.workout_repeat_count, block.count),
+                style = RideCompTheme.typography.cardTitle,
+                color = colors.textPrimary,
+            )
+            IconSquareButton(
+                iconRes = UiR.drawable.ic_plus,
+                contentDescription = stringResource(R.string.workout_repeat_more),
+                onClick = { onEvent(WorkoutListUiEvent.ChangeRepeat(itemIndex, 1)) },
+            )
+            DragHandle()
+        }
+        ReorderableColumn(
+            items = remember(block.steps) { block.steps.toImmutableList() },
+            onMove = { from, to -> onEvent(WorkoutListUiEvent.MoveStepInBlock(itemIndex, from, to)) },
+            spacing = RideCompDimens.spacingS,
+            moveUpLabel = stringResource(R.string.workout_move_up),
+            moveDownLabel = stringResource(R.string.workout_move_down),
+        ) { stepIndex, step, stepDragModifier ->
+            StepRow(
+                step = step,
+                zones = zones,
+                formatter = formatter,
+                dragModifier = stepDragModifier,
+                onClick = { onEvent(WorkoutEditorUiEvent.EditStep(StepRef(itemIndex, stepIndex))) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun StepRow(
+    step: WorkoutStep,
+    zones: ZoneReference,
+    formatter: UnitFormatter,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    dragModifier: Modifier = Modifier,
+) {
+    val colors = RideCompTheme.colors
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = RideCompDimens.touchTargetMin)
+            .clip(RoundedCornerShape(RideCompDimens.cornerRadiusSmall))
+            .background(colors.surface)
+            .clickable(role = Role.Button, onClick = onClick)
+            .then(dragModifier)
+            .padding(horizontal = RideCompDimens.cardPaddingVertical, vertical = RideCompDimens.spacingS),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = RideCompDimens.workoutStepBarWidth, height = RideCompDimens.workoutStepBarHeight)
+                .clip(RoundedCornerShape(RideCompDimens.workoutStepBarWidth))
+                .background(step.color(colors, zones)),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(step.kind.titleRes()),
+                style = RideCompTheme.typography.bodyStrong,
+                color = colors.textPrimary,
+            )
+            Text(
+                text = step.summary(formatter),
+                style = RideCompTheme.typography.caption,
+                color = colors.textSecondary,
+            )
+        }
+        DragHandle()
+    }
+}
+
+/** Decorative: the row's text and TalkBack move actions carry the meaning. */
+@Composable
+private fun DragHandle() {
+    Icon(
+        painter = painterResource(UiR.drawable.ic_drag_handle),
+        contentDescription = null,
+        tint = RideCompTheme.colors.textSecondary,
+        modifier = Modifier.size(RideCompDimens.iconSize),
+    )
+}
+
+@Composable
+private fun EditorDialog(dialog: WorkoutDialog, onEvent: (WorkoutEditorUiEvent) -> Unit) {
+    val isDelete = dialog == WorkoutDialog.DELETE
+    ConfirmDialog(
+        title = stringResource(if (isDelete) R.string.workout_delete_title else R.string.workout_discard_title),
+        message = stringResource(if (isDelete) R.string.workout_delete_message else R.string.workout_discard_message),
+        confirmLabel = stringResource(if (isDelete) R.string.workout_delete else R.string.workout_discard),
+        dismissLabel = stringResource(R.string.workout_keep),
+        onConfirm = { onEvent(WorkoutEditorUiEvent.ConfirmDialog) },
+        onDismiss = { onEvent(WorkoutEditorUiEvent.DismissDialog) },
+    )
+}
+
+@ThemePreviews
+@Composable
+private fun WorkoutEditorPreview() {
+    val zones = ZoneReference(hrMaxBpm = 190, ftpW = 250)
+    val workout = BuiltInWorkouts.workout(BuiltInWorkout.SWEET_SPOT_3X10, zones.hrMaxBpm, zones.ftpW)
+    RideCompPreview {
+        WorkoutEditorScreen(
+            state = WorkoutEditorUiState(
+                id = 1,
+                name = "Tempo Minggu pagi",
+                items = workout.items.toImmutableList(),
+                zones = zones,
+                isLoaded = true,
+            ),
+            onEvent = {},
+        )
+    }
+}
+
+/** A new workout after a failed save: no steps, both messages pinned under the top bar. */
+@ThemePreviews
+@Composable
+private fun WorkoutEditorErrorPreview() {
+    RideCompPreview {
+        WorkoutEditorScreen(
+            state = WorkoutEditorUiState(
+                issues = setOf(WorkoutIssue.BLANK_NAME, WorkoutIssue.EMPTY),
+                isLoaded = true,
+            ),
+            onEvent = {},
+        )
+    }
+}

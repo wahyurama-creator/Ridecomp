@@ -1,0 +1,88 @@
+package com.ridecomp.feature.training.viewmodel
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.viewModelScope
+import com.ridecomp.core.model.BuiltInWorkout
+import com.ridecomp.core.model.RiderProfile
+import com.ridecomp.core.model.UnitSystem
+import com.ridecomp.core.model.Workout
+import com.ridecomp.core.usecase.BuiltInWorkouts
+import com.ridecomp.core.usecase.ObserveProfileUseCase
+import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
+import com.ridecomp.core.usecase.ObserveWorkoutsUseCase
+import com.ridecomp.core.usecase.SuggestWorkoutUseCase
+import com.ridecomp.core.usecase.WorkoutSuggestion
+import com.ridecomp.ui.udf.NoEffect
+import com.ridecomp.ui.udf.UdfViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+
+/** What the zones of a target are relative to; null = not filled in the profile. */
+@Immutable
+data class ZoneReference(val hrMaxBpm: Int? = null, val ftpW: Int? = null) {
+    companion object {
+        fun of(profile: RiderProfile) = ZoneReference(profile.hrMaxBpm, profile.ftpW)
+    }
+}
+
+@Immutable
+data class WorkoutTemplate(val template: BuiltInWorkout, val workout: Workout)
+
+@Immutable
+data class WorkoutsUiState(
+    val workouts: ImmutableList<Workout> = persistentListOf(),
+    val templates: ImmutableList<WorkoutTemplate> = persistentListOf(),
+    /** Set on an interval day of the daily coach (D-193). */
+    val suggestion: WorkoutSuggestion? = null,
+    val zones: ZoneReference = ZoneReference(),
+    val unitSystem: UnitSystem = UnitSystem.METRIC,
+    val isLoaded: Boolean = false,
+)
+
+sealed interface WorkoutsUiEvent {
+    /** The screen is shown (again): the coach's day may have changed since. */
+    data object Refresh : WorkoutsUiEvent
+}
+
+/** Workout list (T23.2b, mockup 8.1): the coach's suggestion, the rider's own workouts and the templates. */
+class WorkoutsViewModel(
+    observeWorkouts: ObserveWorkoutsUseCase,
+    observeProfile: ObserveProfileUseCase,
+    observeSettings: ObserveRideSettingsUseCase,
+    private val suggestWorkout: SuggestWorkoutUseCase,
+) : UdfViewModel<WorkoutsUiState, WorkoutsUiEvent, NoEffect>(WorkoutsUiState()) {
+    init {
+        viewModelScope.launch {
+            combine(observeWorkouts(), observeProfile(), observeSettings()) { workouts, profile, settings ->
+                val templates = BuiltInWorkout.entries.map {
+                    WorkoutTemplate(it, BuiltInWorkouts.workout(it, profile.hrMaxBpm, profile.ftpW))
+                }
+                Triple(workouts, templates, ZoneReference.of(profile) to settings.unitSystem)
+            }.collect { (workouts, templates, shown) ->
+                updateState {
+                    copy(
+                        workouts = workouts.toImmutableList(),
+                        templates = templates.toImmutableList(),
+                        zones = shown.first,
+                        unitSystem = shown.second,
+                        isLoaded = true,
+                    )
+                }
+            }
+        }
+    }
+
+    override fun onEvent(event: WorkoutsUiEvent) = when (event) {
+        WorkoutsUiEvent.Refresh -> loadSuggestion()
+    }
+
+    private fun loadSuggestion() {
+        viewModelScope.launch {
+            val suggestion = suggestWorkout()
+            updateState { copy(suggestion = suggestion) }
+        }
+    }
+}

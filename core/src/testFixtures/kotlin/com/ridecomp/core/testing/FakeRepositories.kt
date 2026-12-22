@@ -22,6 +22,7 @@ import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.RiderProfile
 import com.ridecomp.core.model.TrainingGoal
 import com.ridecomp.core.model.TrainingReminderSettings
+import com.ridecomp.core.model.Workout
 import com.ridecomp.core.repository.ActivityAnalysisRepository
 import com.ridecomp.core.repository.ActivityDayRepository
 import com.ridecomp.core.repository.ActivityProfileRepository
@@ -36,9 +37,11 @@ import com.ridecomp.core.repository.ProfileRepository
 import com.ridecomp.core.repository.SettingsRepository
 import com.ridecomp.core.repository.TrainingGoalRepository
 import com.ridecomp.core.repository.TrainingPlanRepository
+import com.ridecomp.core.repository.WorkoutRepository
 import com.ridecomp.core.source.IdGenerator
 import com.ridecomp.core.source.RideNameProvider
 import com.ridecomp.core.source.TrainingReminderScheduler
+import com.ridecomp.core.usecase.ValidateWorkoutUseCase
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -454,5 +457,27 @@ public class FakeDailyPlanRepository : DailyPlanRepository {
 
     override suspend fun save(plan: DailyPlan) {
         plans.value = plans.value + ((plan.activityProfileId to plan.date) to plan)
+    }
+}
+
+/** In-memory [WorkoutRepository]; saving an id that is gone inserts it as new, like the real one. */
+public class FakeWorkoutRepository : WorkoutRepository {
+    public val workouts: MutableStateFlow<List<Workout>> = MutableStateFlow(emptyList())
+    private var lastId = 0L
+
+    override fun observeAll(): Flow<List<Workout>> = workouts
+
+    override suspend fun get(id: Long): Workout? = workouts.value.firstOrNull { it.id == id }
+
+    override suspend fun save(workout: Workout): Long {
+        require(ValidateWorkoutUseCase()(workout).isEmpty())
+        val isUpdate = workouts.value.any { it.id == workout.id }
+        val id = if (isUpdate) workout.id else ++lastId
+        workouts.value = workouts.value.filterNot { it.id == id } + workout.copy(id = id)
+        return id
+    }
+
+    override suspend fun delete(id: Long) {
+        workouts.value = workouts.value.filterNot { it.id == id }
     }
 }
