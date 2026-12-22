@@ -137,6 +137,7 @@ object RideCompDimens {
     val workoutTargetMarkerWidth = 4.dp
     val workoutOneDataRowMinHeight = 380.dp
     val workoutTwoDataRowsMinHeight = 460.dp
+    val workoutStripMinPageHeight = 440.dp
 
     /** Holding a dragged item this close to the edge scrolls the list, at most this far per second. */
     val dragScrollEdge = 72.dp

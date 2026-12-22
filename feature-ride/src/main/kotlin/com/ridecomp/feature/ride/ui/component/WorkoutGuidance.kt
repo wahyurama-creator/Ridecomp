@@ -125,7 +125,9 @@ fun WorkoutPage(live: State<LiveRide>, formatter: UnitFormatter, labels: MetricU
             .padding(horizontal = RideCompDimens.spacingSm, vertical = RideCompDimens.spacingXs),
     ) {
         val dataRows = when {
-            status.isFinished || maxHeight >= RideCompDimens.workoutTwoDataRowsMinHeight -> 2
+            maxHeight >= RideCompDimens.workoutTwoDataRowsMinHeight -> 2
+            // The "done" card is lower than the step and its target.
+            status.isFinished -> if (maxHeight >= RideCompDimens.workoutOneDataRowMinHeight) 2 else 1
             maxHeight >= RideCompDimens.workoutOneDataRowMinHeight -> 1
             else -> 0
         }
@@ -283,7 +285,9 @@ private fun DataRows(
         val metrics = PAGE_METRICS.filter { it != target?.metric() }.withFallbacks(sensorsInUse)
         if (isFinished) metrics else metrics.take(PAGE_METRIC_COUNT) + null
     }
-    cells.chunked(COLUMNS).take(rows).forEach { row ->
+    // Speed and distance come last: they stay when a finished workout leaves room for one row.
+    val lines = cells.chunked(COLUMNS)
+    (if (isFinished) lines.takeLast(rows) else lines.take(rows)).forEach { row ->
         Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap)) {
             row.forEach { metric ->
                 val cell = Modifier.weight(1f).fillMaxHeight().card()

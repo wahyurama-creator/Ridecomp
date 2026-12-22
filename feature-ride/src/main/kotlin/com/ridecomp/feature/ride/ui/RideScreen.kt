@@ -248,7 +248,10 @@ fun RideScreen(
     }
 }
 
-/** One page; on every page but its own, the workout stays in sight as a strip (T23.3b). */
+/**
+ * One page; on every page but its own, the workout stays in sight as a strip (T23.3b). Not on a short screen:
+ * there the strip would cut off the page's values.
+ */
 @Composable
 private fun RidePageContent(
     page: RidePage,
@@ -259,12 +262,15 @@ private fun RidePageContent(
     isMain: Boolean,
     navigation: @Composable () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        if (page != RidePage.Workout) live.value.workout?.let { WorkoutStrip(it, formatter) }
-        when (page) {
-            RidePage.Workout -> WorkoutPage(live, formatter, labels)
-            RidePage.Navigation -> navigation()
-            is RidePage.Data -> DataPageContent(page.page, live, formatter, labels, route, isMain)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val hasStrip = page != RidePage.Workout && maxHeight >= RideCompDimens.workoutStripMinPageHeight
+        Column {
+            if (hasStrip) live.value.workout?.let { WorkoutStrip(it, formatter) }
+            when (page) {
+                RidePage.Workout -> WorkoutPage(live, formatter, labels)
+                RidePage.Navigation -> navigation()
+                is RidePage.Data -> DataPageContent(page.page, live, formatter, labels, route, isMain)
+            }
         }
     }
 }
