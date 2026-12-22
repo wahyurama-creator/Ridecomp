@@ -79,32 +79,53 @@ internal object WorkoutsJson {
         return json
     }
 
-    private fun JSONObject.toItem(): WorkoutItem? = when (getString(TYPE)) {
+    private fun JSONObject.toItem(): WorkoutItem? = when (strictString(TYPE)) {
         TYPE_STEP -> getJSONObject(STEPS).toStep()?.let(WorkoutItem::Single)
         TYPE_REPEAT -> {
             val array = getJSONArray(STEPS)
             val steps = (0 until array.length()).map { array.getJSONObject(it).toStep() ?: return null }
-            WorkoutItem.Repeat(getInt(COUNT), steps)
+            WorkoutItem.Repeat(strictInt(COUNT), steps)
         }
         else -> null
     }
 
     @Suppress("ReturnCount") // One early-out per unknown field of stored JSON (SEC-IN-03).
     private fun JSONObject.toStep(): WorkoutStep? {
-        val kind = StepKind.entries.firstOrNull { it.name.equals(getString(KIND), ignoreCase = true) } ?: return null
-        val end = when (getString(END)) {
-            END_TIME -> StepEnd.Time(getLong(END_VALUE))
-            END_DISTANCE -> StepEnd.Distance(getDouble(END_VALUE))
+        val kind = StepKind.entries.firstOrNull { it.name.equals(strictString(KIND), ignoreCase = true) } ?: return null
+        val end = when (strictString(END)) {
+            END_TIME -> StepEnd.Time(strictLong(END_VALUE))
+            END_DISTANCE -> StepEnd.Distance(strictDouble(END_VALUE))
             else -> return null
         }
-        val target = when (getString(TARGET)) {
+        val target = when (strictString(TARGET)) {
             TARGET_NONE -> StepTarget.None
-            TARGET_HR -> StepTarget.HeartRate(getInt(LOW), getInt(HIGH))
-            TARGET_POWER -> StepTarget.Power(getInt(LOW), getInt(HIGH))
-            TARGET_SPEED -> StepTarget.Speed(getDouble(LOW), getDouble(HIGH))
-            TARGET_CADENCE -> StepTarget.Cadence(getInt(LOW), getInt(HIGH))
+            TARGET_HR -> StepTarget.HeartRate(strictInt(LOW), strictInt(HIGH))
+            TARGET_POWER -> StepTarget.Power(strictInt(LOW), strictInt(HIGH))
+            TARGET_SPEED -> StepTarget.Speed(strictDouble(LOW), strictDouble(HIGH))
+            TARGET_CADENCE -> StepTarget.Cadence(strictInt(LOW), strictInt(HIGH))
             else -> return null
         }
         return WorkoutStep(kind, end, target)
+    }
+
+    /** Only a JSON string, never a number coerced to text (SEC-IN-03: stored JSON is untrusted input). */
+    private fun JSONObject.strictString(name: String): String = get(name) as? String ?: throw JSONException(name)
+
+    /** Only a whole-number JSON value, never a string or a value that would truncate a fraction. */
+    private fun JSONObject.strictInt(name: String): Int = strictWhole(name).let {
+        if (it !in Int.MIN_VALUE..Int.MAX_VALUE) throw JSONException(name) else it.toInt()
+    }
+
+    /** Only a whole-number JSON value, never a string or a fractional one. */
+    private fun JSONObject.strictLong(name: String): Long = strictWhole(name)
+
+    /** A JSON number (whole or fractional), never a string. */
+    private fun JSONObject.strictDouble(name: String): Double =
+        (get(name) as? Number)?.toDouble() ?: throw JSONException(name)
+
+    private fun JSONObject.strictWhole(name: String): Long = when (val v = get(name)) {
+        is Int -> v.toLong()
+        is Long -> v
+        else -> throw JSONException(name)
     }
 }

@@ -43,6 +43,8 @@ class WorkoutsJsonTest {
             valid.replace("\"dist\"", "\"laps\""),
             valid.replace("\"repeat\"", "\"loop\""),
             valid.replace("\"lo\":230,", ""),
+            valid.replace("\"n\":2", "\"n\":\"2\""),
+            valid.replace("\"ev\":1200", "\"ev\":1200.5"),
         ).forEach { assertNull(WorkoutsJson.decode(it), "$it") }
     }
 

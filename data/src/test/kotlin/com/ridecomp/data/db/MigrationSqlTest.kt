@@ -147,6 +147,13 @@ class MigrationSqlTest {
     }
 
     @Test
+    fun `migration 13 to 14 matches the exported workouts table`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_13_14.migrate(it) }
+
+        assertEquals(exportedCreateSql(14, DbNames.TABLE_WORKOUTS), executed)
+    }
+
+    @Test
     fun `every schema version has a migration path`() {
         val versions = File(SCHEMA_DIR).listFiles().orEmpty().mapNotNull { it.nameWithoutExtension.toIntOrNull() }
 

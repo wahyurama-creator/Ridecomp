@@ -33,8 +33,10 @@ class WorkoutRepositoryImplTest {
             return id
         }
 
-        override suspend fun update(workout: WorkoutEntity) {
-            rows.value = rows.value.map { if (it.id == workout.id) workout else it }
+        override suspend fun update(workout: WorkoutEntity): Int {
+            val matched = rows.value.any { it.id == workout.id }
+            if (matched) rows.value = rows.value.map { if (it.id == workout.id) workout else it }
+            return if (matched) 1 else 0
         }
 
         override suspend fun delete(id: Long) {
@@ -81,6 +83,23 @@ class WorkoutRepositoryImplTest {
     @Test
     fun `invalid workout is refused`() = runTest {
         assertFailsWith<IllegalArgumentException> { repository.save(workout.copy(name = " ")) }
+    }
+
+    @Test
+    fun `name is trimmed before saving`() = runTest {
+        val id = repository.save(workout.copy(name = "  Tempo  "))
+
+        assertEquals("Tempo", repository.get(id)?.name)
+    }
+
+    @Test
+    fun `saving an id deleted meanwhile re-inserts instead of losing the edit`() = runTest {
+        val id = repository.save(workout)
+        repository.delete(id)
+
+        val newId = repository.save(workout.copy(id = id, name = "Recovered"))
+
+        assertEquals("Recovered", repository.get(newId)?.name)
     }
 
     private companion object {

@@ -19,8 +19,9 @@ interface WorkoutDao {
     @Insert
     suspend fun insert(workout: WorkoutEntity): Long
 
+    /** Returns the row count actually updated (0 if the workout was deleted meanwhile). */
     @Update
-    suspend fun update(workout: WorkoutEntity)
+    suspend fun update(workout: WorkoutEntity): Int
 
     @Query("DELETE FROM ${DbNames.TABLE_WORKOUTS} WHERE id = :id")
     suspend fun delete(id: Long)

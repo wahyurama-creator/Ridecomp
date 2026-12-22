@@ -9,7 +9,10 @@ public interface WorkoutRepository {
 
     public suspend fun get(id: Long): Workout?
 
-    /** Inserts when [Workout.id] is 0, else updates; returns the id. */
+    /**
+     * Inserts when [Workout.id] is 0, else updates; returns the id. If the workout was deleted meanwhile
+     * (the update matches no row), inserts it as new instead of silently losing the edit.
+     */
     public suspend fun save(workout: Workout): Long
 
     public suspend fun delete(id: Long)

@@ -22,13 +22,10 @@ class WorkoutRepositoryImpl(
 
     override suspend fun save(workout: Workout): Long {
         require(validate(workout).isEmpty()) { "Invalid workout" }
-        val entity = WorkoutEntity(workout.id, workout.name, WorkoutsJson.encode(workout.items), clock.nowMs())
-        return if (workout.id == 0L) {
-            dao.insert(entity)
-        } else {
-            dao.update(entity)
-            workout.id
-        }
+        val entity = WorkoutEntity(workout.id, workout.name.trim(), WorkoutsJson.encode(workout.items), clock.nowMs())
+        if (entity.id == 0L) return dao.insert(entity)
+        val updated = dao.update(entity) > 0
+        return if (updated) entity.id else dao.insert(entity.copy(id = 0))
     }
 
     override suspend fun delete(id: Long) {
