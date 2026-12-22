@@ -1,6 +1,6 @@
 ---
 Phase: phase23-structured-workout
-Status: review
+Status: done
 Depends on: T23.1 (model domain), T23.2a (repository Room, format JSON)
 Related: T23.3b (layar ride & tombol mulai), T23.4 (hasil vs rencana), BUGS.md
 ---
@@ -9,7 +9,7 @@ Related: T23.3b (layar ride & tombol mulai), T23.4 (hasil vs rencana), BUGS.md
 
 **Tanggal:** 2026-12-22
 **Branch:** `feature/T23.3a-workout-engine`
-**Status:** Menunggu penerimaan pemilik
+**Status:** Diterima pemilik 2026-12-23
 
 ## 1. Ringkasan
 Rekaman ride kini bisa memandu workout: step berganti sendiri, ada peringatan 10 detik sebelumnya (getar + bunyi, plus
