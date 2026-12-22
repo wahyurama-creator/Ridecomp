@@ -1,6 +1,6 @@
 ---
 Phase: phase23-structured-workout
-Status: review
+Status: done
 Depends on: T23.2b (daftar & editor workout), T23.3a (mesin workout live)
 Related: T23.4 (hasil vs rencana), BUGS.md
 ---
@@ -9,7 +9,7 @@ Related: T23.4 (hasil vs rencana), BUGS.md
 
 **Tanggal:** 2026-12-23
 **Branch:** `feature/T23.3b-workout-live-ui`
-**Status:** Menunggu diterima pemilik
+**Status:** Diterima pemilik 2026-12-23
 
 ## 1. Ringkasan
 Workout kini bisa dijalankan dari aplikasi: tombol **"Mulai ride dengan workout ini"** ada di editor dan kartu saran coach,
