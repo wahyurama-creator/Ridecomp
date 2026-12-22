@@ -52,6 +52,13 @@ public object EstimatedPowerConfig {
     }
 }
 
+/** Monthly challenge targets (T22.4, Strava Challenges/Garmin Badges-style). */
+public object MonthlyChallengeConfig {
+    public const val DISTANCE_TARGET_M: Double = 100_000.0
+    public const val ASCENT_TARGET_M: Double = 1_000.0
+    public const val RIDE_COUNT_TARGET: Int = 8
+}
+
 /** Calories (05-DATA-MODEL §3.10). */
 public object CalorieConfig {
     /** 1 kJ of mechanical work ≈ 1 kcal metabolic (≈ 24 % efficiency). */

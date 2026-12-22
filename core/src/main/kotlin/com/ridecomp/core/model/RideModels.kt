@@ -110,6 +110,15 @@ public data class RideTotals(
 /** Sum of finished rides over a period (13-UI-SCREENS #11 "BULAN INI"). */
 public data class PeriodTotals(val rides: Int = 0, val distanceM: Double = 0.0, val ascentM: Double = 0.0)
 
+/** A monthly challenge kind (T22.4): distance, elevation gain or ride count. */
+public enum class ChallengeType { DISTANCE, ASCENT, RIDE_COUNT }
+
+/** Progress of one monthly challenge, derived from the current month's [PeriodTotals] (T22.4). */
+public data class ChallengeProgress(val type: ChallengeType, val currentValue: Double, val targetValue: Double) {
+    public val isAchieved: Boolean get() = currentValue >= targetValue
+    public val ratio: Float get() = (currentValue / targetValue).toFloat().coerceIn(0f, 1f)
+}
+
 /** One calendar month's totals within a [YearSummary] (T22.3). */
 public data class MonthTotals(
     val month: Int,

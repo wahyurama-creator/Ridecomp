@@ -40,6 +40,13 @@
     <string name="history_month">This month</string>
     <string name="history_month_rides">Rides</string>
     <string name="history_month_ascent">Climbing</string>
+    <string name="history_challenges_title">Monthly challenge</string>
+    <string name="history_challenge_distance">Distance</string>
+    <string name="history_challenge_ascent">Climbing</string>
+    <string name="history_challenge_rides">Rides</string>
+    <string name="history_challenge_value">%1$s / %2$s %3$s</string>
+    <string name="history_challenge_rides_value">%1$d / %2$d</string>
+    <string name="history_challenge_achieved">Achieved</string>
     <string name="history_moving">moving</string>
     <string name="year_in_ride_entry_title">Year in Ride</string>
     <string name="year_in_ride_entry_subtitle">See your recap for the year</string>
