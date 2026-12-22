@@ -26,6 +26,7 @@ import com.ridecomp.data.db.dao.StravaUploadDao
 import com.ridecomp.data.db.dao.TrackPointDao
 import com.ridecomp.data.db.dao.TrainingDao
 import com.ridecomp.data.db.dao.TrainingGoalDao
+import com.ridecomp.data.db.dao.WorkoutDao
 import com.ridecomp.data.db.entity.ActivityEntity
 import com.ridecomp.data.db.entity.ActivityProfileEntity
 import com.ridecomp.data.db.entity.BestEffortEntity
@@ -50,6 +51,7 @@ import com.ridecomp.data.db.entity.SettingEntity
 import com.ridecomp.data.db.entity.StravaUploadEntity
 import com.ridecomp.data.db.entity.TrackPointEntity
 import com.ridecomp.data.db.entity.TrainingGoalEntity
+import com.ridecomp.data.db.entity.WorkoutEntity
 
 /**
  * The app database. Every schema change bumps [RideCompDatabase.VERSION], adds an explicit migration to
@@ -81,10 +83,12 @@ import com.ridecomp.data.db.entity.TrainingGoalEntity
         BikeComponentEntity::class,
         TrainingGoalEntity::class,
         DailyPlanEntity::class,
+        WorkoutEntity::class,
     ],
     version = RideCompDatabase.VERSION,
     exportSchema = true,
 )
+@Suppress("TooManyFunctions") // Room needs one abstract accessor per DAO; nothing else lives here.
 abstract class RideCompDatabase : RoomDatabase() {
     abstract fun activityDao(): ActivityDao
 
@@ -124,8 +128,10 @@ abstract class RideCompDatabase : RoomDatabase() {
 
     abstract fun dailyPlanDao(): DailyPlanDao
 
+    abstract fun workoutDao(): WorkoutDao
+
     companion object {
-        const val VERSION = 13
+        const val VERSION = 14
 
         /**
          * Builds the database in internal storage (SEC-STO-01). Destructive migration is never enabled:
@@ -365,6 +371,17 @@ object RideCompMigrations {
         }
     }
 
+    /** v14: saved structured workouts (T23.2a). */
+    val MIGRATION_13_14: Migration = object : Migration(13, 14) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `${DbNames.TABLE_WORKOUTS}` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                    "`items_json` TEXT NOT NULL, `updated_at_ms` INTEGER NOT NULL)",
+            )
+        }
+    }
+
     private const val CASCADE_ACTIVITY_PROFILES =
         "REFERENCES `${DbNames.TABLE_ACTIVITY_PROFILES}`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE"
     private const val CASCADE_ACTIVITIES =
@@ -438,6 +455,7 @@ object RideCompMigrations {
             MIGRATION_10_11,
             MIGRATION_11_12,
             MIGRATION_12_13,
+            MIGRATION_13_14,
         )
 }
 

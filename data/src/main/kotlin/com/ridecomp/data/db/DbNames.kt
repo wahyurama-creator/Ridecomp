@@ -28,6 +28,7 @@ object DbNames {
     const val TABLE_BIKE_COMPONENTS = "bike_components"
     const val TABLE_TRAINING_GOALS = "training_goals"
     const val TABLE_DAILY_PLANS = "daily_plans"
+    const val TABLE_WORKOUTS = "workouts"
 
     /** The profile table always holds exactly one row with this id. */
     const val SINGLE_PROFILE_ID = 1

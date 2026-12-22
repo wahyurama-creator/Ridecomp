@@ -270,6 +270,28 @@ class RideCompMigrationTest {
         }
     }
 
+    @Test
+    fun migrate_13_to_14_adds_an_empty_workouts_table_and_keeps_rides() {
+        helper.createDatabase(TEST_DB_14, 13).apply {
+            execSQL(
+                "INSERT INTO bikes (id, name, profile_id, weight_kg, wheel_circumference_mm) VALUES (1, '', 1, 9.0, 2105)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB_14, 14, true, RideCompMigrations.MIGRATION_13_14)
+
+        db.query("SELECT COUNT(*) FROM bikes").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(1, cursor.getInt(0))
+        }
+        db.execSQL("INSERT INTO workouts (name, items_json, updated_at_ms) VALUES ('Tempo', '{}', 1)")
+        db.query("SELECT name FROM workouts").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals("Tempo", cursor.getString(0))
+        }
+    }
+
     /** Road (id 1) and MTB (id 3), as seeded on a real install. */
     private fun SupportSQLiteDatabase.insertProfiles() {
         listOf(1 to "road", 3 to "mtb").forEachIndexed { order, (id, kind) ->
@@ -306,5 +328,6 @@ class RideCompMigrationTest {
         const val TEST_DB_11 = "migration-11-test.db"
         const val TEST_DB_12 = "migration-12-test.db"
         const val TEST_DB_13 = "migration-13-test.db"
+        const val TEST_DB_14 = "migration-14-test.db"
     }
 }

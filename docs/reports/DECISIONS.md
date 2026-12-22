@@ -29,7 +29,7 @@ Dipecah per fase (164 keputusan, D-01–D-164) agar tiap file tetap ringkas. **T
 | 19 — Halaman peta detail interaktif | [decisions/phase19-map-detail.md](decisions/phase19-map-detail.md) | D-177–D-179 |
 | 20 — Redesign layar ride & ikon tab Ride | [decisions/phase20-ride-screen-redesign.md](decisions/phase20-ride-screen-redesign.md) | D-180 |
 | 21–22 — Bantuan saat ride & Setelah ride | [decisions/phase21-22-ride-assist-post-ride.md](decisions/phase21-22-ride-assist-post-ride.md) | D-182–D-187 |
-| 23 — Workout terstruktur | [decisions/phase23-structured-workout.md](decisions/phase23-structured-workout.md) | D-191–D-194 |
+| 23 — Workout terstruktur | [decisions/phase23-structured-workout.md](decisions/phase23-structured-workout.md) | D-191–D-197 |
 | Lintas-fase & lainnya | [decisions/cross-cutting.md](decisions/cross-cutting.md) | U0–U3a, TB/TL/TM/TU.*, bugfix lintas-fase, dll. |
 
 Rentang D- di atas **tumpang tindih antar fase** (fix/keputusan belakangan kadang menyebut task fase sebelumnya) — cari nomor spesifik dengan `grep -rn "D-NNN" docs/reports/decisions/` bila tidak yakin filenya.
