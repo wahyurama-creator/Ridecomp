@@ -21,4 +21,7 @@
     </plurals>
     <string name="widget_start_ride">START RIDE</string>
     <string name="widget_open_ride">OPEN RIDE</string>
+
+    <!-- Quick Settings tile (T21.4) -->
+    <string name="tile_start_ride_label">Start ride</string>
 </resources>

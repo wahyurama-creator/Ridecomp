@@ -97,6 +97,24 @@
                 android:resource="@xml/ridecomp_widget_info" />
         </receiver>
 
+        <!--
+          Quick Settings tile "Mulai ride" (T21.4, D-187). RULE-EXCEPTION: TileService must be
+          exported=true and request BIND_QUICK_SETTINGS_TILE for System UI to bind it; that permission
+          is system-signature-only, so only System UI can bind, never another app. onClick only opens
+          MainActivity's pre-ride check (same action the home screen widget already uses); it reads
+          nothing from the binder beyond the standard TileService lifecycle calls. Requested by the owner.
+        -->
+        <service
+            android:name=".RideTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_notification_ride"
+            android:label="@string/tile_start_ride_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Daily training reminder alarm (Fase 16 §7, T16.8); not exported (SEC-PLT-01/02). -->
         <receiver
             android:name=".reminder.TrainingReminderReceiver"

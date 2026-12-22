@@ -18,4 +18,7 @@
     </plurals>
     <string name="widget_start_ride">MULAI RIDE</string>
     <string name="widget_open_ride">BUKA RIDE</string>
+
+    <!-- Tile Quick Settings (T21.4) -->
+    <string name="tile_start_ride_label">Mulai ride</string>
 </resources>
