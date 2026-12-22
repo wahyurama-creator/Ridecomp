@@ -244,6 +244,32 @@ class RideCompMigrationTest {
         }
     }
 
+    @Test
+    fun migrate_12_to_13_adds_notified_due_defaulting_to_false() {
+        helper.createDatabase(TEST_DB_13, 12).apply {
+            execSQL(
+                "INSERT INTO bikes (id, name, profile_id, weight_kg, wheel_circumference_mm) VALUES (1, '', 1, 9.0, 2105)",
+            )
+            execSQL(
+                "INSERT INTO bike_components (id, bike_id, type, name, installed_at, initial_distance_m, limit_m) " +
+                    "VALUES (1, 1, 'chain', '', 0, 0.0, 3000000.0)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB_13, 13, true, RideCompMigrations.MIGRATION_12_13)
+
+        db.query("SELECT notified_due FROM bike_components WHERE id = 1").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(0, cursor.getInt(0))
+        }
+        db.execSQL("UPDATE bike_components SET notified_due = 1 WHERE id = 1")
+        db.query("SELECT notified_due FROM bike_components WHERE id = 1").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(1, cursor.getInt(0))
+        }
+    }
+
     /** Road (id 1) and MTB (id 3), as seeded on a real install. */
     private fun SupportSQLiteDatabase.insertProfiles() {
         listOf(1 to "road", 3 to "mtb").forEachIndexed { order, (id, kind) ->
@@ -279,5 +305,6 @@ class RideCompMigrationTest {
         const val TEST_DB_9 = "migration-9-test.db"
         const val TEST_DB_11 = "migration-11-test.db"
         const val TEST_DB_12 = "migration-12-test.db"
+        const val TEST_DB_13 = "migration-13-test.db"
     }
 }

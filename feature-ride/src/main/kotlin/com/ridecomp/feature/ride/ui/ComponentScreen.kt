@@ -24,6 +24,7 @@ import com.ridecomp.core.config.Units
 import com.ridecomp.core.model.BikeComponent
 import com.ridecomp.core.model.ComponentType
 import com.ridecomp.core.model.ComponentWear
+import com.ridecomp.core.model.WearStatus
 import com.ridecomp.core.usecase.ComponentField
 import com.ridecomp.core.usecase.ComponentLimits
 import com.ridecomp.feature.ride.R
@@ -41,6 +42,7 @@ import com.ridecomp.ui.component.BigButtonStyle
 import com.ridecomp.ui.component.Choice
 import com.ridecomp.ui.component.ChoiceChips
 import com.ridecomp.ui.component.ConfirmDialog
+import com.ridecomp.ui.component.LinkText
 import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.RideCompTextField
 import com.ridecomp.ui.component.ScreenScaffold
@@ -58,7 +60,12 @@ import org.koin.core.parameter.parametersOf
 
 /** Parts of a bike with their distance and limit (T7.3); shown in the bike editor. */
 @Composable
-fun ComponentsSection(components: ImmutableList<ComponentWear>, bikeDistanceM: Double, onOpen: (Long?) -> Unit) {
+fun ComponentsSection(
+    components: ImmutableList<ComponentWear>,
+    bikeDistanceM: Double,
+    onOpen: (Long?) -> Unit,
+    onReplace: (Long) -> Unit = {},
+) {
     Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
         SectionHeader(stringResource(R.string.components_title), horizontalPadding = RideCompDimens.none)
         Text(
@@ -66,7 +73,13 @@ fun ComponentsSection(components: ImmutableList<ComponentWear>, bikeDistanceM: D
             style = RideCompTheme.typography.caption,
             color = RideCompTheme.colors.textSecondary,
         )
-        components.forEach { wear -> ComponentRow(wear, onClick = { onOpen(wear.component.id) }) }
+        components.forEach { wear ->
+            ComponentRow(
+                wear,
+                onClick = { onOpen(wear.component.id) },
+                onReplace = { onReplace(wear.component.id) },
+            )
+        }
         BigButton(
             text = stringResource(R.string.components_add),
             onClick = { onOpen(null) },
@@ -76,11 +89,15 @@ fun ComponentsSection(components: ImmutableList<ComponentWear>, bikeDistanceM: D
     }
 }
 
-/** Name, "3.120 / 3.000 km" and a bar that turns orange when the part is due. */
+/** Name, "3.120 / 3.000 km", a status label (Aman/Mendekati batas/Lewat batas) and its bar (T22.2 mockup). */
 @Composable
-private fun ComponentRow(wear: ComponentWear, onClick: () -> Unit) {
+private fun ComponentRow(wear: ComponentWear, onClick: () -> Unit, onReplace: () -> Unit) {
     val colors = RideCompTheme.colors
-    val barColor = if (wear.isDue) colors.accent else colors.ok
+    val statusColor = when (wear.status) {
+        WearStatus.OK -> colors.ok
+        WearStatus.NEAR -> colors.warnText
+        WearStatus.DUE -> colors.accent
+    }
     RideCompCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -90,9 +107,9 @@ private fun ComponentRow(wear: ComponentWear, onClick: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = wear.distanceText(),
+                text = stringResource(wear.status.labelRes()),
                 style = RideCompTheme.typography.caption,
-                color = if (wear.isDue) colors.accent else colors.textSecondary,
+                color = statusColor,
             )
         }
         wear.fraction?.let { fraction ->
@@ -108,17 +125,23 @@ private fun ComponentRow(wear: ComponentWear, onClick: () -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth(fraction)
                         .height(RideCompDimens.progressBarHeight)
-                        .background(barColor),
+                        .background(statusColor),
                 )
             }
         }
-        if (wear.isDue) {
+        Row(
+            modifier = Modifier.padding(top = RideCompDimens.spacingS),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                text = stringResource(R.string.component_due),
+                text = wear.distanceText(),
                 style = RideCompTheme.typography.caption,
-                color = colors.accent,
-                modifier = Modifier.padding(top = RideCompDimens.spacingS),
+                color = colors.textSecondary,
+                modifier = Modifier.weight(1f),
             )
+            if (wear.isDue) {
+                LinkText(stringResource(R.string.component_replaced), onClick = onReplace)
+            }
         }
     }
 }

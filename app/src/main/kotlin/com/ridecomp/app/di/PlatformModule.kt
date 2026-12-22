@@ -44,10 +44,12 @@ import com.ridecomp.core.source.TrainingReminderScheduler
 import com.ridecomp.core.usecase.AppInfoSource
 import com.ridecomp.core.usecase.BackupFiles
 import com.ridecomp.core.usecase.ExportFitUseCase
+import com.ridecomp.core.usecase.FindDueComponentsUseCase
 import com.ridecomp.core.usecase.GetLiveSegmentsUseCase
 import com.ridecomp.core.usecase.GetRideProfileUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetSelectedBikeUseCase
+import com.ridecomp.core.usecase.MarkComponentsNotifiedUseCase
 import com.ridecomp.core.usecase.ReleaseSource
 import com.ridecomp.core.usecase.RideSessionUseCase
 import com.ridecomp.platform.backup.AndroidAppRestarter
@@ -70,6 +72,7 @@ import com.ridecomp.platform.map.AndroidMapRegionIndexSource
 import com.ridecomp.platform.map.AndroidNetworkStatusSource
 import com.ridecomp.platform.map.AndroidOfflineMapStore
 import com.ridecomp.platform.reminder.AlarmManagerTrainingReminderScheduler
+import com.ridecomp.platform.reminder.ComponentServiceCheck
 import com.ridecomp.platform.route.AndroidGpxDocumentSource
 import com.ridecomp.platform.safety.AndroidAccelerometerSource
 import com.ridecomp.platform.safety.AndroidPickedContactReader
@@ -163,6 +166,13 @@ class KoinRecordingDependencies(private val koin: Koin) : RecordingDependencies 
     override val getLiveSegments get() = koin.get<GetLiveSegmentsUseCase>()
     override val sensorRepository get() = koin.get<SensorRepository>()
     override val sensorConnector get() = koin.get<SensorConnector>()
+
+    override suspend fun checkComponentServiceDue(activityId: Long) = ComponentServiceCheck(
+        koin.get<Context>(),
+        koin.get<ActivityRepository>(),
+        koin.get<FindDueComponentsUseCase>(),
+        koin.get<MarkComponentsNotifiedUseCase>(),
+    )(activityId)
 
     override fun newSession(): RecordingSession = koin.get()
 }

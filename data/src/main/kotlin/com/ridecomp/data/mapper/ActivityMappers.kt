@@ -71,6 +71,7 @@ internal fun ActivityEntity.toDomain(): Activity? = status.toActivityStatus()?.l
         profileId = profileId,
         routeId = routeId,
         fitExportedAtMs = fitExportedAt,
+        bikeId = bikeId,
     )
 }
 

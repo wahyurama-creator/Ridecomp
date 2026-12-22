@@ -357,7 +357,9 @@
     <string name="component_other">Lainnya</string>
     <string name="component_km">%1$s km</string>
     <string name="component_km_of">%1$s / %2$s km</string>
-    <string name="component_due">Saatnya diganti atau diservis</string>
+    <string name="component_status_ok">Aman</string>
+    <string name="component_status_near">Mendekati batas</string>
+    <string name="component_status_over">Lewat batas</string>
     <string name="component_add_title">Komponen baru</string>
     <string name="component_edit_title">Komponen</string>
     <string name="component_type">Jenis</string>
@@ -367,6 +369,7 @@
     <string name="component_hint">Batasnya interval umum; ubah sesuai kebiasaanmu. Kosongkan bila tidak perlu pengingat.</string>
     <string name="component_done">Sudah ditempuh: %1$d km</string>
     <string name="component_replaced">Baru diganti (mulai lagi dari 0 km)</string>
+    <string name="component_replace_confirm">Jaraknya kembali ke 0 km. Tidak bisa dibatalkan.</string>
     <string name="component_delete">Hapus komponen</string>
     <string name="component_delete_title">Hapus komponen ini?</string>
     <string name="component_delete_message">Hanya komponennya yang dihapus; riwayat ride tetap ada.</string>

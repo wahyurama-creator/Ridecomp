@@ -41,6 +41,7 @@ import com.ridecomp.core.usecase.ExportFitUseCase
 import com.ridecomp.core.usecase.ExportGpxUseCase
 import com.ridecomp.core.usecase.ExportedFileHandler
 import com.ridecomp.core.usecase.ExtendTrainingToTodayUseCase
+import com.ridecomp.core.usecase.FindDueComponentsUseCase
 import com.ridecomp.core.usecase.ForgetSensorUseCase
 import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
 import com.ridecomp.core.usecase.GetActivityKindUseCase
@@ -79,6 +80,7 @@ import com.ridecomp.core.usecase.LoadWeekZonesUseCase
 import com.ridecomp.core.usecase.LoadWidgetSummaryUseCase
 import com.ridecomp.core.usecase.MapLimitCheck
 import com.ridecomp.core.usecase.MapPackDownloads
+import com.ridecomp.core.usecase.MarkComponentsNotifiedUseCase
 import com.ridecomp.core.usecase.ObserveActivePlanUseCase
 import com.ridecomp.core.usecase.ObserveActivityProfileUseCase
 import com.ridecomp.core.usecase.ObserveActivityProfilesUseCase
@@ -331,6 +333,8 @@ val useCaseModule = module {
     factory { SaveComponentUseCase(get()) }
     factory { ReplaceComponentUseCase(get(), get()) }
     factory { DeleteComponentUseCase(get()) }
+    factory { FindDueComponentsUseCase(get()) }
+    factory { MarkComponentsNotifiedUseCase(get()) }
     factory { ObserveSafetyUseCase(get()) }
     factory { SaveRiderNameUseCase(get()) }
     factory { SetSafetyEnabledUseCase(get(), get()) }

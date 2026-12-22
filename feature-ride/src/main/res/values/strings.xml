@@ -364,7 +364,9 @@
     <string name="component_other">Other</string>
     <string name="component_km">%1$s km</string>
     <string name="component_km_of">%1$s / %2$s km</string>
-    <string name="component_due">Time to replace or service it</string>
+    <string name="component_status_ok">Fine</string>
+    <string name="component_status_near">Approaching the limit</string>
+    <string name="component_status_over">Past the limit</string>
     <string name="component_add_title">New component</string>
     <string name="component_edit_title">Component</string>
     <string name="component_type">Type</string>
@@ -374,6 +376,7 @@
     <string name="component_hint">The limit is a usual interval; change it to your own. Leave it empty for no reminder.</string>
     <string name="component_done">Done so far: %1$d km</string>
     <string name="component_replaced">Just replaced (back to 0 km)</string>
+    <string name="component_replace_confirm">Its distance goes back to 0 km. This cannot be undone.</string>
     <string name="component_delete">Delete component</string>
     <string name="component_delete_title">Delete this component?</string>
     <string name="component_delete_message">Only the component is removed; your rides stay.</string>

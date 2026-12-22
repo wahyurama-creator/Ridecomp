@@ -76,6 +76,9 @@ interface RecordingDependencies {
     /** Personal segments with their records, for live segments (T4.3). */
     val getLiveSegments: GetLiveSegmentsUseCase
 
+    /** Notifies parts of the ridden bike that just crossed their service limit (T22.2). */
+    suspend fun checkComponentServiceDue(activityId: Long)
+
     /** A new session per service instance. */
     fun newSession(): RecordingSession
 }

@@ -12,6 +12,7 @@ import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.BikeComponent
 import com.ridecomp.core.model.ComponentType
 import com.ridecomp.core.model.ComponentWear
+import com.ridecomp.core.model.WearStatus
 import com.ridecomp.core.util.toPlainString
 import com.ridecomp.feature.ride.R
 import java.text.NumberFormat
@@ -58,6 +59,14 @@ fun ComponentType.labelRes(): Int = when (this) {
 /** Rider-chosen name, or the localized type name (T7.3). */
 @Composable
 fun BikeComponent.displayName(): String = name.ifBlank { stringResource(type.labelRes()) }
+
+/** "Aman" / "Mendekati batas" / "Lewat batas" (T22.2). */
+@StringRes
+fun WearStatus.labelRes(): Int = when (this) {
+    WearStatus.OK -> R.string.component_status_ok
+    WearStatus.NEAR -> R.string.component_status_near
+    WearStatus.DUE -> R.string.component_status_over
+}
 
 /** "3.120 / 3.000 km" or "1.234 km" without a limit, whole km grouped for the locale (T7.3). */
 @Composable

@@ -33,6 +33,16 @@
     <string name="notification_body_training_rest">Hari ini: hari istirahat.</string>
     <string name="notification_body_training_session">Hari ini: gowes %1$s.</string>
     <string name="notification_body_training_no_plan">Buka RideComp untuk lihat rekomendasi hari ini.</string>
+    <string name="notification_channel_component_service">Servis sepeda</string>
+    <string name="notification_channel_component_service_description">Komponen sepeda yang sudah lewat batas servis.</string>
+    <string name="notification_title_component_service">Waktunya servis sepeda</string>
+    <string name="notification_body_component_service">%1$s sudah lewat batas servis.</string>
+    <string name="component_type_chain">Rantai</string>
+    <string name="component_type_tires">Ban</string>
+    <string name="component_type_brake_pads">Kampas rem</string>
+    <string name="component_type_cassette">Kaset gir</string>
+    <string name="component_type_service">Servis</string>
+    <string name="component_type_other">Lainnya</string>
 
     <!-- Pengumuman suara (T7.1) -->
     <plurals name="voice_kilometers">

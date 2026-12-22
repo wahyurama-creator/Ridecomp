@@ -47,7 +47,7 @@ val rideFeatureModule = module {
     viewModel { ActivityProfilesViewModel(get(), get(), get()) }
     viewModel { params -> ActivityProfileEditorViewModel(params.get(), get(), get()) }
     viewModel { BikesViewModel(get(), get(), get(), get()) }
-    factory { BikeEditorUseCases(get(), get(), get(), get(), get(), get(), get()) }
+    factory { BikeEditorUseCases(get(), get(), get(), get(), get(), get(), get(), get()) }
     factory { ComponentEditorUseCases(get(), get(), get(), get(), get()) }
     viewModel { params -> ComponentEditorViewModel(params.get(), get(), get()) }
     viewModel { params -> BikeEditorViewModel(params.get(), get()) }

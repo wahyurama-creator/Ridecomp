@@ -9,6 +9,7 @@ import com.ridecomp.core.util.Outcome
 import com.ridecomp.core.util.asFailure
 import com.ridecomp.core.util.asSuccess
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /** Parts of one bike with their distance (T7.3). */
@@ -46,7 +47,15 @@ public class SaveComponentUseCase(private val repository: BikeComponentRepositor
         }
         if (invalid.isNotEmpty()) return InvalidComponent(invalid).asFailure()
         val name = component.name.trim().take(ComponentLimits.NAME_MAX_LENGTH)
-        return repository.save(component.copy(name = name)).asSuccess()
+        val stored = repository.get(component.id)
+        // Only a changed limit or distance can cross the due line again, worth a new notification;
+        // a touch-up like renaming keeps the flag, so an already-notified part is not repeated (T22.2).
+        val isWearChanged = stored == null ||
+            stored.limitM != component.limitM ||
+            stored.initialDistanceM != component.initialDistanceM ||
+            stored.installedAtMs != component.installedAtMs
+        val notifiedDue = if (isWearChanged) false else component.notifiedDue
+        return repository.save(component.copy(name = name, notifiedDue = notifiedDue)).asSuccess()
     }
 }
 
@@ -54,7 +63,26 @@ public class SaveComponentUseCase(private val repository: BikeComponentRepositor
 public class ReplaceComponentUseCase(private val repository: BikeComponentRepository, private val clock: Clock) {
     public suspend operator fun invoke(id: Long) {
         val component = repository.get(id) ?: return
-        repository.save(component.copy(installedAtMs = clock.nowMs(), initialDistanceM = 0.0))
+        repository.save(
+            component.copy(installedAtMs = clock.nowMs(), initialDistanceM = 0.0, notifiedDue = false),
+        )
+    }
+}
+
+/**
+ * After a ride is saved: the due, not-yet-notified parts of its bike (T22.2). Read-only, so a failed or
+ * skipped notification (e.g. the permission is off) can still be retried on the next ride.
+ */
+public class FindDueComponentsUseCase(private val repository: BikeComponentRepository) {
+    public suspend operator fun invoke(bikeId: Long): List<ComponentWear> = repository.observeWear().first().filter {
+        it.component.bikeId == bikeId && it.isDue && !it.component.notifiedDue
+    }
+}
+
+/** Marks parts notified once their service notification was actually shown (T22.2). */
+public class MarkComponentsNotifiedUseCase(private val repository: BikeComponentRepository) {
+    public suspend operator fun invoke(componentIds: List<Long>) {
+        componentIds.forEach { id -> repository.get(id)?.let { repository.save(it.copy(notifiedDue = true)) } }
     }
 }
 

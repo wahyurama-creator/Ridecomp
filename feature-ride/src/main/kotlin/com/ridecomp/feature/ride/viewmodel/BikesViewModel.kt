@@ -15,6 +15,7 @@ import com.ridecomp.core.usecase.ObserveActivityProfilesUseCase
 import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
 import com.ridecomp.core.usecase.ObserveBikeDistanceUseCase
 import com.ridecomp.core.usecase.ObserveComponentWearUseCase
+import com.ridecomp.core.usecase.ReplaceComponentUseCase
 import com.ridecomp.core.usecase.SaveBikeUseCase
 import com.ridecomp.core.usecase.SelectBikeUseCase
 import com.ridecomp.core.util.fold
@@ -106,6 +107,8 @@ data class BikeEditorUiState(
     val bikeDistanceM: Double = 0.0,
     /** Onboarding: the bike made with the app is set up for the first time, like a new one. */
     val isFirstSetup: Boolean = false,
+    /** Confirming "Sudah diganti" on a part's own row before it resets its wear (T22.2). */
+    val replaceAskedId: Long? = null,
 ) {
     val isNew: Boolean get() = id == 0L
 }
@@ -127,6 +130,13 @@ sealed interface BikeEditorUiEvent {
     data object ConfirmDelete : BikeEditorUiEvent
 
     data object DismissDelete : BikeEditorUiEvent
+
+    /** "Sudah diganti" inline on the part's own row (T22.2): asks before it resets the part's wear. */
+    data class AskReplaceComponent(val componentId: Long) : BikeEditorUiEvent
+
+    data object ConfirmReplaceComponent : BikeEditorUiEvent
+
+    data object DismissReplaceComponent : BikeEditorUiEvent
 }
 
 sealed interface BikeEditorEffect {
@@ -143,6 +153,7 @@ data class BikeEditorUseCases(
     val delete: DeleteBikeUseCase,
     val observeWear: ObserveComponentWearUseCase,
     val observeDistance: ObserveBikeDistanceUseCase,
+    val replaceComponent: ReplaceComponentUseCase,
 )
 
 /** Adds or edits one bike: name, type, weight and wheel size (D-89). */
@@ -199,7 +210,16 @@ class BikeEditorViewModel(private val target: BikeTarget, private val useCases: 
             BikeEditorUiEvent.AskDelete -> if (currentState.canDelete) updateState { copy(isDeleteAsked = true) }
             BikeEditorUiEvent.DismissDelete -> updateState { copy(isDeleteAsked = false) }
             BikeEditorUiEvent.ConfirmDelete -> delete()
+            is BikeEditorUiEvent.AskReplaceComponent -> updateState { copy(replaceAskedId = event.componentId) }
+            BikeEditorUiEvent.DismissReplaceComponent -> updateState { copy(replaceAskedId = null) }
+            BikeEditorUiEvent.ConfirmReplaceComponent -> replaceComponent()
         }
+    }
+
+    private fun replaceComponent() {
+        val id = currentState.replaceAskedId ?: return
+        updateState { copy(replaceAskedId = null) }
+        viewModelScope.launch { useCases.replaceComponent(id) }
     }
 
     private fun save() {

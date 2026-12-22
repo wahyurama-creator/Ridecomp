@@ -43,6 +43,7 @@ class BikeComponentRepositoryImpl(private val dao: BikeComponentDao) : BikeCompo
         installedAtMs = installedAt,
         initialDistanceM = initialDistanceM,
         limitM = limitM,
+        notifiedDue = notifiedDue,
     )
 
     private fun BikeComponent.toEntity() = BikeComponentEntity(
@@ -53,5 +54,6 @@ class BikeComponentRepositoryImpl(private val dao: BikeComponentDao) : BikeCompo
         installedAt = installedAtMs,
         initialDistanceM = initialDistanceM,
         limitM = limitM,
+        notifiedDue = notifiedDue,
     )
 }

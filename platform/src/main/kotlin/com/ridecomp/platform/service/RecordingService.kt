@@ -173,6 +173,7 @@ class RecordingService : LifecycleService() {
     }
 
     private suspend fun perform(action: RideAction) {
+        val savedActivityId = session?.activityId.takeIf { action == RideAction.SAVE }
         val isEnding = sessionLock.withLock {
             val active = session ?: return@withLock false
             active.perform(action, deps.clock.nowMs()).onSuccess(::publish)
@@ -182,6 +183,8 @@ class RecordingService : LifecycleService() {
         }
         val isFinished = session?.status == RideStatus.FINISHED
         if (isEnding || isFinished) incidents.close()
+        // Before stopRide(): stopSelf() there leads to onDestroy() cancelling this scope (T22.2).
+        if (isEnding && savedActivityId != null) deps.checkComponentServiceDue(savedActivityId)
         when {
             isEnding -> stopRide()
             // Ride over (summary screen): GPS, sensors and wakelock off now; stay foreground until save/discard.
