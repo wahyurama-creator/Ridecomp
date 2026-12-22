@@ -1,6 +1,6 @@
 # Bugs — T23.3a: Mesin workout live
 
-Semua ditemukan sebelum merge, dari uji emulator dan `/code-review medium` dua ronde (2026-12-22).
+Semua ditemukan sebelum merge, dari uji emulator dan `/code-review medium` tiga ronde (2026-12-22).
 
 ## Code review ronde 1 (atas commit `db3d4aa`)
 
@@ -29,7 +29,15 @@ Semua ditemukan sebelum merge, dari uji emulator dan `/code-review medium` dua r
 
 12. **[fixed]** Suara "1 menit 0 detik" dan "0,3 kilometer". Diperbaiki: "1 menit", "300 meter".
 
+## Code review ronde 3 (atas perbaikan ronde 2)
+
+13. **[fixed]** Lap yang berganti saat rider sudah berhenti: detik berhentinya terhitung di dua lap, jadi jumlah lap >
+    waktu gerak ride. Diperbaiki: lap sebelumnya dikoreksi dan disimpan ulang (`RecorderOutput.correctedLap`) + test.
+14. **[fixed]** Crash dua kali berturut-turut setelah ganti step bisa menggeser sisa step beberapa detik. Diperbaiki: total
+    ride disimpan bersamaan dengan lap.
+15. **[fixed]** Penanda lap FINISH bisa keliru bila jam HP mundur. Diperbaiki: dicocokkan dengan semua event STOP.
+
 ## Batasan yang diketahui
 
-13. **[wontfix]** Bila step berganti saat rider sudah berhenti (dalam jeda auto-pause) *dan* app mati di step berikutnya,
-    sisa step setelah pulih bisa meleset sebesar jeda auto-pause. Dua kejadian langka sekaligus; rekaman tidak terpengaruh.
+16. **[wontfix]** Setelah crash, satu detik data sensor di batas step waktu bisa ikut terhitung di lap berikutnya.
+    Pengaruhnya satu sampel; rekaman per detik tetap benar.

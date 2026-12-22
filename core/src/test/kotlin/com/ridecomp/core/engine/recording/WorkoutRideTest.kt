@@ -110,6 +110,22 @@ class WorkoutRideTest {
     }
 
     @Test
+    fun `a step that ends while already standing still keeps laps and ride clock equal`() = runTest {
+        session.start(setup, now)
+        // Stop so that the 60 s step ends within the auto-pause delay.
+        var live = ride(1)
+        while (assertNotNull(live.workout?.remainingMs) > 4_000) live = ride(1)
+        ride(60, mps = 0.0)
+        assertEquals(1, laps().size)
+        ride(20)
+        session.perform(RideAction.PAUSE, now)
+        session.perform(RideAction.FINISH, now)
+
+        val total = assertNotNull(repository.get(requireNotNull(session.activityId))).totals.movingS
+        assertEquals(total, laps().sumOf { it.movingS })
+    }
+
+    @Test
     fun `the lap action skips the step, also while paused`() = runTest {
         session.start(setup, now)
         ride(20)

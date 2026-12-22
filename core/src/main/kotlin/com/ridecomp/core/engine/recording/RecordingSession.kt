@@ -112,9 +112,10 @@ public class RecordingSession(
         val events = repository.getEvents(activity.id)
         // The lap FINISH closed goes on with the ride: its row is replaced when it closes again, and a workout
         // stays in the step it was in.
-        val finishedAtMs = events.lastOrNull { it.type == RideEventType.STOP }?.timeMs
         val laps = repository.getLaps(activity.id).let { all ->
-            if (finishedAtMs != null && all.lastOrNull()?.endTimeMs == finishedAtMs) all.dropLast(1) else all
+            val lastEndMs = all.lastOrNull()?.endTimeMs
+            val isFinishLap = events.any { it.type == RideEventType.STOP && it.timeMs == lastEndMs }
+            if (isFinishLap) all.dropLast(1) else all
         }
         val hasLightReminderFired = events.any { it.type == RideEventType.REMINDER_LIGHT }
         // The running lap began where the saved laps end (their sums), or at the ride start. Laps are saved at
@@ -210,8 +211,10 @@ public class RecordingSession(
         val id = activityId ?: return
         output.sample?.let(buffer::add)
         if (output.events.isNotEmpty()) safely("events") { repository.appendEvents(id, output.events) }
-        output.laps.forEach { lap -> safely("lap") { repository.saveLap(id, lap) } }
-        if (buffer.isFlushDue(nowMs)) flush(nowMs)
+        val laps = listOfNotNull(output.correctedLap) + output.laps
+        laps.forEach { lap -> safely("lap") { repository.saveLap(id, lap) } }
+        // The totals go with a lap, so a recovered ride finds both at the same point.
+        if (laps.isNotEmpty() || buffer.isFlushDue(nowMs)) flush(nowMs)
     }
 
     /** Writes pending points then the checkpoint. On failure points stay buffered for the next try. */

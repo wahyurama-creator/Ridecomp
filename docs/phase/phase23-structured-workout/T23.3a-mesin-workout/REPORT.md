@@ -57,7 +57,7 @@ dibaca; bila rusak, ride lanjut tanpa panduan. Log tidak memuat lokasi. Poin §D
 Tidak ada RULE-EXCEPTION baru. `RideRecorder` tetap besar (D-186); logika baru diletakkan di `WorkoutGuide`.
 
 ## 9. Risiko & bug yang diketahui
-12 temuan diperbaiki, 1 batasan kecil: [BUGS.md](BUGS.md). Tombol Volume Atas (= lap) kini melewati step selama workout.
+15 temuan diperbaiki, 1 batasan kecil: [BUGS.md](BUGS.md). Tombol Volume Atas (= lap) kini melewati step selama workout.
 
 ## 10. Cara menguji (untuk pemilik proyek)
 Panduan workout baru bisa dicoba dari aplikasi setelah T23.3b. Yang bisa dicek sekarang: ride biasa, lap manual,

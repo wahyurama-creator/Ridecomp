@@ -120,6 +120,8 @@ public data class RecorderOutput(
     val sample: RideSample? = null,
     val batteryChange: BatteryModeChange? = null,
     val workoutCue: WorkoutCue? = null,
+    /** A lap saved before whose moving time auto-pause changed: save it again, it is not a new lap. */
+    val correctedLap: Lap? = null,
 )
 
 /**
@@ -174,6 +176,7 @@ public class RideRecorder(
     private var latestAltitudeM: Double? = null
     private var latestAltitudeTimeMs: Long? = null
     private var isIdlePromptDismissed = false
+    private var correctedLap: Lap? = null
 
     private var pausedSinceMs: Long? = null
     private var phoneBatteryPercent: Int? = null
@@ -320,9 +323,21 @@ public class RideRecorder(
             val reminderEvent = reminders.onTick(nowMs, metrics.movingMs, metrics.distanceM, fix?.latDeg, fix?.lonDeg)
             reminderEvent?.let { pendingEvents += RideEvent(nowMs, it) }
         }
-        val sample = buildSample(nowMs, elevationSnapshot)
-        val batteryChange = pendingBatteryChange.also { pendingBatteryChange = null }
-        return RecorderOutput(live(nowMs), drainEvents(), closed.toList(), sample, batteryChange, workout?.takeCue())
+        return tickOutput(nowMs, closed.toList(), buildSample(nowMs, elevationSnapshot))
+    }
+
+    /** Hands over everything this second produced, once. */
+    private fun tickOutput(nowMs: Long, closed: List<Lap>, sample: RideSample?) = RecorderOutput(
+        live = live(nowMs),
+        events = drainEvents(),
+        laps = closed,
+        sample = sample,
+        batteryChange = pendingBatteryChange,
+        workoutCue = workout?.takeCue(),
+        correctedLap = correctedLap,
+    ).also {
+        pendingBatteryChange = null
+        correctedLap = null
     }
 
     /** The auto lap or the workout step that ends this second (never both, see [LapTracker]). */
@@ -407,7 +422,7 @@ public class RideRecorder(
                 // seconds already counted as moving time are removed (L5: moving time must not grow).
                 val stoppedAtMs = autoPause.lastStopStartedAtMs ?: nowMs
                 metrics.removeMovingMs(nowMs - stoppedAtMs)
-                laps.rewindTo(metrics.movingMs)
+                correctedLap = laps.rewindTo(metrics.movingMs)
                 isIdlePromptDismissed = false
                 transition(command, stoppedAtMs, mutableListOf())
             }

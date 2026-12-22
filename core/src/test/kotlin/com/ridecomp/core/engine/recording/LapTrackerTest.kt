@@ -27,8 +27,11 @@ class LapTrackerTest {
         tracker.start(RideProgress(0, 0.0, 0, 0.0))
         tracker.manualLap(RideProgress(10_000, 80.0, 10_000, 0.0))
 
-        tracker.rewindTo(7_000)
+        val corrected = tracker.rewindTo(7_000)
 
+        // The lap before it loses the standing seconds, so both still add up to the ride clock.
+        assertEquals(0 to 7L, corrected?.let { it.index to it.movingS })
+        assertNull(tracker.rewindTo(7_000))
         assertEquals(0L, tracker.status(RideProgress(13_000, 80.0, 7_000, 0.0))?.movingMs)
         // The seconds ridden after the pause count from the first one.
         assertEquals(2L, tracker.manualLap(RideProgress(20_000, 96.0, 9_000, 0.0))?.movingS)
