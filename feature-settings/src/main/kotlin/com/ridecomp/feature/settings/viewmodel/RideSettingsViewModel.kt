@@ -40,6 +40,11 @@ sealed interface RideSettingsUiEvent {
     data class VoiceEvery(val units: Int?) : RideSettingsUiEvent
 
     data class VoiceLaps(val isEnabled: Boolean) : RideSettingsUiEvent
+
+    /** Light reminder on/off (T21.3). */
+    data class LightReminderEnabled(val isEnabled: Boolean) : RideSettingsUiEvent
+
+    data class LightReminderMinutes(val minutes: Int) : RideSettingsUiEvent
 }
 
 class RideSettingsViewModel(
@@ -50,6 +55,7 @@ class RideSettingsViewModel(
         viewModelScope.launch { observeSettings().collect { stored -> updateState { stored } } }
     }
 
+    @Suppress("CyclomaticComplexMethod") // One branch per event, exhaustive so no event is missed.
     override fun onEvent(event: RideSettingsUiEvent) {
         val updated = when (event) {
             is RideSettingsUiEvent.AutoPauseEnabled -> currentState.copy(isAutoPauseEnabled = event.isEnabled)
@@ -72,6 +78,10 @@ class RideSettingsViewModel(
             )
             is RideSettingsUiEvent.VoiceLaps ->
                 currentState.copy(voice = currentState.voice.copy(isLapEnabled = event.isEnabled))
+            is RideSettingsUiEvent.LightReminderEnabled ->
+                currentState.copy(isLightReminderEnabled = event.isEnabled)
+            is RideSettingsUiEvent.LightReminderMinutes ->
+                currentState.copy(lightReminderMinutesBefore = event.minutes)
         }
         updateState { updated }
         viewModelScope.launch { saveSettings(updated) }

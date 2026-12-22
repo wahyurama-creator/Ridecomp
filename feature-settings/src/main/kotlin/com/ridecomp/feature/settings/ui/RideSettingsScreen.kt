@@ -2,6 +2,7 @@ package com.ridecomp.feature.settings.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -27,7 +28,9 @@ import com.ridecomp.feature.settings.viewmodel.RideSettingsUiEvent
 import com.ridecomp.feature.settings.viewmodel.RideSettingsViewModel
 import com.ridecomp.ui.component.Choice
 import com.ridecomp.ui.component.ChoiceChips
+import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.ScreenScaffold
+import com.ridecomp.ui.component.SectionHeader
 import com.ridecomp.ui.component.SwitchRow
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
@@ -51,38 +54,66 @@ fun RideSettingsScreen(settings: RideSettings, onEvent: (RideSettingsUiEvent) ->
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = RideCompDimens.spacingL),
             verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingM),
         ) {
-            SwitchRow(
-                label = stringResource(R.string.ride_settings_auto_pause),
-                description = stringResource(R.string.ride_settings_auto_pause_description),
-                isChecked = settings.isAutoPauseEnabled,
-                onCheckedChange = { onEvent(RideSettingsUiEvent.AutoPauseEnabled(it)) },
-            )
-            if (settings.isAutoPauseEnabled) {
+            SettingsSection(stringResource(R.string.ride_settings_section_recording)) {
+                SwitchRow(
+                    label = stringResource(R.string.ride_settings_auto_pause),
+                    description = stringResource(R.string.ride_settings_auto_pause_description),
+                    isChecked = settings.isAutoPauseEnabled,
+                    onCheckedChange = { onEvent(RideSettingsUiEvent.AutoPauseEnabled(it)) },
+                )
+                if (settings.isAutoPauseEnabled) {
+                    ChoiceChips(
+                        label = stringResource(R.string.ride_settings_auto_pause_delay),
+                        choices = AutoPauseConfig.DELAY_CHOICES_S.map {
+                            Choice(it, stringResource(R.string.ride_settings_seconds, it))
+                        }.toImmutableList(),
+                        selected = settings.autoPauseDelayS,
+                        onSelect = { onEvent(RideSettingsUiEvent.AutoPauseDelay(it)) },
+                    )
+                }
                 ChoiceChips(
-                    label = stringResource(R.string.ride_settings_auto_pause_delay),
-                    choices = AutoPauseConfig.DELAY_CHOICES_S.map {
-                        Choice(it, stringResource(R.string.ride_settings_seconds, it))
-                    }.toImmutableList(),
-                    selected = settings.autoPauseDelayS,
-                    onSelect = { onEvent(RideSettingsUiEvent.AutoPauseDelay(it)) },
+                    label = stringResource(R.string.ride_settings_auto_lap),
+                    choices = offOr(
+                        LapConfig.AUTO_LAP_CHOICES_M.map {
+                            Choice<Double?>(
+                                it,
+                                stringResource(R.string.ride_settings_km, (it / Units.METERS_PER_KM).toInt()),
+                            )
+                        },
+                    ),
+                    selected = settings.autoLapM,
+                    onSelect = { onEvent(RideSettingsUiEvent.AutoLap(it)) },
                 )
             }
-            ChoiceChips(
-                label = stringResource(R.string.ride_settings_auto_lap),
-                choices = offOr(
-                    LapConfig.AUTO_LAP_CHOICES_M.map {
-                        Choice<Double?>(
-                            it,
-                            stringResource(R.string.ride_settings_km, (it / Units.METERS_PER_KM).toInt()),
-                        )
-                    },
-                ),
-                selected = settings.autoLapM,
-                onSelect = { onEvent(RideSettingsUiEvent.AutoLap(it)) },
-            )
-            ReminderChoices(settings, onEvent)
-            VoiceChoices(settings, onEvent)
-            ScreenAndBattery(settings, onEvent)
+            SettingsSection(stringResource(R.string.ride_settings_section_reminders)) {
+                ReminderChoices(settings, onEvent)
+            }
+            SettingsSection(stringResource(R.string.ride_settings_section_voice)) {
+                VoiceChoices(settings, onEvent)
+            }
+            SettingsSection(stringResource(R.string.ride_settings_section_screen_battery)) {
+                ScreenAndBattery(settings, onEvent)
+                ChoiceChips(
+                    label = stringResource(R.string.ride_settings_units),
+                    choices = listOf(
+                        Choice(UnitSystem.METRIC, stringResource(R.string.ride_settings_metric)),
+                        Choice(UnitSystem.IMPERIAL, stringResource(R.string.ride_settings_imperial)),
+                    ).toImmutableList(),
+                    selected = settings.unitSystem,
+                    onSelect = { onEvent(RideSettingsUiEvent.Units(it)) },
+                )
+            }
+        }
+    }
+}
+
+/** One grouped, titled card of settings rows — visual grouping only, no state of its own. */
+@Composable
+private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
+        SectionHeader(text = title)
+        RideCompCard {
+            content()
         }
     }
 }
@@ -103,6 +134,22 @@ private fun ReminderChoices(settings: RideSettings, onEvent: (RideSettingsUiEven
         onMinutes = { onEvent(RideSettingsUiEvent.EatInterval(it)) },
         onKm = { onEvent(RideSettingsUiEvent.EatIntervalKm(it)) },
     )
+    SwitchRow(
+        label = stringResource(R.string.ride_settings_light_reminder),
+        description = stringResource(R.string.ride_settings_light_reminder_description),
+        isChecked = settings.isLightReminderEnabled,
+        onCheckedChange = { onEvent(RideSettingsUiEvent.LightReminderEnabled(it)) },
+    )
+    if (settings.isLightReminderEnabled) {
+        ChoiceChips(
+            label = stringResource(R.string.ride_settings_light_reminder_minutes),
+            choices = ReminderConfig.LIGHT_MINUTES_CHOICES.map {
+                Choice(it, stringResource(R.string.ride_settings_minutes, it))
+            }.toImmutableList(),
+            selected = settings.lightReminderMinutesBefore,
+            onSelect = { onEvent(RideSettingsUiEvent.LightReminderMinutes(it)) },
+        )
+    }
 }
 
 /**
@@ -207,15 +254,6 @@ private fun ScreenAndBattery(settings: RideSettings, onEvent: (RideSettingsUiEve
         description = stringResource(R.string.ride_settings_volume_buttons_description),
         isChecked = settings.isVolumeButtonsEnabled,
         onCheckedChange = { onEvent(RideSettingsUiEvent.VolumeButtons(it)) },
-    )
-    ChoiceChips(
-        label = stringResource(R.string.ride_settings_units),
-        choices = listOf(
-            Choice(UnitSystem.METRIC, stringResource(R.string.ride_settings_metric)),
-            Choice(UnitSystem.IMPERIAL, stringResource(R.string.ride_settings_imperial)),
-        ).toImmutableList(),
-        selected = settings.unitSystem,
-        onSelect = { onEvent(RideSettingsUiEvent.Units(it)) },
     )
 }
 

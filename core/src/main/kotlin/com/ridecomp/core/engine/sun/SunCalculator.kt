@@ -1,5 +1,6 @@
 package com.ridecomp.core.engine.sun
 
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -20,7 +21,8 @@ private object SolarConstants {
     const val DEGREES_PER_QUADRANT = 90.0
     const val DEGREES_PER_CIRCLE = 360.0
 
-    /** Sunset local-hour offset used to start the approximation (18:00 local time). */
+    /** Sunrise/sunset local-hour offset used to start the approximation (06:00/18:00 local time). */
+    const val SUNRISE_APPROX_LOCAL_HOUR = 6.0
     const val SUNSET_APPROX_LOCAL_HOUR = 18.0
 
     /** Mean anomaly: degrees per day and the epoch offset. */
@@ -50,10 +52,17 @@ private object SolarConstants {
     const val NANOS_PER_SECOND = 1_000_000_000L
 }
 
+/** Which of the two daily events the shared formula computes (T21.3 adds sunrise for [SunCalculator]). */
+private enum class SunEvent(val approxLocalHour: Double) {
+    SUNRISE(SolarConstants.SUNRISE_APPROX_LOCAL_HOUR),
+    SUNSET(SolarConstants.SUNSET_APPROX_LOCAL_HOUR),
+}
+
 /**
- * Offline sunset calculation from a position and a calendar date (T21.2, 12-FEATURE-SPECS). Pure math,
- * no Android dependency, no network. Uses the classic NOAA/Sunrise Equation approximation, accurate to a
- * few minutes almost everywhere; the polar regions where the sun does not rise or set that day return null.
+ * Offline sunrise/sunset calculation from a position and a calendar date (T21.2/T21.3, 12-FEATURE-SPECS).
+ * Pure math, no Android dependency, no network. Uses the classic NOAA/Sunrise Equation approximation,
+ * accurate to a few minutes almost everywhere; the polar regions where the sun does not rise or set that
+ * day return null.
  */
 public object SunCalculator {
 
@@ -61,9 +70,27 @@ public object SunCalculator {
      * UTC instant of sunset at [latDeg]/[lonDeg] on [date] (local calendar date at that position), or null
      * when the sun does not set that day (midnight sun or polar night).
      */
-    public fun sunsetUtc(latDeg: Double, lonDeg: Double, date: LocalDate): ZonedDateTime? {
+    public fun sunsetUtc(latDeg: Double, lonDeg: Double, date: LocalDate): ZonedDateTime? =
+        eventUtc(SunEvent.SUNSET, latDeg, lonDeg, date)
+
+    /**
+     * The calendar date at [nowMs], approximated from [lonDeg] alone (not a real time zone) — the "local
+     * calendar date at that position" [sunsetUtc] and [sunriseUtc] expect as their `date` (T21.3).
+     */
+    public fun localDateAt(nowMs: Long, lonDeg: Double): LocalDate =
+        Instant.ofEpochMilli(nowMs).atZone(ZoneOffset.UTC).toLocalDateAt(lonDeg / SolarConstants.DEGREES_PER_HOUR)
+
+    /**
+     * UTC instant of sunrise at [latDeg]/[lonDeg] on [date] (local calendar date at that position), or null
+     * when the sun does not rise that day (midnight sun or polar night). Used to tell a dark early morning
+     * (before today's sunrise) apart from full daylight (T21.3).
+     */
+    public fun sunriseUtc(latDeg: Double, lonDeg: Double, date: LocalDate): ZonedDateTime? =
+        eventUtc(SunEvent.SUNRISE, latDeg, lonDeg, date)
+
+    private fun eventUtc(event: SunEvent, latDeg: Double, lonDeg: Double, date: LocalDate): ZonedDateTime? {
         val lngHour = lonDeg / SolarConstants.DEGREES_PER_HOUR
-        val candidate = sunsetForDayNumber(latDeg, lngHour, date) ?: return null
+        val candidate = eventForDayNumber(event, latDeg, lngHour, date) ?: return null
 
         // The formula ties its day number to `date`, but for longitudes far from Greenwich the resulting
         // UTC instant's own calendar date at that longitude ("local" here, approximated by lngHour, not a
@@ -72,15 +99,20 @@ public object SunCalculator {
         val candidateLocalDate = candidate.toLocalDateAt(lngHour)
         return when {
             candidateLocalDate == date -> candidate
-            candidateLocalDate.isBefore(date) -> sunsetForDayNumber(latDeg, lngHour, date.plusDays(1)) ?: candidate
-            else -> sunsetForDayNumber(latDeg, lngHour, date.minusDays(1)) ?: candidate
+            candidateLocalDate.isBefore(date) ->
+                eventForDayNumber(event, latDeg, lngHour, date.plusDays(1)) ?: candidate
+            else -> eventForDayNumber(event, latDeg, lngHour, date.minusDays(1)) ?: candidate
         }
     }
 
-    /** Sunset using [dayNumberDate]'s day-of-year as the formula's input day; may land on another UTC date. */
-    private fun sunsetForDayNumber(latDeg: Double, lngHour: Double, dayNumberDate: LocalDate): ZonedDateTime? {
-        val t = dayNumberDate.dayOfYear +
-            ((SolarConstants.SUNSET_APPROX_LOCAL_HOUR - lngHour) / SolarConstants.HOURS_PER_DAY)
+    /** Sunrise/sunset using [dayNumberDate]'s day-of-year as the formula's input day; may land on another UTC date. */
+    private fun eventForDayNumber(
+        event: SunEvent,
+        latDeg: Double,
+        lngHour: Double,
+        dayNumberDate: LocalDate,
+    ): ZonedDateTime? {
+        val t = dayNumberDate.dayOfYear + ((event.approxLocalHour - lngHour) / SolarConstants.HOURS_PER_DAY)
 
         val meanAnomalyDeg = (SolarConstants.MEAN_ANOMALY_DEGREES_PER_DAY * t) - SolarConstants.MEAN_ANOMALY_OFFSET_DEG
         val trueLongitudeDeg = trueLongitudeDeg(meanAnomalyDeg)
@@ -90,10 +122,18 @@ public object SunCalculator {
         val cosDeclination = cos(asin(sinDeclination))
         val cosLocalHour = (cosDeg(SolarConstants.ZENITH_DEG) - (sinDeclination * sinDeg(latDeg))) /
             (cosDeclination * cosDeg(latDeg))
-        val sunSetsThatDay = cosLocalHour in -1.0..1.0
-        if (!sunSetsThatDay) return null
+        val risesOrSetsThatDay = cosLocalHour in -1.0..1.0
+        if (!risesOrSetsThatDay) return null
 
-        val localHourAngleHours = acosDeg(cosLocalHour) / SolarConstants.DEGREES_PER_HOUR
+        // Sunrise is on the other side of the sun's daily arc from sunset: the same angle, measured the
+        // other way round the circle.
+        val baseHourAngleDeg = acosDeg(cosLocalHour)
+        val hourAngleDeg = if (event == SunEvent.SUNRISE) {
+            SolarConstants.DEGREES_PER_CIRCLE - baseHourAngleDeg
+        } else {
+            baseHourAngleDeg
+        }
+        val localHourAngleHours = hourAngleDeg / SolarConstants.DEGREES_PER_HOUR
         val localMeanTimeHours = localHourAngleHours + rightAscensionHours -
             (SolarConstants.TIME_CORRECTION_FACTOR * t) - SolarConstants.TIME_CORRECTION_OFFSET
         // The UTC day must not simply wrap mod 24: the raw hour count can be negative or beyond 24, and that

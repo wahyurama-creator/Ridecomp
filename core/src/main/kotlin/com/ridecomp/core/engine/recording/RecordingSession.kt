@@ -11,6 +11,7 @@ import com.ridecomp.core.engine.sensors.SensorReading
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.LocationFix
+import com.ridecomp.core.model.RideEventType
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.model.RiderProfile
@@ -105,6 +106,7 @@ public class RecordingSession(
         val restored = setup.newRecorder()
         val totals = activity.totals
         val laps = repository.getLaps(activity.id)
+        val hasLightReminderFired = repository.getEvents(activity.id).any { it.type == RideEventType.REMINDER_LIGHT }
         // The running lap began where the saved laps end (their sums), or at the ride start.
         val lapStart = RideProgress(
             timeMs = laps.lastOrNull()?.endTimeMs ?: activity.startedAtMs,
@@ -125,6 +127,7 @@ public class RecordingSession(
             ),
             resumeAs = resumeAs,
             nowMs = nowMs,
+            hasLightReminderFired = hasLightReminderFired,
         )
         replayStoredSeconds(activity.id, restored, lapStart.timeMs)
         recorder = restored

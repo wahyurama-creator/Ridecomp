@@ -120,6 +120,11 @@ public data class RecorderOutput(
  *
  * Not thread-safe by design: confine to one coroutine (CONC-01).
  */
+// RULE-EXCEPTION: already past detekt's LargeClass threshold before T21.3; this class aggregates every
+// ride concern by design (03-ARCHITECTURE §4). Splitting it is a dedicated refactor, out of this task's
+// scope — approved by the owner, tracked as technical debt (D-186, docs/phase/phase21-ride-assist/
+// T21.3-pengingat-lampu/BUGS.md).
+@Suppress("LargeClass")
 public class RideRecorder(
     settings: RideSettings,
     private val altitudeSource: AltitudeSource,
@@ -146,6 +151,8 @@ public class RideRecorder(
     private val reminders = RideReminders(
         mapOf(ReminderType.DRINK to settings.drinkIntervalMin, ReminderType.EAT to settings.eatIntervalMin),
         reminderDistanceBasesM(settings),
+        settings.isLightReminderEnabled,
+        settings.lightReminderMinutesBefore,
     )
     private val battery = BatteryModePolicy(settings.isBatterySaverEnabled)
     private val pendingEvents = mutableListOf<RideEvent>()
@@ -183,11 +190,17 @@ public class RideRecorder(
      * Continues a ride interrupted by a crash/kill from its checkpoint, as [resumeAs] (03-ARCH §4.5). The
      * running lap starts where the last saved lap ended ([RecoveredTotals.lapStart]), not at the recovery.
      */
-    public fun restore(startedAtMs: Long, totals: RecoveredTotals, resumeAs: RideStatus, nowMs: Long) {
+    public fun restore(
+        startedAtMs: Long,
+        totals: RecoveredTotals,
+        resumeAs: RideStatus,
+        nowMs: Long,
+        hasLightReminderFired: Boolean = false,
+    ) {
         this.startedAtMs = startedAtMs
         metrics.restore(totals)
         elevation.restore(totals.ascentM, totals.descentM)
-        reminders.restore(totals.movingMs, totals.distanceM)
+        reminders.restore(totals.movingMs, totals.distanceM, hasLightReminderFired)
         laps.start(totals.lapStart ?: progress(nowMs), startIndex = totals.lapIndex)
         status = resumeAs
         lastTickMs = nowMs
@@ -289,7 +302,9 @@ public class RideRecorder(
             }
         }
         if (RideStateMachine.isActive(status)) {
-            reminders.onTick(nowMs, metrics.movingMs, metrics.distanceM)?.let { pendingEvents += RideEvent(nowMs, it) }
+            val fix = metrics.latestFix?.takeIf { metrics.isFixFresh(nowMs) }
+            val reminderEvent = reminders.onTick(nowMs, metrics.movingMs, metrics.distanceM, fix?.latDeg, fix?.lonDeg)
+            reminderEvent?.let { pendingEvents += RideEvent(nowMs, it) }
         }
         val sample = buildSample(nowMs, elevationSnapshot)
         val batteryChange = pendingBatteryChange.also { pendingBatteryChange = null }

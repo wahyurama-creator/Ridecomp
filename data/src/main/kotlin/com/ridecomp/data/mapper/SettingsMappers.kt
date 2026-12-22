@@ -40,6 +40,8 @@ internal object SettingsKeys {
     const val MAP_PACKS_MOBILE_DATA = "maps.mobile_data"
     const val VOICE_EVERY = "ride.voice_every"
     const val VOICE_LAPS = "ride.voice_laps"
+    const val LIGHT_REMINDER_ENABLED = "ride.light_reminder_enabled"
+    const val LIGHT_REMINDER_MINUTES_BEFORE = "ride.light_reminder_minutes_before"
     const val ONBOARDING_DONE = "app.onboarding_done"
     const val DATA_PAGES = "ride.data_pages"
     const val LAST_PROFILE_ID = "app.last_profile_id"
@@ -97,6 +99,12 @@ internal fun RiderProfile.toEntity() = ProfileEntity(
     surface = surface.toDbValue(),
 )
 
+private fun Map<String, String>.lightReminderEnabled(default: Boolean): Boolean =
+    this[SettingsKeys.LIGHT_REMINDER_ENABLED]?.toBooleanStrictOrNull() ?: default
+
+private fun Map<String, String>.lightReminderMinutes(default: Int): Int =
+    this[SettingsKeys.LIGHT_REMINDER_MINUTES_BEFORE]?.toIntOrNull() ?: default
+
 /** Builds [RideSettings] from stored rows; missing or unreadable values fall back to defaults. */
 internal fun List<SettingEntity>.toRideSettings(): RideSettings {
     val values = associate { it.key to it.value }
@@ -133,6 +141,8 @@ internal fun List<SettingEntity>.toRideSettings(): RideSettings {
             },
             isLapEnabled = values[SettingsKeys.VOICE_LAPS]?.toBooleanStrictOrNull() ?: defaults.voice.isLapEnabled,
         ),
+        isLightReminderEnabled = values.lightReminderEnabled(defaults.isLightReminderEnabled),
+        lightReminderMinutesBefore = values.lightReminderMinutes(defaults.lightReminderMinutesBefore),
     )
 }
 
@@ -156,6 +166,8 @@ internal fun RideSettings.toEntities(): List<SettingEntity> = listOf(
     SettingEntity(SettingsKeys.OFFLINE_MAP_LIMIT, offlineMapLimit.toDbValue()),
     SettingEntity(SettingsKeys.VOICE_EVERY, voice.everyUnits?.toString() ?: SettingsKeys.OFF),
     SettingEntity(SettingsKeys.VOICE_LAPS, voice.isLapEnabled.toString()),
+    SettingEntity(SettingsKeys.LIGHT_REMINDER_ENABLED, isLightReminderEnabled.toString()),
+    SettingEntity(SettingsKeys.LIGHT_REMINDER_MINUTES_BEFORE, lightReminderMinutesBefore.toString()),
 )
 
 /** [TrainingReminderSettings] from the settings rows; defaults (off, 07:00) when any key is missing. */

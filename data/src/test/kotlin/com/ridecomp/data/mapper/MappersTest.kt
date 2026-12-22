@@ -102,6 +102,8 @@ class MappersTest {
             isBatterySaverEnabled = false,
             isVolumeButtonsEnabled = true,
             unitSystem = UnitSystem.IMPERIAL,
+            isLightReminderEnabled = true,
+            lightReminderMinutesBefore = 45,
         )
 
         assertEquals(settings, settings.toEntities().toRideSettings())

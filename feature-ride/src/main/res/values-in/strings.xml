@@ -46,6 +46,7 @@
     <string name="ride_idle_continue">Lanjutkan</string>
     <string name="ride_reminder_drink">Waktunya minum</string>
     <string name="ride_reminder_eat">Waktunya makan</string>
+    <string name="ride_reminder_light">Nyalakan lampu</string>
     <string name="ride_reminder_done">Sudah</string>
     <string name="ride_reminder_snooze">Tunda 5 mnt</string>
     <string name="ride_battery_saver">Mode hemat aktif</string>
@@ -197,6 +198,7 @@
     <string name="ride_auto_paused_detail">Lanjut sendiri saat kamu bergerak · diam %1$s</string>
     <string name="ride_reminder_drink_detail">Ketuk Sudah setelah minum</string>
     <string name="ride_reminder_eat_detail">Ketuk Sudah setelah makan</string>
+    <string name="ride_reminder_light_detail">Matahari akan terbenam</string>
     <string name="ride_sensor_lost_title">%1$s terputus</string>
     <string name="ride_paused_label">DIJEDA</string>
     <string name="ride_moving_total">waktu bergerak · total %1$s</string>
