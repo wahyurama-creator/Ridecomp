@@ -9,7 +9,7 @@ Related: -
 
 **Tanggal:** 2026-12-22
 **Branch:** `feature/T22.3-year-in-ride`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-22, merge ke `main`
 
 ## 1. Ringkasan
 Kartu baru "Year in Ride" di tab Riwayat (di bawah "Ringkasan bulan ini") membuka layar rekap tahunan: total

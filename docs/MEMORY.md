@@ -1,6 +1,6 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-22 (**Fase 22 — Setelah ride (4/5)**: T22.0 mockup, T22.1 "Jadikan rute", T22.2 garasi+servis diterima pemilik; **T22.3 "Year in Ride" menunggu review pemilik**, [REPORT](phase/phase22-post-ride/T22.3-year-in-ride/REPORT.md)) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+**Diperbarui:** 2026-12-22 (**Fase 22 — Setelah ride (4/5)**: T22.0 mockup, T22.1 "Jadikan rute", T22.2 garasi+servis, **T22.3 "Year in Ride" diterima pemilik & merge ke `main`**, [REPORT](phase/phase22-post-ride/T22.3-year-in-ride/REPORT.md)) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Cara baca docs ini
 1. Baca file ini dulu.
@@ -91,15 +91,18 @@ Peta lengkap: [INDEX.md](INDEX.md).
   card ride Fase 10/11, dibangun sendiri di `:feature-history` — bukan impor dari `:feature-training`, ARCH-02).
   **Tanpa migrasi DB** (tetap skema v13; query baca saja — `ActivityYearRepository` baru dipisah dari
   `ActivityRepository` pola sama `ActivityDayRepository`, plus `BestEffortRepository.countRecordsBetween`).
-  9 unit test baru (`GetYearSummaryUseCaseTest` 6, `YearInRideViewModelTest` 3). `ktlintCheck detekt lint test
+  13 unit test (`GetYearSummaryUseCaseTest` 6, `YearInRideViewModelTest` 7). `ktlintCheck detekt lint test
   koverVerify assembleDebug` lulus. **Diuji di perangkat fisik** (realme RMX3830, Android 15, build debug):
   kartu entri tampil, rekap tahun berjalan benar untuk data ride yang ada, navigasi tahun kosong menampilkan
   empty state, tombol Bagikan membuka share sheet dengan gambar PNG, `logcat` bersih (satu-satunya StrictMode
   log dari `MapLibre MapSnapshotter` pihak ketiga, bukan kode task ini). Satu bug ditemukan & diperbaiki saat
   uji perangkat: baris navigasi tahun rusak (dua `BigButton` `fillMaxWidth()` tanpa `weight` di `Row` yang sama)
-  — diperbaiki dengan `Modifier.weight(1f)`, diverifikasi ulang. **Belum diuji**: LeakCanary berulang, build
-  release di perangkat, layar 320 dp, light theme, code review terpisah (dicatat di
-  [REPORT T22.3 §9](phase/phase22-post-ride/T22.3-year-in-ride/REPORT.md)). **Menunggu review pemilik.**
+  — diperbaiki dengan `Modifier.weight(1f)`, diverifikasi ulang. Code review medium (6 temuan): race kondisi
+  navigasi tahun cepat (job lama dibatalkan + `requestedYear` terpisah dari state), kegagalan query rekap tidak
+  lagi crash, semantik `countRecordsBetween` diperjelas (baris rekor, bukan jumlah ride, fake disamakan dengan
+  DAO), navigasi "berikutnya" dibatasi ke tahun berjalan, kegagalan capture share (OOM) ditangani, string
+  concatenation/magic number dibersihkan — semua diperbaiki & diverifikasi ulang, 4 unit test baru. **Diterima
+  pemilik 2026-12-22**, merge ke `main`. [REPORT T22.3](phase/phase22-post-ride/T22.3-year-in-ride/REPORT.md).
   **Task berikutnya:** T22.4 — tantangan & badge lokal.
 - **Riwayat (task sebelumnya):** T22.1 — Simpan ride jadi rute ("Jadikan rute"). Tombol baru di
   detail Riwayat (bagian "LAINNYA"): track GPS ride disederhanakan (Douglas-Peucker, util yang
@@ -202,7 +205,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
   minum" terbukti muncul tepat di 3,05 km, sesuai setelan. **T21.1 selesai** (pemilik pilih simulasi
   sebagai pengganti rekam ride beneran di jalan). Detail:
   [REPORT T21.1](phase/phase21-ride-assist/T21.1-alert-makan-minum/REPORT.md).
-- **Fase aktif:** **Fase 22 — Setelah ride (4/5, T22.0–T22.3 selesai, T22.3 menunggu review pemilik)**
+- **Fase aktif:** **Fase 22 — Setelah ride (4/5, T22.0–T22.3 diterima pemilik)**
   ([PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md)).
   Fase 21 — Bantuan saat ride SELESAI TOTAL (5/5) di `main`
   ([PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md)).
@@ -237,7 +240,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 19 | Halaman peta detail interaktif | Selesai (4/4, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) · [STATUS](phase/phase19-map-detail/STATUS.md) |
 | 20 | Redesign layar ride & ikon Play tab Ride | Selesai (2/2, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [STATUS](phase/phase20-ride-screen-redesign/STATUS.md) |
 | 21 | Bantuan saat ride | Selesai total (5/5, di `main`, mockup T21.0 disetujui pemilik) | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md) |
-| 22 | Setelah ride | Berjalan (4/5, T22.3 Year in Ride menunggu review pemilik) | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
+| 22 | Setelah ride | Berjalan (4/5, T22.3 Year in Ride diterima pemilik) | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
 
 ## Setup di device baru
 1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`).
