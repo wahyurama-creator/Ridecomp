@@ -13,7 +13,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 - [x] T23.0 Mockup UI: 5 layar di canvas live "RideComp — Alur Desain Aplikasi" baris "8 · Fase 23" (daftar + template, editor, sheet edit step, panduan live di layar ride, hasil vs rencana). Keputusan D-191–D-194. Disetujui pemilik tanpa revisi 2026-12-22.
 - [x] T23.1 Model data workout terstruktur (`:core`): daftar step (durasi/jarak, target zona), tanpa dependency baru.
 - [x] T23.2a Room: tabel `workouts` (step sebagai JSON berversi, divalidasi saat baca), migrasi v13→v14, `WorkoutRepositoryImpl` (D-196–D-199). Diterima pemilik, merge ke `main` 2026-12-22.
-- [ ] T23.2b Editor workout di `:feature-training`: daftar + template + kartu saran coach (tombol "Mulai ride" disembunyikan sampai T23.3), editor dengan drag-reorder tanpa library, sheet edit step.
+- [x] T23.2b Editor workout di `:feature-training`: daftar + template + kartu saran coach (tombol "Mulai ride" disembunyikan sampai T23.3), editor dengan drag-reorder tanpa library, sheet edit step.
 - [ ] T23.3 Eksekusi live saat rekaman ride: deteksi transisi antar step, alert step berikutnya, progress step di layar ride.
 - [ ] T23.4 Ringkasan hasil workout vs rencana setelah ride selesai.
 

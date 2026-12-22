@@ -1,6 +1,6 @@
 ---
 Phase: phase23-structured-workout
-Status: in-progress
+Status: done
 Depends on: T23.1 (model domain), T23.2a (repository Room)
 Related: T23.3 (tombol "Mulai ride dengan workout ini"), BUGS.md
 ---
@@ -9,7 +9,7 @@ Related: T23.3 (tombol "Mulai ride dengan workout ini"), BUGS.md
 
 **Tanggal:** 2026-12-22
 **Branch:** `feature/T23.2b-workout-editor`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-22, merge ke `development`
 
 ## 1. Ringkasan
 Tab Latihan punya kartu "Workout" yang membuka daftar workout sendiri + 3 template (mockup 8.1). Workout bisa dibuat,
