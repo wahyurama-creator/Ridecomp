@@ -41,6 +41,8 @@ public data class WorkoutStatus(
     val remainingM: Double? = null,
     /** The transition warning was given ("10 detik lagi"). */
     val isEndingSoon: Boolean = false,
+    /** The warning before this step already named it; false after a start, a skip or a very short step. */
+    val isStepAnnounced: Boolean = false,
     /** Left of every time step, the running one included. */
     val totalRemainingMs: Long = 0,
     /** Left of every distance step, the running one included. */
@@ -65,6 +67,8 @@ public class WorkoutGuide(private val workout: Workout, flatten: FlattenWorkoutU
     private var index = 0
     private var isWarned = false
     private var isStepNew = true
+    private var isNextAnnounced = false
+    private var isStepAnnounced = false
     private var cue: WorkoutCue? = null
 
     /** False once every step is done. */
@@ -112,6 +116,7 @@ public class WorkoutGuide(private val workout: Workout, flatten: FlattenWorkoutU
             remainingMs = remainingMs,
             remainingM = remainingM,
             isEndingSoon = isActive && isWarned,
+            isStepAnnounced = isStepAnnounced,
             totalRemainingMs = (remainingMs ?: 0L) + later.sumOf { (it as? StepEnd.Time)?.durationMs ?: 0L },
             totalRemainingM = (remainingM ?: 0.0) + later.sumOf { (it as? StepEnd.Distance)?.distanceM ?: 0.0 },
             targetValue = value,
@@ -125,6 +130,8 @@ public class WorkoutGuide(private val workout: Workout, flatten: FlattenWorkoutU
         index = stepIndex
         isWarned = false
         isStepNew = true
+        isStepAnnounced = isNextAnnounced
+        isNextAnnounced = false
     }
 
     private fun advance() {
@@ -151,7 +158,10 @@ public class WorkoutGuide(private val workout: Workout, flatten: FlattenWorkoutU
         }
         if (!isWarned && remainingMs != null && remainingMs <= WorkoutConfig.STEP_WARNING_MS) {
             isWarned = true
-            if (!isStepNew) cue = WorkoutCue.STEP_SOON
+            if (!isStepNew) {
+                isNextAnnounced = true
+                cue = WorkoutCue.STEP_SOON
+            }
         }
         isStepNew = false
     }

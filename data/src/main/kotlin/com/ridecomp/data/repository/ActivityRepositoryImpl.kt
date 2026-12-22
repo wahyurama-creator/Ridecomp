@@ -89,7 +89,11 @@ class ActivityRepositoryImpl(
         modify(activityId) { it.copy(fitPath = fitPath, fitExportedAt = atMs) }
     }
 
-    override suspend fun get(activityId: Long): Activity? = activityDao.getById(activityId)?.toDomain()
+    override suspend fun get(activityId: Long): Activity? = withContext(dispatchers.default) {
+        activityDao.getById(activityId)?.let { row ->
+            row.toDomain()?.copy(workout = WorkoutsJson.decodeSnapshot(row.workoutJson))
+        }
+    }
 
     override fun observe(activityId: Long): Flow<Activity?> = activityDao.observeById(activityId).map { it?.toDomain() }
 

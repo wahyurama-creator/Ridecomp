@@ -129,7 +129,7 @@ public class LapTracker(private val autoLapM: Double? = null, private val isAuto
     /** Progress of the running lap, or null before the ride starts. */
     public fun status(now: RideProgress): LapStatus? = start?.let { begin ->
         val distance = now.distanceM - begin.distanceM
-        val moving = now.movingMs - begin.movingMs
+        val moving = (now.movingMs - begin.movingMs).coerceAtLeast(0L)
         LapStatus(
             number = index + 1,
             elapsedMs = now.timeMs - begin.timeMs,
@@ -144,8 +144,10 @@ public class LapTracker(private val autoLapM: Double? = null, private val isAuto
         )
     }
 
-    private fun close(end: RideProgress, trigger: LapTrigger): Lap {
+    private fun close(at: RideProgress, trigger: LapTrigger): Lap {
         val begin = requireNotNull(start) { "lap not started" }
+        // Auto-pause takes back its delay, which can reach before a lap that began within it.
+        val end = at.copy(movingMs = maxOf(at.movingMs, begin.movingMs))
         val distance = end.distanceM - begin.distanceM
         val movingMs = end.movingMs - begin.movingMs
         val lap = Lap(
@@ -153,7 +155,8 @@ public class LapTracker(private val autoLapM: Double? = null, private val isAuto
             startTimeMs = begin.timeMs,
             endTimeMs = end.timeMs,
             distanceM = distance,
-            movingS = movingMs / Units.MS_PER_SECOND,
+            // Whole seconds of the ride clock, so the laps add up to it and a recovered lap starts where it did.
+            movingS = end.movingMs / Units.MS_PER_SECOND - begin.movingMs / Units.MS_PER_SECOND,
             avgSpeedMps = averageSpeedMps(distance, movingMs),
             maxSpeedMps = maxSpeedMps,
             ascentM = end.ascentM - begin.ascentM,

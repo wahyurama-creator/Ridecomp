@@ -86,8 +86,14 @@
     <string name="voice_workout_done">Workout done. Well ridden!</string>
     <!-- 1: step, 2: length -->
     <string name="voice_step">%1$s, %2$s</string>
-    <string name="voice_step_kilometers">%1$s kilometers</string>
-    <string name="voice_step_miles">%1$s miles</string>
+    <plurals name="voice_step_kilometers">
+        <item quantity="one">%1$s kilometer</item>
+        <item quantity="other">%1$s kilometers</item>
+    </plurals>
+    <plurals name="voice_step_miles">
+        <item quantity="one">%1$s mile</item>
+        <item quantity="other">%1$s miles</item>
+    </plurals>
     <string name="voice_step_warmup">Warm-up</string>
     <string name="voice_step_work">Work</string>
     <string name="voice_step_recovery">Recovery</string>

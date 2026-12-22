@@ -149,7 +149,7 @@ class RecordingService : LifecycleService() {
             newSession.start(setup, deps.clock.nowMs()).onSuccess { output ->
                 session = newSession
                 publish(output)
-                voiceCoach.onWorkout(output, isByRider = true)
+                voiceCoach.onWorkout(output)
                 startPipeline()
             }
         }
@@ -181,7 +181,7 @@ class RecordingService : LifecycleService() {
             val active = session ?: return@withLock false
             active.perform(action, deps.clock.nowMs()).onSuccess { output ->
                 publish(output)
-                voiceCoach.onWorkout(output, isByRider = true)
+                voiceCoach.onWorkout(output)
             }
             val ends = active.activityId == null
             if (ends) session = null
@@ -294,7 +294,7 @@ class RecordingService : LifecycleService() {
         if (output.events.any { it.type == RideEventType.OFF_ROUTE }) deps.alertPlayer.beep()
         output.live.route?.alert?.let { deps.alertPlayer.play(alertFor(it)) }
         output.live.segment?.alert?.let { deps.alertPlayer.play(alertFor(it)) }
-        voiceCoach.onWorkout(output, isByRider = false)
+        voiceCoach.onWorkout(output)
         val change = output.batteryChange ?: return
         if (!BatteryModePolicy.isBarometerAllowed(change.mode)) {
             pressureJob?.cancel()

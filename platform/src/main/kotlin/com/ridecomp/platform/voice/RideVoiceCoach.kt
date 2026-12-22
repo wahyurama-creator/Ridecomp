@@ -54,16 +54,16 @@ class RideVoiceCoach(private val context: Context, logger: Logger, private val a
 
     /**
      * Workout transitions (T23.3a, D-210): always a buzz and a beep, words only with announcements on. The next
-     * step is spoken in the warning, or when it begins if the rider got no warning ([isByRider]: start or skip).
+     * step is spoken in the warning, or when it begins if no warning named it.
      */
-    fun onWorkout(output: RecorderOutput, isByRider: Boolean) {
+    fun onWorkout(output: RecorderOutput) {
         val cue = output.workoutCue ?: return
+        val status = output.live.workout ?: return
         alertPlayer.play(if (cue == WorkoutCue.STEP_SOON) AlertPattern.DOUBLE else AlertPattern.LONG)
         alertPlayer.beep()
         val words = speech?.takeIf { announcements != null }
-        val isSpoken = cue != WorkoutCue.STEP_STARTED || isByRider
-        val status = output.live.workout
-        if (words != null && status != null && isSpoken) voice.speak(words.workout(cue, status))
+        val isKnown = cue == WorkoutCue.STEP_STARTED && status.isStepAnnounced
+        if (words != null && !isKnown) voice.speak(words.workout(cue, status))
     }
 
     fun shutdown() {

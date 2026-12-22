@@ -11,6 +11,27 @@ private fun progress(tSec: Long, distanceM: Double, movingSec: Long = tSec, asce
 
 class LapTrackerTest {
     @Test
+    fun `moving seconds of the laps add up to the ride clock`() {
+        val tracker = LapTracker()
+        tracker.start(RideProgress(0, 0.0, 0, 0.0))
+
+        val laps = (1..20).mapNotNull { tracker.manualLap(RideProgress(it * 1_500L, it * 10.0, it * 1_500L, 0.0)) }
+
+        assertEquals(30L, laps.sumOf { it.movingS })
+    }
+
+    @Test
+    fun `moving time taken back by auto pause never makes a lap negative`() {
+        val tracker = LapTracker()
+        tracker.start(RideProgress(0, 0.0, 0, 0.0))
+        tracker.manualLap(RideProgress(10_000, 80.0, 10_000, 0.0))
+
+        val afterPause = RideProgress(13_000, 80.0, 7_000, 0.0)
+        assertEquals(0L, tracker.status(afterPause)?.movingMs)
+        assertEquals(0L, tracker.manualLap(afterPause)?.movingS)
+    }
+
+    @Test
     fun `manual lap closes the running lap with averages`() {
         val tracker = LapTracker()
         tracker.start(progress(0, 0.0))

@@ -69,10 +69,11 @@ class AnnouncementSpeech(private val resources: Resources, private val units: Un
         }
         val length = when (val end = flat.step.end) {
             is StepEnd.Time -> duration(end.durationS * Units.MS_PER_SECOND)
-            is StepEnd.Distance -> resources.getString(
-                if (isMetric) R.string.voice_step_kilometers else R.string.voice_step_miles,
-                format.plannedDistance(end.distanceM),
-            )
+            is StepEnd.Distance -> {
+                val text = format.plannedDistance(end.distanceM)
+                val plural = if (isMetric) R.plurals.voice_step_kilometers else R.plurals.voice_step_miles
+                resources.getQuantityString(plural, if (text == ONE) 1 else MANY, text)
+            }
         }
         return resources.getString(R.string.voice_step, resources.getString(kind), length)
     }
@@ -101,5 +102,9 @@ class AnnouncementSpeech(private val resources: Resources, private val units: Un
     private companion object {
         const val SENTENCE_GAP = ". "
         const val WORD_GAP = " "
+        const val ONE = "1"
+
+        /** Any count spoken with the plural form ("0.5 kilometers"). */
+        const val MANY = 2
     }
 }

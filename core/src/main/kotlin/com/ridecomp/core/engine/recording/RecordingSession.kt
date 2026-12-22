@@ -109,8 +109,11 @@ public class RecordingSession(
     public suspend fun resume(activity: Activity, setup: RideSetup, resumeAs: RideStatus, nowMs: Long) {
         val restored = setup.newRecorder()
         val totals = activity.totals
-        val laps = repository.getLaps(activity.id)
-        val hasLightReminderFired = repository.getEvents(activity.id).any { it.type == RideEventType.REMINDER_LIGHT }
+        val events = repository.getEvents(activity.id)
+        // A lap closed by FINISH has no LAP event: the ride goes on, so that lap does too (its row is replaced
+        // when it closes again), and a workout stays in the step it was in.
+        val laps = repository.getLaps(activity.id).take(events.count { it.type == RideEventType.LAP })
+        val hasLightReminderFired = events.any { it.type == RideEventType.REMINDER_LIGHT }
         // The running lap began where the saved laps end (their sums), or at the ride start.
         val lapStart = RideProgress(
             timeMs = laps.lastOrNull()?.endTimeMs ?: activity.startedAtMs,

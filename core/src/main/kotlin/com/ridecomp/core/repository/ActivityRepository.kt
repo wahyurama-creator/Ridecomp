@@ -50,6 +50,7 @@ public interface ActivityRepository {
 
     public suspend fun markFitExported(activityId: Long, fitPath: String, atMs: Long)
 
+    /** One ride, with the workout it followed (lists and [observe] leave [Activity.workout] out). */
     public suspend fun get(activityId: Long): Activity?
 
     public fun observe(activityId: Long): Flow<Activity?>

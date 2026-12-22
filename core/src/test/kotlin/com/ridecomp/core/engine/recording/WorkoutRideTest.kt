@@ -146,6 +146,26 @@ class WorkoutRideTest {
     }
 
     @Test
+    fun `a ride recovered from the summary screen stays in the step it was in`() = runTest {
+        session.start(setup, now)
+        val id = requireNotNull(session.activityId)
+        ride(80)
+        session.perform(RideAction.PAUSE, now)
+        val before = assertNotNull(session.tick(now)?.live?.workout)
+        session.perform(RideAction.FINISH, now)
+        assertEquals(2, laps().size)
+
+        session = newSession()
+        session.resume(assertNotNull(repository.get(id)), setup, RideStatus.RECORDING, now)
+        val after = assertNotNull(ride(1).workout)
+
+        assertEquals(1, after.stepIndex)
+        assertEquals(assertNotNull(before.remainingM), assertNotNull(after.remainingM), 20.0)
+        ride(70)
+        assertEquals(500.0, laps()[1].distanceM, 0.001)
+    }
+
+    @Test
     fun `a ride without a workout has no guidance`() = runTest {
         val start = session.start(setup.copy(workout = null), now).getOrNull()
 

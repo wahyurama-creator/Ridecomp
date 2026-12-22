@@ -53,6 +53,7 @@ class WorkoutGuideTest {
         assertEquals(StepCut(now.copy(timeMs = 999_600, movingMs = 899_600), LapTrigger.TIME), cut)
         assertEquals(WorkoutCue.STEP_STARTED, guide.takeCue())
         assertFalse(guide.status(live()).isEndingSoon)
+        assertTrue(guide.status(live()).isStepAnnounced)
     }
 
     @Test
@@ -84,6 +85,10 @@ class WorkoutGuideTest {
         (0..9).forEach { guide.onSecond(now, lap(movingMs = it * 1_000L), null) }
 
         assertNull(guide.takeCue())
+        // So the step after it was not named yet: the voice says it when it begins.
+        guide.onSecond(now, lap(movingMs = 10_000), null)
+        assertEquals(WorkoutCue.STEP_STARTED, guide.takeCue())
+        assertFalse(guide.status(live()).isStepAnnounced)
     }
 
     @Test

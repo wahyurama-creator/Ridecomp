@@ -13,7 +13,6 @@ import com.ridecomp.data.db.entity.ActivityEntity
 import com.ridecomp.data.db.entity.EventEntity
 import com.ridecomp.data.db.entity.LapEntity
 import com.ridecomp.data.db.entity.TrackPointEntity
-import com.ridecomp.data.json.WorkoutsJson
 import java.util.Locale
 
 /**
@@ -73,7 +72,6 @@ internal fun ActivityEntity.toDomain(): Activity? = status.toActivityStatus()?.l
         routeId = routeId,
         fitExportedAtMs = fitExportedAt,
         bikeId = bikeId,
-        workout = WorkoutsJson.decodeSnapshot(workoutJson),
     )
 }
 
