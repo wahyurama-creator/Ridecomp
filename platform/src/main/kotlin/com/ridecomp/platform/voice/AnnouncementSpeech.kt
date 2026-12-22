@@ -76,8 +76,8 @@ class AnnouncementSpeech(private val resources: Resources, private val units: Un
 
     /** "300 meter", "1,5 kilometer", "0.5 miles". */
     private fun plannedDistance(distanceM: Double): String {
-        if (isMetric && distanceM < Units.METERS_PER_KM) {
-            val meters = distanceM.roundToInt()
+        val meters = distanceM.roundToInt()
+        if (isMetric && meters < Units.METERS_PER_KM) {
             return resources.getQuantityString(R.plurals.voice_step_meters, meters, meters)
         }
         val text = format.plannedDistance(distanceM)
@@ -93,7 +93,7 @@ class AnnouncementSpeech(private val resources: Resources, private val units: Un
 
     private fun speedUnit(): String = resources.getString(if (isMetric) R.string.voice_kmh else R.string.voice_mph)
 
-    /** "1 jam 5 menit", "25 menit 10 detik", "4 menit" (seconds only under an hour, never "0 detik" after minutes). */
+    /** "1 jam 5 menit", "1 jam", "25 menit 10 detik", "4 menit" (seconds only under an hour, no zero parts). */
     private fun duration(durationMs: Long): String {
         val totalS = durationMs / Units.MS_PER_SECOND
         val hours = (totalS / Units.SECONDS_PER_HOUR).toInt()
@@ -101,7 +101,7 @@ class AnnouncementSpeech(private val resources: Resources, private val units: Un
         val seconds = (totalS % Units.SECONDS_PER_MINUTE).toInt()
         return buildList {
             if (hours > 0) add(resources.getQuantityString(R.plurals.voice_hours, hours, hours))
-            if (minutes > 0 || hours > 0) add(resources.getQuantityString(R.plurals.voice_minutes, minutes, minutes))
+            if (minutes > 0) add(resources.getQuantityString(R.plurals.voice_minutes, minutes, minutes))
             if (hours == 0 &&
                 (seconds > 0 || minutes == 0)
             ) {

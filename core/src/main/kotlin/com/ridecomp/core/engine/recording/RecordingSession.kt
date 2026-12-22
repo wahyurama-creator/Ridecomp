@@ -110,16 +110,20 @@ public class RecordingSession(
         val restored = setup.newRecorder()
         val totals = activity.totals
         val events = repository.getEvents(activity.id)
-        // A lap closed by FINISH has no LAP event: the ride goes on, so that lap does too (its row is replaced
-        // when it closes again), and a workout stays in the step it was in.
-        val laps = repository.getLaps(activity.id).take(events.count { it.type == RideEventType.LAP })
+        // The lap FINISH closed goes on with the ride: its row is replaced when it closes again, and a workout
+        // stays in the step it was in.
+        val finishedAtMs = events.lastOrNull { it.type == RideEventType.STOP }?.timeMs
+        val laps = repository.getLaps(activity.id).let { all ->
+            if (finishedAtMs != null && all.lastOrNull()?.endTimeMs == finishedAtMs) all.dropLast(1) else all
+        }
         val hasLightReminderFired = events.any { it.type == RideEventType.REMINDER_LIGHT }
-        // The running lap began where the saved laps end (their sums), or at the ride start.
+        // The running lap began where the saved laps end (their sums), or at the ride start. Laps are saved at
+        // once but totals only every few seconds, so never ahead of the totals.
         val lapStart = RideProgress(
             timeMs = laps.lastOrNull()?.endTimeMs ?: activity.startedAtMs,
-            distanceM = laps.sumOf { it.distanceM },
-            movingMs = laps.sumOf { it.movingS } * Units.MS_PER_SECOND,
-            ascentM = laps.sumOf { it.ascentM },
+            distanceM = laps.sumOf { it.distanceM }.coerceAtMost(totals.distanceM),
+            movingMs = laps.sumOf { it.movingS }.coerceAtMost(totals.movingS) * Units.MS_PER_SECOND,
+            ascentM = laps.sumOf { it.ascentM }.coerceAtMost(totals.ascentM),
         )
         restored.restore(
             startedAtMs = activity.startedAtMs,

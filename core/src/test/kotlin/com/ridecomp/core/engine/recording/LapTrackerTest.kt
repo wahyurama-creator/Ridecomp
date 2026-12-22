@@ -1,6 +1,7 @@
 package com.ridecomp.core.engine.recording
 
 import com.ridecomp.core.model.LapTrigger
+import com.ridecomp.core.model.RideSample
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -26,9 +27,21 @@ class LapTrackerTest {
         tracker.start(RideProgress(0, 0.0, 0, 0.0))
         tracker.manualLap(RideProgress(10_000, 80.0, 10_000, 0.0))
 
-        val afterPause = RideProgress(13_000, 80.0, 7_000, 0.0)
-        assertEquals(0L, tracker.status(afterPause)?.movingMs)
-        assertEquals(0L, tracker.manualLap(afterPause)?.movingS)
+        tracker.rewindTo(7_000)
+
+        assertEquals(0L, tracker.status(RideProgress(13_000, 80.0, 7_000, 0.0))?.movingMs)
+        // The seconds ridden after the pause count from the first one.
+        assertEquals(2L, tracker.manualLap(RideProgress(20_000, 96.0, 9_000, 0.0))?.movingS)
+    }
+
+    @Test
+    fun `replayed seconds bring back the max speed of the running lap`() {
+        val tracker = LapTracker()
+        tracker.start(RideProgress(0, 0.0, 0, 0.0))
+        tracker.replaySecond(RideSample(timeMs = 1_000, speedMps = 12.0))
+        tracker.replaySecond(RideSample(timeMs = 2_000, speedMps = 9.0))
+
+        assertEquals(12.0, tracker.finish(RideProgress(2_000, 21.0, 2_000, 0.0))?.maxSpeedMps)
     }
 
     @Test

@@ -407,6 +407,7 @@ public class RideRecorder(
                 // seconds already counted as moving time are removed (L5: moving time must not grow).
                 val stoppedAtMs = autoPause.lastStopStartedAtMs ?: nowMs
                 metrics.removeMovingMs(nowMs - stoppedAtMs)
+                laps.rewindTo(metrics.movingMs)
                 isIdlePromptDismissed = false
                 transition(command, stoppedAtMs, mutableListOf())
             }

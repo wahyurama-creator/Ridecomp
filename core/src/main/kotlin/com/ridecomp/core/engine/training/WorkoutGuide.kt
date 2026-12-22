@@ -41,7 +41,7 @@ public data class WorkoutStatus(
     val remainingM: Double? = null,
     /** The transition warning was given ("10 detik lagi"). */
     val isEndingSoon: Boolean = false,
-    /** The warning before this step already named it; false after a start, a skip or a very short step. */
+    /** The warning before this step already named it, so it needs no words when it begins. */
     val isStepAnnounced: Boolean = false,
     /** Left of every time step, the running one included. */
     val totalRemainingMs: Long = 0,
@@ -166,7 +166,6 @@ public class WorkoutGuide(private val workout: Workout, flatten: FlattenWorkoutU
         isStepNew = false
     }
 
-    // Moving time can step back a few seconds when auto-pause starts, hence the upper bound.
     private fun remainingMs(end: StepEnd.Time, lap: LapStatus?): Long =
         (end.durationMs - (lap?.movingMs ?: 0L)).coerceIn(0L, end.durationMs)
 

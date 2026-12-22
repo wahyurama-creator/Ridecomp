@@ -91,6 +91,7 @@ public class LapTracker(private val autoLapM: Double? = null, private val isAuto
     /** A stored second replayed after a crash/kill (a stored power value means a power meter). */
     public fun replaySecond(sample: RideSample) {
         onSensorSecond(sample.heartRateBpm, sample.cadenceRpm, sample.powerW, hasPowerMeter = sample.powerW != null)
+        sample.speedMps?.let { maxSpeedMps = maxOf(maxSpeedMps, it) }
     }
 
     /** Starts the first lap (or resumes after recovery with the given lap [startIndex]). */
@@ -98,6 +99,11 @@ public class LapTracker(private val autoLapM: Double? = null, private val isAuto
         index = startIndex
         start = at
         maxSpeedMps = 0.0
+    }
+
+    /** Auto-pause set the ride clock back to [movingMs]: a lap that began within its delay begins there too. */
+    public fun rewindTo(movingMs: Long) {
+        start = start?.let { it.copy(movingMs = minOf(it.movingMs, movingMs)) }
     }
 
     /** Updates the running lap; returns a closed auto lap when its distance was reached. */
@@ -129,7 +135,7 @@ public class LapTracker(private val autoLapM: Double? = null, private val isAuto
     /** Progress of the running lap, or null before the ride starts. */
     public fun status(now: RideProgress): LapStatus? = start?.let { begin ->
         val distance = now.distanceM - begin.distanceM
-        val moving = (now.movingMs - begin.movingMs).coerceAtLeast(0L)
+        val moving = now.movingMs - begin.movingMs
         LapStatus(
             number = index + 1,
             elapsedMs = now.timeMs - begin.timeMs,
@@ -144,10 +150,8 @@ public class LapTracker(private val autoLapM: Double? = null, private val isAuto
         )
     }
 
-    private fun close(at: RideProgress, trigger: LapTrigger): Lap {
+    private fun close(end: RideProgress, trigger: LapTrigger): Lap {
         val begin = requireNotNull(start) { "lap not started" }
-        // Auto-pause takes back its delay, which can reach before a lap that began within it.
-        val end = at.copy(movingMs = maxOf(at.movingMs, begin.movingMs))
         val distance = end.distanceM - begin.distanceM
         val movingMs = end.movingMs - begin.movingMs
         val lap = Lap(

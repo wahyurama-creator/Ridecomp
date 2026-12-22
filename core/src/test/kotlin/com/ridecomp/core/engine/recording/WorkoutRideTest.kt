@@ -154,6 +154,7 @@ class WorkoutRideTest {
         val before = assertNotNull(session.tick(now)?.live?.workout)
         session.perform(RideAction.FINISH, now)
         assertEquals(2, laps().size)
+        val topSpeed = laps()[1].maxSpeedMps
 
         session = newSession()
         session.resume(assertNotNull(repository.get(id)), setup, RideStatus.RECORDING, now)
@@ -163,6 +164,22 @@ class WorkoutRideTest {
         assertEquals(assertNotNull(before.remainingM), assertNotNull(after.remainingM), 20.0)
         ride(70)
         assertEquals(500.0, laps()[1].distanceM, 0.001)
+        assertTrue(laps()[1].maxSpeedMps >= topSpeed)
+    }
+
+    @Test
+    fun `a crash right after a step change never leaves the new step behind zero`() = runTest {
+        session.start(setup, now)
+        val id = requireNotNull(session.activityId)
+        while (laps().isEmpty()) ride(1)
+
+        session = newSession()
+        session.resume(assertNotNull(repository.get(id)), setup, RideStatus.RECORDING, now)
+        val live = ride(1)
+
+        assertEquals(1, live.workout?.stepIndex)
+        assertTrue(assertNotNull(live.lap).distanceM >= 0.0)
+        assertTrue(live.lap.movingMs >= 0)
     }
 
     @Test
