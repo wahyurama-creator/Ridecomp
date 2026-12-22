@@ -5,7 +5,7 @@ Rencana: [PHASE-PLAN.md](PHASE-PLAN.md) · Indeks: [../../MEMORY.md](../../MEMOR
 Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 
 - [x] T23.0 Mockup UI editor workout + panduan live (canvas baris 8, 8.1–8.5, D-191–D-194). · Status: disetujui pemilik 2026-12-22
-- [ ] T23.1 Model data workout terstruktur (`:core`), Room ke T23.2 (opsi A). · Status: review — [Report](T23.1-model-workout/REPORT.md)
+- [x] T23.1 Model data workout terstruktur (`:core`), Room ke T23.2 (opsi A). · Status: diterima pemilik 2026-12-22 — [Report](T23.1-model-workout/REPORT.md)
 - [ ] T23.2 Editor workout di `:feature-training`. · Status: pending
 - [ ] T23.3 Eksekusi live saat rekaman ride. · Status: pending
 - [ ] T23.4 Ringkasan hasil workout vs rencana. · Status: pending

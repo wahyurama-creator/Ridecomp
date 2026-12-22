@@ -5,13 +5,13 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 **Judul di roadmap:** Fase 23 — Workout terstruktur
 
 **Hasil/tujuan:** Rencana interval langkah demi langkah dalam satu ride (pemanasan → interval → pendinginan), dengan panduan live di layar ride saat rekaman.
-**Status saat dokumen ini dibuat:** 🟡 Berjalan (1/5)
+**Status saat dokumen ini dibuat:** 🟡 Berjalan (2/5)
 
 **Catatan fase:** Kerangka awal, ditulis sebelum task detail dipecah. Rencana task sebenarnya (per `10-FEATURE-CHECKLIST.md` tahap ①) dibuat saat fase ini dimulai, termasuk desain UI (tahap ①b) untuk panduan step di layar ride.
 
 ## Daftar task (draf awal, disempurnakan saat fase dimulai)
 - [x] T23.0 Mockup UI: 5 layar di canvas live "RideComp — Alur Desain Aplikasi" baris "8 · Fase 23" (daftar + template, editor, sheet edit step, panduan live di layar ride, hasil vs rencana). Keputusan D-191–D-194. Disetujui pemilik tanpa revisi 2026-12-22.
-- [ ] T23.1 Model data workout terstruktur (`:core`): daftar step (durasi/jarak, target zona), tanpa dependency baru.
+- [x] T23.1 Model data workout terstruktur (`:core`): daftar step (durasi/jarak, target zona), tanpa dependency baru.
 - [ ] T23.2 Room (tabel `workouts`, kolom step JSON tervalidasi, migrasi v13→v14, `WorkoutRepositoryImpl`) + editor workout di `:feature-training` (buat/edit/hapus workout tersimpan). Room dipindah dari T23.1 atas pilihan pemilik (opsi A).
 - [ ] T23.3 Eksekusi live saat rekaman ride: deteksi transisi antar step, alert step berikutnya, progress step di layar ride.
 - [ ] T23.4 Ringkasan hasil workout vs rencana setelah ride selesai.

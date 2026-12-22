@@ -1,6 +1,6 @@
 ---
 Phase: phase23-structured-workout
-Status: review
+Status: done
 Depends on: T23.0 (mockup, D-191–D-194)
 Related: T23.2 (Room + editor), T23.3 (eksekusi live), T23.4 (hasil vs rencana)
 ---
@@ -9,7 +9,7 @@ Related: T23.2 (Room + editor), T23.3 (eksekusi live), T23.4 (hasil vs rencana)
 
 **Tanggal:** 2026-12-22
 **Branch:** `feature/T23.1-model-workout`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-22, merge ke `main`
 
 ## 1. Ringkasan
 Model domain murni Kotlin untuk workout terstruktur: step (jenis, berakhir by waktu/jarak, target
