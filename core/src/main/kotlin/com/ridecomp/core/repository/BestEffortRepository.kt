@@ -48,4 +48,7 @@ public interface BestEffortRepository {
 
     /** Efforts of a ride, each ranked against rides of its kind started before it (T11.7). */
     public fun observeRanked(activityId: Long): Flow<List<RankedEffort>>
+
+    /** Count of rides whose effort became a personal record, among rides started in `[startMs, endMs)` (T22.3). */
+    public suspend fun countRecordsBetween(startMs: Long, endMs: Long): Int
 }

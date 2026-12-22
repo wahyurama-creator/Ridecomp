@@ -104,3 +104,9 @@ public interface ActivityRoutePreviewRepository {
 
 /** One point of a [ActivityRoutePreviewRepository.getRoutePreview] thumbnail line. */
 public data class RoutePoint(val latDeg: Double, val lonDeg: Double)
+
+/** The year-range activity query kept out of [ActivityRepository] (TooManyFunctions). Implemented in :data. */
+public interface ActivityYearRepository {
+    /** Finished rides started in `[startMs, endMs)`, for the "Year in Ride" recap (T22.3). */
+    public suspend fun finishedBetween(startMs: Long, endMs: Long): List<Activity>
+}

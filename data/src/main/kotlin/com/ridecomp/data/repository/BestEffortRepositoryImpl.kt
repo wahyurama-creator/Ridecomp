@@ -63,6 +63,8 @@ class BestEffortRepositoryImpl(private val dao: BestEffortDao) : BestEffortRepos
         return dao.maxSince(key.storageKey, sinceStartedAtMs)
     }
 
+    override suspend fun countRecordsBetween(startMs: Long, endMs: Long): Int = dao.countRecordsBetween(startMs, endMs)
+
     override fun observeRanked(activityId: Long): Flow<List<RankedEffort>> =
         dao.observeRanked(activityId, BestEffortType.DISTANCE.storageValue).map { rows ->
             rows.mapNotNull { row ->

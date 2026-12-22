@@ -58,6 +58,13 @@ interface ActivityDao {
     )
     suspend fun getFinishedOnDate(profileId: Long, dayStartMs: Long, dayEndMs: Long): List<ActivityEntity>
 
+    /** Saved rides started in `[startMs, endMs)`, any profile ("Year in Ride" recap, T22.3). */
+    @Query(
+        "SELECT * FROM ${DbNames.TABLE_ACTIVITIES} WHERE status = '${DbNames.ActivityStatus.FINISHED}' " +
+            "AND started_at >= :startMs AND started_at < :endMs",
+    )
+    suspend fun getFinishedBetween(startMs: Long, endMs: Long): List<ActivityEntity>
+
     /** Saved rides analyzed below [version], oldest first (D-67). */
     @Query(
         "SELECT * FROM ${DbNames.TABLE_ACTIVITIES} WHERE status = '${DbNames.ActivityStatus.FINISHED}' " +

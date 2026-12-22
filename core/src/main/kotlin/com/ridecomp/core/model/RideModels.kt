@@ -110,6 +110,29 @@ public data class RideTotals(
 /** Sum of finished rides over a period (13-UI-SCREENS #11 "BULAN INI"). */
 public data class PeriodTotals(val rides: Int = 0, val distanceM: Double = 0.0, val ascentM: Double = 0.0)
 
+/** One calendar month's totals within a [YearSummary] (T22.3). */
+public data class MonthTotals(
+    val month: Int,
+    val distanceM: Double = 0.0,
+    val movingS: Long = 0,
+    val ascentM: Double = 0.0,
+)
+
+/** The ride singled out in a [YearSummary] (longest ride of the year, T22.3). */
+public data class RideHighlight(val activityId: Long, val name: String, val startedAtMs: Long, val distanceM: Double)
+
+/** "Year in Ride" recap: totals, best month and longest ride of a calendar year (T22.3). */
+public data class YearSummary(
+    val year: Int,
+    val rideCount: Int = 0,
+    val totalDistanceM: Double = 0.0,
+    val totalMovingS: Long = 0,
+    val totalAscentM: Double = 0.0,
+    val bestMonth: MonthTotals? = null,
+    val longestRide: RideHighlight? = null,
+    val prCount: Int = 0,
+)
+
 /** A ride as stored (domain view of `activities`). */
 public data class Activity(
     val id: Long,

@@ -65,5 +65,10 @@ public class FakeBestEffortRepository(private val activities: ActivityRepository
         }
     }
 
+    override suspend fun countRecordsBetween(startMs: Long, endMs: Long): Int = stored.value.count { (id, entry) ->
+        val startedAtMs = activities.get(id)?.startedAtMs
+        entry.second.any { it.isPr } && startedAtMs != null && startedAtMs >= startMs && startedAtMs < endMs
+    }
+
     private suspend fun startedAt(id: Long): Long = activities.get(id)?.startedAtMs ?: Long.MAX_VALUE
 }

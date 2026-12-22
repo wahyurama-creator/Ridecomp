@@ -64,6 +64,7 @@ import com.ridecomp.core.usecase.GetStravaAccessTokenUseCase
 import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
 import com.ridecomp.core.usecase.GetTrainingGoalUseCase
 import com.ridecomp.core.usecase.GetTrainingReminderContentUseCase
+import com.ridecomp.core.usecase.GetYearSummaryUseCase
 import com.ridecomp.core.usecase.HandleRecoveredRideUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.HasProfileUseCase
@@ -214,6 +215,7 @@ val useCaseModule = module {
     factory { ObserveHistoryPageUseCase(get()) }
     factory { ObserveHistoryCountUseCase(get()) }
     factory { ObserveMonthTotalsUseCase(get(), get()) }
+    factory { GetYearSummaryUseCase(get(), get(), get()) }
     factory { ObserveActivityUseCase(get()) }
     factory { GetLapsUseCase(get()) }
     factory { RenameActivityUseCase(get()) }

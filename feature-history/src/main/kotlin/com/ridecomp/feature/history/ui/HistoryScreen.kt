@@ -95,6 +95,7 @@ fun HistoryRoute(
     onOpenActivityMap: (Long) -> Unit,
     modifier: Modifier = Modifier,
     onRestore: () -> Unit = {},
+    onOpenYearInRide: () -> Unit = {},
     recordsContent: (@Composable () -> Unit)? = null,
     segmentsContent: (@Composable () -> Unit)? = null,
     viewModel: HistoryViewModel = koinViewModel(),
@@ -109,6 +110,7 @@ fun HistoryRoute(
         onOpenActivityMap = onOpenActivityMap,
         onLoadMore = { viewModel.onEvent(HistoryUiEvent.LoadMore) },
         onRestore = onRestore,
+        onOpenYearInRide = onOpenYearInRide,
         recordsContent = recordsContent,
         segmentsContent = segmentsContent,
         modifier = modifier,
@@ -136,6 +138,7 @@ fun HistoryScreen(
     onOpenActivityMap: (Long) -> Unit = {},
     mapSource: MapSource = MapSource(),
     onRestore: () -> Unit = {},
+    onOpenYearInRide: () -> Unit = {},
     recordsContent: (@Composable () -> Unit)? = null,
     segmentsContent: (@Composable () -> Unit)? = null,
 ) {
@@ -162,6 +165,7 @@ fun HistoryScreen(
                 onOpenActivityMap,
                 onLoadMore,
                 onRestore,
+                onOpenYearInRide,
             )
             HistoryTab.RECORDS -> recordsContent?.invoke()
             HistoryTab.SEGMENTS -> segmentsContent?.invoke()
@@ -178,6 +182,7 @@ private fun ActivitiesTab(
     onOpenActivityMap: (Long) -> Unit,
     onLoadMore: () -> Unit,
     onRestore: () -> Unit,
+    onOpenYearInRide: () -> Unit,
 ) {
     if (state.isLoaded && state.rides.isEmpty()) {
         EmptyHistory(onStartRide, onRestore)
@@ -201,6 +206,7 @@ private fun ActivitiesTab(
             verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap),
         ) {
             item { MonthCard(state.month, formatter) }
+            item { YearInRideEntryCard(onClick = onOpenYearInRide) }
             items(state.rides, key = { it.id }) { ride ->
                 ActivityCard(
                     ride,
@@ -250,6 +256,36 @@ private fun MonthCard(month: PeriodTotals, format: UnitFormatter) {
 }
 
 private const val MONTH_STAT_COLUMNS = 3
+
+/** Entry to the "Year in Ride" recap (T22.3, mockup T22.0). */
+@Composable
+private fun YearInRideEntryCard(onClick: () -> Unit) {
+    RideCompCard(onClick = onClick) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.year_in_ride_entry_title),
+                    style = RideCompTheme.typography.cardTitle,
+                    color = RideCompTheme.colors.textPrimary,
+                )
+                Text(
+                    text = stringResource(R.string.year_in_ride_entry_subtitle),
+                    style = RideCompTheme.typography.caption,
+                    color = RideCompTheme.colors.textSecondary,
+                )
+            }
+            Icon(
+                painter = painterResource(UiR.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = RideCompTheme.colors.textSecondary,
+                modifier = Modifier.size(RideCompDimens.iconSize),
+            )
+        }
+    }
+}
 
 /** Ride card: name, export status, relative time, distance · time · climbing (13-UI-SCREENS #11). */
 @Composable
