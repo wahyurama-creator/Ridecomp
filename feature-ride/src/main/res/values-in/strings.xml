@@ -460,7 +460,7 @@
     <string name="ride_skip_step">LEWATI\nSTEP</string>
     <string name="ride_lap_workout">satu lap per step workout</string>
     <string name="ride_workout_kind_warmup">Pemanasan</string>
-    <string name="ride_workout_kind_work">Kerja</string>
+    <string name="ride_workout_kind_work">Interval</string>
     <string name="ride_workout_kind_recovery">Recovery</string>
     <string name="ride_workout_kind_cooldown">Pendinginan</string>
     <string name="ride_workout_step">Step %1$d/%2$d · %3$s</string>

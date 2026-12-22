@@ -90,7 +90,7 @@
         <item quantity="other">%1$s mil</item>
     </plurals>
     <string name="voice_step_warmup">Pemanasan</string>
-    <string name="voice_step_work">Kerja</string>
+    <string name="voice_step_work">Interval</string>
     <string name="voice_step_recovery">Recovery</string>
     <string name="voice_step_cooldown">Pendinginan</string>
 </resources>
