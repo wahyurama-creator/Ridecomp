@@ -239,6 +239,21 @@ class RideViewModelsTest {
     }
 
     @Test
+    fun `start uses the chosen route even before it is read, and a removed one stays removed`() = runTest {
+        val savedState = SavedStateHandle()
+        val args = PreRideArgs(routeId = 5L)
+        val viewModel = preRideViewModel(args = args, savedState = savedState)
+        assertNull(viewModel.uiState.value.route)
+
+        viewModel.onEvent(PreRideUiEvent.Start)
+        assertEquals(5L, controller.startedRouteId)
+
+        viewModel.onEvent(PreRideUiEvent.ClearRoute)
+        preRideViewModel(args = args, savedState = savedState).onEvent(PreRideUiEvent.Start)
+        assertNull(controller.startedRouteId)
+    }
+
+    @Test
     fun `a restored pre-ride check keeps the chosen or removed workout`() = runTest {
         val step = WorkoutItem.Single(WorkoutStep(StepKind.WORK, StepEnd.Time(60), StepTarget.None))
         val first = workouts.save(Workout(name = "Tempo", items = listOf(step)))

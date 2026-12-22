@@ -97,6 +97,7 @@ import com.ridecomp.ui.component.BigButton
 import com.ridecomp.ui.component.BigButtonSize
 import com.ridecomp.ui.component.BigButtonStyle
 import com.ridecomp.ui.component.ConfirmDialog
+import com.ridecomp.ui.component.DataFieldDefaults
 import com.ridecomp.ui.component.DataGrid
 import com.ridecomp.ui.component.IconSquareButton
 import com.ridecomp.ui.component.LineChart
@@ -358,6 +359,7 @@ private fun DataPageContent(
             count = metrics.size,
             isFirstFullWidth = page.isFirstFullWidth,
             firstRowWeight = HERO_ROW_WEIGHT,
+            minRowHeight = DataFieldDefaults.minHeight,
             modifier = Modifier.weight(1f),
         ) { index, cellModifier ->
             RideField(

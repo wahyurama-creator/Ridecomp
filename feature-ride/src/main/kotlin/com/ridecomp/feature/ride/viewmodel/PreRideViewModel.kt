@@ -166,6 +166,9 @@ class PreRideViewModel(
     /** Saved, also as "none": a check restored after its process was killed keeps the rider's choice. */
     val workoutId: StateFlow<Long?> = savedState.getStateFlow(KEY_WORKOUT, args.workoutId)
 
+    /** Saved like [workoutId]. */
+    private val routeId = savedState.getStateFlow(KEY_ROUTE, args.routeId)
+
     init {
         viewModelScope.launch {
             choice.collect { choice ->
@@ -204,15 +207,16 @@ class PreRideViewModel(
             combine(useCases.workouts.observe(), workoutId) { workouts, id -> workouts.firstOrNull { it.id == id } }
                 .collect { updateState { copy(workout = it?.let(useCases.workouts.summarize::invoke)) } }
         }
-        args.routeId?.let { id ->
-            viewModelScope.launch { useCases.observeRoute(id).collect { updateState { copy(route = it) } } }
+        viewModelScope.launch {
+            routeId.flatMapLatest { id -> id?.let(useCases.observeRoute::invoke) ?: flowOf(null) }
+                .collect { updateState { copy(route = it) } }
         }
     }
 
     override fun onEvent(event: PreRideUiEvent) {
         when (event) {
             is PreRideUiEvent.SelectBike -> viewModelScope.launch { useCases.bikes.selectBike(event.id) }
-            PreRideUiEvent.ClearRoute -> updateState { copy(route = null) }
+            PreRideUiEvent.ClearRoute -> savedState[KEY_ROUTE] = null
             is PreRideUiEvent.SelectScreenMode -> viewModelScope.launch {
                 useCases.options.saveSettings(currentState.settings.copy(screenMode = event.mode))
             }
@@ -226,9 +230,9 @@ class PreRideViewModel(
     private fun start(state: PreRideUiState) {
         useCases.startRide(
             state.selected?.id,
-            state.route?.id,
+            // Route and workout not from the state: there they are missing until they are read.
+            routeId.value,
             withSession = state.session != null && state.isSessionOn && state.workout == null,
-            // Not from the state: there the workout is missing until the list is read.
             workoutId = workoutId.value,
         )
         sendEffect(PreRideEffect.OpenRide)
@@ -238,5 +242,6 @@ class PreRideViewModel(
         /** Keeps GPS across quick configuration changes only (CO-07). */
         const val STOP_TIMEOUT_MS = 5_000L
         const val KEY_WORKOUT = "chosenWorkoutId"
+        const val KEY_ROUTE = "chosenRouteId"
     }
 }

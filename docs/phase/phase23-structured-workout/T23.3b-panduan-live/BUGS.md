@@ -42,9 +42,9 @@ Semua ditemukan sebelum merge (2026-12-23).
 19. **[wontfix]** Id workout yang sudah dihapus masih tersimpan di pra-ride. Layar menampilkan "Tanpa workout" dan ride
     berjalan biasa; menghapus id otomatis berisiko membuang workout yang baru saja disimpan.
 
-## Batasan yang diketahui
+## Masalah lama yang ikut diperbaiki (permintaan pemilik)
 
-20. **[open]** MULAI ditekan sebelum rute terbaca: ride berjalan tanpa rute. Sudah ada sebelum task ini; perlu task
-    tersendiri.
-21. **[open]** Halaman data biasa (8 kolom) di layar 320×569 dp memotong nilainya saat ada banner. Terjadi juga tanpa workout,
-    jadi bukan dari task ini; perlu task tersendiri.
+20. **[fixed]** MULAI ditekan sebelum rute atau sepeda terbaca: ride berjalan tanpa rute, atau dengan profil yang salah.
+    Diperbaiki: rute diambil dari pilihan, bukan dari layar; profil diambil dari sepeda terpilih + test.
+21. **[fixed]** Halaman data di layar 320×569 dp memotong angka saat ada banner. Diperbaiki: baris terakhir mengalah selama
+    tempatnya kurang (`DataGrid.minRowHeight`) + test.
