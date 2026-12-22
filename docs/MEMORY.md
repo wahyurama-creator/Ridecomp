@@ -1,6 +1,6 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-22 (T21.3 pengingat lampu selesai, siap merge; T21.2 ETA & jam sunset selesai & di-merge ke `main`; T21.0 mockup + design system dibuat di canvas live, D-184; T21.1 selesai & di-merge; Fase 19 4/4 dan Fase 20 2/2 selesai di `main`; regression check penuh lulus) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+**Diperbarui:** 2026-12-22 (T21.3 pengingat lampu + redesign Setelan ride selesai & di-merge ke `main`; T21.2 ETA & jam sunset di-merge; T21.0 mockup + design system dibuat di canvas live, D-184; T21.1 selesai & di-merge; Fase 19 4/4 dan Fase 20 2/2 selesai di `main`; regression check penuh lulus) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Cara baca docs ini
 1. Baca file ini dulu.
@@ -80,7 +80,14 @@ Peta lengkap: [INDEX.md](INDEX.md).
   karena koordinat identik tidak selalu diteruskan sebagai fix baru) + setelan lampu aktif (lead 60
   mnt) → banner "Nyalakan lampu" / "Matahari akan terbenam" dengan tombol "Sudah" terbukti **muncul**
   tepat setelah fix GPS pertama segar, dan **tidak muncul lagi** setelah di-"Sudah"-kan sepanjang
-  ride. `logcat` bersih. Mock location & izin dicabut, ride uji dibuang setelah selesai. Detail:
+  ride. `logcat` bersih. Mock location & izin dicabut, ride uji dibuang setelah selesai. Sekalian
+  merombak halaman Setelan "Ride, layar & baterai" (atas permintaan pemilik, digabung di branch yang
+  sama): dari daftar flat jadi 5 kartu berjudul (Rekaman, Pengingat, Suara, Layar & Baterai, Satuan)
+  memakai `SectionHeader`+`RideCompCard` yang sudah ada di `:ui-common` — tanpa komponen baru, tanpa
+  ubah logika/state; diuji di perangkat fisik, tampil benar tanpa crash (detail §11 di REPORT).
+  **Sudah di-merge ke `main`** (`feature/T21.3-pengingat-lampu`, merge commit tanpa konflik;
+  regression check `ktlintCheck detekt lint test koverVerify assembleDebug` + check-docs-links +
+  check-status-sync lulus di `main`). Detail:
   [REPORT T21.3](phase/phase21-ride-assist/T21.3-pengingat-lampu/REPORT.md).
 - **Task sebelumnya:** T21.2 — ETA & jam sunset. Dua field data baru di kategori Navigasi: "Jam tiba"
   (`ARRIVAL_ETA`, jam kedatangan = sekarang + sisa waktu rute, hanya saat rute aktif) dan "Matahari
@@ -152,7 +159,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 18 | Redesign UI (Riwayat, Latihan, Rute, Setelan) | Selesai total (4/4 + revisi lanjutan) | [PHASE-PLAN](phase/phase18-ui-redesign/PHASE-PLAN.md) |
 | 19 | Halaman peta detail interaktif | Selesai (4/4, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) · [STATUS](phase/phase19-map-detail/STATUS.md) |
 | 20 | Redesign layar ride & ikon Play tab Ride | Selesai (2/2, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [STATUS](phase/phase20-ride-screen-redesign/STATUS.md) |
-| 21 | Bantuan saat ride | 3/5 selesai (T21.1, T21.2 di `main`; T21.3 siap merge) | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md) |
+| 21 | Bantuan saat ride | 3/5 selesai di `main` (T21.1, T21.2, T21.3) | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md) |
 | 22 | Setelah ride | Belum mulai (0/5) | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
 
 ## Setup di device baru
