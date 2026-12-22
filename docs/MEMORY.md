@@ -78,7 +78,12 @@ Peta lengkap: [INDEX.md](INDEX.md).
   nama paket **debug** `com.ridecomp.app.debug`, beda dari `com.ridecomp.app` rilis, karena
   `applicationIdSuffix`), tampil dengan label "Mulai ride" + ikon sepeda, tap membuka layar
   persiapan ride dan panel collapse otomatis, `logcat` bersih. **Android 11 (vivo 1904) tidak
-  diuji** — keputusan pemilik, dicatat sebagai gap diketahui. **Belum di-merge ke `main`**
+  diuji** — keputusan pemilik, dicatat sebagai gap diketahui. Code review (`/code-review medium`)
+  nemu 1 bug penting — `onClick()` tidak cek `isLocked`, tile tidak jalan dari lock screen — sudah
+  diperbaiki (`unlockAndRun`) + 1 nit (request code PendingIntent bentrok dengan widget), 3 nit lain
+  di luar scope tile diterima tanpa diperbaiki (lihat
+  [BUGS.md](phase/phase21-ride-assist/T21.4-tile-quick-settings/BUGS.md)). Diuji ulang di perangkat
+  setelah fix, semua lint/test lulus lagi. **Belum di-merge ke `main`**
   (masih di `feature/T21.4-tile-quick-settings`, menunggu review pemilik).
   **Fase 21 sekarang 4/5** (T21.0 mockup belum direview visual, T21.1–T21.4 kode selesai).
   [REPORT T21.4](phase/phase21-ride-assist/T21.4-tile-quick-settings/REPORT.md).

@@ -2,7 +2,7 @@
 Phase: phase21-ride-assist
 Status: done
 Depends on: -
-Related: D-187 (RULE-EXCEPTION), T9.2 (widget, ACTION_START_RIDE)
+Related: D-187 (RULE-EXCEPTION), T9.2 (widget, ACTION_START_RIDE), [BUGS.md](BUGS.md)
 ---
 
 # Feature Report — T21.4: Tile Quick Settings "Mulai ride"
@@ -90,6 +90,25 @@ tangan, hanya dimiliki System UI), bukan app pihak ketiga mana pun. Sudah disetu
 pemilik sebelum implementasi (lihat pertanyaan persetujuan di percakapan) dan tercatat di
 [D-187](../../../reports/decisions/phase21-22-ride-assist-post-ride.md), serta entri baru di
 threat model `11-SECURITY-RULES.md` §E.
+
+## 8b. Code review
+`/code-review medium`: 1 bug penting ditemukan & diperbaiki — `onClick()` tidak mengecek
+`isLocked`/`unlockAndRun`, jadi tile tidak melakukan apa-apa saat dipakai dari lock screen (tile
+Quick Settings bisa dijangkau dari lock screen, sistem menolak membuka activity di atas keyguard
+tanpa `unlockAndRun`). Diperbaiki: `onClick()` sekarang membungkus peluncuran lewat
+`if (isLocked) unlockAndRun { launch() } else launch()`. Sekalian dibenahi 1 nit (severity nit,
+diperbaiki karena murah): `PendingIntent` tile memakai request code sendiri (`REQUEST_TILE_START`)
+alih-alih berbagi `WidgetConfig.REQUEST_START` dengan widget — sebelumnya dengan
+`FLAG_UPDATE_CURRENT` keduanya bisa saling menimpa record PendingIntent yang sama. 3 nit lain
+(reminder gate, validasi range menit lampu di mapper, flush event sebelum crash) diterima sebagai
+temuan kecil di luar scope T21.4 (tidak menyentuh kode tile), tidak diperbaiki.
+Diuji ulang di perangkat fisik (RMX3830) setelah fix: tile tetap tampil & berfungsi normal (tap →
+layar "Siap berangkat?"), `logcat` bersih. **Keterbatasan:** perangkat uji tidak memakai PIN/pola
+lock (hanya swipe), sehingga kondisi keyguard benar-benar "locked" (`deviceLocked=1`) tidak bisa
+disimulasikan tanpa mengubah setelan keamanan HP pribadi pemilik — fix memakai API resmi
+`TileService.isLocked`/`unlockAndRun` sesuai dokumentasi Android, tidak diverifikasi end-to-end di
+kondisi lock aktual.
+Semua `ktlintCheck detekt lint test koverVerify assembleDebug` lulus lagi setelah fix.
 
 ## 9. Risiko & bug yang diketahui
 - **Gap diketahui:** tile belum diuji di Android 11 (vivo 1904) — keputusan pemilik untuk hemat

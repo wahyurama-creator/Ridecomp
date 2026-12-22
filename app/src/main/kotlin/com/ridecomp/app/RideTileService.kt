@@ -1,6 +1,7 @@
 package com.ridecomp.app
 
 import android.annotation.SuppressLint
+import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
@@ -27,16 +28,24 @@ class RideTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
+        if (isLocked) {
+            unlockAndRun { launch() }
+        } else {
+            launch()
+        }
+    }
+
+    private fun launch() {
         val intent = Intent(this, MainActivity::class.java)
             .setAction(WidgetConfig.ACTION_START_RIDE)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startActivityAndCollapse(
-                android.app.PendingIntent.getActivity(
+                PendingIntent.getActivity(
                     this,
-                    WidgetConfig.REQUEST_START,
+                    REQUEST_TILE_START,
                     intent,
-                    android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 ),
             )
         } else {
@@ -45,5 +54,10 @@ class RideTileService : TileService() {
             @SuppressLint("StartActivityAndCollapseDeprecated")
             startActivityAndCollapse(intent)
         }
+    }
+
+    private companion object {
+        /** Own request code: a separate PendingIntent record from the widget's (WidgetConfig). */
+        const val REQUEST_TILE_START = 3
     }
 }
