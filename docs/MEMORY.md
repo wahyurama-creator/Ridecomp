@@ -1,6 +1,6 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-22 (T21.3 pengingat lampu + redesign Setelan ride selesai & di-merge ke `main`; T21.2 ETA & jam sunset di-merge; T21.0 mockup + design system dibuat di canvas live, D-184; T21.1 selesai & di-merge; Fase 19 4/4 dan Fase 20 2/2 selesai di `main`; regression check penuh lulus) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+**Diperbarui:** 2026-12-22 (T21.4 tile Quick Settings "Mulai ride" selesai, belum di-merge; T21.3 pengingat lampu + redesign Setelan ride selesai & di-merge ke `main`; T21.2 ETA & jam sunset di-merge; T21.0 mockup + design system dibuat di canvas live, D-184; T21.1 selesai & di-merge; Fase 19 4/4 dan Fase 20 2/2 selesai di `main`; regression check penuh lulus) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Cara baca docs ini
 1. Baca file ini dulu.
@@ -61,7 +61,33 @@ Peta lengkap: [INDEX.md](INDEX.md).
   release R8): gelap/terang, 320 dp, landscape, offline (cache + region), ride simulasi dan ride asli (REPORT §11). Fix bug
   `ListCardRow` (judul Setelan "Peta" terpecah) ikut masuk. [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) ·
   [STATUS](phase/phase19-map-detail/STATUS.md) · [Report](phase/phase19-map-detail/T19.1-T19.3-peta-detail-interaktif/REPORT.md).
-- **Task terakhir:** T21.3 — Pengingat lampu (depends on T21.2). Alert sekali per ride "Nyalakan
+- **Task terakhir:** T21.4 — Tile Quick Settings "Mulai ride". `RideTileService` baru
+  (`android.service.quicksettings.TileService`): pengguna menambahkan tile sendiri ke panel Quick
+  Settings, tap membuka layar persiapan ride ("Siap berangkat?") lewat aksi `ACTION_START_RIDE`
+  yang sudah ada (sama dengan tombol widget T9.2) — tidak memulai rekaman otomatis (keputusan
+  pemilik: lebih aman, izin/kondisi GPS tetap dicek seperti alur biasa). Komponen manifest wajib
+  `exported="true"` + `android:permission="BIND_QUICK_SETTINGS_TILE"` (izin sistem, hanya System UI
+  yang bisa bind) — **RULE-EXCEPTION disetujui pemilik sebelum implementasi**, dicatat di
+  [D-187](reports/decisions/phase21-22-ride-assist-post-ride.md) + entri baru di threat model
+  (`core/11-SECURITY-RULES.md` §E). Tanpa logika bisnis baru, tanpa dependency baru, tanpa test
+  unit baru (TileService murni kelas framework, tidak ada logic untuk diuji terisolasi).
+  `ktlintCheck detekt lint test koverVerify assembleDebug` lulus (1 lint error awal —
+  `StartActivityAndCollapseDeprecated` pada overload `Intent` untuk API < 34 — diselesaikan dengan
+  `@SuppressLint`, satu-satunya overload yang ada di rentang API itu). **Diuji di perangkat fisik**
+  (realme RMX3830, Android 15): tile ditambahkan via `adb shell cmd statusbar add-tile` (perlu
+  nama paket **debug** `com.ridecomp.app.debug`, beda dari `com.ridecomp.app` rilis, karena
+  `applicationIdSuffix`), tampil dengan label "Mulai ride" + ikon sepeda, tap membuka layar
+  persiapan ride dan panel collapse otomatis, `logcat` bersih. **Android 11 (vivo 1904) tidak
+  diuji** — keputusan pemilik, dicatat sebagai gap diketahui. Code review (`/code-review medium`)
+  nemu 1 bug penting — `onClick()` tidak cek `isLocked`, tile tidak jalan dari lock screen — sudah
+  diperbaiki (`unlockAndRun`) + 1 nit (request code PendingIntent bentrok dengan widget), 3 nit lain
+  di luar scope tile diterima tanpa diperbaiki (lihat
+  [BUGS.md](phase/phase21-ride-assist/T21.4-tile-quick-settings/BUGS.md)). Diuji ulang di perangkat
+  setelah fix, semua lint/test lulus lagi. **Belum di-merge ke `main`**
+  (masih di `feature/T21.4-tile-quick-settings`, menunggu review pemilik).
+  **Fase 21 sekarang 4/5** (T21.0 mockup belum direview visual, T21.1–T21.4 kode selesai).
+  [REPORT T21.4](phase/phase21-ride-assist/T21.4-tile-quick-settings/REPORT.md).
+- **Task sebelumnya:** T21.3 — Pengingat lampu (depends on T21.2). Alert sekali per ride "Nyalakan
   lampu", mendekati/setelah matahari terbenam (default 30 mnt sebelumnya, pilihan 15/30/45/60 di
   Setelan) atau saat ride dimulai dini hari sebelum subuh; mati secara default (opt-in). Berbagi slot
   banner dengan pengingat minum/makan — `LightReminderGate` baru (`isPending`/`shownAtMs`/
@@ -89,7 +115,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
   regression check `ktlintCheck detekt lint test koverVerify assembleDebug` + check-docs-links +
   check-status-sync lulus di `main`). Detail:
   [REPORT T21.3](phase/phase21-ride-assist/T21.3-pengingat-lampu/REPORT.md).
-- **Task sebelumnya:** T21.2 — ETA & jam sunset. Dua field data baru di kategori Navigasi: "Jam tiba"
+- **Riwayat (2 task sebelum itu):** T21.2 — ETA & jam sunset. Dua field data baru di kategori Navigasi: "Jam tiba"
   (`ARRIVAL_ETA`, jam kedatangan = sekarang + sisa waktu rute, hanya saat rute aktif) dan "Matahari
   terbenam" (`SUNSET`, dihitung offline dari GPS + tanggal lewat `SunCalculator` baru di `:core`, algoritma
   NOAA/Sunrise Equation). Field lama `ROUTE_ETA` (durasi "Sisa waktu") tidak diubah — keputusan dari
@@ -108,7 +134,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
   regression check `ktlintCheck detekt lint test koverVerify assembleDebug` + check-docs-links +
   check-status-sync lulus di `main`).
   [REPORT T21.2](phase/phase21-ride-assist/T21.2-eta-sunset/REPORT.md).
-- **Riwayat (2 task sebelum itu):** T21.1 — alert makan/minum, opsi interval jarak (D-185). Fitur basis-waktu
+- **Riwayat (3 task sebelum itu):** T21.1 — alert makan/minum, opsi interval jarak (D-185). Fitur basis-waktu
   ternyata sudah ada sebelumnya; task ini cuma nambah `ReminderBasis.Distance` di `ReminderScheduler`
   (`:core`), setelan `drinkIntervalKm`/`eatIntervalKm` (mutually exclusive dgn basis menit), UI toggle
   Waktu/Jarak di `:feature-settings`. Tanpa dependency/migrasi skema baru (kolom
@@ -127,11 +153,11 @@ Peta lengkap: [INDEX.md](INDEX.md).
 - **Fase aktif:** **Fase 21 — Bantuan saat ride** ([PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) ·
   [STATUS](phase/phase21-ride-assist/STATUS.md)), mulai 2026-12-21 (D-182). T21.0 (mockup + design
   system) dibuat di canvas live claude.ai, bukan file lokal (D-184) — pemilik belum review visual.
-  Fase 22 — Setelah ride ([PLAN](phase/phase22-post-ride/PHASE-PLAN.md) ·
-  [STATUS](phase/phase22-post-ride/STATUS.md)) belum dimulai. Fase 19 dan 20 belum diuji langsung
-  oleh pemilik.
-- **Task berikutnya:** T21.4 (tile Quick Settings mulai ride) — mulai dengan Rencana tahap ①, tunggu
-  persetujuan.
+  T21.1–T21.4 kode selesai (T21.4 belum di-merge, menunggu review pemilik). Fase 22 — Setelah ride
+  ([PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md))
+  belum dimulai. Fase 19 dan 20 belum diuji langsung oleh pemilik.
+- **Task berikutnya:** review pemilik atas T21.4 lalu merge ke `main`; setelah itu T21.0 (review
+  visual mockup Fase 21) atau lanjut Fase 22 — tunggu arahan pemilik.
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
@@ -159,7 +185,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 18 | Redesign UI (Riwayat, Latihan, Rute, Setelan) | Selesai total (4/4 + revisi lanjutan) | [PHASE-PLAN](phase/phase18-ui-redesign/PHASE-PLAN.md) |
 | 19 | Halaman peta detail interaktif | Selesai (4/4, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) · [STATUS](phase/phase19-map-detail/STATUS.md) |
 | 20 | Redesign layar ride & ikon Play tab Ride | Selesai (2/2, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [STATUS](phase/phase20-ride-screen-redesign/STATUS.md) |
-| 21 | Bantuan saat ride | 3/5 selesai di `main` (T21.1, T21.2, T21.3) | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md) |
+| 21 | Bantuan saat ride | 3/5 di `main` (T21.1–T21.3); T21.4 selesai, belum di-merge | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md) |
 | 22 | Setelah ride | Belum mulai (0/5) | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
 
 ## Setup di device baru
