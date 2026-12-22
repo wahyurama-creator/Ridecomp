@@ -59,8 +59,9 @@ Mengikuti `10-FEATURE-CHECKLIST.md` ②:
 - Unit test baru:
   - `GetYearSummaryUseCaseTest` (6 test): rentang tahun kalender per zona waktu, ride belum selesai diabaikan,
     bulan terbaik berdasar jarak, ride terpanjang, jumlah PR dalam rentang, tahun kosong, tahun default dari jam.
-  - `YearInRideViewModelTest` (3 test): state awal tahun berjalan, navigasi tahun sebelumnya/berikutnya, event
-    "Bagikan" menyalakan `isSharing`.
+  - `YearInRideViewModelTest` (7 test): state awal tahun berjalan, navigasi tahun sebelumnya/berikutnya, event
+    "Bagikan" menyalakan `isSharing`, navigasi "berikutnya" tidak melewati tahun berjalan, kegagalan query
+    rekap ditangani (tidak crash), navigasi mundur cepat dua kali tidak tertimpa hasil query lama yang lambat.
 - `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug`: ✅ semua lulus (lihat transkrip sesi;
   tidak ada temuan ktlint/detekt baru, lint Security 0 temuan, `koverVerify` lulus ambang 80% `:core`).
 - LeakCanary: tidak diuji berulang eksplisit (gap, lihat §9) — alur tidak membuka resource berumur panjang.
@@ -90,14 +91,21 @@ share card dibangun sendiri di `:feature-history` (opsi A, menghindari `:feature
 (1 Jan–31 Des zona lokal).
 
 ## 9. Risiko & bug yang diketahui
-- Satu bug ditemukan & diperbaiki selama pengujian perangkat (bukan code review terpisah): baris navigasi
-  tahun (◀ 2026 ▶) rusak di layar nyata — dua `BigButton` sama-sama `fillMaxWidth()` di dalam `Row` tanpa
-  `weight`, membuat tombol kedua dan teks tahun terdorong keluar layar. Diperbaiki dengan `Modifier.weight(1f)`
-  pada ketiga elemen + warna teks eksplisit. Diverifikasi ulang di perangkat, tampil benar.
+- Satu bug ditemukan & diperbaiki selama pengujian perangkat: baris navigasi tahun (◀ 2026 ▶) rusak di layar
+  nyata — dua `BigButton` sama-sama `fillMaxWidth()` di dalam `Row` tanpa `weight`, membuat tombol kedua dan
+  teks tahun terdorong keluar layar. Diperbaiki dengan `Modifier.weight(1f)` pada ketiga elemen + warna teks
+  eksplisit. Diverifikasi ulang di perangkat, tampil benar.
+- **Code review (`/code-review medium`) dijalankan dan semua 6 temuan sudah diperbaiki** (commit terpisah):
+  (1) race kondisi navigasi tahun cepat — job lama dibatalkan sebelum memuat tahun baru, dan tahun yang
+  diminta dilacak terpisah (`requestedYear`) dari state hasil yang belum selesai dimuat; (2) kegagalan query
+  rekap kini ditangani, bukan crash (`isLoadFailed` + empty state); (3) semantik `countRecordsBetween`
+  diperjelas (baris rekor, bukan jumlah ride) dan fake disamakan dengan DAO asli; (4) navigasi "berikutnya"
+  dibatasi hingga tahun berjalan; (5) kegagalan capture kartu share (mis. OOM) ditangani tanpa crash; (6)
+  string concatenation & magic number di layar dihilangkan. 2 unit test baru ditambahkan untuk (1) dan (2)
+  (`YearInRideViewModelTest`, total 7 test), semua lulus.
 - Belum diuji: LeakCanary dengan alur diulang ≥5×, build **release** (R8) di perangkat, layar 320 dp, light
   theme, serta kirim gambar nyata ke aplikasi target (share sheet dibuka dan menampilkan gambar, tapi aplikasi
   tujuan tidak benar-benar dipilih untuk mengonfirmasi penerimaan file).
-- Code review (`/code-review`) belum dijalankan terpisah untuk task ini — direkomendasikan sebelum merge.
 
 ## 10. Cara menguji (untuk pemilik proyek)
 1. Buka tab **Riwayat** → kartu **"Year in Ride"** muncul di bawah "Ringkasan bulan ini".
