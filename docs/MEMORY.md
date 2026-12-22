@@ -61,24 +61,37 @@ Peta lengkap: [INDEX.md](INDEX.md).
   release R8): gelap/terang, 320 dp, landscape, offline (cache + region), ride simulasi dan ride asli (REPORT §11). Fix bug
   `ListCardRow` (judul Setelan "Peta" terpecah) ikut masuk. [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) ·
   [STATUS](phase/phase19-map-detail/STATUS.md) · [Report](phase/phase19-map-detail/T19.1-T19.3-peta-detail-interaktif/REPORT.md).
-- **Task terakhir:** T22.1 — Simpan ride jadi rute ("Jadikan rute"). Tombol baru di detail Riwayat
-  (bagian "LAINNYA"): track GPS ride disederhanakan (Douglas-Peucker, util yang sudah ada) dan
-  disimpan sebagai rute baru, muncul otomatis di tab Rute. Migrasi DB **v11→v12** (`routes.source_ride_id`,
-  tanpa foreign key, pola sama `bike_id`, D-189); tap ulang pada ride yang sama **mengganti** rute
-  lama (bukan duplikat) — keputusan pemilik. Ride tanpa GPS menampilkan banner gagal dedicated,
-  bukan membuat rute kosong. 9 unit test baru (`:core` + `:feature-history`), 1 test migrasi baru;
-  `ktlintCheck detekt lint test koverVerify assembleDebug` lulus. Code review (`/code-review medium`)
-  nemu 2 bug penting sebelum uji perangkat — urutan hapus-sebelum-simpan saat replace rute (bisa
-  kehilangan rute lama kalau simpan gagal) dan `distanceM` rute ikut jarak sejak awal ride bukan
-  sejak fix GPS pertama (salah kalau fix telat) — keduanya diperbaiki, plus 4 nit (ascent dari totals
-  ride, nama di-trim, pesan gagal dedicated, baris UI selalu tampil). **Diuji di perangkat fisik**
-  (realme RMX3830, Android 15, build debug): alur penuh "Jadikan rute" → banner → muncul di tab Rute
-  → terbuka & dinavigasi di peta; tap ulang mengganti rute lama (tidak dobel); `logcat` bersih tanpa
-  crash di kedua percobaan. Mockup acuan T22.0 (D-188). **Diterima pemilik 2026-12-22**, di-commit ke
-  `feature/T22.1-ride-jadi-rute` lalu merge ke `main` (lihat di bawah).
-  [REPORT T22.1](phase/phase22-post-ride/T22.1-ride-jadi-rute/REPORT.md). **Task berikutnya:** T22.2 —
-  garasi sepeda + pengingat servis.
-- **Riwayat (task sebelumnya):** T22.0 — Mockup Fase 22 (D-188, lanjutan pola D-184). Halaman baru
+- **Task terakhir:** T22.2 — Garasi sepeda + pengingat servis (D-190). T7.3 (fase sebelumnya) sudah
+  membangun dasar garasi sepeda; T22.2 menambah **notifikasi sistem** sungguhan setelah ride
+  disimpan (bukan sekadar banner sebelum ride) dan **restyle UI** komponen mengikuti mockup T22.0
+  (status 3-tingkat Aman/Mendekati batas/Lewat batas + tombol "Sudah diganti" inline dengan dialog
+  konfirmasi) — scope diperluas atas pilihan pemilik saat ditanya. Migrasi DB **v12→v13**
+  (`bike_components.notified_due`); notifikasi hanya ditandai terkirim setelah benar-benar tampil
+  (`FindDueComponentsUseCase` baca + `MarkComponentsNotifiedUseCase` tulis terpisah, bukan satu
+  use case gabungan); ID notifikasi per-sepeda agar tidak saling timpa. Code review
+  (`/code-review medium`) nemu 7 temuan (4 penting: race timing notifikasi vs `stopRide()`,
+  flag ditulis sebelum notifikasi dipastikan tampil, tombol replace tanpa konfirmasi, rename
+  komponen ikut reset notifikasi; 3 nit) — 6 diperbaiki, 1 (duplikasi string jenis komponen
+  `:platform`/`:feature-ride`, dibatasi ARCH-02) diterima wontfix. `ktlintCheck detekt lint test
+  koverVerify assembleDebug` lulus; 11/11 test migrasi (termasuk v12→v13) lulus di RMX3830.
+  **Diuji di perangkat fisik** (realme RMX3830, Android 15, build debug): status 3-tingkat tampil
+  benar (Aman/Lewat batas), tombol "Sudah diganti" inline + dialog konfirmasi + reset jarak ke 0
+  semua jalan, `logcat` bersih. **Belum diuji**: notifikasi sistem setelah ride GPS sungguhan
+  (butuh mock-location, pemilik pilih tidak instal tooling tambahan sekarang) — dicatat di
+  [BUGS.md T22.2](phase/phase22-post-ride/T22.2-garasi-servis/BUGS.md). **Menunggu review
+  pemilik**. Code review kedua (4 temuan: try/catch pelindung sebelum `stopRide()`, cek level
+  channel notifikasi, ID notifikasi anti-tabrakan `bikeId.hashCode()`, update kolom `notified_due`
+  tunggal anti-race via `BikeComponentDao.markNotified()`) — semua diperbaiki & diverifikasi ulang.
+  **Diterima pemilik 2026-12-22**, merge ke `main`.
+  [REPORT T22.2](phase/phase22-post-ride/T22.2-garasi-servis/REPORT.md). **Task berikutnya:**
+  T22.3 — rekap tahunan "Year in Ride".
+- **Riwayat (task sebelumnya):** T22.1 — Simpan ride jadi rute ("Jadikan rute"). Tombol baru di
+  detail Riwayat (bagian "LAINNYA"): track GPS ride disederhanakan (Douglas-Peucker, util yang
+  sudah ada) dan disimpan sebagai rute baru, muncul otomatis di tab Rute. Migrasi DB **v11→v12**
+  (`routes.source_ride_id`, tanpa foreign key, pola sama `bike_id`, D-189); tap ulang pada ride
+  yang sama **mengganti** rute lama (bukan duplikat) — keputusan pemilik. Diterima pemilik
+  2026-12-22, merge ke `main`. [REPORT T22.1](phase/phase22-post-ride/T22.1-ride-jadi-rute/REPORT.md).
+- **Riwayat (sebelum itu):** T22.0 — Mockup Fase 22 (D-188, lanjutan pola D-184). Halaman baru
   "7 · Fase 22 — Setelah ride" ditambahkan ke canvas live claude.ai yang sama dengan Fase 21
   ("RideComp — Alur Desain Aplikasi"), pakai token & komponen design system "RideComp" yang sudah
   ada. 4 layar: jadikan rute, garasi sepeda & komponen, rekap tahunan "Year in Ride", tantangan &
@@ -209,7 +222,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 19 | Halaman peta detail interaktif | Selesai (4/4, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) · [STATUS](phase/phase19-map-detail/STATUS.md) |
 | 20 | Redesign layar ride & ikon Play tab Ride | Selesai (2/2, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [STATUS](phase/phase20-ride-screen-redesign/STATUS.md) |
 | 21 | Bantuan saat ride | Selesai total (5/5, di `main`, mockup T21.0 disetujui pemilik) | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md) |
-| 22 | Setelah ride | Berjalan (1/5, T22.0 mockup selesai) | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
+| 22 | Setelah ride | Berjalan (3/5, T22.2 garasi+servis menunggu review pemilik) | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
 
 ## Setup di device baru
 1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`).

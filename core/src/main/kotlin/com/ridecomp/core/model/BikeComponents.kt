@@ -27,7 +27,12 @@ public data class BikeComponent(
     val initialDistanceM: Double = 0.0,
     /** Service/replace reminder; null = none. */
     val limitM: Double? = type.defaultLimitKm?.let { it * Units.METERS_PER_KM },
+    /** A service notification was already sent for the current crossing of [limitM] (T22.2). */
+    val notifiedDue: Boolean = false,
 )
+
+/** A part's wear against its limit, for the status label and bar color (T22.2). */
+public enum class WearStatus { OK, NEAR, DUE }
 
 /** A part with the distance it has done: [BikeComponent.initialDistanceM] + finished rides on its bike since fitted. */
 public data class ComponentWear(val component: BikeComponent, val distanceM: Double) {
@@ -37,4 +42,16 @@ public data class ComponentWear(val component: BikeComponent, val distanceM: Dou
     val fraction: Float? get() = component.limitM?.takeIf {
         it > 0
     }?.let { (distanceM / it).coerceIn(0.0, 1.0).toFloat() }
+
+    /** [WearStatus.NEAR] from [NEAR_FRACTION] of the limit; without a limit, always [WearStatus.OK]. */
+    public val status: WearStatus
+        get() = when {
+            isDue -> WearStatus.DUE
+            (fraction ?: 0f) >= NEAR_FRACTION -> WearStatus.NEAR
+            else -> WearStatus.OK
+        }
+
+    private companion object {
+        const val NEAR_FRACTION = 0.8f
+    }
 }

@@ -316,7 +316,22 @@ private fun BikeFields(
         columns = WHEEL_COLUMNS,
     )
     if (onOpenComponent != null && !state.isNew && state.isLoaded) {
-        ComponentsSection(state.components, state.bikeDistanceM, onOpenComponent)
+        ComponentsSection(
+            components = state.components,
+            bikeDistanceM = state.bikeDistanceM,
+            onOpen = onOpenComponent,
+            onReplace = { id -> onEvent(BikeEditorUiEvent.AskReplaceComponent(id)) },
+        )
+    }
+    if (state.replaceAskedId != null) {
+        ConfirmDialog(
+            title = stringResource(R.string.component_replaced),
+            message = stringResource(R.string.component_replace_confirm),
+            confirmLabel = stringResource(R.string.component_replaced),
+            dismissLabel = stringResource(R.string.data_pages_cancel),
+            onConfirm = { onEvent(BikeEditorUiEvent.ConfirmReplaceComponent) },
+            onDismiss = { onEvent(BikeEditorUiEvent.DismissReplaceComponent) },
+        )
     }
     if (state.canDelete) {
         BigButton(

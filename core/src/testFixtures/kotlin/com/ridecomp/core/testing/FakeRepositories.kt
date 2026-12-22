@@ -388,6 +388,10 @@ public class FakeBikeComponentRepository : BikeComponentRepository {
 
     override fun observeBikeDistanceM(bikeId: Long): Flow<Double> =
         rides.map { done -> done.filter { it.bikeId == bikeId }.sumOf { it.distanceM } }
+
+    override suspend fun markNotified(ids: List<Long>) {
+        components.value = components.value.map { if (it.id in ids) it.copy(notifiedDue = true) else it }
+    }
 }
 
 /** In-memory plans and the plan being followed. */

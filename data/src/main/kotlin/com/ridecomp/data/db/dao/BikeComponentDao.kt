@@ -32,6 +32,10 @@ interface BikeComponentDao {
     @Query("DELETE FROM ${DbNames.TABLE_BIKE_COMPONENTS} WHERE id = :id")
     suspend fun delete(id: Long)
 
+    /** Only this column, so it can't overwrite a concurrent edit to the rest of the row (T22.2). */
+    @Query("UPDATE ${DbNames.TABLE_BIKE_COMPONENTS} SET notified_due = 1 WHERE id IN (:ids)")
+    suspend fun markNotified(ids: List<Long>)
+
     @Query(
         "SELECT COALESCE(SUM(distance_m), 0) FROM ${DbNames.TABLE_ACTIVITIES} " +
             "WHERE bike_id = :bikeId AND status = '${DbNames.ActivityStatus.FINISHED}'",

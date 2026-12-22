@@ -33,6 +33,16 @@
     <string name="notification_body_training_rest">Today: rest day.</string>
     <string name="notification_body_training_session">Today: %1$s ride.</string>
     <string name="notification_body_training_no_plan">Open RideComp to see today\'s recommendation.</string>
+    <string name="notification_channel_component_service">Bike service</string>
+    <string name="notification_channel_component_service_description">Parts of your bike that reached their service limit.</string>
+    <string name="notification_title_component_service">Time to service your bike</string>
+    <string name="notification_body_component_service">%1$s is past its service limit.</string>
+    <string name="component_type_chain">Chain</string>
+    <string name="component_type_tires">Tyres</string>
+    <string name="component_type_brake_pads">Brake pads</string>
+    <string name="component_type_cassette">Cassette</string>
+    <string name="component_type_service">Service</string>
+    <string name="component_type_other">Other</string>
 
     <!-- Voice announcements (T7.1) -->
     <plurals name="voice_kilometers">

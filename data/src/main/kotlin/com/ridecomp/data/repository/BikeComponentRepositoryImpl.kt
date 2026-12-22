@@ -31,6 +31,10 @@ class BikeComponentRepositoryImpl(private val dao: BikeComponentDao) : BikeCompo
         dao.delete(id)
     }
 
+    override suspend fun markNotified(ids: List<Long>) {
+        if (ids.isNotEmpty()) dao.markNotified(ids)
+    }
+
     override fun observeBikeDistanceM(bikeId: Long): Flow<Double> =
         dao.observeBikeDistanceM(bikeId).distinctUntilChanged()
 
@@ -43,6 +47,7 @@ class BikeComponentRepositoryImpl(private val dao: BikeComponentDao) : BikeCompo
         installedAtMs = installedAt,
         initialDistanceM = initialDistanceM,
         limitM = limitM,
+        notifiedDue = notifiedDue,
     )
 
     private fun BikeComponent.toEntity() = BikeComponentEntity(
@@ -53,5 +58,6 @@ class BikeComponentRepositoryImpl(private val dao: BikeComponentDao) : BikeCompo
         installedAt = installedAtMs,
         initialDistanceM = initialDistanceM,
         limitM = limitM,
+        notifiedDue = notifiedDue,
     )
 }

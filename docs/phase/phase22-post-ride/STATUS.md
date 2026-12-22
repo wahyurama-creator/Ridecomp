@@ -2,7 +2,7 @@
 
 - [x] T22.0 — Mockup dibuat di canvas Design claude.ai (D-184, pola Fase 21), disetujui pemilik 2026-12-22
 - [x] T22.1 — Simpan ride jadi rute ("Jadikan rute", migrasi v11→v12, D-189). Diterima pemilik 2026-12-22. [Report](T22.1-ride-jadi-rute/REPORT.md)
-- [ ] T22.2 — Garasi sepeda + pengingat servis (migrasi DB v12)
+- [x] T22.2 — Garasi sepeda + pengingat servis (migrasi v12→v13, restyle status 3-tingkat, D-190). Diterima pemilik 2026-12-22. [Report](T22.2-garasi-servis/REPORT.md)
 - [ ] T22.3 — Rekap tahunan "Year in Ride"
 - [ ] T22.4 — Tantangan & badge lokal
 

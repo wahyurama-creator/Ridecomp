@@ -125,7 +125,7 @@ abstract class RideCompDatabase : RoomDatabase() {
     abstract fun dailyPlanDao(): DailyPlanDao
 
     companion object {
-        const val VERSION = 12
+        const val VERSION = 13
 
         /**
          * Builds the database in internal storage (SEC-STO-01). Destructive migration is never enabled:
@@ -355,6 +355,16 @@ object RideCompMigrations {
         }
     }
 
+    /** v13: components track whether a service notification was already sent (T22.2). */
+    val MIGRATION_12_13: Migration = object : Migration(12, 13) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE `${DbNames.TABLE_BIKE_COMPONENTS}` ADD COLUMN `notified_due` " +
+                    "INTEGER NOT NULL DEFAULT 0",
+            )
+        }
+    }
+
     private const val CASCADE_ACTIVITY_PROFILES =
         "REFERENCES `${DbNames.TABLE_ACTIVITY_PROFILES}`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE"
     private const val CASCADE_ACTIVITIES =
@@ -427,6 +437,7 @@ object RideCompMigrations {
             MIGRATION_9_10,
             MIGRATION_10_11,
             MIGRATION_11_12,
+            MIGRATION_12_13,
         )
 }
 

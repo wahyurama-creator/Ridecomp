@@ -2,6 +2,7 @@ package com.ridecomp.core.usecase
 
 import com.ridecomp.core.model.BikeComponent
 import com.ridecomp.core.model.ComponentType
+import com.ridecomp.core.model.WearStatus
 import com.ridecomp.core.testing.FakeBikeComponentRepository
 import com.ridecomp.core.testing.FakeBikeRide
 import com.ridecomp.core.testing.FakeClock
@@ -64,6 +65,76 @@ class BikeComponentUseCasesTest {
         ReplaceComponentUseCase(repository, clock)(id)
 
         assertEquals(20_000.0, wear(1).first().single().distanceM)
+    }
+
+    @Test
+    fun `a status of near appears from 80 percent of the limit`() = runTest {
+        val id = (
+            SaveComponentUseCase(repository)(
+                BikeComponent(bikeId = 1, type = ComponentType.CHAIN, installedAtMs = 0),
+            ) as Outcome.Success
+            ).value
+        repository.rides.value = listOf(FakeBikeRide(1, 1, 2_400_000.0))
+        assertEquals(WearStatus.NEAR, wear(1).first().single().status)
+
+        repository.rides.value = listOf(FakeBikeRide(1, 1, 3_000_000.0))
+        assertEquals(WearStatus.DUE, wear(1).first().single().status)
+        assertEquals(id, wear(1).first().single().component.id)
+    }
+
+    @Test
+    fun `a due part is found once, not again after it is marked notified`() = runTest {
+        val findDue = FindDueComponentsUseCase(repository)
+        val markNotified = MarkComponentsNotifiedUseCase(repository)
+        SaveComponentUseCase(repository)(
+            BikeComponent(bikeId = 1, type = ComponentType.CHAIN, installedAtMs = 0),
+        )
+        repository.rides.value = listOf(FakeBikeRide(1, 1, 3_000_000.0))
+
+        val firstFind = findDue(1)
+        assertEquals(1, firstFind.size)
+        markNotified(firstFind.map { it.component.id })
+        assertTrue(findDue(1).isEmpty())
+
+        val id = wear(1).first().single().component.id
+        ReplaceComponentUseCase(repository, FakeClock(0))(id)
+        repository.rides.value = listOf(FakeBikeRide(1, 1, 3_000_000.0))
+        assertEquals(1, findDue(1).size)
+    }
+
+    @Test
+    fun `a not-yet-shown notification is not marked, so the next ride retries`() = runTest {
+        val findDue = FindDueComponentsUseCase(repository)
+        SaveComponentUseCase(repository)(
+            BikeComponent(bikeId = 1, type = ComponentType.CHAIN, installedAtMs = 0),
+        )
+        repository.rides.value = listOf(FakeBikeRide(1, 1, 3_000_000.0))
+
+        findDue(1)
+        // No markNotified call, as if the notifier reported it did not post.
+        assertEquals(1, findDue(1).size)
+    }
+
+    @Test
+    fun `renaming a part keeps it notified, a changed limit notifies again`() = runTest {
+        val findDue = FindDueComponentsUseCase(repository)
+        val markNotified = MarkComponentsNotifiedUseCase(repository)
+        val save = SaveComponentUseCase(repository)
+        val id = (
+            save(BikeComponent(bikeId = 1, type = ComponentType.CHAIN, installedAtMs = 0)) as Outcome.Success
+            ).value
+        repository.rides.value = listOf(FakeBikeRide(1, 1, 3_000_000.0))
+        markNotified(findDue(1).map { it.component.id })
+        assertTrue(findDue(1).isEmpty())
+
+        val stored = requireNotNull(repository.get(id))
+        save(stored.copy(name = "KMC X11"))
+        assertTrue(findDue(1).isEmpty())
+
+        save(stored.copy(limitM = 3_500_000.0))
+        assertTrue(findDue(1).isEmpty())
+        repository.rides.value = listOf(FakeBikeRide(1, 1, 3_600_000.0))
+        assertEquals(1, findDue(1).size)
     }
 
     @Test

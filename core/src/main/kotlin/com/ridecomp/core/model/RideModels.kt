@@ -124,4 +124,6 @@ public data class Activity(
     val fitExportedAtMs: Long? = null,
     val profileId: Long? = null,
     val routeId: Long? = null,
+    /** Bike ridden (T7.3): its parts count this ride's distance. */
+    val bikeId: Long? = null,
 )

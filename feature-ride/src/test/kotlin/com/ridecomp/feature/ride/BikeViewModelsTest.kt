@@ -76,6 +76,7 @@ class BikeViewModelsTest {
             DeleteBikeUseCase(bikes),
             ObserveComponentWearUseCase(components),
             ObserveBikeDistanceUseCase(components),
+            ReplaceComponentUseCase(components, clock),
         ),
     )
 

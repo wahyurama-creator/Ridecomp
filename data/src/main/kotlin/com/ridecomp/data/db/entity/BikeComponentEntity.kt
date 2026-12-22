@@ -30,6 +30,8 @@ data class BikeComponentEntity(
     @ColumnInfo(name = "installed_at") val installedAt: Long,
     @ColumnInfo(name = "initial_distance_m") val initialDistanceM: Double,
     @ColumnInfo(name = "limit_m") val limitM: Double?,
+    /** A service notification was already sent for the current crossing of [limitM] (v13, T22.2). */
+    @ColumnInfo(name = "notified_due", defaultValue = "0") val notifiedDue: Boolean = false,
 )
 
 /** A part with the distance of the finished rides on its bike since it was fitted. */
