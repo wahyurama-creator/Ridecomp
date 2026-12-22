@@ -35,4 +35,15 @@ class ReorderTargetTest {
         assertEquals(-1, target(-1, 100f))
         assertEquals(0, reorderTarget(emptyList(), 10f, 0, 100f))
     }
+
+    @Test
+    fun `holding an item near an edge scrolls faster the closer it is`() {
+        fun speed(finger: Float) = edgeScroll(finger, top = 100f, bottom = 1_100f, edge = 100f)
+        assertEquals(0f, speed(600f))
+        assertEquals(-0.5f, speed(150f))
+        assertEquals(0.5f, speed(1_050f))
+        assertEquals(-1f, speed(0f))
+        assertEquals(1f, speed(2_000f))
+        assertEquals(0f, edgeScroll(120f, top = 100f, bottom = 200f, edge = 100f))
+    }
 }

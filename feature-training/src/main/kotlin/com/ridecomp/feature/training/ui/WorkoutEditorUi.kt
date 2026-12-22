@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,11 +57,15 @@ import com.ridecomp.ui.component.BigButtonStyle
 import com.ridecomp.ui.component.ConfirmDialog
 import com.ridecomp.ui.component.IconSquareButton
 import com.ridecomp.ui.component.ReorderLabels
+import com.ridecomp.ui.component.ReorderScroll
+import com.ridecomp.ui.component.ReorderSpec
 import com.ridecomp.ui.component.ReorderableColumn
 import com.ridecomp.ui.component.RideCompTextField
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.TopBarBack
 import com.ridecomp.ui.component.TopBarIcon
+import com.ridecomp.ui.component.rememberReorderScroll
+import com.ridecomp.ui.component.reorderScroll
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
@@ -120,10 +122,11 @@ private fun EditorContent(
     modifier: Modifier = Modifier,
 ) {
     val formatter = remember(state.unitSystem) { UnitFormatter(state.unitSystem) }
+    val scroll = rememberReorderScroll()
     Column(
         modifier = modifier
             .imePadding()
-            .verticalScroll(rememberScrollState())
+            .reorderScroll(scroll)
             .padding(
                 start = RideCompDimens.screenPaddingHorizontal,
                 end = RideCompDimens.screenPaddingHorizontal,
@@ -141,7 +144,7 @@ private fun EditorContent(
             style = RideCompTheme.typography.caption,
             color = RideCompTheme.colors.textSecondary,
         )
-        EditorItems(state, formatter, onEvent)
+        EditorItems(state, formatter, scroll, onEvent)
         AddButtons(onEvent)
         Text(
             text = stringResource(R.string.workout_editor_hint),
@@ -214,14 +217,14 @@ private fun EditorTopBar(state: WorkoutEditorUiState, onEvent: (WorkoutEditorUiE
 private fun EditorItems(
     state: WorkoutEditorUiState,
     formatter: UnitFormatter,
+    scroll: ReorderScroll,
     onEvent: (WorkoutEditorUiEvent) -> Unit,
 ) {
-    val look = remember(state.zones, formatter) { StepLook(state.zones, formatter) }
+    val look = remember(state.zones, formatter, scroll) { StepLook(state.zones, formatter, scroll) }
     ReorderableColumn(
         items = state.items,
         onMove = { from, to -> onEvent(WorkoutListUiEvent.MoveItem(from, to)) },
-        spacing = RideCompDimens.spacingSm,
-        labels = moveLabels(),
+        spec = ReorderSpec(RideCompDimens.spacingSm, moveLabels(), scroll),
     ) { index, item, dragModifier ->
         when (item) {
             is WorkoutItem.Single -> StepRow(
@@ -236,9 +239,9 @@ private fun EditorItems(
     }
 }
 
-/** What the rows need to show a step in the rider's zones and units. */
+/** What the rows share: the rider's zones and units, and the area a drag scrolls. */
 @Immutable
-private data class StepLook(val zones: ZoneReference, val formatter: UnitFormatter)
+private data class StepLook(val zones: ZoneReference, val formatter: UnitFormatter, val scroll: ReorderScroll)
 
 /** The header drags the whole block; the steps inside only move within it (2A). */
 @Composable
@@ -267,8 +270,7 @@ private fun RepeatBlock(
         ReorderableColumn(
             items = remember(block.steps) { block.steps.toImmutableList() },
             onMove = { from, to -> onEvent(WorkoutListUiEvent.MoveStepInBlock(itemIndex, from, to)) },
-            spacing = RideCompDimens.spacingS,
-            labels = moveLabels(),
+            spec = ReorderSpec(RideCompDimens.spacingS, moveLabels(), look.scroll),
         ) { stepIndex, step, stepDragModifier ->
             StepRow(
                 step = step,

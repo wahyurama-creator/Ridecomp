@@ -132,6 +132,10 @@ object RideCompDimens {
     val workoutStepBarWidth = 6.dp
     val workoutStepBarHeight = 36.dp
 
+    /** Holding a dragged item this close to the edge scrolls the list, at most this far per second. */
+    val dragScrollEdge = 72.dp
+    val dragScrollPerSecond = 600.dp
+
     /** Label column of the zone bars ("Z1"…"Z5", Training tab). */
     val zoneLabelWidth = 28.dp
 

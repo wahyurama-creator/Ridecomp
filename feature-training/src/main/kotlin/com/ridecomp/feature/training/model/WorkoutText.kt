@@ -78,7 +78,7 @@ private fun StepTarget.summary(formatter: UnitFormatter): String = when (this) {
 private fun range(type: TargetType, min: Any, max: Any, unit: String): String =
     stringResource(R.string.workout_target_range, stringResource(type.titleRes()), min.toString(), max.toString(), unit)
 
-fun UnitFormatter.distanceWithUnit(distanceM: Double): String = "${distance(distanceM)} $distanceUnit"
+fun UnitFormatter.distanceWithUnit(distanceM: Double): String = "${plannedDistance(distanceM)} $distanceUnit"
 
 /** "55:00 · 10 step", with the distance of distance steps when there are any. */
 @Composable

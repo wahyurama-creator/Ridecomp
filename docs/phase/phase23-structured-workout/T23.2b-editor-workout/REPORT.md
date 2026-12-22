@@ -46,7 +46,8 @@ preview normal/kosong/error. Drag punya padanan aksi TalkBack.
   ulangan, tambah blok, tambah step jarak 0,125 km, target power, chip zona, masuk/keluar blok, FTP diubah saat editor terbuka, simpan, tutup paksa lalu data
   utuh, edit ulang, dialog buang, hapus, ketuk dua kali. Tampilan dicek pada tema gelap & terang, `id` & `en`, dan layar
   360×640 dp. Log crash kosong; tidak ada pelanggaran StrictMode atau laporan kebocoran LeakCanary di logcat.
-- Setelah ronde 2, APK final diuji ulang singkat di emulator: daftar, total, drag blok, chip zona, pesan batas.
+- Setelah ronde 2, APK final diuji ulang singkat di emulator: daftar, total, drag blok, chip zona, pesan batas, auto-scroll
+  saat drag (dua arah, layar 360×640 dp), jarak 0,125 km.
 - **Belum diuji:** HP fisik low-end (HP dipakai pemilik untuk proyek lain; sementara emulator saja), build release, TalkBack menyala, kartu saran coach di perangkat (hanya unit test),
   dan perubahan jumlah item saat drag (BUGS #8). `scripts/check-status-sync.py` tidak bisa jalan (Python tidak
   terpasang di laptop ini); logikanya dijalankan lewat Node dan hasilnya OK. `check-docs-links.sh` OK.
@@ -60,9 +61,8 @@ file, PendingIntent, jaringan, SQL, rahasia, izin, dependency, SMS/share, fitur 
 Tidak ada RULE-EXCEPTION. Beda dari mockup (D-202): warna step memakai warna zona aplikasi, tombol ≥ 56 dp.
 
 ## 9. Risiko & bug yang diketahui
-18 temuan di [BUGS.md](BUGS.md) (uji emulator + code review 2 ronde), 17 diperbaiki, 1 wontfix (daftar tidak bergulir otomatis saat drag). Editan yang belum
-disimpan hilang bila proses aplikasi dimatikan sistem. Teks jarak di daftar dibulatkan 2 desimal (125 m tampil 0,13 km);
-nilai tersimpannya tetap tepat.
+19 temuan di [BUGS.md](BUGS.md) (uji emulator + code review 2 ronde), semuanya diperbaiki. Batasan tersisa: editan yang
+belum disimpan hilang bila proses aplikasi dimatikan sistem.
 
 ## 10. Cara menguji (untuk pemilik proyek)
 1. Tab **Latihan** → kartu **Workout** → buka template 4×4, ubah nama, **Simpan**.

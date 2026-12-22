@@ -1,12 +1,18 @@
 package com.ridecomp.ui.component
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -15,11 +21,15 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -27,6 +37,8 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
+import com.ridecomp.ui.theme.RideCompDimens
+import com.ridecomp.ui.util.edgeScroll
 import com.ridecomp.ui.util.reorderTarget
 import kotlinx.collections.immutable.ImmutableList
 
@@ -35,6 +47,9 @@ private class ReorderState {
     var dragged by mutableIntStateOf(NONE)
     var offset by mutableFloatStateOf(0f)
     val sizes = mutableStateMapOf<Int, Int>()
+
+    /** Height of the finger in the window, to scroll near the edges. */
+    var fingerY = 0f
 
     fun sizes(count: Int): List<Int> = List(count) { sizes[it] ?: 0 }
 
@@ -63,29 +78,52 @@ private class ReorderState {
     }
 }
 
+/** The scrolling area around a [ReorderableColumn]: a drag near its top or bottom edge scrolls it. */
+@Stable
+class ReorderScroll(val state: ScrollState) {
+    internal var top = 0f
+    internal var bottom = 0f
+}
+
+@Composable
+fun rememberReorderScroll(): ReorderScroll {
+    val state = rememberScrollState()
+    return remember(state) { ReorderScroll(state) }
+}
+
+/** `verticalScroll` that also lets a drag scroll the content. */
+fun Modifier.reorderScroll(scroll: ReorderScroll): Modifier = onGloballyPositioned {
+    scroll.top = it.positionInWindow().y
+    scroll.bottom = scroll.top + it.size.height
+}.verticalScroll(scroll.state)
+
 /** What TalkBack calls moving an item. */
 @Immutable
 data class ReorderLabels(val up: String, val down: String)
 
+/** How a [ReorderableColumn] is spaced, named and scrolled. */
+@Immutable
+data class ReorderSpec(val spacing: Dp, val labels: ReorderLabels, val scroll: ReorderScroll)
+
 /**
  * A short column whose items are reordered by holding and dragging (T23.2b, D-196: no library). Put the
  * modifier given to [itemContent] on the part of the item that starts the drag, after any `clickable`, so
- * lifting the finger does not also click. TalkBack gets actions named by [labels] instead.
+ * lifting the finger does not also click. TalkBack gets actions named by [ReorderSpec.labels] instead.
  */
 @Composable
 fun <T> ReorderableColumn(
     items: ImmutableList<T>,
     onMove: (from: Int, to: Int) -> Unit,
-    spacing: Dp,
-    labels: ReorderLabels,
+    spec: ReorderSpec,
     modifier: Modifier = Modifier,
     itemContent: @Composable (index: Int, item: T, dragModifier: Modifier) -> Unit,
 ) {
     val state = remember { ReorderState() }
-    val spacingPx = with(LocalDensity.current) { spacing.toPx() }
+    val spacingPx = with(LocalDensity.current) { spec.spacing.toPx() }
     val currentOnMove by rememberUpdatedState(onMove)
     val move = { from: Int, to: Int -> currentOnMove(from, to) }
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing)) {
+    AutoScroll(state, spec.scroll)
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spec.spacing)) {
         items.forEachIndexed { index, item ->
             key(index) {
                 Box(
@@ -95,7 +133,7 @@ fun <T> ReorderableColumn(
                         .graphicsLayer { translationY = state.shift(index, items.size, spacingPx) },
                 ) {
                     val dragModifier = Modifier
-                        .moveActions(index, items.size, labels, move)
+                        .moveActions(index, items.size, spec.labels, move)
                         .dragToMove(state, index, items.size, spacingPx, move)
                     itemContent(index, item, dragModifier)
                 }
@@ -103,6 +141,28 @@ fun <T> ReorderableColumn(
         }
     }
 }
+
+/** Scrolls while an item is held near an edge, also when the finger rests; the item stays under the finger. */
+@Composable
+private fun AutoScroll(state: ReorderState, scroll: ReorderScroll) {
+    val density = LocalDensity.current
+    val isDragging = state.dragged != ReorderState.NONE
+    LaunchedEffect(isDragging, scroll, density) {
+        if (!isDragging) return@LaunchedEffect
+        val edge = with(density) { RideCompDimens.dragScrollEdge.toPx() }
+        val pxPerSecond = with(density) { RideCompDimens.dragScrollPerSecond.toPx() }
+        var lastNanos = withFrameNanos { it }
+        while (true) {
+            val nanos = withFrameNanos { it }
+            val step = edgeScroll(state.fingerY, scroll.top, scroll.bottom, edge) *
+                pxPerSecond * (nanos - lastNanos) / NANOS_PER_SECOND
+            lastNanos = nanos
+            if (step != 0f) state.offset += scroll.state.scrollBy(step)
+        }
+    }
+}
+
+private const val NANOS_PER_SECOND = 1e9f
 
 private fun Modifier.moveActions(index: Int, count: Int, labels: ReorderLabels, onMove: (Int, Int) -> Unit) =
     semantics {
@@ -127,11 +187,13 @@ private fun Modifier.dragToMove(
     onMove: (Int, Int) -> Unit,
 ): Modifier {
     val haptics = LocalHapticFeedback.current
-    return pointerInput(index, count, spacingPx) {
+    val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    return onGloballyPositioned { coordinates[0] = it }.pointerInput(index, count, spacingPx) {
         // A list that changes size mid-drag cancels this block without calling onDragCancel.
         try {
             detectDragGesturesAfterLongPress(
-                onDragStart = {
+                onDragStart = { start ->
+                    state.fingerY = coordinates[0]?.localToWindow(start)?.y ?: 0f
                     state.dragged = index
                     state.offset = 0f
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -145,6 +207,7 @@ private fun Modifier.dragToMove(
                 onDrag = { change, amount ->
                     change.consume()
                     state.offset += amount.y
+                    state.fingerY += amount.y
                 },
             )
         } finally {

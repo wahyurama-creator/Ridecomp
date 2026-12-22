@@ -20,8 +20,8 @@ Semua ditemukan sebelum merge, dari uji emulator dan `/code-review medium` (2026
 9. **[fixed]** Header blok ulangi tidak bisa difokus TalkBack, jadi aksi pindah naik/turun tak terjangkau. Diperbaiki:
    semantics digabung. **Belum dicoba dengan TalkBack menyala.**
 10. **[fixed]** Preview kosong/error belum ada (UI-06); pemisah teks dan `columns = 2` belum jadi konstanta.
-11. **[wontfix]** Daftar tidak ikut bergulir saat drag mencapai tepi layar. Workout panjang perlu dipindah bertahap,
-    atau lewat aksi TalkBack.
+11. **[fixed]** Daftar tidak ikut bergulir saat drag mencapai tepi layar (semula wontfix, diminta pemilik untuk
+    diperbaiki). Diperbaiki: `ReorderScroll`/`edgeScroll` + test. Terbukti di emulator 360×640 dp, dua arah.
 
 ## Code review ronde 2 (2026-12-22, atas commit `c187ade`)
 
@@ -35,3 +35,5 @@ Semua ditemukan sebelum merge, dari uji emulator dan `/code-review medium` (2026
     `ListZoneTargetsUseCase`, hasilnya lewat UI state + test.
 17. **[fixed]** Beberapa fungsi melebihi batas KT-05 (panjang/parameter). Dipecah.
 18. **[fixed]** Komentar `WorkoutIssue.messageRes()` tidak sesuai perilaku.
+19. **[fixed]** Jarak step tampil dibulatkan (125 m → "0,13 km"). Diperbaiki: `UnitFormatter.plannedDistance` sampai
+    1 meter + test.
