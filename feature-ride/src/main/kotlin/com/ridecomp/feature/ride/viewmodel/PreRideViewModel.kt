@@ -230,9 +230,10 @@ class PreRideViewModel(
     private fun start(state: PreRideUiState) {
         useCases.startRide(
             state.selected?.id,
-            // Route and workout not from the state: there they are missing until they are read.
+            // The rider's choices, not what the state has read so far: the service looks up the rest, also whether
+            // there is a session today.
             routeId.value,
-            withSession = state.session != null && state.isSessionOn && state.workout == null,
+            withSession = state.isSessionOn && state.workout == null,
             workoutId = workoutId.value,
         )
         sendEffect(PreRideEffect.OpenRide)

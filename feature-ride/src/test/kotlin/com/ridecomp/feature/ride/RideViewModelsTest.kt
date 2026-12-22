@@ -291,7 +291,8 @@ class RideViewModelsTest {
         }
         assertEquals(listOf(FakeRideController.START), controller.commands)
         assertEquals(INDOOR_ID, controller.startedProfileId)
-        assertEquals(false, controller.startedWithSession)
+        // On by default; the service finds none without a plan.
+        assertTrue(controller.startedWithSession)
     }
 
     private fun rideViewModel(safety: FakeSafetyRepository = FakeSafetyRepository()) = RideViewModel(

@@ -44,7 +44,14 @@ Semua ditemukan sebelum merge (2026-12-23).
 
 ## Masalah lama yang ikut diperbaiki (permintaan pemilik)
 
-20. **[fixed]** MULAI ditekan sebelum rute atau sepeda terbaca: ride berjalan tanpa rute, atau dengan profil yang salah.
-    Diperbaiki: rute diambil dari pilihan, bukan dari layar; profil diambil dari sepeda terpilih + test.
+20. **[fixed]** MULAI ditekan terlalu cepat: ride berjalan tanpa rute, tanpa sesi rencana hari ini, atau dengan profil sepeda
+    yang salah. Diperbaiki: layar mengirim pilihan rider dan service mencocokkannya dengan data tersimpan
+    (`ResolveRideStartUseCase`; rute yang sudah dihapus diabaikan) + test.
 21. **[fixed]** Halaman data di layar 320×569 dp memotong angka saat ada banner. Diperbaiki: baris terakhir mengalah selama
     tempatnya kurang (`DataGrid.minRowHeight`) + test.
+
+## Batasan yang diketahui
+
+22. **[open]** Bila bar tetap (target sesi, trainer) atau font sistem besar membuat halaman pendek sepanjang ride, baris terakhir
+    ikut tersembunyi sepanjang ride. Sebelumnya baris itu tampil dengan angka terpotong. Rider bisa memindahkan metrik penting
+    ke atas di Setelan → Halaman data.

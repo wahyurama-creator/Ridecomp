@@ -154,6 +154,7 @@ import com.ridecomp.core.usecase.ReplaceComponentUseCase
 import com.ridecomp.core.usecase.RequestReanalysisUseCase
 import com.ridecomp.core.usecase.ResetDataPagesUseCase
 import com.ridecomp.core.usecase.ResetTipsUseCase
+import com.ridecomp.core.usecase.ResolveRideStartUseCase
 import com.ridecomp.core.usecase.RestartAfterRestoreUseCase
 import com.ridecomp.core.usecase.RestoreBackupUseCase
 import com.ridecomp.core.usecase.ReverseRouteUseCase
@@ -323,6 +324,7 @@ val useCaseModule = module {
     factory { DeleteBikeUseCase(get()) }
     factory { GetBikeUseCase(get()) }
     factory { GetSelectedBikeUseCase(get()) }
+    factory { ResolveRideStartUseCase(get(), get()) }
     factory { ObserveBikeChoiceUseCase(get()) }
     factory { SaveBikeUseCase(get()) }
     factory { SelectBikeUseCase(get()) }

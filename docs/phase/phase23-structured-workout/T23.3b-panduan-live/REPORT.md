@@ -19,11 +19,12 @@ berjalan, sisanya, target (di bawah/pas/di atas), dan step berikutnya. Tombol LA
 ## 2. Perubahan per lapisan
 | Lapisan | File/kelas | Keterangan |
 |---|---|---|
-| Domain (`:core`) | `PrepareWorkoutUseCase` | Template disalin ke "Workout saya"; salinan yang identik dipakai ulang |
+| Domain (`:core`) | `ResolveRideStartUseCase` | Profil dari sepeda terpilih; rute yang sudah dihapus diabaikan |
+| Domain | `PrepareWorkoutUseCase` | Template disalin ke "Workout saya"; salinan yang identik dipakai ulang |
 | Ride (`:feature-ride`) | `WorkoutGuidance.kt`, `WorkoutLabels.kt` (baru), `RideScreen`, `RideControlBar`, `PreRideViewModel`, `PreRideScreen` | Halaman workout, strip, banner, pemilih workout |
 | Latihan (`:feature-training`) | `WorkoutsViewModel`, `WorkoutEditorViewModel`, UI-nya | Tombol mulai; editor menyimpan perubahan dulu |
 | Design system (`:ui-common`) | `DataGrid.minRowHeight`, `DataFieldDefaults.minHeight`, `AlertSeverity.ACCENT`, `TagTone.OK/INFO`, dimens workout | – |
-| Platform (`:platform`) | `RecordingService` | Tanpa profil dari layar: profil sepeda terpilih |
+| Platform (`:platform`) | `RecordingService` | Memakai `ResolveRideStartUseCase` saat mulai |
 | App | `RideCompNavHost` | Workout ikut saat rider pindah memilih rute |
 
 ## 3. Dependency baru
@@ -47,7 +48,7 @@ UI tanpa logika domain, tanpa `!!`, tanpa `@Suppress` baru, konstanta di token/k
   - Halaman workout, target pas/di bawah, banner "Sebentar lagi", strip, step jarak, lewati step, workout selesai → LAP kembali.
   - 320×569 dp: halaman utama tampil utuh tanpa banner (4 baris) dan dengan banner (baris terakhir mengalah).
   - Layar 427×952, 360×760, 360×720, dan 320×569 dp; tema terang dan gelap; bahasa Indonesia.
-- `/code-review medium` tiga ronde (8 + 4 + 4 temuan): 14 diperbaiki, 1 wontfix, 1 masalah lama dicatat.
+- `/code-review medium` empat ronde (8 + 4 + 4 + 6 temuan): semua diperbaiki kecuali 1 wontfix dan 1 batasan.
 - **Belum diuji:** tombol di kartu saran coach (emulator tidak punya data beban latihan; hanya unit test ViewModel), sensor
   HR/power sungguhan, HP fisik, build release, tampilan bahasa Inggris, TalkBack.
 
@@ -59,7 +60,7 @@ ride tanpa workout. Poin §D lain: tidak ada perubahan.
 Tidak ada RULE-EXCEPTION. Beda dari mockup 8.4 tercatat di D-214.
 
 ## 9. Risiko & bug yang diketahui
-20 temuan diperbaiki (termasuk 2 masalah lama), 1 wontfix: [BUGS.md](BUGS.md).
+20 temuan diperbaiki (termasuk 2 masalah lama), 1 wontfix, 1 batasan terbuka: [BUGS.md](BUGS.md).
 
 ## 10. Cara menguji (untuk pemilik proyek)
 1. Latihan → Workout → buka satu workout → **Mulai ride dengan workout ini** → MULAI.
