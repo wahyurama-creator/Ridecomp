@@ -79,9 +79,12 @@ Peta lengkap: [INDEX.md](INDEX.md).
   semua jalan, `logcat` bersih. **Belum diuji**: notifikasi sistem setelah ride GPS sungguhan
   (butuh mock-location, pemilik pilih tidak instal tooling tambahan sekarang) — dicatat di
   [BUGS.md T22.2](phase/phase22-post-ride/T22.2-garasi-servis/BUGS.md). **Menunggu review
-  pemilik**, belum di-commit/merge.
+  pemilik**. Code review kedua (4 temuan: try/catch pelindung sebelum `stopRide()`, cek level
+  channel notifikasi, ID notifikasi anti-tabrakan `bikeId.hashCode()`, update kolom `notified_due`
+  tunggal anti-race via `BikeComponentDao.markNotified()`) — semua diperbaiki & diverifikasi ulang.
+  **Diterima pemilik 2026-12-22**, merge ke `main`.
   [REPORT T22.2](phase/phase22-post-ride/T22.2-garasi-servis/REPORT.md). **Task berikutnya:**
-  (setelah T22.2 diterima & di-merge) T22.3 — rekap tahunan "Year in Ride".
+  T22.3 — rekap tahunan "Year in Ride".
 - **Riwayat (task sebelumnya):** T22.1 — Simpan ride jadi rute ("Jadikan rute"). Tombol baru di
   detail Riwayat (bagian "LAINNYA"): track GPS ride disederhanakan (Douglas-Peucker, util yang
   sudah ada) dan disimpan sebagai rute baru, muncul otomatis di tab Rute. Migrasi DB **v11→v12**
