@@ -92,6 +92,7 @@ public class FakeActivityRepository :
                 lastCheckpointAtMs = activity.startedAtMs,
                 profileId = activity.profileId,
                 routeId = activity.routeId,
+                workout = activity.workout,
             ),
         )
         return id
@@ -112,7 +113,8 @@ public class FakeActivityRepository :
 
     override suspend fun saveLap(activityId: Long, lap: Lap) {
         failIfNeeded()
-        laps.getOrPut(activityId) { mutableListOf() } += lap
+        // Same index = same row, as in the database.
+        laps.getOrPut(activityId) { mutableListOf() }.apply { removeAll { it.index == lap.index } } += lap
     }
 
     override suspend fun checkpoint(activityId: Long, status: ActivityStatus, totals: RideTotals, atMs: Long) {

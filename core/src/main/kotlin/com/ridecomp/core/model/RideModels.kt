@@ -69,7 +69,7 @@ public data class RideSample(
 )
 
 /** Why a lap was closed. */
-public enum class LapTrigger { MANUAL, DISTANCE }
+public enum class LapTrigger { MANUAL, DISTANCE, TIME }
 
 public data class Lap(
     val index: Int,
@@ -158,4 +158,6 @@ public data class Activity(
     val routeId: Long? = null,
     /** Bike ridden (T7.3): its parts count this ride's distance. */
     val bikeId: Long? = null,
+    /** The workout as it was when the ride started (T23.3a); only read by `ActivityRepository.get`. */
+    val workout: Workout? = null,
 )

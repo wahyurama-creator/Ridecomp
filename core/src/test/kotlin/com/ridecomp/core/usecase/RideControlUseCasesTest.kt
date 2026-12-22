@@ -27,6 +27,14 @@ class RideControlUseCasesTest {
 
         assertEquals(listOf(FakeRideController.START, "LAP"), controller.commands)
         assertEquals(3, controller.startedProfileId)
+        assertNull(controller.startedWorkoutId)
+    }
+
+    @Test
+    fun `a chosen workout is passed to the controller`() {
+        StartRideUseCase(controller)(profileId = null, workoutId = 9)
+
+        assertEquals(9, controller.startedWorkoutId)
     }
 
     @Test

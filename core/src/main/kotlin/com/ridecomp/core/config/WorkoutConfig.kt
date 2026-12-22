@@ -12,6 +12,9 @@ public object WorkoutConfig {
     /** Power zones a step can target: Z1..Z6 (Z7 has no upper bound). */
     public const val MAX_POWER_TARGET_ZONE: Int = 6
 
+    /** The "next step" warning comes this long before a step ends (T23.3a). */
+    public const val STEP_WARNING_MS: Long = 10L * Units.MS_PER_SECOND
+
     /** HR zones Z1..Z5. */
     public const val MAX_HEART_RATE_ZONE: Int = 5
 

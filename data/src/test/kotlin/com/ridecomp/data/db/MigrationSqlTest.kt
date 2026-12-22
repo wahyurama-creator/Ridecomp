@@ -154,6 +154,14 @@ class MigrationSqlTest {
     }
 
     @Test
+    fun `migration 14 to 15 adds only the nullable workout copy of a ride`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_14_15.migrate(it) }
+
+        assertEquals(listOf("ALTER TABLE `${DbNames.TABLE_ACTIVITIES}` ADD COLUMN `workout_json` TEXT"), executed)
+        assertTrue(exportedCreateSql(15, DbNames.TABLE_ACTIVITIES).first().contains("`workout_json` TEXT"))
+    }
+
+    @Test
     fun `every schema version has a migration path`() {
         val versions = File(SCHEMA_DIR).listFiles().orEmpty().mapNotNull { it.nameWithoutExtension.toIntOrNull() }
 

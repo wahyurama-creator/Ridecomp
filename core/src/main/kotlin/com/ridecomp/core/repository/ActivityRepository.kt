@@ -7,6 +7,7 @@ import com.ridecomp.core.model.PeriodTotals
 import com.ridecomp.core.model.RideEvent
 import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideTotals
+import com.ridecomp.core.model.Workout
 import kotlinx.coroutines.flow.Flow
 
 /** New activity row created when a ride starts. */
@@ -20,6 +21,8 @@ public data class NewActivity(
     val routeId: Long? = null,
     /** Bike ridden (T7.3): its parts count this ride's distance. */
     val bikeId: Long? = null,
+    /** Workout ridden (T23.3a), copied: later edits do not change the ride. */
+    val workout: Workout? = null,
 )
 
 /** Rides and their track, events and laps (05-DATA-MODEL §1). Implemented in :data (ARCH-03). */
@@ -47,6 +50,7 @@ public interface ActivityRepository {
 
     public suspend fun markFitExported(activityId: Long, fitPath: String, atMs: Long)
 
+    /** One ride, with the workout it followed (lists and [observe] leave [Activity.workout] out). */
     public suspend fun get(activityId: Long): Activity?
 
     public fun observe(activityId: Long): Flow<Activity?>

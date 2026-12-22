@@ -16,8 +16,11 @@ class ServiceRideController(private val context: Context, private val holder: Ri
     override val liveRide: StateFlow<LiveRide> get() = holder.liveRide
     override val activeActivityId: StateFlow<Long?> get() = holder.activeActivityId
 
-    override fun start(profileId: Long?, routeId: Long?, withSession: Boolean) {
-        ContextCompat.startForegroundService(context, ServiceIntents.start(context, profileId, routeId, withSession))
+    override fun start(profileId: Long?, routeId: Long?, withSession: Boolean, workoutId: Long?) {
+        ContextCompat.startForegroundService(
+            context,
+            ServiceIntents.start(context, profileId, routeId, withSession, workoutId),
+        )
     }
 
     override fun resumeRecovered(activityId: Long) {

@@ -15,6 +15,7 @@ import com.ridecomp.core.model.RideEventType
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.model.RiderProfile
+import com.ridecomp.core.model.Workout
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.source.IdGenerator
@@ -44,6 +45,8 @@ public data class RideSetup(
     val routeTurns: List<RouteTurn> = emptyList(),
     /** Personal segments for live segments (T4.3); empty for indoor rides. */
     val segments: List<LiveSegment> = emptyList(),
+    /** Workout to follow (T23.3a); a copy is stored on the activity. */
+    val workout: Workout? = null,
 )
 
 /** Why a session command could not run. */
@@ -95,6 +98,7 @@ public class RecordingSession(
                         setup.profileId,
                         setup.routeId,
                         setup.bikeId,
+                        setup.workout,
                     ),
                 )
             persist(started, nowMs)
@@ -105,14 +109,22 @@ public class RecordingSession(
     public suspend fun resume(activity: Activity, setup: RideSetup, resumeAs: RideStatus, nowMs: Long) {
         val restored = setup.newRecorder()
         val totals = activity.totals
-        val laps = repository.getLaps(activity.id)
-        val hasLightReminderFired = repository.getEvents(activity.id).any { it.type == RideEventType.REMINDER_LIGHT }
-        // The running lap began where the saved laps end (their sums), or at the ride start.
+        val events = repository.getEvents(activity.id)
+        // The lap FINISH closed goes on with the ride: its row is replaced when it closes again, and a workout
+        // stays in the step it was in.
+        val laps = repository.getLaps(activity.id).let { all ->
+            val lastEndMs = all.lastOrNull()?.endTimeMs
+            val isFinishLap = events.any { it.type == RideEventType.STOP && it.timeMs == lastEndMs }
+            if (isFinishLap) all.dropLast(1) else all
+        }
+        val hasLightReminderFired = events.any { it.type == RideEventType.REMINDER_LIGHT }
+        // The running lap began where the saved laps end (their sums), or at the ride start. Laps are saved at
+        // once but totals only every few seconds, so never ahead of the totals.
         val lapStart = RideProgress(
             timeMs = laps.lastOrNull()?.endTimeMs ?: activity.startedAtMs,
-            distanceM = laps.sumOf { it.distanceM },
-            movingMs = laps.sumOf { it.movingS } * Units.MS_PER_SECOND,
-            ascentM = laps.sumOf { it.ascentM },
+            distanceM = laps.sumOf { it.distanceM }.coerceAtMost(totals.distanceM),
+            movingMs = laps.sumOf { it.movingS }.coerceAtMost(totals.movingS) * Units.MS_PER_SECOND,
+            ascentM = laps.sumOf { it.ascentM }.coerceAtMost(totals.ascentM),
         )
         restored.restore(
             startedAtMs = activity.startedAtMs,
@@ -199,8 +211,10 @@ public class RecordingSession(
         val id = activityId ?: return
         output.sample?.let(buffer::add)
         if (output.events.isNotEmpty()) safely("events") { repository.appendEvents(id, output.events) }
-        output.laps.forEach { lap -> safely("lap") { repository.saveLap(id, lap) } }
-        if (buffer.isFlushDue(nowMs)) flush(nowMs)
+        val laps = listOfNotNull(output.correctedLap) + output.laps
+        laps.forEach { lap -> safely("lap") { repository.saveLap(id, lap) } }
+        // The totals go with a lap, so a recovered ride finds both at the same point.
+        if (laps.isNotEmpty() || buffer.isFlushDue(nowMs)) flush(nowMs)
     }
 
     /** Writes pending points then the checkpoint. On failure points stay buffered for the next try. */
@@ -246,7 +260,7 @@ public class RecordingSession(
         altitudeSource,
         profile,
         ageYears,
-        RideContext(profileId, isGpsEnabled, routeId, routePoints, routeClimbs, routeTurns, segments),
+        RideContext(profileId, isGpsEnabled, routeId, routePoints, routeClimbs, routeTurns, segments, workout),
     )
 
     private fun RideStatus.toActivityStatus(): ActivityStatus = when (this) {

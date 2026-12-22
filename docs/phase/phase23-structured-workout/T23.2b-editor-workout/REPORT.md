@@ -2,7 +2,7 @@
 Phase: phase23-structured-workout
 Status: done
 Depends on: T23.1 (model domain), T23.2a (repository Room)
-Related: T23.3 (tombol "Mulai ride dengan workout ini"), BUGS.md
+Related: T23.3b (tombol "Mulai ride dengan workout ini"), BUGS.md
 ---
 
 # Feature Report — T23.2b: UI daftar & editor workout
@@ -15,7 +15,7 @@ Related: T23.3 (tombol "Mulai ride dengan workout ini"), BUGS.md
 Tab Latihan punya kartu "Workout" yang membuka daftar workout sendiri + 3 template (mockup 8.1). Workout bisa dibuat,
 disalin dari template, diedit, diurutkan dengan tahan & geser, diberi blok ulangi, dan dihapus (8.2). Tiap step diatur
 di bottom sheet: jenis, waktu/jarak, target, dan chip zona (8.3). Pada hari interval, kartu saran coach menawarkan
-template 4×4. Menjalankan workout saat ride baru ada di T23.3.
+template 4×4. Menjalankan workout saat ride baru ada di T23.3b.
 
 ## 2. Perubahan per lapisan
 | Lapisan | File/kelas | Keterangan |

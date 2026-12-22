@@ -2,6 +2,7 @@ package com.ridecomp.core.engine.voice
 
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.RecorderOutput
+import com.ridecomp.core.engine.training.WorkoutCue
 import com.ridecomp.core.model.Lap
 import com.ridecomp.core.model.LapTrigger
 import com.ridecomp.core.model.RideEvent
@@ -62,6 +63,16 @@ class AnnouncementTrackerTest {
 
         val noLaps = AnnouncementTracker(VoiceSettings(everyUnits = 1, isLapEnabled = false), UnitSystem.METRIC)
         assertEquals(listOf<Announcement>(Announcement.DrinkReminder), noLaps.onOutput(withLap))
+    }
+
+    @Test
+    fun `a lap closed by a workout step is not announced as a lap`() {
+        val lap = Lap(0, 0, 60_000, 1_000.0, 60, 8.0, 10.0, 0.0, LapTrigger.TIME)
+        val output = RecorderOutput(LiveRide(), laps = listOf(lap), workoutCue = WorkoutCue.STEP_STARTED)
+
+        val tracker = AnnouncementTracker(VoiceSettings(everyUnits = 1), UnitSystem.METRIC)
+
+        assertEquals(emptyList(), tracker.onOutput(output))
     }
 
     @Test

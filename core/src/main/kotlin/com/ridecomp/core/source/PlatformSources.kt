@@ -60,8 +60,11 @@ public interface RideController {
     /** Id of the ride being recorded, null when none. */
     public val activeActivityId: StateFlow<Long?>
 
-    /** Starts the foreground service and a new ride; [withSession] measures it against today's plan (T7.4b). */
-    public fun start(profileId: Long?, routeId: Long? = null, withSession: Boolean = false)
+    /**
+     * Starts the foreground service and a new ride; [withSession] measures it against today's plan (T7.4b),
+     * [workoutId] leads the rider through a saved workout instead (T23.3a).
+     */
+    public fun start(profileId: Long?, routeId: Long? = null, withSession: Boolean = false, workoutId: Long? = null)
 
     /** Continues a recovered ride (03-ARCHITECTURE §4.5). */
     public fun resumeRecovered(activityId: Long)

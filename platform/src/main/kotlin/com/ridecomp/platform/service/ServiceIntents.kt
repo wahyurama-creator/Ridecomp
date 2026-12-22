@@ -17,14 +17,16 @@ internal object ServiceIntents {
     const val EXTRA_PROFILE_ID = "com.ridecomp.platform.extra.PROFILE_ID"
     const val EXTRA_ROUTE_ID = "com.ridecomp.platform.extra.ROUTE_ID"
     const val EXTRA_WITH_SESSION = "com.ridecomp.platform.extra.WITH_SESSION"
+    const val EXTRA_WORKOUT_ID = "com.ridecomp.platform.extra.WORKOUT_ID"
     const val NO_ID = -1L
 
-    fun start(context: Context, profileId: Long?, routeId: Long?, withSession: Boolean): Intent =
+    fun start(context: Context, profileId: Long?, routeId: Long?, withSession: Boolean, workoutId: Long?): Intent =
         Intent(context, RecordingService::class.java)
             .setAction(ACTION_START)
             .putExtra(EXTRA_PROFILE_ID, profileId ?: NO_ID)
             .putExtra(EXTRA_ROUTE_ID, routeId ?: NO_ID)
             .putExtra(EXTRA_WITH_SESSION, withSession)
+            .putExtra(EXTRA_WORKOUT_ID, workoutId ?: NO_ID)
 
     fun resumeRecovered(context: Context, activityId: Long): Intent = Intent(context, RecordingService::class.java)
         .setAction(ACTION_RESUME_RECOVERED)
