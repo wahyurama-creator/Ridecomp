@@ -22,6 +22,7 @@ import com.ridecomp.core.usecase.GetLiveSegmentsUseCase
 import com.ridecomp.core.usecase.GetRideProfileUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetSelectedBikeUseCase
+import com.ridecomp.core.usecase.GetWorkoutUseCase
 import com.ridecomp.core.usecase.RideSessionUseCase
 import com.ridecomp.platform.device.AlertPlayer
 
@@ -56,6 +57,9 @@ interface RecordingDependencies {
 
     /** Today's planned session the ride is measured against (T7.4b). */
     val rideSession: RideSessionUseCase
+
+    /** Saved workout the ride follows (T23.3a). */
+    val getWorkout: GetWorkoutUseCase
 
     /** Smart trainer ERG target (T9.1). */
     val trainerControl: TrainerControl

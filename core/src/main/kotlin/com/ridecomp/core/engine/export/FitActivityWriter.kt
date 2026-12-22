@@ -92,12 +92,10 @@ public class FitActivityWriter(
                 lap.avgPowerW?.toLong(),
                 lap.maxPowerW?.toLong(),
                 lap.ascentM.roundToLong(),
-                if (lap.trigger ==
-                    LapTrigger.DISTANCE
-                ) {
-                    FitProfile.Lap.TRIGGER_DISTANCE
-                } else {
-                    FitProfile.Lap.TRIGGER_MANUAL
+                when (lap.trigger) {
+                    LapTrigger.MANUAL -> FitProfile.Lap.TRIGGER_MANUAL
+                    LapTrigger.TIME -> FitProfile.Lap.TRIGGER_TIME
+                    LapTrigger.DISTANCE -> FitProfile.Lap.TRIGGER_DISTANCE
                 },
                 scaled(lap.avgSpeedMps, FitProfile.SPEED_SCALE),
                 scaled(lap.maxSpeedMps, FitProfile.SPEED_SCALE),

@@ -82,6 +82,7 @@ public object FitProfile {
         public const val ENHANCED_AVG_SPEED: Int = 110
         public const val ENHANCED_MAX_SPEED: Int = 111
         public const val TRIGGER_MANUAL: Long = 0
+        public const val TRIGGER_TIME: Long = 1
         public const val TRIGGER_DISTANCE: Long = 2
     }
 

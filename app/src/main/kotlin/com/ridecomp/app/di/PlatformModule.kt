@@ -49,6 +49,7 @@ import com.ridecomp.core.usecase.GetLiveSegmentsUseCase
 import com.ridecomp.core.usecase.GetRideProfileUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetSelectedBikeUseCase
+import com.ridecomp.core.usecase.GetWorkoutUseCase
 import com.ridecomp.core.usecase.MarkComponentsNotifiedUseCase
 import com.ridecomp.core.usecase.ReleaseSource
 import com.ridecomp.core.usecase.RideSessionUseCase
@@ -157,6 +158,7 @@ class KoinRecordingDependencies(private val koin: Koin) : RecordingDependencies 
     override val getRideProfile get() = koin.get<GetRideProfileUseCase>()
     override val getSelectedBike get() = koin.get<GetSelectedBikeUseCase>()
     override val rideSession get() = koin.get<RideSessionUseCase>()
+    override val getWorkout get() = koin.get<GetWorkoutUseCase>()
     override val trainerControl get() = koin.get<TrainerControl>()
     override val rideWidget get() = RideWidget { RideCompWidget.refresh(koin.get<Context>()) }
     override val incidentManager get() = koin.get<IncidentManager>()

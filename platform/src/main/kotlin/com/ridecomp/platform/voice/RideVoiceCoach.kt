@@ -6,6 +6,7 @@ import com.ridecomp.core.engine.recording.RecorderOutput
 import com.ridecomp.core.engine.recording.RideSetup
 import com.ridecomp.core.engine.training.TargetCoach
 import com.ridecomp.core.engine.training.TargetStatus
+import com.ridecomp.core.engine.training.WorkoutCue
 import com.ridecomp.core.engine.voice.AnnouncementTracker
 import com.ridecomp.core.model.PlanSession
 import com.ridecomp.core.model.RideSettings
@@ -15,8 +16,8 @@ import com.ridecomp.platform.device.AlertPlayer
 
 /**
  * What the ride says and buzzes beyond the recorder's own alerts, owned by the recording service:
- * voice announcements (T7.1) and the planned-session coach (T7.4b). [setUp] at ride start or recovery,
- * [onOutput] every second, [shutdown] when the pipeline stops (09 §1, releases text-to-speech).
+ * voice announcements (T7.1), the planned-session coach (T7.4b) and workout steps (T23.3a). [setUp] at ride
+ * start or recovery, [onOutput] every second, [shutdown] when the pipeline stops (09 §1, releases text-to-speech).
  */
 class RideVoiceCoach(private val context: Context, logger: Logger, private val alertPlayer: AlertPlayer) {
     private val voice = VoiceAnnouncer(context, logger)
@@ -49,6 +50,20 @@ class RideVoiceCoach(private val context: Context, logger: Logger, private val a
                 words?.let { voice.speak(it.coach(alert, result.status.intensity)) }
             }
         }
+    }
+
+    /**
+     * Workout transitions (T23.3a, D-210): always a buzz and a beep, words only with announcements on. The next
+     * step is spoken in the warning, or when it begins if the rider got no warning ([isByRider]: start or skip).
+     */
+    fun onWorkout(output: RecorderOutput, isByRider: Boolean) {
+        val cue = output.workoutCue ?: return
+        alertPlayer.play(if (cue == WorkoutCue.STEP_SOON) AlertPattern.DOUBLE else AlertPattern.LONG)
+        alertPlayer.beep()
+        val words = speech?.takeIf { announcements != null }
+        val isSpoken = cue != WorkoutCue.STEP_STARTED || isByRider
+        val status = output.live.workout
+        if (words != null && status != null && isSpoken) voice.speak(words.workout(cue, status))
     }
 
     fun shutdown() {

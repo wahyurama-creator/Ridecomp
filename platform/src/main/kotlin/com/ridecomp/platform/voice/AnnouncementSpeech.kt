@@ -2,9 +2,15 @@ package com.ridecomp.platform.voice
 
 import android.content.res.Resources
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.config.WorkoutConfig
 import com.ridecomp.core.engine.training.CoachAlert
+import com.ridecomp.core.engine.training.WorkoutCue
+import com.ridecomp.core.engine.training.WorkoutStatus
 import com.ridecomp.core.engine.voice.Announcement
+import com.ridecomp.core.model.FlatStep
 import com.ridecomp.core.model.Intensity
+import com.ridecomp.core.model.StepEnd
+import com.ridecomp.core.model.StepKind
 import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.platform.R
@@ -38,6 +44,37 @@ class AnnouncementSpeech(private val resources: Resources, private val units: Un
     fun coach(alert: CoachAlert, intensity: Intensity): String = when (alert) {
         CoachAlert.TOO_HARD -> resources.getString(R.string.voice_too_hard, intensity.zone)
         CoachAlert.SESSION_DONE -> resources.getString(R.string.voice_session_done)
+    }
+
+    /** Workout steps (T23.3a): "10 detik lagi: Recovery, 1 kilometer". */
+    fun workout(cue: WorkoutCue, status: WorkoutStatus): String {
+        val warning = duration(WorkoutConfig.STEP_WARNING_MS)
+        val done = resources.getString(R.string.voice_workout_done)
+        return when (cue) {
+            WorkoutCue.STEP_SOON ->
+                status.next
+                    ?.let { resources.getString(R.string.voice_workout_soon, warning, step(it)) }
+                    ?: resources.getString(R.string.voice_workout_soon_done, warning)
+            WorkoutCue.STEP_STARTED -> status.step?.let(::step) ?: done
+            WorkoutCue.FINISHED -> done
+        }
+    }
+
+    private fun step(flat: FlatStep): String {
+        val kind = when (flat.step.kind) {
+            StepKind.WARMUP -> R.string.voice_step_warmup
+            StepKind.WORK -> R.string.voice_step_work
+            StepKind.RECOVERY -> R.string.voice_step_recovery
+            StepKind.COOLDOWN -> R.string.voice_step_cooldown
+        }
+        val length = when (val end = flat.step.end) {
+            is StepEnd.Time -> duration(end.durationS * Units.MS_PER_SECOND)
+            is StepEnd.Distance -> resources.getString(
+                if (isMetric) R.string.voice_step_kilometers else R.string.voice_step_miles,
+                format.plannedDistance(end.distanceM),
+            )
+        }
+        return resources.getString(R.string.voice_step, resources.getString(kind), length)
     }
 
     private fun distance(distanceM: Double): String {

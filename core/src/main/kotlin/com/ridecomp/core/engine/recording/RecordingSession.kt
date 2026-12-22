@@ -15,6 +15,7 @@ import com.ridecomp.core.model.RideEventType
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.model.RiderProfile
+import com.ridecomp.core.model.Workout
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.source.IdGenerator
@@ -44,6 +45,8 @@ public data class RideSetup(
     val routeTurns: List<RouteTurn> = emptyList(),
     /** Personal segments for live segments (T4.3); empty for indoor rides. */
     val segments: List<LiveSegment> = emptyList(),
+    /** Workout to follow (T23.3a); a copy is stored on the activity. */
+    val workout: Workout? = null,
 )
 
 /** Why a session command could not run. */
@@ -95,6 +98,7 @@ public class RecordingSession(
                         setup.profileId,
                         setup.routeId,
                         setup.bikeId,
+                        setup.workout,
                     ),
                 )
             persist(started, nowMs)
@@ -246,7 +250,7 @@ public class RecordingSession(
         altitudeSource,
         profile,
         ageYears,
-        RideContext(profileId, isGpsEnabled, routeId, routePoints, routeClimbs, routeTurns, segments),
+        RideContext(profileId, isGpsEnabled, routeId, routePoints, routeClimbs, routeTurns, segments, workout),
     )
 
     private fun RideStatus.toActivityStatus(): ActivityStatus = when (this) {

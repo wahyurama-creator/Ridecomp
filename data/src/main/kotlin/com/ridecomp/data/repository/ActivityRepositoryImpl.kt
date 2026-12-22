@@ -15,6 +15,7 @@ import com.ridecomp.data.db.dao.EventDao
 import com.ridecomp.data.db.dao.LapDao
 import com.ridecomp.data.db.dao.TrackPointDao
 import com.ridecomp.data.db.entity.ActivityEntity
+import com.ridecomp.data.json.WorkoutsJson
 import com.ridecomp.data.mapper.toDb
 import com.ridecomp.data.mapper.toDomain
 import com.ridecomp.data.mapper.toEntity
@@ -42,6 +43,7 @@ class ActivityRepositoryImpl(
             profileId = activity.profileId,
             routeId = activity.routeId,
             bikeId = activity.bikeId,
+            workoutJson = activity.workout?.let(WorkoutsJson::encodeSnapshot),
         ),
     )
 

@@ -2,6 +2,7 @@ package com.ridecomp.core.engine.recording
 
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.metrics.AverageMax
+import com.ridecomp.core.engine.training.StepCut
 import com.ridecomp.core.model.Lap
 import com.ridecomp.core.model.LapTrigger
 import com.ridecomp.core.model.RideSample
@@ -62,9 +63,10 @@ public object LapConfig {
 /**
  * Manual laps and auto laps every [autoLapM] meters (01-PRD F-12). Auto laps are cut exactly at each
  * multiple of [autoLapM]; the overshoot belongs to the next lap. Feed [onTick] once per second while
- * recording.
+ * recording. No auto laps while [isAutoLapHeld] (a workout makes its own laps, T23.3a).
  */
-public class LapTracker(private val autoLapM: Double? = null) {
+public class LapTracker(private val autoLapM: Double? = null, private val isAutoLapHeld: () -> Boolean = { false }) {
+    private val activeAutoLapM: Double? get() = autoLapM.takeUnless { isAutoLapHeld() }
     private var index = 0
     private var start: RideProgress? = null
     private var maxSpeedMps = 0.0
@@ -102,7 +104,7 @@ public class LapTracker(private val autoLapM: Double? = null) {
     public fun onTick(now: RideProgress, speedMps: Double?): Lap? {
         val begin = start
         if (begin != null && speedMps != null && speedMps > maxSpeedMps) maxSpeedMps = speedMps
-        val reachedLapM = autoLapM?.takeIf { begin != null && now.distanceM - begin.distanceM >= it }
+        val reachedLapM = activeAutoLapM?.takeIf { begin != null && now.distanceM - begin.distanceM >= it }
         // Cut exactly at the lap distance; the remainder starts the next lap.
         return if (begin != null && reachedLapM != null) {
             close(now.copy(distanceM = begin.distanceM + reachedLapM), LapTrigger.DISTANCE)
@@ -113,6 +115,9 @@ public class LapTracker(private val autoLapM: Double? = null) {
 
     /** Closes the running lap on the LAP button. */
     public fun manualLap(now: RideProgress): Lap? = start?.let { close(now, LapTrigger.MANUAL) }
+
+    /** Closes the running lap where its workout step ended (T23.3a). */
+    public fun closeStep(cut: StepCut): Lap? = start?.let { close(cut.end, cut.trigger) }
 
     /** Closes the final lap when the ride finishes; an empty final lap is dropped. */
     public fun finish(now: RideProgress): Lap? {
@@ -135,7 +140,7 @@ public class LapTracker(private val autoLapM: Double? = null) {
             avgPowerW = if (powerSeconds > 0) (powerSum / powerSeconds).roundToInt() else null,
             previousLapMs = lastLap?.let { it.endTimeMs - it.startTimeMs },
             previousLapDistanceM = lastLap?.distanceM,
-            autoLapM = autoLapM,
+            autoLapM = activeAutoLapM,
         )
     }
 

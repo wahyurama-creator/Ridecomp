@@ -3,8 +3,10 @@ package com.ridecomp.data.json
 import com.ridecomp.core.model.StepEnd
 import com.ridecomp.core.model.StepKind
 import com.ridecomp.core.model.StepTarget
+import com.ridecomp.core.model.Workout
 import com.ridecomp.core.model.WorkoutItem
 import com.ridecomp.core.model.WorkoutStep
+import com.ridecomp.core.usecase.ValidateWorkoutUseCase
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -20,6 +22,7 @@ internal object WorkoutsJson {
     const val VERSION = 1
 
     private const val V = "v"
+    private const val NAME = "name"
     private const val ITEMS = "items"
     private const val TYPE = "t"
     private const val TYPE_STEP = "step"
@@ -40,7 +43,22 @@ internal object WorkoutsJson {
     private const val TARGET_SPEED = "speed"
     private const val TARGET_CADENCE = "cadence"
 
-    fun encode(items: List<WorkoutItem>): String {
+    fun encode(items: List<WorkoutItem>): String = root(items).toString()
+
+    /** The copy kept on a ride (T23.3a): the items plus the `name`, without the id, which may be deleted later. */
+    fun encodeSnapshot(workout: Workout): String = root(workout.items).put(NAME, workout.name).toString()
+
+    /** Null for a ride without a workout, and for a damaged copy: the ride then goes on without guidance. */
+    fun decodeSnapshot(json: String?): Workout? = decode(json)?.let { items ->
+        try {
+            Workout(name = JSONObject(json.orEmpty()).strictString(NAME), items = items)
+                .takeIf { ValidateWorkoutUseCase()(it).isEmpty() }
+        } catch (_: JSONException) {
+            null
+        }
+    }
+
+    private fun root(items: List<WorkoutItem>): JSONObject {
         val array = JSONArray()
         items.forEach { item ->
             array.put(
@@ -51,7 +69,7 @@ internal object WorkoutsJson {
                 },
             )
         }
-        return JSONObject().put(V, VERSION).put(ITEMS, array).toString()
+        return JSONObject().put(V, VERSION).put(ITEMS, array)
     }
 
     fun decode(json: String?): List<WorkoutItem>? = try {

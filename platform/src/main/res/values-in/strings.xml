@@ -75,4 +75,15 @@
     <string name="voice_light">Nyalakan lampu</string>
     <string name="voice_too_hard">Terlalu berat untuk zona %1$d. Pelankan sedikit.</string>
     <string name="voice_session_done">Sesi selesai. Mantap!</string>
+    <string name="voice_workout_soon">%1$s lagi: %2$s</string>
+    <string name="voice_workout_soon_done">%1$s lagi workout selesai</string>
+    <string name="voice_workout_done">Workout selesai. Mantap!</string>
+    <!-- 1: step, 2: length -->
+    <string name="voice_step">%1$s, %2$s</string>
+    <string name="voice_step_kilometers">%1$s kilometer</string>
+    <string name="voice_step_miles">%1$s mil</string>
+    <string name="voice_step_warmup">Pemanasan</string>
+    <string name="voice_step_work">Kerja</string>
+    <string name="voice_step_recovery">Recovery</string>
+    <string name="voice_step_cooldown">Pendinginan</string>
 </resources>

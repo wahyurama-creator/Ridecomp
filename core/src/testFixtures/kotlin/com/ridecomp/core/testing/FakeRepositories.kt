@@ -92,6 +92,7 @@ public class FakeActivityRepository :
                 lastCheckpointAtMs = activity.startedAtMs,
                 profileId = activity.profileId,
                 routeId = activity.routeId,
+                workout = activity.workout,
             ),
         )
         return id

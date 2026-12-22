@@ -81,4 +81,15 @@
     <string name="voice_light">Turn your lights on</string>
     <string name="voice_too_hard">Too hard for zone %1$d. Ease off a little.</string>
     <string name="voice_session_done">Session done. Well ridden!</string>
+    <string name="voice_workout_soon">In %1$s: %2$s</string>
+    <string name="voice_workout_soon_done">Workout ends in %1$s</string>
+    <string name="voice_workout_done">Workout done. Well ridden!</string>
+    <!-- 1: step, 2: length -->
+    <string name="voice_step">%1$s, %2$s</string>
+    <string name="voice_step_kilometers">%1$s kilometers</string>
+    <string name="voice_step_miles">%1$s miles</string>
+    <string name="voice_step_warmup">Warm-up</string>
+    <string name="voice_step_work">Work</string>
+    <string name="voice_step_recovery">Recovery</string>
+    <string name="voice_step_cooldown">Cool-down</string>
 </resources>
