@@ -1,6 +1,6 @@
 ---
 Phase: phase23-structured-workout
-Status: review
+Status: done
 Depends on: T23.1 (model domain)
 Related: T23.2b (UI editor memakai repository ini)
 ---
@@ -9,7 +9,7 @@ Related: T23.2b (UI editor memakai repository ini)
 
 **Tanggal:** 2026-12-22
 **Branch:** `feature/T23.2a-room-workout`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-22, merge ke `main`
 
 ## 1. Ringkasan
 Workout tersimpan di DB: tabel baru `workouts` (`id`, `name`, `items_json`, `updated_at_ms`), migrasi eksplisit
