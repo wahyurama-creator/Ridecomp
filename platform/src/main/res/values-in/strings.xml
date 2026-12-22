@@ -80,6 +80,9 @@
     <string name="voice_workout_done">Workout selesai. Mantap!</string>
     <!-- 1: step, 2: length -->
     <string name="voice_step">%1$s, %2$s</string>
+    <plurals name="voice_step_meters">
+        <item quantity="other">%1$d meter</item>
+    </plurals>
     <plurals name="voice_step_kilometers">
         <item quantity="other">%1$s kilometer</item>
     </plurals>

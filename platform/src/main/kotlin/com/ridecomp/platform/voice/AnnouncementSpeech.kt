@@ -69,13 +69,20 @@ class AnnouncementSpeech(private val resources: Resources, private val units: Un
         }
         val length = when (val end = flat.step.end) {
             is StepEnd.Time -> duration(end.durationS * Units.MS_PER_SECOND)
-            is StepEnd.Distance -> {
-                val text = format.plannedDistance(end.distanceM)
-                val plural = if (isMetric) R.plurals.voice_step_kilometers else R.plurals.voice_step_miles
-                resources.getQuantityString(plural, if (text == ONE) 1 else MANY, text)
-            }
+            is StepEnd.Distance -> plannedDistance(end.distanceM)
         }
         return resources.getString(R.string.voice_step, resources.getString(kind), length)
+    }
+
+    /** "300 meter", "1,5 kilometer", "0.5 miles". */
+    private fun plannedDistance(distanceM: Double): String {
+        if (isMetric && distanceM < Units.METERS_PER_KM) {
+            val meters = distanceM.roundToInt()
+            return resources.getQuantityString(R.plurals.voice_step_meters, meters, meters)
+        }
+        val text = format.plannedDistance(distanceM)
+        val plural = if (isMetric) R.plurals.voice_step_kilometers else R.plurals.voice_step_miles
+        return resources.getQuantityString(plural, if (text == ONE) 1 else MANY, text)
     }
 
     private fun distance(distanceM: Double): String {
@@ -86,7 +93,7 @@ class AnnouncementSpeech(private val resources: Resources, private val units: Un
 
     private fun speedUnit(): String = resources.getString(if (isMetric) R.string.voice_kmh else R.string.voice_mph)
 
-    /** "1 jam 5 menit", "25 menit 10 detik" (seconds only under an hour). */
+    /** "1 jam 5 menit", "25 menit 10 detik", "4 menit" (seconds only under an hour, never "0 detik" after minutes). */
     private fun duration(durationMs: Long): String {
         val totalS = durationMs / Units.MS_PER_SECOND
         val hours = (totalS / Units.SECONDS_PER_HOUR).toInt()
@@ -95,7 +102,11 @@ class AnnouncementSpeech(private val resources: Resources, private val units: Un
         return buildList {
             if (hours > 0) add(resources.getQuantityString(R.plurals.voice_hours, hours, hours))
             if (minutes > 0 || hours > 0) add(resources.getQuantityString(R.plurals.voice_minutes, minutes, minutes))
-            if (hours == 0) add(resources.getQuantityString(R.plurals.voice_seconds, seconds, seconds))
+            if (hours == 0 &&
+                (seconds > 0 || minutes == 0)
+            ) {
+                add(resources.getQuantityString(R.plurals.voice_seconds, seconds, seconds))
+            }
         }.joinToString(WORD_GAP)
     }
 
