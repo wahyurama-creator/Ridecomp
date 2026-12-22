@@ -1,0 +1,10 @@
+# Status Fase 26 — Cuaca
+
+Rencana: [PHASE-PLAN.md](PHASE-PLAN.md) · Indeks: [../../MEMORY.md](../../MEMORY.md) · Aturan: [../../core/](../../core)
+
+Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
+
+- [ ] T26.0 Evaluasi & pilih provider cuaca. · Status: pending
+- [ ] T26.1 Cache prakiraan cuaca. · Status: pending
+- [ ] T26.2 Alert cuaca saat ride. · Status: pending
+- [ ] T26.3 Saran penyesuaian rencana latihan berdasar cuaca. · Status: pending

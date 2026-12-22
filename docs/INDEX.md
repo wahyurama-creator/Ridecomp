@@ -38,6 +38,19 @@ Mulai dari [MEMORY.md](MEMORY.md) (status & cara baca). Nomor file (`08-CODING-R
 | phase/phase15-strava-webhook | [PHASE-PLAN](phase/phase15-strava-webhook/PHASE-PLAN.md) | [STATUS](phase/phase15-strava-webhook/STATUS.md) |
 | phase/phase16-training-coach | [PHASE-PLAN](phase/phase16-training-coach/PHASE-PLAN.md) | [STATUS](phase/phase16-training-coach/STATUS.md) |
 | phase/phase17-live-update-notification | [PHASE-PLAN](phase/phase17-live-update-notification/PHASE-PLAN.md) | [STATUS](phase/phase17-live-update-notification/STATUS.md) |
+| phase/phase18-ui-redesign | [PHASE-PLAN](phase/phase18-ui-redesign/PHASE-PLAN.md) | [STATUS](phase/phase18-ui-redesign/STATUS.md) |
+| phase/phase19-map-detail | [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) | [STATUS](phase/phase19-map-detail/STATUS.md) |
+| phase/phase20-ride-screen-redesign | [PHASE-PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) | [STATUS](phase/phase20-ride-screen-redesign/STATUS.md) |
+| phase/phase21-ride-assist | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) | [STATUS](phase/phase21-ride-assist/STATUS.md) |
+| phase/phase22-post-ride | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) | [STATUS](phase/phase22-post-ride/STATUS.md) |
+| phase/phase23-structured-workout | [PHASE-PLAN](phase/phase23-structured-workout/PHASE-PLAN.md) | [STATUS](phase/phase23-structured-workout/STATUS.md) |
+| phase/phase24-intervals-icu | [PHASE-PLAN](phase/phase24-intervals-icu/PHASE-PLAN.md) | [STATUS](phase/phase24-intervals-icu/STATUS.md) |
+| phase/phase25-ble-social | [PHASE-PLAN](phase/phase25-ble-social/PHASE-PLAN.md) | [STATUS](phase/phase25-ble-social/STATUS.md) |
+| phase/phase26-weather | [PHASE-PLAN](phase/phase26-weather/PHASE-PLAN.md) | [STATUS](phase/phase26-weather/STATUS.md) |
+| phase/phase27-advanced-maps | [PHASE-PLAN](phase/phase27-advanced-maps/PHASE-PLAN.md) | [STATUS](phase/phase27-advanced-maps/STATUS.md) |
+| phase/phase28-adaptive-battery | [PHASE-PLAN](phase/phase28-adaptive-battery/PHASE-PLAN.md) | [STATUS](phase/phase28-adaptive-battery/STATUS.md) |
+| phase/phase29-advanced-analysis | [PHASE-PLAN](phase/phase29-advanced-analysis/PHASE-PLAN.md) | [STATUS](phase/phase29-advanced-analysis/STATUS.md) |
+| phase/phase30-gdrive-backup | [PHASE-PLAN](phase/phase30-gdrive-backup/PHASE-PLAN.md) | [STATUS](phase/phase30-gdrive-backup/STATUS.md) |
 
 ## Lainnya
 - [releases/](releases) — catatan rilis & [PRIVACY](releases/PRIVACY.md)

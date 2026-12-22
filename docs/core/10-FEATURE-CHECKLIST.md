@@ -1,10 +1,11 @@
 # 10 — Feature Workflow & Checklist (WAJIB untuk setiap task)
 
-Setiap task di `06-ROADMAP.md` mengikuti 4 tahap. Agent **tidak boleh** melompati tahap atau menandai task selesai sebelum semua item checklist terisi.
+Setiap task di `06-ROADMAP.md` mengikuti alur berikut. Agent **tidak boleh** melompati tahap atau menandai task selesai sebelum semua item checklist terisi.
 
 ```
-① RENCANA ──(disetujui pemilik)──► ② IMPLEMENTASI + TEST ──► ③ VERIFIKASI ──► ④ FEATURE REPORT ──(diterima pemilik)──► selesai
+① RENCANA ──(disetujui pemilik)──► ①b DESAIN UI* ──(direview pemilik)──► ② IMPLEMENTASI + TEST ──► ③ CODE REVIEW ──► ④ UJI DEVICE FISIK/SIMULASI ──► ⑤ CREATE MR ──► ⑥ FEATURE REPORT ──(diterima pemilik)──► selesai
 ```
+\* Tahap ①b **wajib** bila task menyentuh tampilan (layar/komponen baru atau perubahan layout). Dilewati bila task murni logika/backend tanpa dampak UI.
 
 ---
 
@@ -18,9 +19,21 @@ Agent menampilkan:
 - [ ] Resource baru yang perlu siklus hidup (GPS, BLE, wakelock, listener, dll.) → rencana pelepasan (`09-RELIABILITY-RULES.md` §1).
 - [ ] Daftar test yang akan ditulis (unit, UI, instrumented, simulasi).
 - [ ] Dampak keamanan: input luar baru, komponen manifest, data sensitif, file, jaringan, izin (ringkas dari checklist `11-SECURITY-RULES.md` §D).
+- [ ] Apakah task ini menyentuh tampilan → bila ya, tandai perlu tahap ①b.
 - [ ] Hal ambigu → disajikan sebagai **pilihan** dengan trade-off.
 
 ⏸️ **Tunggu persetujuan pemilik proyek.**
+
+---
+
+## ①b Desain UI (wajib bila task menyentuh tampilan)
+
+Sebelum menulis kode implementasi:
+- [ ] Buat mockup/wireframe layar atau komponen yang berubah (pola yang sudah dipakai: halaman khusus di canvas live claude.ai "RideComp — Alur Desain Aplikasi", pakai token & komponen design system "RideComp" yang sudah ada — lihat T18–T22 mockup).
+- [ ] Tunjukkan ke pemilik proyek: state normal + state penting lain (kosong, error, loading) bila relevan.
+- [ ] Sebutkan komponen `:ui-common` yang dipakai ulang vs. yang baru.
+
+⏸️ **Tunggu review & persetujuan desain dari pemilik sebelum lanjut ke ②.** Revisi dicatat ringkas (pola sama seperti revisi T18.4/T22.0).
 
 ---
 
@@ -78,7 +91,15 @@ Agent menampilkan:
 
 ---
 
-## ③ Checklist testing & verifikasi
+## ③ Code review
+
+- [ ] Jalankan `/code-review medium` (atau level lain sesuai instruksi pemilik) atas diff task ini.
+- [ ] Setiap temuan penting diperbaiki & diverifikasi ulang; temuan nit didokumentasikan (diperbaiki atau diterima wontfix dengan alasan).
+- [ ] Bug yang ditemukan dicatat di `BUGS.md` folder task (status open/in-progress/fixed/wontfix).
+
+---
+
+## ④ Checklist testing & verifikasi (device fisik/simulasi)
 
 ### Otomatis
 - [ ] Unit test baru untuk setiap UseCase/parser/rumus/mapper/state transition (TEST-01).
@@ -102,7 +123,15 @@ Agent menampilkan:
 
 ---
 
-## ④ Feature Report
+## ⑤ Create MR
+
+- [ ] Push branch `feature/<TaskID>-<slug>`, buat Merge Request/Pull Request ke `main`.
+- [ ] Deskripsi MR memuat ringkasan task, hasil code review (③), dan hasil uji device (④).
+- [ ] Merge (`--no-ff` atau merge PR) hanya setelah pemilik menerima Feature Report (⑥).
+
+---
+
+## ⑥ Feature Report
 
 Agent membuat laporan menggunakan template `docs/templates/FEATURE_REPORT.md`, menyimpannya di `docs/phase/phaseXX-<slug>/T<id>-<slug>/REPORT.md` (lengkap dengan header frontmatter), lalu memperbarui SEMUA: (1) `T<id>/REPORT.md`, (2) `phaseXX/STATUS.md` (centang `- [x]`), (3) `phaseXX/PHASE-PLAN.md` bila rencana berubah, (4) `docs/MEMORY.md` (task terakhir/berikutnya, tabel fase), (5) `docs/reports/DECISIONS.md` bila ada keputusan baru, (6) cek ulang link `Depends on`/`Related` di task lain yang menyebut task ini; bug/temuan dicatat di `BUGS.md` folder task terkait. Lalu menampilkannya ke pemilik proyek. Task dianggap **selesai** hanya setelah pemilik proyek menerima laporan.
 

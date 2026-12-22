@@ -229,10 +229,18 @@ Peta lengkap: [INDEX.md](INDEX.md).
   Fase 21 — Bantuan saat ride SELESAI TOTAL (5/5) di `main`
   ([PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md)).
   Fase 19 dan 20 belum diuji langsung oleh pemilik.
-- **Task berikutnya:** Belum ada Fase 23 di roadmap — tanya pemilik fase/fitur apa yang mau dikerjakan
-  selanjutnya (lihat `core/06-ROADMAP.md` §"Kandidat fase lain" di bawah untuk ide yang belum dijadwalkan).
+- **Task berikutnya:** Fase 23–30 sudah dijadwalkan (2026-12-22, pemilik setuju pengelompokan) — kerangka
+  awal (PHASE-PLAN + STATUS) sudah dibuat, task detail per fase ditulis saat fase itu dimulai
+  (tahap ① `core/10-FEATURE-CHECKLIST.md`). **Belum dipilih fase mana yang dimulai duluan** — tanya
+  pemilik fase berapa yang mau dikerjakan. Urutan di roadmap (23 Workout terstruktur → 24 intervals.icu
+  → 25 BLE sosial → 26 Cuaca → 27 Peta lanjutan → 28 Baterai adaptif → 29 Analisis lanjutan → 30 Backup
+  Google Drive) bukan urutan wajib, hanya urutan penulisan.
+- **Alur kerja baru (2026-12-22):** setiap task sekarang mengikuti ① Rencana → ①b **Desain UI** (wajib
+  bila task menyentuh tampilan, direview pemilik sebelum lanjut) → ② Implementasi + test → ③ Code
+  review → ④ Uji device fisik/simulasi → ⑤ **Create MR** → ⑥ Feature Report. Detail lengkap:
+  `core/10-FEATURE-CHECKLIST.md`.
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
-- Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
+- Ditunda: T12.5c, T12.4 Wear OS.
 
 ## Status semua fase
 | Fase | Nama | Status | Detail |
@@ -260,6 +268,14 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 20 | Redesign layar ride & ikon Play tab Ride | Selesai (2/2, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [STATUS](phase/phase20-ride-screen-redesign/STATUS.md) |
 | 21 | Bantuan saat ride | Selesai total (5/5, di `main`, mockup T21.0 disetujui pemilik) | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md) |
 | 22 | Setelah ride | Selesai total (5/5), di `main` | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
+| 23 | Workout terstruktur | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase23-structured-workout/PHASE-PLAN.md) · [STATUS](phase/phase23-structured-workout/STATUS.md) |
+| 24 | Integrasi intervals.icu | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase24-intervals-icu/PHASE-PLAN.md) · [STATUS](phase/phase24-intervals-icu/STATUS.md) |
+| 25 | BLE sosial | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase25-ble-social/PHASE-PLAN.md) · [STATUS](phase/phase25-ble-social/STATUS.md) |
+| 26 | Cuaca | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase26-weather/PHASE-PLAN.md) · [STATUS](phase/phase26-weather/STATUS.md) |
+| 27 | Peta lanjutan | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase27-advanced-maps/PHASE-PLAN.md) · [STATUS](phase/phase27-advanced-maps/STATUS.md) |
+| 28 | Baterai adaptif ride panjang | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase28-adaptive-battery/PHASE-PLAN.md) · [STATUS](phase/phase28-adaptive-battery/STATUS.md) |
+| 29 | Analisis lanjutan | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase29-advanced-analysis/PHASE-PLAN.md) · [STATUS](phase/phase29-advanced-analysis/STATUS.md) |
+| 30 | Backup otomatis Google Drive | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase30-gdrive-backup/PHASE-PLAN.md) · [STATUS](phase/phase30-gdrive-backup/STATUS.md) |
 
 ## Setup di device baru
 1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`).

@@ -25,8 +25,16 @@ Kerjakan **berurutan**. **Setiap task** mengikuti alur di `10-FEATURE-CHECKLIST.
 | 20 | Redesign layar ride & ikon Play tab Ride | Layar rekaman ride jadi kartu datar bergaya Fase 18 (tanpa bayangan/gradien/animasi), ikon tab Ride = Play (`phase/phase20-ride-screen-redesign/PHASE-PLAN.md`) | ✅ Selesai (2/2; di `main`, regression check penuh lulus 2026-12-11) | [plan](../phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [status](../phase/phase20-ride-screen-redesign/STATUS.md) |
 | 21 | Bantuan saat ride | Alert makan/minum, ETA & sunset, pengingat lampu, tile Quick Settings mulai ride (`phase/phase21-ride-assist/PHASE-PLAN.md`) | ⬜ Belum mulai (0/5) | [plan](../phase/phase21-ride-assist/PHASE-PLAN.md) · [status](../phase/phase21-ride-assist/STATUS.md) |
 | 22 | Setelah ride | Ride jadi rute, garasi sepeda + pengingat servis, rekap tahunan, tantangan & badge lokal (`phase/phase22-post-ride/PHASE-PLAN.md`) | ✅ Selesai (5/5; di `main`) | [plan](../phase/phase22-post-ride/PHASE-PLAN.md) · [status](../phase/phase22-post-ride/STATUS.md) |
+| 23 | Workout terstruktur | Rencana interval langkah demi langkah dalam satu ride: pemanasan → interval → pendinginan, panduan live saat rekaman (`phase/phase23-structured-workout/PHASE-PLAN.md`) | ⬜ Belum mulai (0/?) | [plan](../phase/phase23-structured-workout/PHASE-PLAN.md) · [status](../phase/phase23-structured-workout/STATUS.md) |
+| 24 | Integrasi intervals.icu | OAuth2 + upload FIT otomatis ke intervals.icu, pola reusable dari Fase 5 (Strava) (`phase/phase24-intervals-icu/PHASE-PLAN.md`) | ⬜ Belum mulai (0/?) | [plan](../phase/phase24-intervals-icu/PHASE-PLAN.md) · [status](../phase/phase24-intervals-icu/STATUS.md) |
+| 25 | BLE sosial | Mode grup/ride bareng via BLE lokal (share posisi/kecepatan antar HP RideComp terdekat) + radar belakang BLE (`phase/phase25-ble-social/PHASE-PLAN.md`) | ⬜ Belum mulai (0/?) | [plan](../phase/phase25-ble-social/PHASE-PLAN.md) · [status](../phase/phase25-ble-social/STATUS.md) |
+| 26 | Cuaca | Weather-aware alert (prakiraan di-cache, warning lokasi) + saran penyesuaian rencana latihan Fase 16 berdasar cuaca ride terakhir (`phase/phase26-weather/PHASE-PLAN.md`) | ⬜ Belum mulai (0/?) | [plan](../phase/phase26-weather/PHASE-PLAN.md) · [status](../phase/phase26-weather/STATUS.md) |
+| 27 | Peta lanjutan | Reroute otomatis saat off-route (graph OSM offline) + heatmap pribadi (overlay ride tersimpan) + koreksi tanjakan dengan DEM offline per provinsi (D-148) (`phase/phase27-advanced-maps/PHASE-PLAN.md`) | ⬜ Belum mulai (0/?) | [plan](../phase/phase27-advanced-maps/PHASE-PLAN.md) · [status](../phase/phase27-advanced-maps/STATUS.md) |
+| 28 | Baterai adaptif ride panjang | Turunkan sample rate GPS otomatis berdasar sisa baterai + estimasi sisa waktu, untuk ride sangat panjang/bikepacking (`phase/phase28-adaptive-battery/PHASE-PLAN.md`) | ⬜ Belum mulai (0/?) | [plan](../phase/phase28-adaptive-battery/PHASE-PLAN.md) · [status](../phase/phase28-adaptive-battery/STATUS.md) |
+| 29 | Analisis lanjutan | Ghost/virtual partner (lawan ride terbaik di rute/segmen) + bandingkan dua ride berdampingan per segmen (`phase/phase29-advanced-analysis/PHASE-PLAN.md`) | ⬜ Belum mulai (0/?) | [plan](../phase/phase29-advanced-analysis/PHASE-PLAN.md) · [status](../phase/phase29-advanced-analysis/STATUS.md) |
+| 30 | Backup otomatis Google Drive | Backup terenkripsi (pola sama Fase 2) otomatis terjadwal ke Google Drive pengguna (`phase/phase30-gdrive-backup/PHASE-PLAN.md`) | ⬜ Belum mulai (0/?) | [plan](../phase/phase30-gdrive-backup/PHASE-PLAN.md) · [status](../phase/phase30-gdrive-backup/STATUS.md) |
 
-Spesifikasi detail fitur tambahan: `12-FEATURE-SPECS.md`.
+Spesifikasi detail fitur tambahan: `12-FEATURE-SPECS.md`. Fase 23–30 baru berupa kerangka (judul + lingkup); rencana detail per task ditulis saat fase itu dimulai (tahap ① `10-FEATURE-CHECKLIST.md`), termasuk evaluasi dependency baru yang mungkin dibutuhkan (mis. geocoding/weather provider untuk Fase 26, data DEM untuk Fase 27) — wajib persetujuan pemilik sebelum ditambahkan (DEP-02).
 
 **Status fase:** ✅ selesai · 🟡 berjalan · ⬜ belum mulai (angka = task selesai/total; perbarui saat mencentang).
 
@@ -45,8 +53,4 @@ Ide yang sudah terwujud dicentang beserta task-nya; sisanya dipindah ke fase bil
 - [x] Pelacakan komponen sepeda (T7.3).
 - [x] Backup ke file (T2, backup terenkripsi).
 - [x] Export file untuk platform lain (FIT/GPX, T1/T3).
-- [ ] Workout/interval terstruktur langkah demi langkah (pemanasan → interval → pendinginan).
-- [ ] Ghost / virtual partner (lawan ride terbaik sendiri di rute/segmen).
-- [ ] Backup otomatis ke Google Drive.
-- [ ] Radar belakang BLE.
-- [ ] Unggah langsung ke intervals.icu dan platform lain.
+Semua ide di bank sudah dijadwalkan ke Fase 23–30 (lihat tabel di atas); bank ide ini sekarang kosong sampai ada ide baru.
