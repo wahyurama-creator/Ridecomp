@@ -97,7 +97,10 @@ Mengacu `10-FEATURE-CHECKLIST.md` §②:
 - String generik jenis komponen (`component_type_chain`, dst.) terduplikasi antara `:platform` (untuk teks notifikasi) dan `:feature-ride` (untuk UI), karena `:platform` tidak boleh bergantung pada `:feature-ride` (ARCH-02 pembatasan arah dependency). Diterima sebagai trade-off kecil, dicatat sebagai temuan nit di `BUGS.md` (wontfix, bukan bug perilaku).
 
 ## 9. Risiko & bug yang diketahui
-Lihat `BUGS.md` di folder task ini — rangkuman 7 temuan dari `/code-review medium`, 6 sudah diperbaiki di kode (termasuk race notifikasi dan konfirmasi reset komponen), 1 (duplikasi string) diterima sebagai wontfix.
+Lihat `BUGS.md` di folder task ini — dua putaran `/code-review medium`: putaran pertama (7 temuan,
+6 diperbaiki, 1 duplikasi string diterima wontfix) dan putaran kedua setelah itu (4 temuan baru,
+semua diperbaiki: try/catch pelindung sebelum `stopRide()`, cek level channel notifikasi, ID
+notifikasi anti-tabrakan, update kolom tunggal anti-race saat menandai notifikasi).
 Risiko sisa: jalur notifikasi-setelah-ride belum diuji end-to-end dengan ride GPS sungguhan di perangkat (lihat §6, §10).
 
 ## 10. Cara menguji (untuk pemilik proyek)

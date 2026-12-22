@@ -172,6 +172,7 @@ class KoinRecordingDependencies(private val koin: Koin) : RecordingDependencies 
         koin.get<ActivityRepository>(),
         koin.get<FindDueComponentsUseCase>(),
         koin.get<MarkComponentsNotifiedUseCase>(),
+        koin.get<Logger>(),
     )(activityId)
 
     override fun newSession(): RecordingSession = koin.get()

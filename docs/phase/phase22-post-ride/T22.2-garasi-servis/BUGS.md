@@ -30,6 +30,28 @@ Temuan dari `/code-review medium` atas implementasi T22.2, sebelum merge.
    ("Past the limit"). Diperbaiki: disamakan jadi "… is past its service limit." (EN); teks Indonesia
    sudah konsisten sejak awal.
 
+## Putaran review kedua (sebelum diterima pemilik)
+
+8. **[fixed]** `deps.checkComponentServiceDue()` dipanggil tanpa try/catch sebelum `stopRide()`;
+   exception dari situ (DB/notifikasi) akan melompati `stopRide()` dan meninggalkan foreground
+   service + wakelock aktif tanpa sesi. Diperbaiki: try/catch dipindah ke dalam
+   `ComponentServiceCheck.invoke()` (bukan di `RecordingService`, agar tidak mendorong class itu
+   lewat ambang detekt `LargeClass`), menelan `Exception` (bukan `CancellationException`) dan
+   mencatat ke `Logger` yang sudah diinjeksi.
+9. **[fixed]** `show()` hanya mengecek `NotificationManagerCompat.areNotificationsEnabled()`
+   (level aplikasi), bukan level channel — kalau channel "Servis sepeda" dimatikan sendiri oleh
+   pengguna, notifikasi gagal tampil tapi `notifiedDue` tetap ditandai `true` (hilang permanen).
+   Diperbaiki: `show()` juga mengecek `NotificationManager.getNotificationChannel(...).importance`.
+10. **[fixed, nit]** ID notifikasi `2002 + bikeId % 1000` bisa tabrakan untuk sepeda dengan id
+    berbeda kelipatan 1000. Diperbaiki: pakai `bikeId.hashCode()`.
+11. **[fixed, nit]** `MarkComponentsNotifiedUseCase` baca-ubah-tulis seluruh baris komponen
+    (race kalau pengguna sedang mengedit komponen yang sama). Diperbaiki: `BikeComponentDao`
+    dapat method `markNotified(ids)` yang `UPDATE` hanya kolom `notified_due`.
+
+Temuan lain dari review kedua (`RouteUseCases.kt`, `ReminderScheduler.kt`, `LightReminder.kt`,
+`SettingsMappers.kt`, `AndroidManifest.xml` tile) di luar scope diff T22.2 (bug pre-existing dari
+task Fase 21/T22.1 yang sudah di-merge ke `main`) — tidak disentuh di sini.
+
 ## Belum diuji (bukan bug, keterbatasan lingkungan)
 - Notifikasi sistem setelah ride sungguhan tersimpan belum diuji end-to-end di perangkat fisik:
   butuh ride GPS nyata yang menempuh jarak melebihi batas komponen. Device uji (RMX3830) tidak

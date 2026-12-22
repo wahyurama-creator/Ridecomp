@@ -184,6 +184,8 @@ class RecordingService : LifecycleService() {
         val isFinished = session?.status == RideStatus.FINISHED
         if (isEnding || isFinished) incidents.close()
         // Before stopRide(): stopSelf() there leads to onDestroy() cancelling this scope (T22.2).
+        // deps.checkComponentServiceDue() itself never throws past a failed check (see its impl),
+        // so stopRide() below always runs.
         if (isEnding && savedActivityId != null) deps.checkComponentServiceDue(savedActivityId)
         when {
             isEnding -> stopRide()

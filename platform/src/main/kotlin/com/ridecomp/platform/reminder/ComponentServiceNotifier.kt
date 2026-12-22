@@ -10,9 +10,11 @@ import androidx.core.app.NotificationManagerCompat
 import com.ridecomp.core.model.ComponentType
 import com.ridecomp.core.model.ComponentWear
 import com.ridecomp.core.repository.ActivityRepository
+import com.ridecomp.core.source.Logger
 import com.ridecomp.core.usecase.FindDueComponentsUseCase
 import com.ridecomp.core.usecase.MarkComponentsNotifiedUseCase
 import com.ridecomp.platform.R
+import kotlinx.coroutines.CancellationException
 
 /**
  * One-off notification for parts that just crossed their service limit (T22.2), separate from the
@@ -35,10 +37,14 @@ class ComponentServiceNotifier(private val context: Context) {
 
     /** Posts one notification per [bikeId], so two bikes due at once don't replace each other. */
     fun show(bikeId: Long, due: List<ComponentWear>): Boolean {
-        if (due.isEmpty() || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
-        createChannel()
-        manager?.notify(NOTIFICATION_ID_BASE + (bikeId % ID_SPACE).toInt(), build(due))
-        return true
+        val canShow = due.isNotEmpty() &&
+            NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+            run {
+                createChannel()
+                manager?.getNotificationChannel(CHANNEL_ID)?.importance != NotificationManager.IMPORTANCE_NONE
+            }
+        if (canShow) manager?.notify(NOTIFICATION_ID_BASE + bikeId.hashCode(), build(due))
+        return canShow
     }
 
     private fun build(due: List<ComponentWear>): Notification = NotificationCompat
@@ -86,7 +92,6 @@ class ComponentServiceNotifier(private val context: Context) {
     companion object {
         const val CHANNEL_ID = "component_service"
         const val NOTIFICATION_ID_BASE = 2_002
-        const val ID_SPACE = 1_000
     }
 }
 
@@ -100,12 +105,29 @@ class ComponentServiceCheck(
     private val activityRepository: ActivityRepository,
     private val findDue: FindDueComponentsUseCase,
     private val markNotified: MarkComponentsNotifiedUseCase,
+    private val logger: Logger,
 ) {
+    /** Never throws past a failed check: the caller's own cleanup (e.g. stopping the service) must still run. */
+    @Suppress("TooGenericExceptionCaught") // RULE-EXCEPTION: isolates a best-effort notification check.
     suspend operator fun invoke(activityId: Long) {
+        try {
+            check(activityId)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (e: Exception) {
+            logger.error(TAG, e) { "Component service check failed" }
+        }
+    }
+
+    private suspend fun check(activityId: Long) {
         val bikeId = activityRepository.get(activityId)?.bikeId ?: return
         val due = findDue(bikeId)
         if (ComponentServiceNotifier(context).show(bikeId, due)) {
             markNotified(due.map { it.component.id })
         }
+    }
+
+    private companion object {
+        const val TAG = "ComponentServiceCheck"
     }
 }

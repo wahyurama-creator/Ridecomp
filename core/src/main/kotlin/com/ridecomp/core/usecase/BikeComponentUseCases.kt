@@ -82,7 +82,7 @@ public class FindDueComponentsUseCase(private val repository: BikeComponentRepos
 /** Marks parts notified once their service notification was actually shown (T22.2). */
 public class MarkComponentsNotifiedUseCase(private val repository: BikeComponentRepository) {
     public suspend operator fun invoke(componentIds: List<Long>) {
-        componentIds.forEach { id -> repository.get(id)?.let { repository.save(it.copy(notifiedDue = true)) } }
+        repository.markNotified(componentIds)
     }
 }
 

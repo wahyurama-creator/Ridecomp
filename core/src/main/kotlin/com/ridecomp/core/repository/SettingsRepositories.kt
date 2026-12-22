@@ -123,6 +123,9 @@ public interface BikeComponentRepository {
 
     /** Total distance of the finished rides on a bike. */
     public fun observeBikeDistanceM(bikeId: Long): Flow<Double>
+
+    /** Sets `notifiedDue = true` for these ids only, without touching their other fields (T22.2). */
+    public suspend fun markNotified(ids: List<Long>)
 }
 
 /** Plans the rider built and the plan being followed (T7.4, stored in `settings`). */
