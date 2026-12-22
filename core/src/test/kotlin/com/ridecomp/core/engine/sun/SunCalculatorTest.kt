@@ -54,6 +54,31 @@ class SunCalculatorTest {
     }
 
     @Test
+    fun `equator sunrise stays close to 06 00 local solar time`() {
+        val sunrise = SunCalculator.sunriseUtc(latDeg = 0.0, lonDeg = 0.0, date = LocalDate.of(2026, 3, 20))
+        assertNotNullWithinMinutesOf(sunrise, expectedHourUtc = 6, 0, toleranceMinutes = 20)
+    }
+
+    @Test
+    fun `jakarta sunrise is in the morning, before that day's sunset`() {
+        val date = LocalDate.of(2026, 7, 15)
+        val sunrise = SunCalculator.sunriseUtc(latDeg = -6.2088, lonDeg = 106.8456, date = date)
+        val sunset = SunCalculator.sunsetUtc(latDeg = -6.2088, lonDeg = 106.8456, date = date)
+        requireNotNull(sunrise)
+        requireNotNull(sunset)
+        assertTrue(sunrise.isBefore(sunset))
+        // WIB = UTC+7; Jakarta's sunrise is always roughly 05:40-06:10 local.
+        val localHour = sunrise.withZoneSameInstant(ZoneOffset.ofHours(7)).hour
+        assertTrue("expected an early-morning hour, got $localHour", localHour in 5..6)
+    }
+
+    @Test
+    fun `far north has no sunrise in local winter`() {
+        val sunrise = SunCalculator.sunriseUtc(latDeg = 78.0, lonDeg = 15.0, date = LocalDate.of(2026, 12, 21))
+        assertNull(sunrise)
+    }
+
+    @Test
     fun `honolulu sunset lands on the evening of the requested local date, not the day before in UTC`() {
         // Honolulu is UTC-10 with no sunset-crossing DST; its evening sunset is always the next UTC
         // calendar day. A naive "same UTC date as input" implementation returns a sunset a day too early.

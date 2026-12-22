@@ -177,6 +177,12 @@ public object ReminderConfig {
 
     /** Interval choices offered in settings, km ridden (alternative to moving time, T21.1). */
     public val INTERVAL_CHOICES_KM: List<Double> = listOf(3.0, 5.0, 8.0, 10.0, 15.0, 20.0)
+
+    /** Default lead time for the light reminder (T21.3): warn this many minutes before sunset. */
+    public const val LIGHT_MINUTES_BEFORE_SUNSET_DEFAULT: Int = 30
+
+    /** Lead time choices offered in settings, minutes before sunset (T21.3). */
+    public val LIGHT_MINUTES_CHOICES: List<Int> = listOf(15, 30, 45, 60)
 }
 
 /** Automatic battery modes (12-FEATURE-SPECS §3). */

@@ -7,6 +7,9 @@ import com.ridecomp.core.model.RideEventType
 public enum class ReminderType(public val event: RideEventType) {
     DRINK(RideEventType.REMINDER_DRINK),
     EAT(RideEventType.REMINDER_EAT),
+
+    /** Shown once per ride near/after sunset (T21.3); not scheduled by [ReminderScheduler]. */
+    LIGHT(RideEventType.REMINDER_LIGHT),
 }
 
 /** One reminder's trigger basis: moving time, or distance ridden (12-FEATURE-SPECS §2, T21.1). */
@@ -136,36 +139,63 @@ public class ReminderScheduler(
     }
 }
 
-/** The recorder side of [ReminderScheduler]: the reminder shown on the ride screen and the events to log. */
+/**
+ * The recorder side of [ReminderScheduler]: the reminder shown on the ride screen and the events to
+ * log, plus the one-shot [LightReminderGate] (T21.3) sharing the same banner slot.
+ */
 public class RideReminders(
     intervalsMin: Map<ReminderType, Int?>,
     distanceIntervalsM: Map<ReminderType, Double?> = emptyMap(),
+    isLightReminderEnabled: Boolean = false,
+    lightReminderMinutesBefore: Int = ReminderConfig.LIGHT_MINUTES_BEFORE_SUNSET_DEFAULT,
 ) {
     private val scheduler = ReminderScheduler(intervalsMin, distanceIntervalsM)
+    private val light = LightReminderGate(isLightReminderEnabled, lightReminderMinutesBefore)
 
     public var active: ActiveReminder? = null
         private set
 
-    public fun restore(movingMs: Long, distanceM: Double = 0.0) {
+    /** After a crash/kill recovery: [hasLightFired] comes from the ride's already-logged events. */
+    public fun restore(movingMs: Long, distanceM: Double = 0.0, hasLightFired: Boolean = false) {
         scheduler.restore(movingMs, distanceM)
+        light.restore(hasLightFired)
     }
 
-    /** The event of a reminder shown this second, if any. */
-    public fun onTick(nowMs: Long, movingMs: Long, distanceM: Double = 0.0): RideEventType? {
+    /**
+     * The event of a reminder shown this second, if any. A drink/eat reminder owns the one banner slot
+     * while it is up (T21.1 behaviour unchanged) and the light alert is hidden for as long as that
+     * lasts — including any already shown but not yet dismissed, so it cannot resurface unseen once
+     * the drink/eat banner clears. It is only evaluated the rest of the time.
+     */
+    public fun onTick(
+        nowMs: Long,
+        movingMs: Long,
+        distanceM: Double = 0.0,
+        latDeg: Double? = null,
+        lonDeg: Double? = null,
+    ): RideEventType? {
         val tick = scheduler.onTick(nowMs, movingMs, distanceM)
-        active = tick.active
-        return tick.shown?.event
+        if (tick.active != null) {
+            light.yieldSlot()
+            active = tick.active
+            return tick.shown?.event
+        }
+        val shown = light.onTick(nowMs, latDeg, lonDeg)
+        active = light.active
+        return shown
     }
 
     /** True when a shown reminder was acknowledged (logged as REMINDER_ACK). */
     public fun acknowledge(movingMs: Long, distanceM: Double = 0.0): Boolean {
-        val type = scheduler.acknowledge(movingMs, distanceM)
+        val acknowledgedScheduled = scheduler.acknowledge(movingMs, distanceM) != null
+        val acknowledgedLight = !acknowledgedScheduled && light.acknowledge()
         active = null
-        return type != null
+        return acknowledgedScheduled || acknowledgedLight
     }
 
     public fun snooze(movingMs: Long, distanceM: Double = 0.0) {
         scheduler.snooze(movingMs, distanceM)
+        light.yieldSlot()
         active = null
     }
 }

@@ -46,6 +46,7 @@
     <string name="ride_idle_continue">Continue</string>
     <string name="ride_reminder_drink">Time to drink</string>
     <string name="ride_reminder_eat">Time to eat</string>
+    <string name="ride_reminder_light">Turn your lights on</string>
     <string name="ride_reminder_done">Done</string>
     <string name="ride_reminder_snooze">Snooze 5 min</string>
     <string name="ride_battery_saver">Battery saver on</string>
@@ -201,6 +202,7 @@
     <string name="ride_auto_paused_detail">Resumes when you move · still %1$s</string>
     <string name="ride_reminder_drink_detail">Tap Done after drinking</string>
     <string name="ride_reminder_eat_detail">Tap Done after eating</string>
+    <string name="ride_reminder_light_detail">Sunset is near</string>
     <string name="ride_sensor_lost_title">%1$s lost</string>
     <string name="ride_paused_label">PAUSED</string>
     <string name="ride_moving_total">moving time · total %1$s</string>

@@ -202,6 +202,17 @@ fun RideBanners(live: LiveRide, formatter: UnitFormatter, onAction: (RideAction)
         AutoPauseBlock(stillFor = formatter.duration(live.pausedSinceMs?.let { live.nowMs - it }))
     }
     live.reminder?.let { reminder ->
+        if (reminder.type == ReminderType.LIGHT) {
+            AlertBanner(
+                title = stringResource(R.string.ride_reminder_light),
+                message = stringResource(R.string.ride_reminder_light_detail),
+                iconRes = UiR.drawable.ic_bell,
+                actions = listOf(
+                    BannerAction(stringResource(R.string.ride_reminder_done)) { onAction(RideAction.ACK_REMINDER) },
+                ),
+            )
+            return@let
+        }
         val isDrink = reminder.type == ReminderType.DRINK
         AlertBanner(
             title = stringResource(if (isDrink) R.string.ride_reminder_drink else R.string.ride_reminder_eat),

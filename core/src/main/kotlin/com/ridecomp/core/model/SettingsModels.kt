@@ -85,6 +85,10 @@ public data class RideSettings(
     val offlineMapLimit: OfflineMapLimit = OfflineMapLimit.DEFAULT,
     /** Spoken distance, laps and reminders (T7.1); off by default. */
     val voice: VoiceSettings = VoiceSettings(),
+    /** Alert once per ride near/after sunset (T21.3); off by default. */
+    val isLightReminderEnabled: Boolean = false,
+    /** Minutes before sunset to warn, when [isLightReminderEnabled] (T21.3). */
+    val lightReminderMinutesBefore: Int = ReminderConfig.LIGHT_MINUTES_BEFORE_SUNSET_DEFAULT,
 )
 
 /** Age in whole years at [nowMs] (UTC year difference), or null without a birth year. */

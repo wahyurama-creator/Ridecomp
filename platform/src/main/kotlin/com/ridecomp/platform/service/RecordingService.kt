@@ -296,7 +296,7 @@ class RecordingService : LifecycleService() {
 
     private fun alertFor(type: RideEventType): AlertPattern? = when (type) {
         RideEventType.AUTO_PAUSE, RideEventType.AUTO_RESUME -> AlertPattern.SHORT
-        RideEventType.REMINDER_DRINK, RideEventType.REMINDER_EAT -> AlertPattern.DOUBLE
+        RideEventType.REMINDER_DRINK, RideEventType.REMINDER_EAT, RideEventType.REMINDER_LIGHT -> AlertPattern.DOUBLE
         RideEventType.BATTERY_MODE_SAVER, RideEventType.BATTERY_MODE_CRITICAL,
         RideEventType.BATTERY_MODE_EMERGENCY,
         -> AlertPattern.LONG

@@ -152,7 +152,7 @@ class ReminderSchedulerTest {
     @Test
     fun `each reminder type maps to its ride event`() {
         assertEquals(
-            listOf("REMINDER_DRINK", "REMINDER_EAT"),
+            listOf("REMINDER_DRINK", "REMINDER_EAT", "REMINDER_LIGHT"),
             ReminderType.entries.map { it.event.name },
         )
     }

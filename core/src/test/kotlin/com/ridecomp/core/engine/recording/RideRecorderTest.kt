@@ -21,11 +21,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-private const val METER_IN_LAT_DEG = 1.0 / 111_195.0
-private const val START_MS = 1_767_225_600_000L
+internal const val RIDE_SIM_METER_IN_LAT_DEG = 1.0 / 111_195.0
+internal const val RIDE_SIM_START_MS = 1_767_225_600_000L
 
 /** Drives a [RideRecorder] like the service would: one fix and one tick per second. */
-private class RideSimulator(
+internal class RideSimulator(
     settings: RideSettings = RideSettings(drinkIntervalMin = null, eatIntervalMin = null),
     context: RideContext = RideContext(),
 ) {
@@ -36,7 +36,7 @@ private class RideSimulator(
     val samples = mutableListOf<RideSample>()
     var lapCount = 0
 
-    val nowMs: Long get() = START_MS + second * 1_000
+    val nowMs: Long get() = RIDE_SIM_START_MS + second * 1_000
 
     fun action(action: RideAction) {
         val output = requireNotNull(recorder.handle(action, nowMs).getOrNull()) { "$action rejected" }
@@ -51,7 +51,7 @@ private class RideSimulator(
             val mps = kmh / 3.6
             northM += mps
             recorder.onLocation(
-                LocationFix(nowMs, -7.0 + northM * METER_IN_LAT_DEG, 110.0, altitudeM, 5.0, mps),
+                LocationFix(nowMs, -7.0 + northM * RIDE_SIM_METER_IN_LAT_DEG, 110.0, altitudeM, 5.0, mps),
             )
             val output = recorder.tick(nowMs)
             events += output.events.map { it.type }
@@ -68,24 +68,24 @@ class RideRecorderTest {
     fun `a stretch without gps on a followed route is measured along the route, not straight across`() {
         // L-shaped route: 500 m north, then 500 m east. The signal is lost from 400 m north to 200 m east
         // (300 m around the corner); straight across that is only 224 m.
-        val meterInLonDeg = METER_IN_LAT_DEG / cos(Math.toRadians(7.0))
-        val north = (0..5).map { GpxPoint(-7.0 + it * 100 * METER_IN_LAT_DEG, 110.0, null) }
+        val meterInLonDeg = RIDE_SIM_METER_IN_LAT_DEG / cos(Math.toRadians(7.0))
+        val north = (0..5).map { GpxPoint(-7.0 + it * 100 * RIDE_SIM_METER_IN_LAT_DEG, 110.0, null) }
         val east = (1..5).map { GpxPoint(north.last().latDeg, 110.0 + it * 100 * meterInLonDeg, null) }
-        val route = RouteBuilder.build(north + east, "r", null, START_MS).points
+        val route = RouteBuilder.build(north + east, "r", null, RIDE_SIM_START_MS).points
         val recorder = RideRecorder(
             RideSettings(drinkIntervalMin = null, eatIntervalMin = null),
             AltitudeSource.GPS,
             context = RideContext(routeId = 1, routePoints = route),
         )
-        recorder.handle(RideAction.START, START_MS)
-        var nowMs = START_MS
+        recorder.handle(RideAction.START, RIDE_SIM_START_MS)
+        var nowMs = RIDE_SIM_START_MS
         (1..200).forEach { second ->
             nowMs += 1_000
             val alongM = second * 5.0
             val isLost = alongM > 400.0 && alongM < 700.0
             if (!isLost) {
                 val (lat, lon) = if (alongM <= 500.0) {
-                    -7.0 + alongM * METER_IN_LAT_DEG to 110.0
+                    -7.0 + alongM * RIDE_SIM_METER_IN_LAT_DEG to 110.0
                 } else {
                     north.last().latDeg to 110.0 + (alongM - 500.0) * meterInLonDeg
                 }
@@ -103,14 +103,14 @@ class RideRecorderTest {
         // phone delivers a pressure reading only every 5 s (sensor batching / OEM throttling).
         val recorder =
             RideRecorder(RideSettings(drinkIntervalMin = null, eatIntervalMin = null), AltitudeSource.BAROMETER)
-        recorder.handle(RideAction.START, START_MS)
+        recorder.handle(RideAction.START, RIDE_SIM_START_MS)
         var northM = 0.0
-        var nowMs = START_MS
+        var nowMs = RIDE_SIM_START_MS
         repeat(600) { second ->
             nowMs += 1_000
             northM += 6.0
             if (second % 5 == 0) recorder.onAltitude(40.0, nowMs)
-            recorder.onLocation(LocationFix(nowMs, -7.0 + northM * METER_IN_LAT_DEG, 110.0, 100.0, 5.0, 6.0))
+            recorder.onLocation(LocationFix(nowMs, -7.0 + northM * RIDE_SIM_METER_IN_LAT_DEG, 110.0, 100.0, 5.0, 6.0))
             recorder.tick(nowMs)
         }
         val elevation = recorder.tick(nowMs).live.elevation
@@ -120,9 +120,9 @@ class RideRecorderTest {
     @Test
     fun `following a route reports distance to go and an off route event when the rider leaves it`() {
         // Route: 1 km north from the start, then 1 km east. The rider keeps going north.
-        val north = (0..10).map { GpxPoint(-7.0 + it * 100 * METER_IN_LAT_DEG, 110.0, null) }
-        val east = (1..10).map { GpxPoint(north.last().latDeg, 110.0 + it * 100 * METER_IN_LAT_DEG, null) }
-        val route = RouteBuilder.build(north + east, "r", null, START_MS).points
+        val north = (0..10).map { GpxPoint(-7.0 + it * 100 * RIDE_SIM_METER_IN_LAT_DEG, 110.0, null) }
+        val east = (1..10).map { GpxPoint(north.last().latDeg, 110.0 + it * 100 * RIDE_SIM_METER_IN_LAT_DEG, null) }
+        val route = RouteBuilder.build(north + east, "r", null, RIDE_SIM_START_MS).points
         val ride = RideSimulator(context = RideContext(routeId = 7, routePoints = route))
         ride.action(RideAction.START)
 
@@ -334,12 +334,12 @@ class RideRecorderTest {
         val recorder = RideRecorder(RideSettings(), AltitudeSource.GPS)
 
         recorder.restore(
-            startedAtMs = START_MS,
+            startedAtMs = RIDE_SIM_START_MS,
             totals = RecoveredTotals(distanceM = 5_000.0, movingMs = 600_000, maxSpeedMps = 9.0, lapIndex = 2),
             resumeAs = RideStatus.PAUSED,
-            nowMs = START_MS + 900_000,
+            nowMs = RIDE_SIM_START_MS + 900_000,
         )
-        val output = recorder.tick(START_MS + 901_000)
+        val output = recorder.tick(RIDE_SIM_START_MS + 901_000)
 
         assertEquals(RideStatus.PAUSED, output.live.status)
         assertEquals(5_000.0, output.live.distanceM)

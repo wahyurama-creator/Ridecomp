@@ -31,6 +31,7 @@ class AnnouncementSpeech(private val resources: Resources, private val units: Un
         ).joinToString(SENTENCE_GAP)
         Announcement.DrinkReminder -> resources.getString(R.string.voice_drink)
         Announcement.EatReminder -> resources.getString(R.string.voice_eat)
+        Announcement.LightReminder -> resources.getString(R.string.voice_light)
     }
 
     /** Session coach (T7.4b): too hard for an easy session, or the planned time is done. */

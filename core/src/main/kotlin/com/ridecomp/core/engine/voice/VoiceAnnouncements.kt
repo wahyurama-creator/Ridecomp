@@ -40,6 +40,8 @@ public sealed interface Announcement {
     public data object DrinkReminder : Announcement
 
     public data object EatReminder : Announcement
+
+    public data object LightReminder : Announcement
 }
 
 /**
@@ -62,6 +64,7 @@ public class AnnouncementTracker(private val settings: VoiceSettings, units: Uni
                 when (event.type) {
                     RideEventType.REMINDER_DRINK -> add(Announcement.DrinkReminder)
                     RideEventType.REMINDER_EAT -> add(Announcement.EatReminder)
+                    RideEventType.REMINDER_LIGHT -> add(Announcement.LightReminder)
                     else -> Unit
                 }
             }
