@@ -66,7 +66,7 @@ interface BestEffortDao {
     @Query("SELECT COUNT(*) FROM ${DbNames.TABLE_BEST_EFFORTS} WHERE activity_id = :activityId AND is_pr = 1")
     suspend fun countRecords(activityId: Long): Int
 
-    /** PRs set by rides started in `[startMs, endMs)` ("Year in Ride" recap, T22.3). */
+    /** PR effort rows set by rides started in `[startMs, endMs)` ("Year in Ride" recap, T22.3). */
     @Query(
         "SELECT COUNT(*) FROM ${DbNames.TABLE_BEST_EFFORTS} b " +
             "JOIN ${DbNames.TABLE_ACTIVITIES} a ON a.id = b.activity_id " +

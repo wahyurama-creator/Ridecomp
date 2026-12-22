@@ -31,6 +31,7 @@ import com.ridecomp.core.model.MonthTotals
 import com.ridecomp.core.model.RideHighlight
 import com.ridecomp.core.model.YearSummary
 import com.ridecomp.core.util.UnitFormatter
+import com.ridecomp.core.util.runCatchingCancellable
 import com.ridecomp.feature.history.R
 import com.ridecomp.feature.history.viewmodel.YearInRideUiEvent
 import com.ridecomp.feature.history.viewmodel.YearInRideUiState
@@ -76,7 +77,9 @@ fun YearInRideScreen(
     val format = remember(state.unitSystem) { UnitFormatter(state.unitSystem) }
     ScreenScaffold(modifier = modifier, title = stringResource(R.string.year_in_ride_title), onBack = onBack) {
         YearSelector(year = state.summary.year, onEvent = onEvent)
-        if (state.summary.rideCount == 0) {
+        if (state.isLoadFailed) {
+            EmptyState(message = stringResource(R.string.year_in_ride_load_failed))
+        } else if (state.summary.rideCount == 0) {
             EmptyState(message = stringResource(R.string.year_in_ride_empty))
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap)) {
@@ -97,6 +100,7 @@ fun YearInRideScreen(
             summary = state.summary,
             format = format,
             onCaptured = { onEvent(YearInRideUiEvent.Captured(it)) },
+            onFailed = { onEvent(YearInRideUiEvent.ShareFailed) },
         )
     }
 }
@@ -110,6 +114,7 @@ private fun ShareCardCapture(
     summary: YearSummary,
     format: UnitFormatter,
     onCaptured: (androidx.compose.ui.graphics.ImageBitmap) -> Unit,
+    onFailed: () -> Unit,
 ) {
     val layer = rememberGraphicsLayer()
     val density = LocalDensity.current
@@ -124,7 +129,7 @@ private fun ShareCardCapture(
             verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap),
         ) {
             Text(
-                text = stringResource(R.string.year_in_ride_title) + " " + summary.year,
+                text = stringResource(R.string.year_in_ride_card_title, summary.year),
                 style = RideCompTheme.typography.screenTitle,
                 color = RideCompTheme.colors.textPrimary,
             )
@@ -136,7 +141,8 @@ private fun ShareCardCapture(
     LaunchedEffect(Unit) {
         withFrameNanos { }
         withFrameNanos { }
-        onCaptured(layer.toImageBitmap())
+        // A capture this large can run out of memory on a low-end phone (BAT/MEM budget); shown, never a crash.
+        runCatchingCancellable { layer.toImageBitmap() }.fold(onCaptured) { onFailed() }
     }
 }
 
@@ -220,7 +226,7 @@ private fun BestMonthCard(month: MonthTotals, format: UnitFormatter) {
                     unit = format.elevationUnit,
                 ),
             ),
-            columns = 2,
+            columns = BEST_MONTH_STAT_COLUMNS,
         )
     }
 }
@@ -231,7 +237,11 @@ private fun LongestRideCard(ride: RideHighlight, format: UnitFormatter) {
         Badge(text = stringResource(R.string.year_in_ride_longest_ride), tone = BadgeTone.ACCENT)
         Text(text = ride.name, style = RideCompTheme.typography.cardTitle, color = RideCompTheme.colors.textPrimary)
         Text(
-            text = format.distance(ride.distanceM) + " " + format.distanceUnit,
+            text = stringResource(
+                R.string.year_in_ride_distance_value,
+                format.distance(ride.distanceM),
+                format.distanceUnit,
+            ),
             style = RideCompTheme.typography.body,
             color = RideCompTheme.colors.textSecondary,
         )
@@ -239,6 +249,7 @@ private fun LongestRideCard(ride: RideHighlight, format: UnitFormatter) {
 }
 
 private const val MS_PER_S = 1_000L
+private const val BEST_MONTH_STAT_COLUMNS = 2
 
 @ThemePreviews
 @Composable

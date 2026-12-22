@@ -45,6 +45,8 @@
     <string name="year_in_ride_entry_title">Year in Ride</string>
     <string name="year_in_ride_entry_subtitle">Lihat rekap tahunan gowes kamu</string>
     <string name="year_in_ride_title">Year in Ride</string>
+    <string name="year_in_ride_card_title">Year in Ride %1$d</string>
+    <string name="year_in_ride_distance_value">%1$s %2$s</string>
     <string name="year_in_ride_previous_year">◀</string>
     <string name="year_in_ride_next_year">▶</string>
     <string name="year_in_ride_distance">Jarak</string>
@@ -55,6 +57,7 @@
     <string name="year_in_ride_best_month">Bulan terbaik</string>
     <string name="year_in_ride_longest_ride">Ride terpanjang</string>
     <string name="year_in_ride_empty">Belum ada ride tahun ini</string>
+    <string name="year_in_ride_load_failed">Gagal memuat rekap. Coba lagi.</string>
     <string name="year_in_ride_share">BAGIKAN</string>
     <string name="history_track_description">Jalur ride</string>
     <string name="history_today">Hari ini</string>
