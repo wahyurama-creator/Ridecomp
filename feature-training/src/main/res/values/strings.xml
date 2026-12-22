@@ -389,4 +389,5 @@
         <item quantity="one">%1$d step</item>
         <item quantity="other">%1$d steps</item>
     </plurals>
+    <string name="workout_ride">Ride with this workout</string>
 </resources>

@@ -9,11 +9,12 @@ import com.ridecomp.core.usecase.BuiltInWorkouts
 import com.ridecomp.core.usecase.ObserveProfileUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveWorkoutsUseCase
+import com.ridecomp.core.usecase.PrepareWorkoutUseCase
 import com.ridecomp.core.usecase.SuggestWorkoutUseCase
 import com.ridecomp.core.usecase.SummarizeWorkoutUseCase
 import com.ridecomp.core.usecase.WorkoutSuggestion
 import com.ridecomp.core.usecase.WorkoutSummary
-import com.ridecomp.ui.udf.NoEffect
+import com.ridecomp.core.util.fold
 import com.ridecomp.ui.udf.UdfViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -46,6 +47,13 @@ data class WorkoutsUiState(
 sealed interface WorkoutsUiEvent {
     /** The screen is shown (again): the coach's day may have changed since. */
     data object Refresh : WorkoutsUiEvent
+
+    /** Ride the template, saved under [name] in the rider's own workouts (T23.3b). */
+    data class RideTemplate(val template: BuiltInWorkout, val name: String) : WorkoutsUiEvent
+}
+
+sealed interface WorkoutsEffect {
+    data class Ride(val workoutId: Long) : WorkoutsEffect
 }
 
 /** Workout list (T23.2b, mockup 8.1): the coach's suggestion, the rider's own workouts and the templates. */
@@ -55,7 +63,11 @@ class WorkoutsViewModel(
     observeSettings: ObserveRideSettingsUseCase,
     private val suggestWorkout: SuggestWorkoutUseCase,
     summarize: SummarizeWorkoutUseCase,
-) : UdfViewModel<WorkoutsUiState, WorkoutsUiEvent, NoEffect>(WorkoutsUiState()) {
+    private val prepare: PrepareWorkoutUseCase,
+) : UdfViewModel<WorkoutsUiState, WorkoutsUiEvent, WorkoutsEffect>(WorkoutsUiState()) {
+    /** From the tap until the screen is shown again: a double tap must not start twice. */
+    private var isStarting = false
+
     init {
         viewModelScope.launch {
             combine(observeWorkouts(), observeProfile(), observeSettings()) { workouts, profile, settings ->
@@ -78,7 +90,24 @@ class WorkoutsViewModel(
     }
 
     override fun onEvent(event: WorkoutsUiEvent) = when (event) {
-        WorkoutsUiEvent.Refresh -> loadSuggestion()
+        WorkoutsUiEvent.Refresh -> {
+            isStarting = false
+            loadSuggestion()
+        }
+        is WorkoutsUiEvent.RideTemplate -> rideTemplate(event)
+    }
+
+    private fun rideTemplate(event: WorkoutsUiEvent.RideTemplate) {
+        if (isStarting) return
+        isStarting = true
+        viewModelScope.launch {
+            val zones = currentState.zones
+            val workout = BuiltInWorkouts.workout(event.template, zones.hrMaxBpm, zones.ftpW).copy(name = event.name)
+            prepare(workout).fold(
+                onSuccess = { sendEffect(WorkoutsEffect.Ride(it)) },
+                onFailure = { isStarting = false },
+            )
+        }
     }
 
     private fun loadSuggestion() {

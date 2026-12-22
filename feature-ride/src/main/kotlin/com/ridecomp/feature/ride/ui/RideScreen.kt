@@ -60,6 +60,7 @@ import com.ridecomp.feature.ride.model.MetricUnitLabels
 import com.ridecomp.feature.ride.model.RideMapView
 import com.ridecomp.feature.ride.model.RideMetric
 import com.ridecomp.feature.ride.model.RouteView
+import com.ridecomp.feature.ride.model.isLapOfWorkout
 import com.ridecomp.feature.ride.model.rideAction
 import com.ridecomp.feature.ride.model.withFallbacks
 import com.ridecomp.feature.ride.ui.component.BreadcrumbMap
@@ -80,6 +81,9 @@ import com.ridecomp.feature.ride.ui.component.SessionTargetBar
 import com.ridecomp.feature.ride.ui.component.SosButton
 import com.ridecomp.feature.ride.ui.component.TrainerAction
 import com.ridecomp.feature.ride.ui.component.TrainerBar
+import com.ridecomp.feature.ride.ui.component.WorkoutPage
+import com.ridecomp.feature.ride.ui.component.WorkoutStepBanner
+import com.ridecomp.feature.ride.ui.component.WorkoutStrip
 import com.ridecomp.feature.ride.ui.component.rememberMetricUnitLabels
 import com.ridecomp.feature.ride.viewmodel.RideEffect
 import com.ridecomp.feature.ride.viewmodel.RideViewModel
@@ -142,6 +146,7 @@ fun RideRoute(
             current.status,
             current.reminder,
             current.lap?.number,
+            current.workout?.isEndingSoon,
             current.isIdlePromptVisible,
             // An incident wakes and keeps the screen on (countdown, 12-FEATURE-SPECS §5.3).
             current.incident,
@@ -213,12 +218,14 @@ fun RideScreen(
         }
         RideBanners(live.value, formatter, onAction)
         LapDoneBanner(live.value, formatter)
+        WorkoutStepBanner(live.value.workout, formatter, labels)
         GuidanceBanners(live.value, formatter)
         live.value.target?.let { SessionTargetBar(it, formatter) }
         if (trainer.isConnected) TrainerBar(trainer, ergPresets, onTrainer)
         // Every GPS ride has a map page (D-90); with a route it follows the route (T3.5).
         val hasMapPage = route != null || live.value.isGpsEnabled
-        val screens = remember(pages, hasMapPage) { ridePages(pages, hasMapPage) }
+        val hasWorkout = live.value.workout != null
+        val screens = remember(pages, hasMapPage, hasWorkout) { ridePages(pages, hasMapPage, hasWorkout) }
         val pagerState = rememberPagerState { screens.size }
         HorizontalPager(
             state = pagerState,
@@ -226,10 +233,8 @@ fun RideScreen(
                 detectTapGestures(onDoubleTap = { isStatusBarVisible = !isStatusBarVisible })
             },
         ) { index ->
-            when (val screen = screens[index]) {
-                RidePage.Navigation -> NavigationPage(route, map, live, formatter, labels, onToggleBackToStart)
-                is RidePage.Data ->
-                    DataPageContent(screen.page, live, formatter, labels, route, isMain = screen.page == pages.first())
+            RidePageContent(screens[index], live, formatter, labels, route, isMain = index == mainIndex(screens)) {
+                NavigationPage(route, map, live, formatter, labels, onToggleBackToStart)
             }
         }
         if (screens.size > 1) {
@@ -239,25 +244,51 @@ fun RideScreen(
                 description = stringResource(R.string.ride_page_indicator, pagerState.currentPage + 1, screens.size),
             )
         }
-        RideControlBar(status, onAction)
+        RideControlBar(status, onAction, isSkippingStep = live.value.workout?.isFinished == false)
     }
 }
+
+/** One page; on every page but its own, the workout stays in sight as a strip (T23.3b). */
+@Composable
+private fun RidePageContent(
+    page: RidePage,
+    live: State<LiveRide>,
+    formatter: UnitFormatter,
+    labels: MetricUnitLabels,
+    route: RouteView?,
+    isMain: Boolean,
+    navigation: @Composable () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (page != RidePage.Workout) live.value.workout?.let { WorkoutStrip(it, formatter) }
+        when (page) {
+            RidePage.Workout -> WorkoutPage(live, formatter, labels)
+            RidePage.Navigation -> navigation()
+            is RidePage.Data -> DataPageContent(page.page, live, formatter, labels, route, isMain)
+        }
+    }
+}
+
+/** The first data page: the one a live segment replaces. */
+private fun mainIndex(pages: List<RidePage>): Int = pages.indexOfFirst { it is RidePage.Data }
 
 /** A swipeable page of the ride screen. */
 private sealed interface RidePage {
     data class Data(val page: DataPage) : RidePage
 
     data object Navigation : RidePage
+
+    data object Workout : RidePage
 }
 
 /**
  * Page order Utama · Peta · Tanjakan · Lap (13-UI-SCREENS §2 PageIndicator, 02-DESIGN §3.4): the map
- * page comes second, after the first data page.
+ * page comes second, after the first data page. A workout leads: its page opens first (T23.3b).
  */
-private fun ridePages(pages: List<DataPage>, hasMapPage: Boolean): List<RidePage> {
-    val data = pages.map { RidePage.Data(it) }
-    if (!hasMapPage) return data
-    return data.take(1) + RidePage.Navigation + data.drop(1)
+private fun ridePages(pages: List<DataPage>, hasMapPage: Boolean, hasWorkout: Boolean): List<RidePage> = buildList {
+    if (hasWorkout) add(RidePage.Workout)
+    addAll(pages.map { RidePage.Data(it) })
+    if (hasMapPage) add((if (hasWorkout) 2 else 1).coerceAtMost(size), RidePage.Navigation)
 }
 
 @Composable
@@ -539,7 +570,7 @@ private fun RouteProfile(route: RouteView, live: State<LiveRide>) {
  */
 @Composable
 private fun LapDoneBanner(live: LiveRide, formatter: UnitFormatter) {
-    val lap = live.lap?.takeIf { it.elapsedMs <= LAP_BANNER_MS } ?: return
+    val lap = live.lap?.takeIf { it.elapsedMs <= LAP_BANNER_MS && !live.isLapOfWorkout(it.number - 1) } ?: return
     val previousMs = lap.previousLapMs
     val previousM = lap.previousLapDistanceM
     if (previousMs != null && previousM != null) LapDoneMessage(lap.number - 1, previousMs, previousM, formatter)
@@ -602,15 +633,18 @@ private fun LapHeader(live: State<LiveRide>, formatter: UnitFormatter) {
             modifier = Modifier.weight(1f),
         )
         Text(
-            text =
-            lap.autoLapM?.let {
-                stringResource(R.string.ride_lap_auto, formatter.distance(it), formatter.distanceUnit)
-            }
-                ?: stringResource(R.string.ride_lap_manual),
+            text = lapRule(live.value, lap.autoLapM, formatter),
             style = RideCompTheme.typography.caption,
             color = RideCompTheme.colors.textSecondary,
         )
     }
+}
+
+@Composable
+private fun lapRule(live: LiveRide, autoLapM: Double?, formatter: UnitFormatter): String = when {
+    live.workout?.isFinished == false -> stringResource(R.string.ride_lap_workout)
+    autoLapM != null -> stringResource(R.string.ride_lap_auto, formatter.distance(autoLapM), formatter.distanceUnit)
+    else -> stringResource(R.string.ride_lap_manual)
 }
 
 /** Previous lap vs the running lap's projection (13-UI-SCREENS #25); projection for distance auto-laps only. */

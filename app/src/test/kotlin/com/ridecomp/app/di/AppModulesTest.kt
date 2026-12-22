@@ -31,6 +31,7 @@ import com.ridecomp.core.repository.StravaUploadRepository
 import com.ridecomp.core.repository.TrainingGoalRepository
 import com.ridecomp.core.repository.TrainingPlanRepository
 import com.ridecomp.core.repository.TrainingRepository
+import com.ridecomp.core.repository.WorkoutRepository
 import com.ridecomp.core.source.AccelerometerSource
 import com.ridecomp.core.source.AppLanguageStore
 import com.ridecomp.core.source.AppRestarter
@@ -104,6 +105,7 @@ import com.ridecomp.core.testing.FakeTrainingPlanRepository
 import com.ridecomp.core.testing.FakeTrainingReminderScheduler
 import com.ridecomp.core.testing.FakeTrainingRepository
 import com.ridecomp.core.testing.FakeUpdateRepository
+import com.ridecomp.core.testing.FakeWorkoutRepository
 import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.AppInfoSource
@@ -156,6 +158,9 @@ import com.ridecomp.feature.training.viewmodel.SegmentsViewModel
 import com.ridecomp.feature.training.viewmodel.ShareCardViewModel
 import com.ridecomp.feature.training.viewmodel.SharePhotoLoader
 import com.ridecomp.feature.training.viewmodel.TrainingViewModel
+import com.ridecomp.feature.training.viewmodel.WorkoutEditorArgs
+import com.ridecomp.feature.training.viewmodel.WorkoutEditorViewModel
+import com.ridecomp.feature.training.viewmodel.WorkoutsViewModel
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
@@ -204,6 +209,7 @@ class AppModulesTest {
         single<BikeRepository> { FakeBikeRepository() }
         single<BikeComponentRepository> { FakeBikeComponentRepository() }
         single<TrainingPlanRepository> { FakeTrainingPlanRepository() }
+        single<WorkoutRepository> { FakeWorkoutRepository() }
         single<SafetyRepository> { FakeSafetyRepository() }
         single<SmsGateway> { FakeSmsGateway() }
         single<SafetyMessages> { FakeSafetyMessages() }
@@ -271,6 +277,8 @@ class AppModulesTest {
         val koin = getKoin()
 
         assertNotNull(koin.get<PlansViewModel>())
+        assertNotNull(koin.get<WorkoutsViewModel>())
+        assertNotNull(koin.get<WorkoutEditorViewModel> { parametersOf(WorkoutEditorArgs()) })
         assertNotNull(koin.get<PlanDetailViewModel> { parametersOf(PlanRef.BuiltIn(BuiltInPlan.ZONE2_BASE)) })
         assertNotNull(koin.get<PlanBuilderViewModel> { parametersOf(null) })
     }

@@ -453,4 +453,35 @@
     <string name="home_training_reason_interval_fresh">Kamu lagi segar — cocok untuk interval.</string>
     <string name="home_training_reason_event_taper">Taper sebelum event — beban dikurangi, tetap segar.</string>
     <string name="home_training_reason_event_build">Membangun menuju target event.</string>
+    <string name="pre_ride_workout_label">Workout</string>
+    <string name="pre_ride_workout_value">%1$s · %2$s</string>
+    <string name="pre_ride_workout_none">Tanpa workout</string>
+    <string name="pre_ride_workout_clear">Hapus</string>
+    <string name="ride_skip_step">LEWATI\nSTEP</string>
+    <string name="ride_lap_workout">satu lap per step workout</string>
+    <string name="ride_workout_kind_warmup">Pemanasan</string>
+    <string name="ride_workout_kind_work">Kerja</string>
+    <string name="ride_workout_kind_recovery">Recovery</string>
+    <string name="ride_workout_kind_cooldown">Pendinginan</string>
+    <string name="ride_workout_step">Step %1$d/%2$d · %3$s</string>
+    <string name="ride_workout_step_round">Step %1$d/%2$d · %3$s (ulang %4$d/%5$d)</string>
+    <string name="ride_workout_remaining">sisa</string>
+    <string name="ride_workout_remaining_unit">sisa · %1$s</string>
+    <string name="ride_workout_target">%1$s · target %2$s</string>
+    <string name="ride_workout_target_short">Target %1$s</string>
+    <string name="ride_workout_range">%1$s–%2$s %3$s</string>
+    <string name="ride_workout_on_target">PAS</string>
+    <string name="ride_workout_below">DI BAWAH</string>
+    <string name="ride_workout_above">DI ATAS</string>
+    <string name="ride_workout_total">Total sisa</string>
+    <string name="ride_workout_total_more">+ %1$s</string>
+    <string name="ride_workout_next">BERIKUTNYA</string>
+    <string name="ride_workout_next_finish">Workout selesai, ride lanjut</string>
+    <string name="ride_workout_soon">Sebentar lagi: %1$s</string>
+    <string name="ride_workout_soon_finish">Sebentar lagi: workout selesai</string>
+    <string name="ride_workout_done">✓ Workout selesai</string>
+    <string name="ride_workout_done_detail">Rekaman tetap jalan. Tombol LAP kembali menandai lap; tekan PAUSE untuk menyelesaikan ride.</string>
+    <plurals name="ride_workout_steps">
+        <item quantity="other">%1$d step</item>
+    </plurals>
 </resources>

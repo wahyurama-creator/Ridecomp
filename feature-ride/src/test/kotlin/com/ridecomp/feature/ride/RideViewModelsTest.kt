@@ -21,7 +21,13 @@ import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.model.RiderProfile
 import com.ridecomp.core.model.SafetySettings
+import com.ridecomp.core.model.StepEnd
+import com.ridecomp.core.model.StepKind
+import com.ridecomp.core.model.StepTarget
 import com.ridecomp.core.model.UnitSystem
+import com.ridecomp.core.model.Workout
+import com.ridecomp.core.model.WorkoutItem
+import com.ridecomp.core.model.WorkoutStep
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
@@ -39,6 +45,7 @@ import com.ridecomp.core.testing.FakeSafetyRepository
 import com.ridecomp.core.testing.FakeSensorRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeTrainingPlanRepository
+import com.ridecomp.core.testing.FakeWorkoutRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
 import com.ridecomp.core.usecase.GpsStatus
@@ -60,6 +67,7 @@ import com.ridecomp.core.usecase.ObserveRouteUseCase
 import com.ridecomp.core.usecase.ObserveSafetyUseCase
 import com.ridecomp.core.usecase.ObserveSavedSensorsUseCase
 import com.ridecomp.core.usecase.ObserveTrainerUseCase
+import com.ridecomp.core.usecase.ObserveWorkoutsUseCase
 import com.ridecomp.core.usecase.PerformIncidentActionUseCase
 import com.ridecomp.core.usecase.PerformRideActionUseCase
 import com.ridecomp.core.usecase.ReadBatteryUseCase
@@ -68,6 +76,7 @@ import com.ridecomp.core.usecase.SaveRideSettingsUseCase
 import com.ridecomp.core.usecase.SelectBikeUseCase
 import com.ridecomp.core.usecase.SetTrainerTargetUseCase
 import com.ridecomp.core.usecase.StartRideUseCase
+import com.ridecomp.core.usecase.SummarizeWorkoutUseCase
 import com.ridecomp.core.usecase.TrainingCalendar
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.ride.model.DefaultDataPages
@@ -75,12 +84,14 @@ import com.ridecomp.feature.ride.model.MetricCategory
 import com.ridecomp.feature.ride.model.RideMetric
 import com.ridecomp.feature.ride.ui.component.ErgPresets
 import com.ridecomp.feature.ride.ui.component.TrainerAction
+import com.ridecomp.feature.ride.viewmodel.PreRideArgs
 import com.ridecomp.feature.ride.viewmodel.PreRideBikeUseCases
 import com.ridecomp.feature.ride.viewmodel.PreRideEffect
 import com.ridecomp.feature.ride.viewmodel.PreRideOptionUseCases
 import com.ridecomp.feature.ride.viewmodel.PreRideUiEvent
 import com.ridecomp.feature.ride.viewmodel.PreRideUseCases
 import com.ridecomp.feature.ride.viewmodel.PreRideViewModel
+import com.ridecomp.feature.ride.viewmodel.PreRideWorkoutUseCases
 import com.ridecomp.feature.ride.viewmodel.RideEffect
 import com.ridecomp.feature.ride.viewmodel.RideMapUseCases
 import com.ridecomp.feature.ride.viewmodel.RideTrainerUseCases
@@ -96,6 +107,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -131,8 +143,13 @@ class RideViewModelsTest {
 
     private val riderProfiles = FakeProfileRepository()
 
-    private fun preRideViewModel(location: FakeLocationSource = FakeLocationSource()) = PreRideViewModel(
-        routeId = null,
+    private val workouts = FakeWorkoutRepository()
+
+    private fun preRideViewModel(
+        location: FakeLocationSource = FakeLocationSource(),
+        args: PreRideArgs = PreRideArgs(),
+    ) = PreRideViewModel(
+        args,
         PreRideUseCases(
             ObserveGpsStatusUseCase(location),
             ReadBatteryUseCase(FakeBatteryLevelSource()),
@@ -151,6 +168,7 @@ class RideViewModelsTest {
                 ObserveActivePlanUseCase(plans, TrainingCalendar(FakeClock())),
                 ObserveHasProfileUseCase(riderProfiles),
             ),
+            PreRideWorkoutUseCases(ObserveWorkoutsUseCase(workouts), SummarizeWorkoutUseCase()),
         ),
     )
 
@@ -175,6 +193,30 @@ class RideViewModelsTest {
         viewModel.onEvent(PreRideUiEvent.SessionOn(false))
         viewModel.onEvent(PreRideUiEvent.Start)
         assertFalse(controller.startedWithSession)
+    }
+
+    @Test
+    fun `a chosen workout replaces today's session until it is removed or deleted`() = runTest {
+        plans.active.value = ActivePlanState(PlanRef.BuiltIn(BuiltInPlan.ZONE2_BASE), FakeClock().nowMs() / DAY_MS)
+        val step = WorkoutItem.Single(WorkoutStep(StepKind.WORK, StepEnd.Time(60), StepTarget.None))
+        val first = workouts.save(Workout(name = "Tempo", items = listOf(step)))
+        val second = workouts.save(Workout(name = "Sprint", items = listOf(step, step)))
+        val viewModel = preRideViewModel(args = PreRideArgs(workoutId = first))
+        assertEquals("Tempo", viewModel.uiState.value.workout?.workout?.name)
+
+        viewModel.onEvent(PreRideUiEvent.SelectWorkout(second))
+        assertEquals(2, viewModel.uiState.value.workout?.totals?.stepCount)
+        viewModel.onEvent(PreRideUiEvent.Start)
+        assertEquals(second, controller.startedWorkoutId)
+        assertFalse(controller.startedWithSession)
+
+        workouts.delete(second)
+        assertNull(viewModel.uiState.value.workout)
+        viewModel.onEvent(PreRideUiEvent.SelectWorkout(first))
+        viewModel.onEvent(PreRideUiEvent.ClearWorkout)
+        viewModel.onEvent(PreRideUiEvent.Start)
+        assertNull(controller.startedWorkoutId)
+        assertTrue(controller.startedWithSession)
     }
 
     @Test

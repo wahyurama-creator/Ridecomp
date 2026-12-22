@@ -132,6 +132,12 @@ object RideCompDimens {
     val workoutStepBarWidth = 6.dp
     val workoutStepBarHeight = 36.dp
 
+    /** Workout page of the ride screen (T23.3b): the target scale, and the height its data rows need. */
+    val workoutTargetScaleHeight = 10.dp
+    val workoutTargetMarkerWidth = 4.dp
+    val workoutOneDataRowMinHeight = 380.dp
+    val workoutTwoDataRowsMinHeight = 460.dp
+
     /** Holding a dragged item this close to the edge scrolls the list, at most this far per second. */
     val dragScrollEdge = 72.dp
     val dragScrollPerSecond = 600.dp

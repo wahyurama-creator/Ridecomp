@@ -378,4 +378,5 @@
     <plurals name="workout_steps">
         <item quantity="other">%1$d step</item>
     </plurals>
+    <string name="workout_ride">Mulai ride dengan workout ini</string>
 </resources>

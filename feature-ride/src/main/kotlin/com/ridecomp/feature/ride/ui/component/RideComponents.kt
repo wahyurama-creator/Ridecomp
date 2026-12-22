@@ -162,15 +162,22 @@ fun RideStatusBar(live: LiveRide, modifier: Modifier = Modifier, zone: ZoneId = 
 
 /** Bottom controls: PAUSE fills the width, LAP is a 120 dp outline. Stop only exists on the pause screen. */
 @Composable
-fun RideControlBar(status: RideStatus, onAction: (RideAction) -> Unit, modifier: Modifier = Modifier) {
+fun RideControlBar(
+    status: RideStatus,
+    onAction: (RideAction) -> Unit,
+    modifier: Modifier = Modifier,
+    /** A workout runs: LAP skips its step (D-194). */
+    isSkippingStep: Boolean = false,
+) {
     val canLap = status == RideStatus.RECORDING || status == RideStatus.AUTO_PAUSED
     RideControlButtons(
         primaryLabel = stringResource(R.string.ride_pause),
         primaryIconRes = UiR.drawable.ic_pause,
         onPrimary = { onAction(RideAction.PAUSE) },
-        secondaryLabel = stringResource(R.string.ride_lap),
+        secondaryLabel = stringResource(if (isSkippingStep) R.string.ride_skip_step else R.string.ride_lap),
         onSecondary = { if (canLap) onAction(RideAction.LAP) },
         modifier = modifier.padding(top = RideCompDimens.spacingS),
+        secondaryStyle = with(RideCompTheme.typography) { if (isSkippingStep) buttonSmall else button },
     )
 }
 

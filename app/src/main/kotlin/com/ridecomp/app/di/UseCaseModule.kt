@@ -136,6 +136,7 @@ import com.ridecomp.core.usecase.ObserveWorkoutsUseCase
 import com.ridecomp.core.usecase.PairSensorUseCase
 import com.ridecomp.core.usecase.PerformIncidentActionUseCase
 import com.ridecomp.core.usecase.PerformRideActionUseCase
+import com.ridecomp.core.usecase.PrepareWorkoutUseCase
 import com.ridecomp.core.usecase.PreviewNewRecordsUseCase
 import com.ridecomp.core.usecase.ProbeSensorUseCase
 import com.ridecomp.core.usecase.ProcessStravaUploadsUseCase
@@ -338,6 +339,7 @@ val useCaseModule = module {
     factory { ObserveWorkoutsUseCase(get()) }
     factory { GetWorkoutUseCase(get()) }
     factory { SaveWorkoutUseCase(get()) }
+    factory { PrepareWorkoutUseCase(get(), get()) }
     factory { DeleteWorkoutUseCase(get()) }
     factory { SuggestWorkoutUseCase(get(), get(), get()) }
     factory { SummarizeWorkoutUseCase() }

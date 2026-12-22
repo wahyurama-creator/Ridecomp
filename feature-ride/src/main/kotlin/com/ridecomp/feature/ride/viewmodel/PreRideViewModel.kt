@@ -22,16 +22,20 @@ import com.ridecomp.core.usecase.ObserveProfileChoiceUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveRouteUseCase
 import com.ridecomp.core.usecase.ObserveSavedSensorsUseCase
+import com.ridecomp.core.usecase.ObserveWorkoutsUseCase
 import com.ridecomp.core.usecase.ProfileChoice
 import com.ridecomp.core.usecase.ReadBatteryUseCase
 import com.ridecomp.core.usecase.SaveRideSettingsUseCase
 import com.ridecomp.core.usecase.SelectBikeUseCase
 import com.ridecomp.core.usecase.StartRideUseCase
+import com.ridecomp.core.usecase.SummarizeWorkoutUseCase
+import com.ridecomp.core.usecase.WorkoutSummary
 import com.ridecomp.ui.udf.UdfViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -65,6 +69,8 @@ data class PreRideUiState(
     val isSessionOn: Boolean = true,
     /** Onboarding's profile step was skipped: offer to fill it in (T10.12). */
     val isProfileMissing: Boolean = false,
+    /** Workout that leads the ride (T23.3b); it replaces [session] as the target (D-211). */
+    val workout: WorkoutSummary? = null,
 ) {
     /** Screen mode used by the ride: the profile's own choice wins over the general setting (D-32). */
     val screenMode: ScreenMode get() = selected?.screenMode ?: settings.screenMode
@@ -84,8 +90,16 @@ sealed interface PreRideUiEvent {
 
     data class SessionOn(val isOn: Boolean) : PreRideUiEvent
 
+    data class SelectWorkout(val id: Long) : PreRideUiEvent
+
+    /** Ride without the workout. */
+    data object ClearWorkout : PreRideUiEvent
+
     data object Start : PreRideUiEvent
 }
+
+/** What the check opens with: a route to follow and a workout to ride, or null. */
+data class PreRideArgs(val routeId: Long? = null, val workoutId: Long? = null)
 
 sealed interface PreRideEffect {
     data object OpenRide : PreRideEffect
@@ -99,7 +113,11 @@ data class PreRideUseCases(
     val observeRoute: ObserveRouteUseCase,
     val startRide: StartRideUseCase,
     val options: PreRideOptionUseCases,
+    val workouts: PreRideWorkoutUseCases,
 )
+
+/** The chosen workout (T23.3b). */
+data class PreRideWorkoutUseCases(val observe: ObserveWorkoutsUseCase, val summarize: SummarizeWorkoutUseCase)
 
 /** The bike picker: saved bikes and their activity profiles (D-89). */
 data class PreRideBikeUseCases(
@@ -132,7 +150,7 @@ private data class RideChoice(val bikes: BikeChoice, val profiles: ProfileChoice
  * location updates (BAT-01, CO-07).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class PreRideViewModel(routeId: Long?, private val useCases: PreRideUseCases) :
+class PreRideViewModel(args: PreRideArgs, private val useCases: PreRideUseCases) :
     UdfViewModel<PreRideUiState, PreRideUiEvent, PreRideEffect>(PreRideUiState(useCases.readBattery())) {
     private val choice = combine(useCases.bikes.observeBikes(), useCases.bikes.observeProfiles(), ::RideChoice)
 
@@ -141,6 +159,8 @@ class PreRideViewModel(routeId: Long?, private val useCases: PreRideUseCases) :
         .distinctUntilChanged()
         .flatMapLatest { isGpsUsed -> if (isGpsUsed) useCases.observeGps() else flowOf(GpsStatus.NotUsed) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), GpsStatus.Searching())
+
+    private val workoutId = MutableStateFlow(args.workoutId)
 
     init {
         viewModelScope.launch {
@@ -174,7 +194,12 @@ class PreRideViewModel(routeId: Long?, private val useCases: PreRideUseCases) :
         viewModelScope.launch {
             useCases.options.observeHasProfile().collect { has -> updateState { copy(isProfileMissing = !has) } }
         }
-        routeId?.let { id ->
+        viewModelScope.launch {
+            // Follows the list: an edited workout shows its new steps, a deleted one is no longer chosen.
+            combine(useCases.workouts.observe(), workoutId) { workouts, id -> workouts.firstOrNull { it.id == id } }
+                .collect { updateState { copy(workout = it?.let(useCases.workouts.summarize::invoke)) } }
+        }
+        args.routeId?.let { id ->
             viewModelScope.launch { useCases.observeRoute(id).collect { updateState { copy(route = it) } } }
         }
     }
@@ -187,17 +212,20 @@ class PreRideViewModel(routeId: Long?, private val useCases: PreRideUseCases) :
                 useCases.options.saveSettings(currentState.settings.copy(screenMode = event.mode))
             }
             is PreRideUiEvent.SessionOn -> updateState { copy(isSessionOn = event.isOn) }
-            PreRideUiEvent.Start -> {
-                val state = currentState
-                useCases.startRide(
-                    state.selected?.id,
-                    state.route?.id,
-                    withSession =
-                    state.session != null && state.isSessionOn,
-                )
-                sendEffect(PreRideEffect.OpenRide)
-            }
+            is PreRideUiEvent.SelectWorkout -> workoutId.value = event.id
+            PreRideUiEvent.ClearWorkout -> workoutId.value = null
+            PreRideUiEvent.Start -> start(currentState)
         }
+    }
+
+    private fun start(state: PreRideUiState) {
+        useCases.startRide(
+            state.selected?.id,
+            state.route?.id,
+            withSession = state.session != null && state.isSessionOn && state.workout == null,
+            workoutId = state.workout?.workout?.id,
+        )
+        sendEffect(PreRideEffect.OpenRide)
     }
 
     private companion object {

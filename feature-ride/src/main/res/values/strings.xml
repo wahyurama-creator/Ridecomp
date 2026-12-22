@@ -460,4 +460,38 @@
     <string name="home_training_reason_interval_fresh">You\'re fresh — a good day for intervals.</string>
     <string name="home_training_reason_event_taper">Tapering before your event — less load, same freshness.</string>
     <string name="home_training_reason_event_build">Building toward your event target.</string>
+
+    <!-- Structured workout on the ride and pre-ride screens (T23.3b) -->
+    <string name="pre_ride_workout_label">Workout</string>
+    <string name="pre_ride_workout_value">%1$s · %2$s</string>
+    <string name="pre_ride_workout_none">No workout</string>
+    <string name="pre_ride_workout_clear">Remove</string>
+    <string name="ride_skip_step">SKIP\nSTEP</string>
+    <string name="ride_lap_workout">one lap per workout step</string>
+    <string name="ride_workout_kind_warmup">Warm-up</string>
+    <string name="ride_workout_kind_work">Work</string>
+    <string name="ride_workout_kind_recovery">Recovery</string>
+    <string name="ride_workout_kind_cooldown">Cool-down</string>
+    <string name="ride_workout_step">Step %1$d/%2$d · %3$s</string>
+    <string name="ride_workout_step_round">Step %1$d/%2$d · %3$s (round %4$d/%5$d)</string>
+    <string name="ride_workout_remaining">left</string>
+    <string name="ride_workout_remaining_unit">left · %1$s</string>
+    <string name="ride_workout_target">%1$s · target %2$s</string>
+    <string name="ride_workout_target_short">Target %1$s</string>
+    <string name="ride_workout_range">%1$s–%2$s %3$s</string>
+    <string name="ride_workout_on_target">ON TARGET</string>
+    <string name="ride_workout_below">BELOW</string>
+    <string name="ride_workout_above">ABOVE</string>
+    <string name="ride_workout_total">Total left</string>
+    <string name="ride_workout_total_more">+ %1$s</string>
+    <string name="ride_workout_next">NEXT</string>
+    <string name="ride_workout_next_finish">Workout ends, the ride goes on</string>
+    <string name="ride_workout_soon">Coming up: %1$s</string>
+    <string name="ride_workout_soon_finish">Coming up: end of the workout</string>
+    <string name="ride_workout_done">✓ Workout done</string>
+    <string name="ride_workout_done_detail">The recording goes on. LAP marks laps again; PAUSE to finish the ride.</string>
+    <plurals name="ride_workout_steps">
+        <item quantity="one">%1$d step</item>
+        <item quantity="other">%1$d steps</item>
+    </plurals>
 </resources>

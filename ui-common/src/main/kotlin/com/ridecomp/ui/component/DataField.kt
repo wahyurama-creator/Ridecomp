@@ -36,7 +36,7 @@ enum class DataFieldStatus {
 }
 
 /** Color of the small tag on the right of the label row ("Z3", "EST", "terputus", "berhenti"). */
-enum class TagTone { NORMAL, WARN, ACCENT }
+enum class TagTone { NORMAL, WARN, ACCENT, OK, INFO }
 
 /** Color of the label (the climb page's "TANJAKAN 2 / 4" is accent). */
 enum class LabelTone { NORMAL, ACCENT }
@@ -132,6 +132,8 @@ private fun RideCompColors.tagColor(tone: TagTone): Color = when (tone) {
     TagTone.NORMAL -> textSecondary
     TagTone.WARN -> warnText
     TagTone.ACCENT -> accent
+    TagTone.OK -> ok
+    TagTone.INFO -> track
 }
 
 @ThemePreviews

@@ -81,6 +81,7 @@ fun WorkoutEditorRoute(
     workoutId: Long?,
     template: BuiltInWorkout?,
     onClose: () -> Unit,
+    onRide: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val args = WorkoutEditorArgs(workoutId, template, template?.let { stringResource(it.titleRes()) }.orEmpty())
@@ -89,6 +90,7 @@ fun WorkoutEditorRoute(
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             WorkoutEditorEffect.Close -> onClose()
+            is WorkoutEditorEffect.Ride -> onRide(effect.workoutId)
         }
     }
     BackHandler { viewModel.onEvent(WorkoutEditorUiEvent.Back) }
@@ -109,10 +111,28 @@ fun WorkoutEditorScreen(
             modifier = Modifier.padding(horizontal = RideCompDimens.screenPaddingHorizontal),
         )
         if (!state.isLoaded) return@ScreenScaffold
-        EditorContent(state, onEvent, Modifier.weight(1f))
+        Column(modifier = Modifier.weight(1f).imePadding()) {
+            EditorContent(state, onEvent, Modifier.weight(1f))
+            if (state.items.isNotEmpty()) RideButton(isEnabled = !state.isBusy, onEvent)
+        }
     }
     state.editing?.let { StepSheet(it, state.zoneTargets, state.unitSystem, onEvent) }
     state.dialog?.let { EditorDialog(it, onEvent) }
+}
+
+/** Always in reach below the steps; it leads to the pre-ride check, like every ride. */
+@Composable
+private fun RideButton(isEnabled: Boolean, onEvent: (WorkoutEditorUiEvent) -> Unit) {
+    BigButton(
+        text = stringResource(R.string.workout_ride),
+        onClick = { onEvent(WorkoutEditorUiEvent.Ride) },
+        isEnabled = isEnabled,
+        size = BigButtonSize.TERTIARY,
+        modifier = Modifier.padding(
+            horizontal = RideCompDimens.screenPaddingHorizontal,
+            vertical = RideCompDimens.spacingSm,
+        ),
+    )
 }
 
 @Composable
@@ -125,7 +145,6 @@ private fun EditorContent(
     val scroll = rememberReorderScroll()
     Column(
         modifier = modifier
-            .imePadding()
             .reorderScroll(scroll)
             .padding(
                 start = RideCompDimens.screenPaddingHorizontal,
