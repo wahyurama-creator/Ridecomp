@@ -1,7 +1,7 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-22 (**Fase 22 — Setelah ride (4/5 + T22.4 dikerjakan)**: T22.0–T22.3 diterima pemilik &
-merge ke `main`; **T22.4 "Tantangan & badge" kode+test lulus, menunggu uji perangkat**,
+**Diperbarui:** 2026-12-22 (**Fase 22 — Setelah ride (5/5)**: T22.0–T22.3 diterima pemilik & merge ke `main`;
+**T22.4 "Tantangan & badge" diuji di perangkat fisik, menunggu review pemilik**,
 [REPORT](phase/phase22-post-ride/T22.4-tantangan-badge/REPORT.md)) · Perbarui file ini setiap task selesai
 ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
@@ -114,9 +114,13 @@ Peta lengkap: [INDEX.md](INDEX.md).
   "Tantangan bulan ini" di tab Riwayat (antara "Bulan ini" dan "Year in Ride"), progress bar + badge
   "Tercapai" per target. Scope dipersempit: tanpa histori badge bulan-bulan lalu (keputusan efisiensi, lihat
   [REPORT T22.4 §2](phase/phase22-post-ride/T22.4-tantangan-badge/REPORT.md)). 4 unit test baru
-  (`MonthlyChallengeTest`), `ktlintCheck detekt lint test koverVerify assembleDebug` lulus. **Belum diuji di
-  perangkat fisik** (tidak ada device Android terhubung sesi ini) — harus diuji sebelum diterima. **Task
-  berikutnya (setelah T22.4 diterima):** Fase 22 selesai total (5/5); cek `core/06-ROADMAP.md` untuk fase
+  (`MonthlyChallengeTest`), `ktlintCheck detekt lint test koverVerify assembleDebug` lulus. **Diuji di
+  perangkat fisik** (realme RMX3830, Android 15, build debug): kartu tampil benar di Riwayat dengan data
+  ride nyata (Jarak 7,51/100,00 km, Tanjakan 20/1000 m, Jumlah ride 5/8), progress bar proporsional, tidak
+  ada crash (`logcat` bersih dari `FATAL`/`AndroidRuntime`; satu StrictMode saat startup app tidak terkait
+  kode task ini). Badge "Tercapai" sendiri belum terlihat di uji ini (tidak ada target tercapai pada data
+  yang ada) tapi sudah tercakup unit test. **Menunggu review pemilik. Task berikutnya (setelah T22.4
+  diterima):** Fase 22 selesai total (5/5); cek `core/06-ROADMAP.md` untuk fase
   berikutnya.
 - **Riwayat (task sebelumnya):** T22.1 — Simpan ride jadi rute ("Jadikan rute"). Tombol baru di
   detail Riwayat (bagian "LAINNYA"): track GPS ride disederhanakan (Douglas-Peucker, util yang
@@ -219,13 +223,13 @@ Peta lengkap: [INDEX.md](INDEX.md).
   minum" terbukti muncul tepat di 3,05 km, sesuai setelan. **T21.1 selesai** (pemilik pilih simulasi
   sebagai pengganti rekam ride beneran di jalan). Detail:
   [REPORT T21.1](phase/phase21-ride-assist/T21.1-alert-makan-minum/REPORT.md).
-- **Fase aktif:** **Fase 22 — Setelah ride (4/5 diterima + T22.4 menunggu uji perangkat)**
+- **Fase aktif:** **Fase 22 — Setelah ride (5/5, T22.4 diuji di perangkat, menunggu review pemilik)**
   ([PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md)).
   Fase 21 — Bantuan saat ride SELESAI TOTAL (5/5) di `main`
   ([PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md)).
   Fase 19 dan 20 belum diuji langsung oleh pemilik.
-- **Task berikutnya:** Uji T22.4 di perangkat fisik lalu minta penerimaan pemilik (Fase 22 selesai total
-  5/5 setelahnya).
+- **Task berikutnya:** Minta penerimaan pemilik untuk T22.4, lalu merge ke `main` (Fase 22 selesai total
+  5/5). Setelah itu cek `core/06-ROADMAP.md` untuk fase berikutnya.
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
@@ -254,7 +258,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 19 | Halaman peta detail interaktif | Selesai (4/4, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) · [STATUS](phase/phase19-map-detail/STATUS.md) |
 | 20 | Redesign layar ride & ikon Play tab Ride | Selesai (2/2, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [STATUS](phase/phase20-ride-screen-redesign/STATUS.md) |
 | 21 | Bantuan saat ride | Selesai total (5/5, di `main`, mockup T21.0 disetujui pemilik) | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md) |
-| 22 | Setelah ride | Berjalan (4/5 diterima; T22.4 menunggu uji perangkat) | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
+| 22 | Setelah ride | Berjalan (5/5; T22.4 diuji di perangkat, menunggu review pemilik) | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
 
 ## Setup di device baru
 1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`).

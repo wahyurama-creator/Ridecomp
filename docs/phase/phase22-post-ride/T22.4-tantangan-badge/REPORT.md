@@ -9,7 +9,7 @@ Related: -
 
 **Tanggal:** 2026-12-22
 **Branch:** `feature/T22.4-tantangan-badge`
-**Status:** Menunggu review pemilik (uji perangkat belum dijalankan — tidak ada device terhubung sesi ini)
+**Status:** Menunggu review pemilik
 
 ## 1. Ringkasan
 Kartu baru "Tantangan bulan ini" di tab Riwayat (di antara ringkasan bulan ini dan kartu "Year in Ride"):
@@ -66,9 +66,13 @@ Tidak ada resource baru. Tidak ada komputasi berat (perhitungan 3 nilai sederhan
   tercapai, rasio progres terklem ke 1 di atas target, satu entri per jenis tantangan. Semua lulus.
 - `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug`: ✅ semua lulus, tidak ada temuan
   ktlint/detekt baru, lint Security 0 temuan untuk `feature-history`.
-- **Uji perangkat: BELUM DIJALANKAN.** Tidak ada device Android terhubung pada sesi ini (`adb devices`
-  kosong). Perlu diuji manual sebelum diterima: kartu tampil benar di Riwayat, progress bar & badge
-  "Tercapai" berubah sesuai data ride nyata, tidak ada crash/StrictMode baru.
+- **Uji perangkat fisik** (realme RMX3830, Android 15, build debug): kartu "Tantangan bulan ini" tampil di
+  tab Riwayat (antara "Ringkasan bulan ini" dan "Year in Ride") dengan data ride nyata — Jarak 7,51/100,00 km,
+  Tanjakan 20/1000 m, Jumlah ride 5/8 — progress bar sebanding dengan benar. Tidak ada target yang tercapai
+  pada data uji ini sehingga badge "Tercapai" belum terlihat divisual (state ini sudah dicakup unit test
+  `at or above target is achieved`). `adb logcat -d` bersih dari `FATAL`/`AndroidRuntime` (tidak ada crash);
+  StrictMode yang muncul terjadi saat *startup* aplikasi (konstruksi `TextView` dari `Application` context),
+  tidak menyentuh kode `feature-history`/T22.4 — pre-existing, di luar cakupan task ini.
 
 ## 8. Keamanan
 - Tidak ada input luar baru, tidak ada komponen manifest baru, tidak ada data sensitif baru.
@@ -82,8 +86,8 @@ tercapai"), melainkan pilihan ruang lingkup yang sudah disetujui pemilik saat re
 dan efisien").
 
 ## 10. Risiko & bug yang diketahui
-- **Belum diuji di perangkat fisik** (gap utama, lihat §7) — harus dijalankan sebelum task ini dianggap
-  selesai, sesuai aturan proyek.
+- Badge "Tercapai" belum terlihat divisual di uji perangkat ini (tidak ada target yang tercapai pada data
+  ride yang tersedia) — tercakup oleh unit test, bukan gap.
 - Target tetap (bukan diatur user) berarti pengendara sangat kuat/lemah bisa menganggapnya terlalu
   mudah/sulit — bisa dibuat dapat diatur di task terpisah bila pemilik memintanya.
 - Tidak ada histori badge bulan-bulan lalu (lihat §2.4) — scope disengaja, bukan bug.
