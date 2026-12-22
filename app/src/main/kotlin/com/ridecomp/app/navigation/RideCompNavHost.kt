@@ -22,6 +22,7 @@ import com.ridecomp.feature.history.ui.ActivityDetailRoute
 import com.ridecomp.feature.history.ui.ActivityMapDetailRoute
 import com.ridecomp.feature.history.ui.HistoryRoute
 import com.ridecomp.feature.history.ui.StravaHelpRoute
+import com.ridecomp.feature.history.ui.YearInRideRoute
 import com.ridecomp.feature.ride.ui.ActivityProfileEditorRoute
 import com.ridecomp.feature.ride.ui.ActivityProfilesRoute
 import com.ridecomp.feature.ride.ui.BikeEditorRoute
@@ -117,6 +118,7 @@ object AppRoutes {
 
     fun activityProfile(profileId: Long): String = "activity_profile/$profileId"
     const val STRAVA_HELP = "strava_help"
+    const val YEAR_IN_RIDE = "year_in_ride"
     const val DEVELOPER = "developer"
     const val ARG_ACTIVITY_ID = "activityId"
     const val ACTIVITY_MAP = "activity_map/{$ARG_ACTIVITY_ID}"
@@ -348,6 +350,7 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
             onOpenActivity = { id -> navController.navigate(AppRoutes.activityDetail(id)) },
             onOpenActivityMap = { id -> navController.navigate(AppRoutes.activityMap(id)) },
             onRestore = { navController.navigate(AppRoutes.BACKUP) },
+            onOpenYearInRide = { navController.navigate(AppRoutes.YEAR_IN_RIDE) },
             recordsContent = {
                 RecordsRoute(onOpenActivity = { id -> navController.navigate(AppRoutes.activityDetail(id)) })
             },
@@ -355,6 +358,9 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
                 SegmentsRoute(onOpenSegment = { id -> navController.navigate(AppRoutes.segmentDetail(id)) })
             },
         )
+    }
+    composable(AppRoutes.YEAR_IN_RIDE) {
+        YearInRideRoute(onBack = { navController.popBackStack() })
     }
     composable(
         AppRoutes.ACTIVITY_MAP,

@@ -26,6 +26,7 @@ import com.ridecomp.core.repository.ActivityAnalysisRepository
 import com.ridecomp.core.repository.ActivityDayRepository
 import com.ridecomp.core.repository.ActivityProfileRepository
 import com.ridecomp.core.repository.ActivityRepository
+import com.ridecomp.core.repository.ActivityYearRepository
 import com.ridecomp.core.repository.BikeComponentRepository
 import com.ridecomp.core.repository.BikeRepository
 import com.ridecomp.core.repository.DailyPlanRepository
@@ -47,7 +48,8 @@ import kotlinx.coroutines.flow.map
 /** In-memory [ActivityRepository]. Set [isFailing] to simulate a broken database (STB-08). */
 public class FakeActivityRepository :
     ActivityRepository,
-    ActivityDayRepository {
+    ActivityDayRepository,
+    ActivityYearRepository {
     public var isFailing: Boolean = false
     private val activities = MutableStateFlow<Map<Long, Activity>>(emptyMap())
     public val samples: MutableMap<Long, MutableList<RideSample>> = mutableMapOf()
@@ -176,6 +178,10 @@ public class FakeActivityRepository :
         samples[activityId].orEmpty().filter { it.timeMs > afterTimeMs }.take(limit)
 
     override suspend fun getSampleCount(activityId: Long): Int = samples[activityId].orEmpty().size
+
+    override suspend fun finishedBetween(startMs: Long, endMs: Long): List<Activity> = activities.value.values.filter {
+        it.status == ActivityStatus.FINISHED && it.startedAtMs >= startMs && it.startedAtMs < endMs
+    }
 
     /** Analysis version per ride; absent = never analyzed (see [FakeActivityAnalysisRepository]). */
     public val analyzedVersions: MutableMap<Long, Int> = mutableMapOf()

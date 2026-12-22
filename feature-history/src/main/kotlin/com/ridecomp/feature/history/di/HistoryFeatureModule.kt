@@ -6,6 +6,7 @@ import com.ridecomp.feature.history.viewmodel.ActivityMapDetailViewModel
 import com.ridecomp.feature.history.viewmodel.ActivityStravaUseCases
 import com.ridecomp.feature.history.viewmodel.HistoryViewModel
 import com.ridecomp.feature.history.viewmodel.RoutePreviewViewModel
+import com.ridecomp.feature.history.viewmodel.YearInRideViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -23,4 +24,5 @@ val historyFeatureModule = module {
     }
     viewModel { params -> RoutePreviewViewModel(activityId = params.get(), loadPreview = get()) }
     viewModel { params -> ActivityMapDetailViewModel(params.get(), get(), get(), get(), get()) }
+    viewModel { YearInRideViewModel(get(), get(), get(), get(), get()) }
 }

@@ -1,6 +1,6 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-22 (**Fase 22 — Setelah ride (2/5)**: T22.0 mockup + **T22.1 "Jadikan rute" diterima pemilik**, [REPORT](phase/phase22-post-ride/T22.1-ride-jadi-rute/REPORT.md); Fase 21 selesai total 5/5 sebelumnya) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+**Diperbarui:** 2026-12-22 (**Fase 22 — Setelah ride (4/5)**: T22.0 mockup, T22.1 "Jadikan rute", T22.2 garasi+servis diterima pemilik; **T22.3 "Year in Ride" menunggu review pemilik**, [REPORT](phase/phase22-post-ride/T22.3-year-in-ride/REPORT.md)) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Cara baca docs ini
 1. Baca file ini dulu.
@@ -83,8 +83,24 @@ Peta lengkap: [INDEX.md](INDEX.md).
   channel notifikasi, ID notifikasi anti-tabrakan `bikeId.hashCode()`, update kolom `notified_due`
   tunggal anti-race via `BikeComponentDao.markNotified()`) — semua diperbaiki & diverifikasi ulang.
   **Diterima pemilik 2026-12-22**, merge ke `main`.
-  [REPORT T22.2](phase/phase22-post-ride/T22.2-garasi-servis/REPORT.md). **Task berikutnya:**
-  T22.3 — rekap tahunan "Year in Ride".
+  [REPORT T22.2](phase/phase22-post-ride/T22.2-garasi-servis/REPORT.md).
+- **Task terakhir:** T22.3 — Rekap tahunan "Year in Ride". Kartu baru di tab Riwayat (di bawah ringkasan bulan
+  ini) membuka layar rekap tahun berjalan: total jarak/waktu/tanjakan, jumlah ride, jumlah PR, bulan terbaik
+  (jarak terjauh), ride terpanjang; navigasi ◀/▶ antar tahun kalender (zona lokal); tombol "BAGIKAN" merender
+  kartu jadi PNG off-screen dan membuka share sheet Android (pola `rememberGraphicsLayer` sama dengan share
+  card ride Fase 10/11, dibangun sendiri di `:feature-history` — bukan impor dari `:feature-training`, ARCH-02).
+  **Tanpa migrasi DB** (tetap skema v13; query baca saja — `ActivityYearRepository` baru dipisah dari
+  `ActivityRepository` pola sama `ActivityDayRepository`, plus `BestEffortRepository.countRecordsBetween`).
+  9 unit test baru (`GetYearSummaryUseCaseTest` 6, `YearInRideViewModelTest` 3). `ktlintCheck detekt lint test
+  koverVerify assembleDebug` lulus. **Diuji di perangkat fisik** (realme RMX3830, Android 15, build debug):
+  kartu entri tampil, rekap tahun berjalan benar untuk data ride yang ada, navigasi tahun kosong menampilkan
+  empty state, tombol Bagikan membuka share sheet dengan gambar PNG, `logcat` bersih (satu-satunya StrictMode
+  log dari `MapLibre MapSnapshotter` pihak ketiga, bukan kode task ini). Satu bug ditemukan & diperbaiki saat
+  uji perangkat: baris navigasi tahun rusak (dua `BigButton` `fillMaxWidth()` tanpa `weight` di `Row` yang sama)
+  — diperbaiki dengan `Modifier.weight(1f)`, diverifikasi ulang. **Belum diuji**: LeakCanary berulang, build
+  release di perangkat, layar 320 dp, light theme, code review terpisah (dicatat di
+  [REPORT T22.3 §9](phase/phase22-post-ride/T22.3-year-in-ride/REPORT.md)). **Menunggu review pemilik.**
+  **Task berikutnya:** T22.4 — tantangan & badge lokal.
 - **Riwayat (task sebelumnya):** T22.1 — Simpan ride jadi rute ("Jadikan rute"). Tombol baru di
   detail Riwayat (bagian "LAINNYA"): track GPS ride disederhanakan (Douglas-Peucker, util yang
   sudah ada) dan disimpan sebagai rute baru, muncul otomatis di tab Rute. Migrasi DB **v11→v12**
@@ -186,14 +202,13 @@ Peta lengkap: [INDEX.md](INDEX.md).
   minum" terbukti muncul tepat di 3,05 km, sesuai setelan. **T21.1 selesai** (pemilik pilih simulasi
   sebagai pengganti rekam ride beneran di jalan). Detail:
   [REPORT T21.1](phase/phase21-ride-assist/T21.1-alert-makan-minum/REPORT.md).
-- **Fase aktif:** **Fase 22 — Setelah ride (1/5, T22.0 selesai)**
+- **Fase aktif:** **Fase 22 — Setelah ride (4/5, T22.0–T22.3 selesai, T22.3 menunggu review pemilik)**
   ([PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md)).
   Fase 21 — Bantuan saat ride SELESAI TOTAL (5/5) di `main`
   ([PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md)).
   Fase 19 dan 20 belum diuji langsung oleh pemilik.
-- **Task berikutnya:** T22.1 — Simpan ride jadi rute (aksi "Jadikan rute" di detail Riwayat, track
-  disederhanakan → muncul di tab Rute). Mockup acuan sudah ada di T22.0. Mulai dengan rencana
-  (tahap ① checklist) sebelum kode.
+- **Task berikutnya:** T22.4 — Tantangan & badge lokal (target bulanan jarak/elevasi/jumlah ride dengan
+  progress dan badge saat tercapai). Mulai dengan rencana (tahap ① checklist) sebelum kode.
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
@@ -222,7 +237,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 19 | Halaman peta detail interaktif | Selesai (4/4, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) · [STATUS](phase/phase19-map-detail/STATUS.md) |
 | 20 | Redesign layar ride & ikon Play tab Ride | Selesai (2/2, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [STATUS](phase/phase20-ride-screen-redesign/STATUS.md) |
 | 21 | Bantuan saat ride | Selesai total (5/5, di `main`, mockup T21.0 disetujui pemilik) | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md) |
-| 22 | Setelah ride | Berjalan (3/5, T22.2 garasi+servis menunggu review pemilik) | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
+| 22 | Setelah ride | Berjalan (4/5, T22.3 Year in Ride menunggu review pemilik) | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
 
 ## Setup di device baru
 1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`).
