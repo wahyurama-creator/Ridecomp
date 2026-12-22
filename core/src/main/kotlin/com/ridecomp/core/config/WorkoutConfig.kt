@@ -14,6 +14,23 @@ public object WorkoutConfig {
 
     /** HR zones Z1..Z5. */
     public const val MAX_HEART_RATE_ZONE: Int = 5
+
+    /** First zone chip offered for a power target (Z1 is coasting, 8.3 of the mockup). */
+    public const val MIN_POWER_TARGET_ZONE: Int = 2
+
+    public const val MAX_STEP_DURATION_S: Long = 24 * Units.SECONDS_PER_HOUR
+    public const val MAX_STEP_DISTANCE_M: Double = 1_000_000.0
+    public const val MAX_HEART_RATE_BPM: Int = 250
+    public const val MAX_POWER_W: Int = 3_000
+    public const val MAX_CADENCE_RPM: Int = 250
+    public const val MAX_SPEED_MPS: Double = 40.0
+}
+
+/** What "+ Step" and "+ Repeat block" start with in the editor (T23.2b). */
+public object WorkoutDefaults {
+    public const val STEP_DURATION_S: Long = 5 * Units.SECONDS_PER_MINUTE
+    public const val RECOVERY_DURATION_S: Long = 2 * Units.SECONDS_PER_MINUTE
+    public const val REPEAT_COUNT: Int = 2
 }
 
 /** Durations and targets of the built-in workout templates (D-193). */

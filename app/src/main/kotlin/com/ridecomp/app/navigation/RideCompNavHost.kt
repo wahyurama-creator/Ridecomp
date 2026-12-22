@@ -15,6 +15,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.ridecomp.app.DevTools
 import com.ridecomp.app.R
+import com.ridecomp.core.model.BuiltInWorkout
 import com.ridecomp.core.model.GuideTip
 import com.ridecomp.core.model.GuideTopic
 import com.ridecomp.core.model.PlanRef
@@ -69,6 +70,8 @@ import com.ridecomp.feature.training.ui.SegmentEditorRoute
 import com.ridecomp.feature.training.ui.SegmentsRoute
 import com.ridecomp.feature.training.ui.ShareCardRoute
 import com.ridecomp.feature.training.ui.TrainingRoute
+import com.ridecomp.feature.training.ui.WorkoutEditorRoute
+import com.ridecomp.feature.training.ui.WorkoutsRoute
 import com.ridecomp.ui.component.ScreenScaffold
 
 /** Routes that are not bottom-bar tabs, in one place. */
@@ -176,6 +179,7 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
         rideGraph(navController)
         bikeGraph(navController)
         planGraph(navController)
+        workoutGraph(navController)
         historyGraph(navController)
         composable(TopLevelDestination.TRAINING.route) {
             ScreenScaffold(title = stringResource(R.string.nav_training)) {
@@ -496,7 +500,55 @@ private fun TrainingTab(navController: NavHostController) {
     TrainingRoute(
         onOpenPlans = { navController.navigate(PlanRoutes.PLANS) },
         onOpenPlan = { navController.navigate(PlanRoutes.plan(it)) },
+        onOpenWorkouts = { navController.navigate(WorkoutRoutes.WORKOUTS) { launchSingleTop = true } },
     )
+}
+
+/** Structured workouts (T23.2b). */
+object WorkoutRoutes {
+    const val WORKOUTS = "workouts"
+    const val ARG_WORKOUT_ID = "workoutId"
+    const val ARG_TEMPLATE = "template"
+    private const val EDITOR_PATH = "workout_editor"
+    const val EDITOR = "$EDITOR_PATH?$ARG_WORKOUT_ID={$ARG_WORKOUT_ID}&$ARG_TEMPLATE={$ARG_TEMPLATE}"
+
+    /** A new workout. */
+    const val CREATE = EDITOR_PATH
+
+    fun edit(workoutId: Long): String = "$EDITOR_PATH?$ARG_WORKOUT_ID=$workoutId"
+
+    fun copyOf(template: BuiltInWorkout): String = "$EDITOR_PATH?$ARG_TEMPLATE=${template.name}"
+}
+
+/** Workout list and editor (T23.2b). */
+private fun NavGraphBuilder.workoutGraph(navController: NavHostController) {
+    // Single top: a quick double tap must not stack two editors of the same workout.
+    val openEditor = { route: String -> navController.navigate(route) { launchSingleTop = true } }
+    composable(WorkoutRoutes.WORKOUTS) {
+        WorkoutsRoute(
+            onOpenWorkout = { openEditor(WorkoutRoutes.edit(it)) },
+            onOpenTemplate = { openEditor(WorkoutRoutes.copyOf(it)) },
+            onCreate = { openEditor(WorkoutRoutes.CREATE) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+    composable(
+        WorkoutRoutes.EDITOR,
+        arguments = listOf(
+            optionalIdArgument(WorkoutRoutes.ARG_WORKOUT_ID),
+            navArgument(WorkoutRoutes.ARG_TEMPLATE) {
+                type = NavType.StringType
+                nullable = true
+            },
+        ),
+    ) { entry ->
+        val templateName = entry.arguments?.getString(WorkoutRoutes.ARG_TEMPLATE)
+        WorkoutEditorRoute(
+            workoutId = entry.optionalId(WorkoutRoutes.ARG_WORKOUT_ID),
+            template = BuiltInWorkout.entries.firstOrNull { it.name == templateName },
+            onClose = { navController.popBackStack() },
+        )
+    }
 }
 
 /** Training plans (T7.4). */

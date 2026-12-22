@@ -126,6 +126,16 @@ object RideCompDimens {
     /** Thin progress bar, e.g. a bike part's wear (T7.3). */
     val progressBarHeight = 6.dp
 
+    /** Workout step bars (T23.2b). */
+    val workoutStripHeight = 28.dp
+    val workoutStripGap = 2.dp
+    val workoutStepBarWidth = 6.dp
+    val workoutStepBarHeight = 36.dp
+
+    /** Holding a dragged item this close to the edge scrolls the list, at most this far per second. */
+    val dragScrollEdge = 72.dp
+    val dragScrollPerSecond = 600.dp
+
     /** Label column of the zone bars ("Z1"…"Z5", Training tab). */
     val zoneLabelWidth = 28.dp
 

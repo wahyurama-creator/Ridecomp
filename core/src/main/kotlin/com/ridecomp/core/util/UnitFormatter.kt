@@ -2,6 +2,7 @@ package com.ridecomp.core.util
 
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.model.UnitSystem
+import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -27,6 +28,12 @@ public class UnitFormatter(private val unitSystem: UnitSystem, private val local
     public fun distance(distanceM: Double?): String = distanceM?.takeIf { it.isFinite() }?.let {
         String.format(locale, TWO_DECIMALS, it / if (isMetric) Units.METERS_PER_KM else Units.METERS_PER_MILE)
     } ?: NO_VALUE
+
+    /** A planned distance to the metre, without trailing zeros ("0.125", "1"): what was typed is what shows. */
+    public fun plannedDistance(distanceM: Double): String = NumberFormat.getNumberInstance(locale).apply {
+        maximumFractionDigits = PLANNED_DECIMALS
+        isGroupingUsed = false
+    }.format(distanceM / if (isMetric) Units.METERS_PER_KM else Units.METERS_PER_MILE)
 
     /** Elevation in whole m/ft. */
     public fun elevation(altitudeM: Double?): String = altitudeM?.takeIf { it.isFinite() }?.let {
@@ -80,6 +87,7 @@ public class UnitFormatter(private val unitSystem: UnitSystem, private val local
         public const val PLUS_SIGN: String = "+"
         private const val ONE_DECIMAL = "%.1f"
         private const val TWO_DECIMALS = "%.2f"
+        private const val PLANNED_DECIMALS = 3
         private const val HOURS_FORMAT = "%d:%02d:%02d"
         private const val MINUTES_FORMAT = "%d:%02d"
         private const val EPSILON = 0.05
