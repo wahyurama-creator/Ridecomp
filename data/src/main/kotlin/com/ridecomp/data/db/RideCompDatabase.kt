@@ -125,7 +125,7 @@ abstract class RideCompDatabase : RoomDatabase() {
     abstract fun dailyPlanDao(): DailyPlanDao
 
     companion object {
-        const val VERSION = 11
+        const val VERSION = 12
 
         /**
          * Builds the database in internal storage (SEC-STO-01). Destructive migration is never enabled:
@@ -344,6 +344,17 @@ object RideCompMigrations {
         }
     }
 
+    /** v12: routes can be derived from a ride ("Jadikan rute", T22.1). */
+    val MIGRATION_11_12: Migration = object : Migration(11, 12) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `${DbNames.TABLE_ROUTES}` ADD COLUMN `source_ride_id` INTEGER")
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_routes_source_ride_id` " +
+                    "ON `${DbNames.TABLE_ROUTES}` (`source_ride_id`)",
+            )
+        }
+    }
+
     private const val CASCADE_ACTIVITY_PROFILES =
         "REFERENCES `${DbNames.TABLE_ACTIVITY_PROFILES}`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE"
     private const val CASCADE_ACTIVITIES =
@@ -415,6 +426,7 @@ object RideCompMigrations {
             MIGRATION_8_9,
             MIGRATION_9_10,
             MIGRATION_10_11,
+            MIGRATION_11_12,
         )
 }
 

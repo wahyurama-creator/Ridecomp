@@ -158,6 +158,7 @@ import com.ridecomp.core.usecase.SaveComponentUseCase
 import com.ridecomp.core.usecase.SaveCustomPlanUseCase
 import com.ridecomp.core.usecase.SaveDataPagesUseCase
 import com.ridecomp.core.usecase.SaveProfileUseCase
+import com.ridecomp.core.usecase.SaveRideAsRouteUseCase
 import com.ridecomp.core.usecase.SaveRideSettingsUseCase
 import com.ridecomp.core.usecase.SaveRiderNameUseCase
 import com.ridecomp.core.usecase.SaveShareCardUseCase
@@ -286,6 +287,7 @@ val useCaseModule = module {
     factory { RenameRouteUseCase(get()) }
     factory { DeleteRouteUseCase(get()) }
     factory { ReverseRouteUseCase(get(), get(), get()) }
+    factory { SaveRideAsRouteUseCase(get(), get(), get(), get()) }
     factory { ExportActivityUseCase(get(), get()) }
     factory { ShareActivityFileUseCase(get(), get()) }
     factory { SaveActivityFileUseCase(get(), get()) }

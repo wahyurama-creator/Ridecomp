@@ -95,6 +95,10 @@
     <string name="detail_send_gpx_subtitle">For Komoot or map apps</string>
     <string name="detail_strava_help_subtitle">Without linking your account</string>
     <string name="detail_create_segment_subtitle">Pick a part of this ride on the chart</string>
+    <string name="detail_save_as_route_title">Make a route</string>
+    <string name="detail_save_as_route_subtitle">Simplified track, shown in Routes</string>
+    <string name="detail_route_saved">Saved as a route.</string>
+    <string name="detail_route_save_failed">Could not make a route: this ride has no GPS track.</string>
     <string name="detail_formats_title">What are FIT and GPX?</string>
     <string name="detail_formats_subtitle">Which file to pick</string>
     <string name="detail_format_fit">FIT</string>

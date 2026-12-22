@@ -4,6 +4,7 @@ import com.ridecomp.core.engine.route.ClimbDetector
 import com.ridecomp.core.engine.route.GpxError
 import com.ridecomp.core.engine.route.GpxParser
 import com.ridecomp.core.engine.route.NewRoute
+import com.ridecomp.core.engine.route.PolylineSimplifier
 import com.ridecomp.core.engine.route.Route
 import com.ridecomp.core.engine.route.RouteBuilder
 import com.ridecomp.core.engine.route.RouteClimb
@@ -11,6 +12,7 @@ import com.ridecomp.core.engine.route.RouteConfig
 import com.ridecomp.core.engine.route.RoutePoint
 import com.ridecomp.core.engine.route.RouteTurn
 import com.ridecomp.core.engine.route.TurnDetector
+import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.RouteRepository
 import com.ridecomp.core.source.Clock
 import com.ridecomp.core.source.DispatcherProvider
@@ -124,5 +126,45 @@ public class ReverseRouteUseCase(
             ).withDetections()
         }
         return routes.save(route)
+    }
+}
+
+/**
+ * "Jadikan rute" (T22.1): the ride's track, simplified, saved as a new route. Replaces a route already
+ * derived from the same ride (re-tapping never leaves duplicates). Null if the ride has no GPS fix.
+ */
+public class SaveRideAsRouteUseCase(
+    private val activities: ActivityRepository,
+    private val routes: RouteRepository,
+    private val clock: Clock,
+    private val dispatchers: DispatcherProvider,
+) {
+    public suspend operator fun invoke(activityId: Long): Long? {
+        val activity = activities.get(activityId)
+        val raw = mutableListOf<RoutePoint>()
+        activities.forEachSample(activityId) { sample ->
+            val lat = sample.latDeg
+            val lon = sample.lonDeg
+            if (lat != null && lon != null) raw += RoutePoint(lat, lon, sample.altitudeM, sample.distanceM)
+        }
+        if (activity == null || raw.size < 2) return null
+        val route = withContext(dispatchers.default) {
+            // distanceM is counted from ride start, not the first GPS fix (late fix, tunnel gap).
+            val startM = raw.first().cumDistanceM
+            val points = raw.map { it.copy(cumDistanceM = it.cumDistanceM - startM) }
+            NewRoute(
+                name = activity.name.trim().take(RouteConfig.MAX_NAME_LENGTH),
+                sourceLabel = null,
+                points = PolylineSimplifier.simplify(points),
+                distanceM = points.last().cumDistanceM,
+                ascentM = activity.totals.ascentM,
+                createdAtMs = clock.nowMs(),
+                sourceRideId = activityId,
+            ).withDetections()
+        }
+        // Save first: a cancelled or failed save then leaves the earlier route untouched.
+        val newId = routes.save(route)
+        routes.findIdsBySourceRide(activityId).filter { it != newId }.forEach { routes.delete(it) }
+        return newId
     }
 }

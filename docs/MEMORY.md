@@ -1,6 +1,6 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-22 (**Fase 21 — Bantuan saat ride SELESAI TOTAL 5/5**: T21.0 mockup + design system direview visual & disetujui pemilik; T21.1–T21.4 sudah di-merge ke `main` sebelumnya; Fase 19 4/4 dan Fase 20 2/2 selesai di `main`) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+**Diperbarui:** 2026-12-22 (**Fase 22 — Setelah ride (2/5)**: T22.0 mockup + **T22.1 "Jadikan rute" diterima pemilik**, [REPORT](phase/phase22-post-ride/T22.1-ride-jadi-rute/REPORT.md); Fase 21 selesai total 5/5 sebelumnya) · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Cara baca docs ini
 1. Baca file ini dulu.
@@ -61,14 +61,29 @@ Peta lengkap: [INDEX.md](INDEX.md).
   release R8): gelap/terang, 320 dp, landscape, offline (cache + region), ride simulasi dan ride asli (REPORT §11). Fix bug
   `ListCardRow` (judul Setelan "Peta" terpecah) ikut masuk. [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) ·
   [STATUS](phase/phase19-map-detail/STATUS.md) · [Report](phase/phase19-map-detail/T19.1-T19.3-peta-detail-interaktif/REPORT.md).
-- **Task terakhir:** T21.0 — Review visual mockup Fase 21 (canvas live claude.ai "RideComp — Alur
-  Desain Aplikasi" + design system "RideComp", D-184). Mockup berisi 4 layar baru (data field
-  Sunset/ETA, setelan alert makan/minum & pengingat lampu, tampilan alert di layar ride, tile Quick
-  Settings) sudah direview pemilik langsung di canvas 2026-12-22 dan **disetujui tanpa revisi**.
-  File lokal `docs/design/RideComp.figcraft` tidak diperbarui (tetap sesuai D-184 — tool cuma bisa
-  baca/tulis canvas Design claude.ai dengan aman); pemilik yang export manual kalau dibutuhkan.
-  **Fase 21 sekarang SELESAI TOTAL 5/5.**
-- **Riwayat (task sebelumnya):** T21.4 — Tile Quick Settings "Mulai ride". `RideTileService` baru
+- **Task terakhir:** T22.1 — Simpan ride jadi rute ("Jadikan rute"). Tombol baru di detail Riwayat
+  (bagian "LAINNYA"): track GPS ride disederhanakan (Douglas-Peucker, util yang sudah ada) dan
+  disimpan sebagai rute baru, muncul otomatis di tab Rute. Migrasi DB **v11→v12** (`routes.source_ride_id`,
+  tanpa foreign key, pola sama `bike_id`, D-189); tap ulang pada ride yang sama **mengganti** rute
+  lama (bukan duplikat) — keputusan pemilik. Ride tanpa GPS menampilkan banner gagal dedicated,
+  bukan membuat rute kosong. 9 unit test baru (`:core` + `:feature-history`), 1 test migrasi baru;
+  `ktlintCheck detekt lint test koverVerify assembleDebug` lulus. Code review (`/code-review medium`)
+  nemu 2 bug penting sebelum uji perangkat — urutan hapus-sebelum-simpan saat replace rute (bisa
+  kehilangan rute lama kalau simpan gagal) dan `distanceM` rute ikut jarak sejak awal ride bukan
+  sejak fix GPS pertama (salah kalau fix telat) — keduanya diperbaiki, plus 4 nit (ascent dari totals
+  ride, nama di-trim, pesan gagal dedicated, baris UI selalu tampil). **Diuji di perangkat fisik**
+  (realme RMX3830, Android 15, build debug): alur penuh "Jadikan rute" → banner → muncul di tab Rute
+  → terbuka & dinavigasi di peta; tap ulang mengganti rute lama (tidak dobel); `logcat` bersih tanpa
+  crash di kedua percobaan. Mockup acuan T22.0 (D-188). **Diterima pemilik 2026-12-22**, di-commit ke
+  `feature/T22.1-ride-jadi-rute` lalu merge ke `main` (lihat di bawah).
+  [REPORT T22.1](phase/phase22-post-ride/T22.1-ride-jadi-rute/REPORT.md). **Task berikutnya:** T22.2 —
+  garasi sepeda + pengingat servis.
+- **Riwayat (task sebelumnya):** T22.0 — Mockup Fase 22 (D-188, lanjutan pola D-184). Halaman baru
+  "7 · Fase 22 — Setelah ride" ditambahkan ke canvas live claude.ai yang sama dengan Fase 21
+  ("RideComp — Alur Desain Aplikasi"), pakai token & komponen design system "RideComp" yang sudah
+  ada. 4 layar: jadikan rute, garasi sepeda & komponen, rekap tahunan "Year in Ride", tantangan &
+  badge bulanan. Disetujui pemilik tanpa revisi 2026-12-22.
+- **Riwayat (3 task sebelum itu):** T21.4 — Tile Quick Settings "Mulai ride". `RideTileService` baru
   (`android.service.quicksettings.TileService`): pengguna menambahkan tile sendiri ke panel Quick
   Settings, tap membuka layar persiapan ride ("Siap berangkat?") lewat aksi `ACTION_START_RIDE`
   yang sudah ada (sama dengan tombol widget T9.2) — tidak memulai rekaman otomatis (keputusan
@@ -123,7 +138,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
   regression check `ktlintCheck detekt lint test koverVerify assembleDebug` + check-docs-links +
   check-status-sync lulus di `main`). Detail:
   [REPORT T21.3](phase/phase21-ride-assist/T21.3-pengingat-lampu/REPORT.md).
-- **Riwayat (2 task sebelum itu):** T21.2 — ETA & jam sunset. Dua field data baru di kategori Navigasi: "Jam tiba"
+- **Riwayat (4 task sebelum itu):** T21.2 — ETA & jam sunset. Dua field data baru di kategori Navigasi: "Jam tiba"
   (`ARRIVAL_ETA`, jam kedatangan = sekarang + sisa waktu rute, hanya saat rute aktif) dan "Matahari
   terbenam" (`SUNSET`, dihitung offline dari GPS + tanggal lewat `SunCalculator` baru di `:core`, algoritma
   NOAA/Sunrise Equation). Field lama `ROUTE_ETA` (durasi "Sisa waktu") tidak diubah — keputusan dari
@@ -142,7 +157,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
   regression check `ktlintCheck detekt lint test koverVerify assembleDebug` + check-docs-links +
   check-status-sync lulus di `main`).
   [REPORT T21.2](phase/phase21-ride-assist/T21.2-eta-sunset/REPORT.md).
-- **Riwayat (3 task sebelum itu):** T21.1 — alert makan/minum, opsi interval jarak (D-185). Fitur basis-waktu
+- **Riwayat (5 task sebelum itu):** T21.1 — alert makan/minum, opsi interval jarak (D-185). Fitur basis-waktu
   ternyata sudah ada sebelumnya; task ini cuma nambah `ReminderBasis.Distance` di `ReminderScheduler`
   (`:core`), setelan `drinkIntervalKm`/`eatIntervalKm` (mutually exclusive dgn basis menit), UI toggle
   Waktu/Jarak di `:feature-settings`. Tanpa dependency/migrasi skema baru (kolom
@@ -158,13 +173,14 @@ Peta lengkap: [INDEX.md](INDEX.md).
   minum" terbukti muncul tepat di 3,05 km, sesuai setelan. **T21.1 selesai** (pemilik pilih simulasi
   sebagai pengganti rekam ride beneran di jalan). Detail:
   [REPORT T21.1](phase/phase21-ride-assist/T21.1-alert-makan-minum/REPORT.md).
-- **Fase aktif:** **Fase 21 — Bantuan saat ride SELESAI TOTAL (5/5)**
+- **Fase aktif:** **Fase 22 — Setelah ride (1/5, T22.0 selesai)**
+  ([PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md)).
+  Fase 21 — Bantuan saat ride SELESAI TOTAL (5/5) di `main`
   ([PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md)).
-  Fase 22 — Setelah ride ([PLAN](phase/phase22-post-ride/PHASE-PLAN.md) ·
-  [STATUS](phase/phase22-post-ride/STATUS.md)) belum dimulai. Fase 19 dan 20 belum diuji langsung
-  oleh pemilik.
-- **Task berikutnya:** Mulai Fase 22 — tunggu arahan pemilik untuk task pertama (T22.0 mockup,
-  kemungkinan ikut pola Fase 21: dibuat di canvas live claude.ai, D-184).
+  Fase 19 dan 20 belum diuji langsung oleh pemilik.
+- **Task berikutnya:** T22.1 — Simpan ride jadi rute (aksi "Jadikan rute" di detail Riwayat, track
+  disederhanakan → muncul di tab Rute). Mockup acuan sudah ada di T22.0. Mulai dengan rencana
+  (tahap ① checklist) sebelum kode.
 - Catatan analytics (sesi 2026-12-09): Firebase/SDK analytics pihak ketiga **tetap dilarang** (DEP-03/SUP-09) — pakai logging lokal + tombol kirim laporan bug manual, dan GitHub Release download count sebagai proxy jumlah unduhan (belum diimplementasi, bukan task terjadwal).
 - Kandidat fase lain (belum dijadwalkan): koreksi tanjakan dengan peta ketinggian (DEM) offline per provinsi (D-148, perlu rencana); MobSF atas APK 0.10.x; audit 320 dp layar yang belum dicakup; ride nyata untuk mengecek efek Fase 14. Ditunda: T12.5c, T12.4 Wear OS.
 
@@ -193,7 +209,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 19 | Halaman peta detail interaktif | Selesai (4/4, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) · [STATUS](phase/phase19-map-detail/STATUS.md) |
 | 20 | Redesign layar ride & ikon Play tab Ride | Selesai (2/2, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [STATUS](phase/phase20-ride-screen-redesign/STATUS.md) |
 | 21 | Bantuan saat ride | Selesai total (5/5, di `main`, mockup T21.0 disetujui pemilik) | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md) |
-| 22 | Setelah ride | Belum mulai (0/5) | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
+| 22 | Setelah ride | Berjalan (1/5, T22.0 mockup selesai) | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
 
 ## Setup di device baru
 1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`).

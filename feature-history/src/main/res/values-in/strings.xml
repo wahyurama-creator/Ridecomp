@@ -95,6 +95,10 @@
     <string name="detail_send_gpx_subtitle">Untuk Komoot atau aplikasi peta</string>
     <string name="detail_strava_help_subtitle">Tanpa menautkan akun</string>
     <string name="detail_create_segment_subtitle">Pilih bagian ride ini di grafik</string>
+    <string name="detail_save_as_route_title">Jadikan rute</string>
+    <string name="detail_save_as_route_subtitle">Track disederhanakan, muncul di tab Rute</string>
+    <string name="detail_route_saved">Tersimpan sebagai rute.</string>
+    <string name="detail_route_save_failed">Tidak bisa membuat rute: ride ini tidak punya jalur GPS.</string>
     <string name="detail_formats_title">Apa itu FIT dan GPX?</string>
     <string name="detail_formats_subtitle">File mana yang dipilih</string>
     <string name="detail_format_fit">FIT</string>

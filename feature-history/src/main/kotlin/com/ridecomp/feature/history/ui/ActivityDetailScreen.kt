@@ -978,6 +978,12 @@ private fun MoreSection(onEvent: (ActivityDetailUiEvent) -> Unit, onCreateSegmen
                 )
             }
             ListCardRow(
+                title = stringResource(R.string.detail_save_as_route_title),
+                subtitle = stringResource(R.string.detail_save_as_route_subtitle),
+                onClick = { onEvent(ActivityDetailUiEvent.SaveAsRoute) },
+                leading = { IconTile(UiR.drawable.ic_nav_routes, tint = RideCompTheme.colors.accent) },
+            )
+            ListCardRow(
                 title = stringResource(R.string.detail_delete),
                 onClick = { isDeleteDialogShown = true },
                 hasDivider = false,
@@ -1007,6 +1013,8 @@ private fun MessageBanner(message: FileMessage, onShown: () -> Unit) {
     val (text, severity) = when (message) {
         FileMessage.EXPORT_FAILED -> stringResource(R.string.detail_export_failed) to AlertSeverity.DANGER
         FileMessage.SAVED -> stringResource(R.string.detail_saved_copy) to AlertSeverity.OK
+        FileMessage.ROUTE_SAVED -> stringResource(R.string.detail_route_saved) to AlertSeverity.OK
+        FileMessage.ROUTE_FAILED -> stringResource(R.string.detail_route_save_failed) to AlertSeverity.DANGER
     }
     AlertBanner(
         message = text,

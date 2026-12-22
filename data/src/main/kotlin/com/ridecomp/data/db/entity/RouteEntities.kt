@@ -7,8 +7,12 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.ridecomp.data.db.DbNames
 
-/** Imported route (schema v5, 05-DATA-MODEL `routes`). `source_file` is a label only (SEC-IN-04). */
-@Entity(tableName = DbNames.TABLE_ROUTES)
+/**
+ * Imported route (schema v5, 05-DATA-MODEL `routes`). `source_file` is a label only (SEC-IN-04).
+ * `source_ride_id` (v12, T22.1) is the ride a route was derived from ("Jadikan rute"); no foreign key —
+ * deleting the ride keeps the route, it only stops pointing back to it.
+ */
+@Entity(tableName = DbNames.TABLE_ROUTES, indices = [Index(value = ["source_ride_id"])])
 data class RouteEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "name") val name: String,
@@ -16,6 +20,7 @@ data class RouteEntity(
     @ColumnInfo(name = "distance_m") val distanceM: Double,
     @ColumnInfo(name = "ascent_m") val ascentM: Double,
     @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "source_ride_id") val sourceRideId: Long? = null,
 )
 
 @Entity(

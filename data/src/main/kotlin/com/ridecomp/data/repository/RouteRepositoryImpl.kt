@@ -35,6 +35,8 @@ class RouteRepositoryImpl(private val dao: RouteDao) : RouteRepository {
     /** Unknown direction/severity values (newer app version) are skipped, never guessed. */
     override suspend fun getTurns(id: Long): List<RouteTurn> = dao.getTurns(id).mapNotNull { it.toDomain() }
 
+    override suspend fun findIdsBySourceRide(rideId: Long): List<Long> = dao.findIdsBySourceRide(rideId)
+
     override suspend fun save(route: NewRoute): Long = dao.insertWithChildren(
         RouteEntity(
             name = route.name,
@@ -42,6 +44,7 @@ class RouteRepositoryImpl(private val dao: RouteDao) : RouteRepository {
             distanceM = route.distanceM,
             ascentM = route.ascentM,
             createdAt = route.createdAtMs,
+            sourceRideId = route.sourceRideId,
         ),
     ) { id ->
         RouteChildren(
@@ -61,7 +64,7 @@ class RouteRepositoryImpl(private val dao: RouteDao) : RouteRepository {
         dao.delete(id)
     }
 
-    private fun RouteEntity.toDomain() = Route(id, name, sourceFile, distanceM, ascentM, createdAt)
+    private fun RouteEntity.toDomain() = Route(id, name, sourceFile, distanceM, ascentM, createdAt, sourceRideId)
 
     private fun RouteClimb.toEntity(routeId: Long) = RouteClimbEntity(
         routeId = routeId,
