@@ -125,9 +125,9 @@ Sebelum menulis kode implementasi:
 
 ## ⑤ Create MR
 
-- [ ] Push branch `feature/<TaskID>-<slug>`, buat Merge Request/Pull Request ke `main`.
+- [ ] Push branch `feature/<TaskID>-<slug>` (dicabang dari `development`), buat Merge Request/Pull Request ke **`development`** (D-200; `main` khusus rilis, lihat `CLAUDE.md` §"Strategi branch").
 - [ ] Deskripsi MR memuat ringkasan task, hasil code review (③), dan hasil uji device (④).
-- [ ] Merge (`--no-ff` atau merge PR) hanya setelah pemilik menerima Feature Report (⑥).
+- [ ] Merge (`--no-ff` atau merge PR) ke `development` hanya setelah pemilik menerima Feature Report (⑥).
 
 ---
 
