@@ -199,7 +199,8 @@ class PreRideViewModel(
             useCases.options.observeHasProfile().collect { has -> updateState { copy(isProfileMissing = !has) } }
         }
         viewModelScope.launch {
-            // Follows the list: an edited workout shows its new steps, a deleted one is no longer chosen.
+            // Follows the list: an edited workout shows its new steps, a deleted one is gone
+            // (its id may stay in [workoutId]: the ride then starts without it).
             combine(useCases.workouts.observe(), workoutId) { workouts, id -> workouts.firstOrNull { it.id == id } }
                 .collect { updateState { copy(workout = it?.let(useCases.workouts.summarize::invoke)) } }
         }

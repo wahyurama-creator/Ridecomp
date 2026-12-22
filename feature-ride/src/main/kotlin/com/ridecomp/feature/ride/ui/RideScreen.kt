@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -231,6 +232,8 @@ fun RideScreen(
         val isWorkoutInSight = hasStrip || screens.getOrNull(pagerState.currentPage) == RidePage.Workout
         LiveBanners(live.value, formatter, labels, onAction, isWorkoutInSight)
         if (trainer.isConnected) TrainerBar(trainer, ergPresets, onTrainer)
+        // Back from a pause that came in mid-swipe: straighten the page.
+        LaunchedEffect(pagerState) { pagerState.scrollToPage(pagerState.currentPage) }
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.weight(1f).pointerInput(Unit) {

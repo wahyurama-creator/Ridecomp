@@ -30,6 +30,7 @@ import com.ridecomp.core.model.Workout
 import com.ridecomp.core.model.WorkoutItem
 import com.ridecomp.core.model.WorkoutStep
 import com.ridecomp.core.repository.NewActivity
+import com.ridecomp.core.repository.WorkoutRepository
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBatteryLevelSource
@@ -112,6 +113,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -150,6 +153,7 @@ class RideViewModelsTest {
         location: FakeLocationSource = FakeLocationSource(),
         args: PreRideArgs = PreRideArgs(),
         savedState: SavedStateHandle = SavedStateHandle(),
+        workoutRepository: WorkoutRepository = workouts,
     ) = PreRideViewModel(
         args,
         PreRideUseCases(
@@ -170,7 +174,7 @@ class RideViewModelsTest {
                 ObserveActivePlanUseCase(plans, TrainingCalendar(FakeClock())),
                 ObserveHasProfileUseCase(riderProfiles),
             ),
-            PreRideWorkoutUseCases(ObserveWorkoutsUseCase(workouts), SummarizeWorkoutUseCase()),
+            PreRideWorkoutUseCases(ObserveWorkoutsUseCase(workoutRepository), SummarizeWorkoutUseCase()),
         ),
         savedState,
     )
@@ -224,7 +228,10 @@ class RideViewModelsTest {
 
     @Test
     fun `start uses the chosen workout even before the workout list is read`() = runTest {
-        val viewModel = preRideViewModel(args = PreRideArgs(workoutId = 7L))
+        val notRead = object : WorkoutRepository by workouts {
+            override fun observeAll(): Flow<List<Workout>> = emptyFlow()
+        }
+        val viewModel = preRideViewModel(args = PreRideArgs(workoutId = 7L), workoutRepository = notRead)
         assertNull(viewModel.uiState.value.workout)
 
         viewModel.onEvent(PreRideUiEvent.Start)

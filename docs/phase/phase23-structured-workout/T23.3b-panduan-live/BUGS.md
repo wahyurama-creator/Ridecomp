@@ -34,7 +34,17 @@ Semua ditemukan sebelum merge (2026-12-23).
 16. **[fixed]** Strip dengan dua banner bisa memotong angka di layar 680–750 dp. Diperbaiki: strip mulai 760 dp; dicek di
     360×760 dp dengan dua banner.
 
+## Code review ronde 3 (atas perbaikan ronde 2)
+
+17. **[fixed]** Jeda di tengah geseran bisa membuat dua halaman tampil setengah-setengah setelah lanjut (akibat #13).
+    Diperbaiki: halaman diluruskan saat layar kembali.
+18. **[fixed]** Test #14 tidak menguji daftar yang belum terbaca. Diperbaiki.
+19. **[wontfix]** Id workout yang sudah dihapus masih tersimpan di pra-ride. Layar menampilkan "Tanpa workout" dan ride
+    berjalan biasa; menghapus id otomatis berisiko membuang workout yang baru saja disimpan.
+
 ## Batasan yang diketahui
 
-17. **[open]** Halaman data biasa (8 kolom) di layar 320×569 dp memotong nilainya saat ada banner. Terjadi juga tanpa workout,
+20. **[open]** MULAI ditekan sebelum rute terbaca: ride berjalan tanpa rute. Sudah ada sebelum task ini; perlu task
+    tersendiri.
+21. **[open]** Halaman data biasa (8 kolom) di layar 320×569 dp memotong nilainya saat ada banner. Terjadi juga tanpa workout,
     jadi bukan dari task ini; perlu task tersendiri.
