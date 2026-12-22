@@ -19,6 +19,7 @@ import com.ridecomp.core.util.getOrNull
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
@@ -46,6 +47,23 @@ class WorkoutLibraryUseCasesTest {
 
         assertEquals(setOf(WorkoutIssue.EMPTY, WorkoutIssue.BLANK_NAME), issues)
         assertTrue(repository.workouts.value.isEmpty())
+    }
+
+    @Test
+    fun `riding a new workout saves it once, riding a changed one updates it`() = runTest {
+        val prepare = PrepareWorkoutUseCase(repository, SaveWorkoutUseCase(repository))
+        val template = Workout(name = "4x4", items = listOf(WorkoutItem.Single(step)))
+
+        val id = checkNotNull(prepare(template).getOrNull())
+        assertEquals(id, prepare(template.copy(name = " 4x4 ")).getOrNull())
+        assertEquals(1, repository.workouts.value.size)
+
+        // The same name with other steps (a new FTP) is another workout.
+        val harder = listOf(WorkoutItem.Single(step), WorkoutItem.Single(step))
+        assertNotEquals(id, prepare(template.copy(items = harder)).getOrNull())
+        assertEquals(id, prepare(template.copy(id = id, items = harder)).getOrNull())
+        assertEquals(listOf(2, 2), repository.workouts.value.map { it.items.size })
+        assertEquals(setOf(WorkoutIssue.EMPTY), prepare(template.copy(items = emptyList())).errorOrNull())
     }
 
     @Test

@@ -37,6 +37,7 @@ import com.ridecomp.feature.ride.ui.RideRoute
 import com.ridecomp.feature.ride.ui.SummaryRoute
 import com.ridecomp.feature.ride.viewmodel.BikeTarget
 import com.ridecomp.feature.ride.viewmodel.ComponentTarget
+import com.ridecomp.feature.ride.viewmodel.PreRideArgs
 import com.ridecomp.feature.routes.ui.RouteDetailRoute
 import com.ridecomp.feature.routes.ui.RouteMapDetailRoute
 import com.ridecomp.feature.routes.ui.RoutesRoute
@@ -82,10 +83,13 @@ object AppRoutes {
     /** Sensors (T16.5): no longer a bottom-bar tab, reached from Home and the pre-ride flow. */
     const val SENSORS = "sensors"
     const val ARG_ROUTE_ID = "routeId"
-    const val PRE_RIDE = "pre_ride?$ARG_ROUTE_ID={$ARG_ROUTE_ID}"
+    private const val PRE_RIDE_PATH = "pre_ride"
+    const val PRE_RIDE = "$PRE_RIDE_PATH?$ARG_ROUTE_ID={$ARG_ROUTE_ID}&" +
+        "${WorkoutRoutes.ARG_WORKOUT_ID}={${WorkoutRoutes.ARG_WORKOUT_ID}}"
 
-    /** Pre-ride with a route to follow (T3.6). */
-    fun preRide(routeId: Long? = null): String = if (routeId == null) "pre_ride" else "pre_ride?$ARG_ROUTE_ID=$routeId"
+    /** Pre-ride with a route to follow (T3.6) and a workout to ride (T23.3b). */
+    fun preRide(routeId: Long? = null, workoutId: Long? = null): String =
+        "$PRE_RIDE_PATH?$ARG_ROUTE_ID=${routeId ?: NO_ID}&${WorkoutRoutes.ARG_WORKOUT_ID}=${workoutId ?: NO_ID}"
     const val RIDE = "ride"
     const val SUMMARY = "summary"
     const val PROFILE = "profile"
@@ -225,7 +229,7 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
                     }
                 },
                 onDeleted = { navController.popBackStack() },
-                onRideRoute = { navController.navigate(AppRoutes.preRide(it)) },
+                onRideRoute = { navController.navigate(AppRoutes.preRide(it, navController.workoutOfRouteChoice())) },
             )
         }
         composable(AppRoutes.SENSORS) {
@@ -509,6 +513,12 @@ object WorkoutRoutes {
     const val WORKOUTS = "workouts"
     const val ARG_WORKOUT_ID = "workoutId"
     const val ARG_TEMPLATE = "template"
+
+    /** Saved state key of the pre-ride check: the workout picked for it. */
+    const val KEY_PICKED = "pickedWorkoutId"
+
+    /** Saved state key of the routes tab: the workout of the pre-ride check that asked for a route. */
+    const val KEY_WAITING = "waitingWorkoutId"
     private const val EDITOR_PATH = "workout_editor"
     const val EDITOR = "$EDITOR_PATH?$ARG_WORKOUT_ID={$ARG_WORKOUT_ID}&$ARG_TEMPLATE={$ARG_TEMPLATE}"
 
@@ -529,6 +539,7 @@ private fun NavGraphBuilder.workoutGraph(navController: NavHostController) {
             onOpenWorkout = { openEditor(WorkoutRoutes.edit(it)) },
             onOpenTemplate = { openEditor(WorkoutRoutes.copyOf(it)) },
             onCreate = { openEditor(WorkoutRoutes.CREATE) },
+            onRide = { navController.rideWorkout(it) },
             onBack = { navController.popBackStack() },
         )
     }
@@ -547,8 +558,52 @@ private fun NavGraphBuilder.workoutGraph(navController: NavHostController) {
             workoutId = entry.optionalId(WorkoutRoutes.ARG_WORKOUT_ID),
             template = BuiltInWorkout.entries.firstOrNull { it.name == templateName },
             onClose = { navController.popBackStack() },
+            onRide = { navController.rideWorkout(it) },
         )
     }
+}
+
+/**
+ * "Ride with this workout": back to the pre-ride check that asked for one, keeping its bike and route, or to a
+ * new check.
+ */
+private fun NavHostController.rideWorkout(workoutId: Long) {
+    if (popBackStack(AppRoutes.PRE_RIDE, inclusive = false)) {
+        currentBackStackEntry?.savedStateHandle?.set(WorkoutRoutes.KEY_PICKED, workoutId)
+    } else {
+        navigate(AppRoutes.preRide(workoutId = workoutId)) {
+            popUpTo(WorkoutRoutes.WORKOUTS)
+            launchSingleTop = true
+        }
+    }
+}
+
+/**
+ * From the pre-ride check to the routes to choose one. That ends in a new check, so the chosen workout waits with
+ * the routes list: it stays for a second look at another route, survives process death, and goes when the rider
+ * leaves the tab ([navigateToTopLevel]).
+ */
+private fun NavHostController.chooseRouteFor(workoutId: Long?) {
+    if (!popBackStack(TopLevelDestination.ROUTES.route, inclusive = false)) {
+        navigateToTopLevel(TopLevelDestination.ROUTES)
+    }
+    keepForNextRoute(workoutId)
+}
+
+/** Lets [workoutId] (null = none) wait with the routes list, when that is open. */
+private fun NavHostController.keepForNextRoute(workoutId: Long?) {
+    routesEntry()?.savedStateHandle?.set(WorkoutRoutes.KEY_WAITING, workoutId)
+}
+
+/** The workout that waits for a route, or null. */
+private fun NavHostController.workoutOfRouteChoice(): Long? =
+    routesEntry()?.savedStateHandle?.get<Long>(WorkoutRoutes.KEY_WAITING)
+
+/** The routes tab, when it is open. */
+private fun NavHostController.routesEntry(): NavBackStackEntry? = try {
+    getBackStackEntry(TopLevelDestination.ROUTES.route)
+} catch (_: IllegalArgumentException) {
+    null
 }
 
 /** Training plans (T7.4). */
@@ -600,8 +655,11 @@ private fun NavGraphBuilder.planGraph(navController: NavHostController) {
     }
 }
 
-/** Switches tab without stacking duplicates and keeps each tab's state. */
+/** Switches tab without stacking duplicates and keeps each tab's state, but not a workout waiting for a route. */
 fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
+    if (destination != TopLevelDestination.ROUTES) {
+        routesEntry()?.savedStateHandle?.remove<Long>(WorkoutRoutes.KEY_WAITING)
+    }
     navigate(destination.route) {
         popUpTo(graph.startDestinationId) { saveState = true }
         launchSingleTop = true
@@ -617,13 +675,28 @@ fun NavHostController.navigateClearingBackStack(route: String) {
     }
 }
 
-/** Pre-ride check, optionally with a route to follow (T3.6). */
+/** Pre-ride check, optionally with a route to follow (T3.6) and a workout to ride (T23.3b). */
 private fun NavGraphBuilder.preRideDestination(navController: NavHostController) {
-    composable(AppRoutes.PRE_RIDE, arguments = listOf(optionalIdArgument(AppRoutes.ARG_ROUTE_ID))) { entry ->
+    composable(
+        AppRoutes.PRE_RIDE,
+        arguments = listOf(
+            optionalIdArgument(AppRoutes.ARG_ROUTE_ID),
+            optionalIdArgument(WorkoutRoutes.ARG_WORKOUT_ID),
+        ),
+    ) { entry ->
+        val picked by entry.savedStateHandle.getStateFlow<Long?>(WorkoutRoutes.KEY_PICKED, null)
+            .collectAsStateWithLifecycle()
         PreRideRoute(
-            routeId = entry.optionalId(AppRoutes.ARG_ROUTE_ID),
+            args = PreRideArgs(
+                entry.optionalId(AppRoutes.ARG_ROUTE_ID),
+                entry.optionalId(WorkoutRoutes.ARG_WORKOUT_ID),
+            ),
+            pickedWorkoutId = picked,
+            onWorkoutTaken = { entry.savedStateHandle[WorkoutRoutes.KEY_PICKED] = null },
+            onChooseWorkout = { navController.navigate(WorkoutRoutes.WORKOUTS) { launchSingleTop = true } },
             onCancel = { navController.popBackStack() },
-            onChooseRoute = { navController.navigateToTopLevel(TopLevelDestination.ROUTES) },
+            onWorkoutChange = { navController.keepForNextRoute(it) },
+            onChooseRoute = { navController.chooseRouteFor(it) },
             onManageBikes = { navController.navigate(BikeRoutes.BIKES) },
             onOpenProfile = { navController.navigate(AppRoutes.PROFILE) },
             onOpenSensors = { navController.navigate(AppRoutes.SENSORS) },

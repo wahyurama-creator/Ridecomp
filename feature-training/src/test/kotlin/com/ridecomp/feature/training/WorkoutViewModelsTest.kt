@@ -27,6 +27,7 @@ import com.ridecomp.core.usecase.ObserveProfileChoiceUseCase
 import com.ridecomp.core.usecase.ObserveProfileUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveWorkoutsUseCase
+import com.ridecomp.core.usecase.PrepareWorkoutUseCase
 import com.ridecomp.core.usecase.SaveWorkoutUseCase
 import com.ridecomp.core.usecase.StepRef
 import com.ridecomp.core.usecase.SuggestWorkoutUseCase
@@ -43,6 +44,7 @@ import com.ridecomp.feature.training.viewmodel.WorkoutEditorUiEvent
 import com.ridecomp.feature.training.viewmodel.WorkoutEditorUseCases
 import com.ridecomp.feature.training.viewmodel.WorkoutEditorViewModel
 import com.ridecomp.feature.training.viewmodel.WorkoutListUiEvent
+import com.ridecomp.feature.training.viewmodel.WorkoutsEffect
 import com.ridecomp.feature.training.viewmodel.WorkoutsUiEvent
 import com.ridecomp.feature.training.viewmodel.WorkoutsViewModel
 import java.time.ZoneOffset
@@ -87,6 +89,7 @@ class WorkoutViewModelsTest {
         WorkoutEditorUseCases(
             GetWorkoutUseCase(repository),
             SaveWorkoutUseCase(repository),
+            PrepareWorkoutUseCase(repository, SaveWorkoutUseCase(repository)),
             DeleteWorkoutUseCase(repository),
             ObserveProfileUseCase(profiles),
             ObserveRideSettingsUseCase(settings),
@@ -109,6 +112,7 @@ class WorkoutViewModelsTest {
             ObserveRideSettingsUseCase(settings),
             SuggestWorkoutUseCase(ObserveProfileChoiceUseCase(FakeActivityProfileRepository()), plans, calendar),
             SummarizeWorkoutUseCase(),
+            PrepareWorkoutUseCase(repository, SaveWorkoutUseCase(repository)),
         )
 
         viewModel.onEvent(WorkoutsUiEvent.Refresh)
@@ -117,6 +121,20 @@ class WorkoutViewModelsTest {
         assertEquals(BuiltInWorkout.entries, state.templates.map { it.template })
         assertEquals(BuiltInWorkout.VO2_4X4, state.suggestion?.template)
         assertTrue(state.isLoaded)
+
+        viewModel.effects.test {
+            viewModel.onEvent(WorkoutsUiEvent.RideTemplate(BuiltInWorkout.VO2_4X4, "4x4"))
+            viewModel.onEvent(WorkoutsUiEvent.RideTemplate(BuiltInWorkout.VO2_4X4, "4x4"))
+            val copy = repository.workouts.value.single { it.name == "4x4" }
+            assertEquals(WorkoutsEffect.Ride(copy.id), awaitItem())
+            expectNoEvents()
+
+            // Back on the list later: the same copy is ridden again.
+            viewModel.onEvent(WorkoutsUiEvent.Refresh)
+            viewModel.onEvent(WorkoutsUiEvent.RideTemplate(BuiltInWorkout.VO2_4X4, "4x4"))
+            assertEquals(WorkoutsEffect.Ride(copy.id), awaitItem())
+        }
+        assertEquals(2, repository.workouts.value.size)
 
         plans.save(DailyPlan(1, calendar.today(), TrainingDayType.REST, 0, null, calendar.nowMs()))
         viewModel.onEvent(WorkoutsUiEvent.Refresh)
@@ -184,6 +202,24 @@ class WorkoutViewModelsTest {
         viewModel.onEvent(WorkoutEditorUiEvent.EditStep(StepRef(1)))
         viewModel.onEvent(StepSheetUiEvent.DeleteStep)
         assertEquals(2, viewModel.uiState.value.items.size)
+    }
+
+    @Test
+    fun `riding from the editor saves changes first and leaves once`() = runTest {
+        val id = saved()
+        val viewModel = editor(WorkoutEditorArgs(workoutId = id))
+        viewModel.onEvent(WorkoutEditorUiEvent.NameChanged("Harder"))
+        viewModel.effects.test {
+            viewModel.onEvent(WorkoutEditorUiEvent.Ride)
+            viewModel.onEvent(WorkoutEditorUiEvent.Ride)
+            assertEquals(WorkoutEditorEffect.Ride(id), awaitItem())
+            expectNoEvents()
+        }
+        assertEquals("Harder", repository.workouts.value.single().name)
+
+        val empty = editor()
+        empty.onEvent(WorkoutEditorUiEvent.Ride)
+        assertEquals(setOf(WorkoutIssue.EMPTY, WorkoutIssue.BLANK_NAME), empty.uiState.value.issues)
     }
 
     @Test

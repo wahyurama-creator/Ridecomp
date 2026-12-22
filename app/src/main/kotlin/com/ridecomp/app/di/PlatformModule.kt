@@ -52,6 +52,7 @@ import com.ridecomp.core.usecase.GetSelectedBikeUseCase
 import com.ridecomp.core.usecase.GetWorkoutUseCase
 import com.ridecomp.core.usecase.MarkComponentsNotifiedUseCase
 import com.ridecomp.core.usecase.ReleaseSource
+import com.ridecomp.core.usecase.ResolveRideStartUseCase
 import com.ridecomp.core.usecase.RideSessionUseCase
 import com.ridecomp.platform.backup.AndroidAppRestarter
 import com.ridecomp.platform.backup.AndroidBackupFiles
@@ -156,6 +157,7 @@ class KoinRecordingDependencies(private val koin: Koin) : RecordingDependencies 
     override val alertPlayer get() = koin.get<AlertPlayer>()
     override val exportFit get() = koin.get<ExportFitUseCase>()
     override val getRideProfile get() = koin.get<GetRideProfileUseCase>()
+    override val resolveRideStart get() = koin.get<ResolveRideStartUseCase>()
     override val getSelectedBike get() = koin.get<GetSelectedBikeUseCase>()
     override val rideSession get() = koin.get<RideSessionUseCase>()
     override val getWorkout get() = koin.get<GetWorkoutUseCase>()

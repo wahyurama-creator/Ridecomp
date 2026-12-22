@@ -37,6 +37,7 @@ import com.ridecomp.feature.training.model.color
 import com.ridecomp.feature.training.model.summary
 import com.ridecomp.feature.training.model.titleRes
 import com.ridecomp.feature.training.viewmodel.WorkoutTemplate
+import com.ridecomp.feature.training.viewmodel.WorkoutsEffect
 import com.ridecomp.feature.training.viewmodel.WorkoutsUiEvent
 import com.ridecomp.feature.training.viewmodel.WorkoutsUiState
 import com.ridecomp.feature.training.viewmodel.WorkoutsViewModel
@@ -53,6 +54,7 @@ import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
+import com.ridecomp.ui.udf.ObserveEffects
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.koin.androidx.compose.koinViewModel
@@ -79,6 +81,7 @@ fun WorkoutsRoute(
     onOpenWorkout: (Long) -> Unit,
     onOpenTemplate: (BuiltInWorkout) -> Unit,
     onCreate: () -> Unit,
+    onRide: (Long) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutsViewModel = koinViewModel(),
@@ -88,7 +91,20 @@ fun WorkoutsRoute(
         viewModel.onEvent(WorkoutsUiEvent.Refresh)
         onPauseOrDispose {}
     }
-    WorkoutsScreen(state, onOpenWorkout, onOpenTemplate, onCreate, onBack, modifier)
+    ObserveEffects(viewModel.effects) { effect ->
+        when (effect) {
+            is WorkoutsEffect.Ride -> onRide(effect.workoutId)
+        }
+    }
+    WorkoutsScreen(
+        state = state,
+        onOpenWorkout = onOpenWorkout,
+        onOpenTemplate = onOpenTemplate,
+        onCreate = onCreate,
+        onBack = onBack,
+        modifier = modifier,
+        onRideTemplate = { template, name -> viewModel.onEvent(WorkoutsUiEvent.RideTemplate(template, name)) },
+    )
 }
 
 /** The coach's suggestion, own workouts, templates, and "create" pinned at the bottom (mockup 8.1). */
@@ -100,6 +116,7 @@ fun WorkoutsScreen(
     onCreate: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onRideTemplate: (BuiltInWorkout, name: String) -> Unit = { _, _ -> },
 ) {
     val formatter = remember(state.unitSystem) { UnitFormatter(state.unitSystem) }
     ScreenScaffold(
@@ -109,7 +126,7 @@ fun WorkoutsScreen(
         backLabel = stringResource(R.string.plans_back),
     ) {
         if (!state.isLoaded) return@ScreenScaffold
-        WorkoutList(state, formatter, onOpenWorkout, onOpenTemplate, Modifier.weight(1f))
+        WorkoutList(state, formatter, onOpenWorkout, onOpenTemplate, onRideTemplate, Modifier.weight(1f))
         BigButton(
             text = stringResource(R.string.workouts_create),
             onClick = onCreate,
@@ -130,6 +147,7 @@ private fun WorkoutList(
     formatter: UnitFormatter,
     onOpenWorkout: (Long) -> Unit,
     onOpenTemplate: (BuiltInWorkout) -> Unit,
+    onRideTemplate: (BuiltInWorkout, name: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -137,7 +155,13 @@ private fun WorkoutList(
         verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
     ) {
         state.suggestion?.let { suggestion ->
-            item { SuggestionCard(suggestion, onClick = { onOpenTemplate(suggestion.template) }) }
+            item {
+                SuggestionCard(
+                    suggestion = suggestion,
+                    onClick = { onOpenTemplate(suggestion.template) },
+                    onRide = { onRideTemplate(suggestion.template, it) },
+                )
+            }
         }
         item { SectionHeader(stringResource(R.string.workouts_mine), horizontalPadding = RideCompDimens.none) }
         if (state.workouts.isEmpty()) {
@@ -166,9 +190,10 @@ private fun WorkoutList(
     }
 }
 
-/** Opens the template; starting a ride with it comes with T23.3 (D-196). */
+/** Tap opens the template; the button rides it. */
 @Composable
-private fun SuggestionCard(suggestion: WorkoutSuggestion, onClick: () -> Unit) {
+private fun SuggestionCard(suggestion: WorkoutSuggestion, onClick: () -> Unit, onRide: (name: String) -> Unit) {
+    val name = stringResource(suggestion.template.titleRes())
     RideCompCard(tone = CardTone.ACCENT, onClick = onClick) {
         Text(
             text = stringResource(R.string.workouts_suggestion_label).uppercase(),
@@ -176,7 +201,7 @@ private fun SuggestionCard(suggestion: WorkoutSuggestion, onClick: () -> Unit) {
             color = RideCompTheme.colors.accent,
         )
         Text(
-            text = stringResource(suggestion.template.titleRes()),
+            text = name,
             style = RideCompTheme.typography.cardTitle,
             color = RideCompTheme.colors.textPrimary,
         )
@@ -187,6 +212,11 @@ private fun SuggestionCard(suggestion: WorkoutSuggestion, onClick: () -> Unit) {
             ),
             style = RideCompTheme.typography.caption,
             color = RideCompTheme.colors.textSecondary,
+        )
+        BigButton(
+            text = stringResource(R.string.workout_ride),
+            onClick = { onRide(name) },
+            size = BigButtonSize.TERTIARY,
         )
     }
 }

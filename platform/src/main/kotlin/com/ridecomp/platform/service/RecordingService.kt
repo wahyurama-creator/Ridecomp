@@ -141,7 +141,8 @@ class RecordingService : LifecycleService() {
             val settings = deps.settingsRepository.getRideSettings()
             // Deleted meanwhile: the ride still starts, without guidance.
             val workout = workoutId?.let { deps.getWorkout(it) }
-            val setup = rideSetup(settings, profileId, routeId).copy(workout = workout)
+            val start = deps.resolveRideStart(profileId, routeId)
+            val setup = rideSetup(settings, start.profileId, start.routeId).copy(workout = workout)
             formatter = UnitFormatter(settings.unitSystem)
             // One coach at a time: a workout brings its own targets (D-211).
             startRideAids(settings, setup, deps.rideSession.forNewRide(withSession && workout == null))

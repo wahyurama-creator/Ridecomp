@@ -59,6 +59,8 @@ Tampil singkat sebelum ride dimulai: status GPS fix (wajib ada fix atau pilih "m
 | 6 | 2 x 3 (default halaman utama; field pertama boleh lebar penuh) |
 | 8 | 2 x 4 |
 
+Bila tinggi satu baris kurang untuk menampilkan angka 32 sp utuh (layar pendek, banner), baris terakhir disembunyikan selama tempatnya kurang; minimal satu baris selalu tampil (D-216).
+
 **Anatomi satu field:**
 ```
 ┌────────────────────┐

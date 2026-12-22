@@ -312,7 +312,7 @@
     <string name="workout_template_sweet_spot">Sweet spot 3×10 menit</string>
     <string name="workout_template_cadence">Cadence drill 6×1 menit</string>
     <string name="workout_kind_warmup">Pemanasan</string>
-    <string name="workout_kind_work">Kerja</string>
+    <string name="workout_kind_work">Interval</string>
     <string name="workout_kind_recovery">Recovery</string>
     <string name="workout_kind_cooldown">Pendinginan</string>
     <string name="workout_step_summary">%1$s · %2$s</string>
@@ -378,4 +378,5 @@
     <plurals name="workout_steps">
         <item quantity="other">%1$d step</item>
     </plurals>
+    <string name="workout_ride">Mulai ride dengan workout ini</string>
 </resources>

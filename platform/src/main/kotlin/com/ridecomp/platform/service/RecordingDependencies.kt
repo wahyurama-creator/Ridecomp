@@ -23,6 +23,7 @@ import com.ridecomp.core.usecase.GetRideProfileUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetSelectedBikeUseCase
 import com.ridecomp.core.usecase.GetWorkoutUseCase
+import com.ridecomp.core.usecase.ResolveRideStartUseCase
 import com.ridecomp.core.usecase.RideSessionUseCase
 import com.ridecomp.platform.device.AlertPlayer
 
@@ -51,6 +52,9 @@ interface RecordingDependencies {
 
     /** Activity profile of a ride (default when the id is unknown or null). */
     val getRideProfile: GetRideProfileUseCase
+
+    /** Checks the profile and route the screen asked for. */
+    val resolveRideStart: ResolveRideStartUseCase
 
     /** Bike picked before the ride: its weight and wheel size (D-89). */
     val getSelectedBike: GetSelectedBikeUseCase

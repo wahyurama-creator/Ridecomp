@@ -20,12 +20,14 @@ import com.ridecomp.core.usecase.GetWorkoutUseCase
 import com.ridecomp.core.usecase.ListZoneTargetsUseCase
 import com.ridecomp.core.usecase.ObserveProfileUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
+import com.ridecomp.core.usecase.PrepareWorkoutUseCase
 import com.ridecomp.core.usecase.SaveWorkoutUseCase
 import com.ridecomp.core.usecase.StepRef
 import com.ridecomp.core.usecase.SummarizeWorkoutUseCase
 import com.ridecomp.core.usecase.WorkoutEditing
 import com.ridecomp.core.usecase.ZoneTargets
 import com.ridecomp.core.usecase.moved
+import com.ridecomp.core.util.Outcome
 import com.ridecomp.core.util.fold
 import com.ridecomp.feature.training.model.StepDraft
 import com.ridecomp.feature.training.model.findErrors
@@ -80,6 +82,9 @@ sealed interface WorkoutEditorUiEvent {
 
     data object Save : WorkoutEditorUiEvent
 
+    /** Ride this workout; what changed is saved first (T23.3b). */
+    data object Ride : WorkoutEditorUiEvent
+
     data object AskDelete : WorkoutEditorUiEvent
 
     data object Back : WorkoutEditorUiEvent
@@ -117,12 +122,15 @@ sealed interface StepSheetUiEvent : WorkoutEditorUiEvent {
 
 sealed interface WorkoutEditorEffect {
     data object Close : WorkoutEditorEffect
+
+    data class Ride(val workoutId: Long) : WorkoutEditorEffect
 }
 
 /** Use cases of the editor, grouped to keep the constructor short (KT-05). */
 data class WorkoutEditorUseCases(
     val get: GetWorkoutUseCase,
     val save: SaveWorkoutUseCase,
+    val prepare: PrepareWorkoutUseCase,
     val delete: DeleteWorkoutUseCase,
     val observeProfile: ObserveProfileUseCase,
     val observeSettings: ObserveRideSettingsUseCase,
@@ -192,7 +200,8 @@ class WorkoutEditorViewModel(
             is WorkoutListUiEvent -> changeItems { rearrange(it, event) }
             WorkoutEditorUiEvent.AddStep -> updateState { copy(editing = StepEditing(null, StepDraft.NEW)) }
             is WorkoutEditorUiEvent.EditStep -> editStep(event.ref)
-            WorkoutEditorUiEvent.Save -> save()
+            WorkoutEditorUiEvent.Save -> store({ useCases.save(it) }) { close() }
+            WorkoutEditorUiEvent.Ride -> ride()
             WorkoutEditorUiEvent.AskDelete ->
                 if (currentState.isSaved) updateState { copy(dialog = WorkoutDialog.DELETE) }
             WorkoutEditorUiEvent.Back -> back()
@@ -272,12 +281,22 @@ class WorkoutEditorViewModel(
         next.copy(isChanged = next.name != opened.name || next.items != opened.items, issues = emptySet())
     }
 
-    private fun save() {
+    private fun ride() {
+        val leave = { id: Long -> close(WorkoutEditorEffect.Ride(id)) }
+        if (currentState.isSaved && !currentState.isChanged) {
+            leave(currentState.id)
+        } else {
+            store({ useCases.prepare(it) }, leave)
+        }
+    }
+
+    /** Writes the workout with [write], then goes on with its id, or shows what is wrong with it. */
+    private fun store(write: suspend (Workout) -> Outcome<Long, Set<WorkoutIssue>>, onStored: (Long) -> Unit) {
         val workout = with(currentState) { Workout(id, name, items) }
         updateState { copy(isBusy = true) }
         viewModelScope.launch {
-            useCases.save(workout).fold(
-                onSuccess = { close() },
+            write(workout).fold(
+                onSuccess = onStored,
                 onFailure = { issues -> updateState { copy(issues = issues, isBusy = false) } },
             )
         }
@@ -292,10 +311,10 @@ class WorkoutEditorViewModel(
     }
 
     /** Once only: a second quick tap must not also leave the workout list behind the editor. */
-    private fun close() {
+    private fun close(effect: WorkoutEditorEffect = WorkoutEditorEffect.Close) {
         if (isClosed) return
         isClosed = true
-        sendEffect(WorkoutEditorEffect.Close)
+        sendEffect(effect)
     }
 
     private fun confirmDialog() {

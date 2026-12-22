@@ -48,6 +48,9 @@ enum class AlertSeverity {
     /** Green (back on route, sensor reconnected). */
     OK,
 
+    /** Orange (the next workout step is coming, T23.3b). */
+    ACCENT,
+
     /** Thin `warnTint` strip (battery saver). */
     SAVER,
 }
@@ -155,6 +158,7 @@ private fun AlertSeverity.look(colors: RideCompColors): Pair<Color, Color> = whe
     AlertSeverity.DANGER -> colors.danger to colors.onDangerBanner
     AlertSeverity.NEUTRAL -> colors.textPrimary to colors.bg
     AlertSeverity.OK -> colors.ok to colors.onOk
+    AlertSeverity.ACCENT -> colors.accent to colors.onAccent
     AlertSeverity.SAVER -> colors.warnTint to colors.warnText
 }
 

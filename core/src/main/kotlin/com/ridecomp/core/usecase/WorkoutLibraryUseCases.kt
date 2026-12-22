@@ -37,6 +37,22 @@ public class SaveWorkoutUseCase(
     }
 }
 
+/**
+ * The id of [workout] to ride it (T23.3b): saves it first, but a new one that equals a saved workout (a
+ * template started twice) uses that one instead of filling the list with copies.
+ */
+public class PrepareWorkoutUseCase(private val repository: WorkoutRepository, private val save: SaveWorkoutUseCase) {
+    public suspend operator fun invoke(workout: Workout): Outcome<Long, Set<WorkoutIssue>> {
+        val name = workout.name.trim()
+        val same = if (workout.id == 0L) {
+            repository.observeAll().first().firstOrNull { it.name == name && it.items == workout.items }
+        } else {
+            null
+        }
+        return same?.id?.asSuccess() ?: save(workout)
+    }
+}
+
 public class DeleteWorkoutUseCase(private val repository: WorkoutRepository) {
     public suspend operator fun invoke(id: Long) {
         repository.delete(id)

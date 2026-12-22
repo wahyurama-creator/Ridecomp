@@ -9,5 +9,5 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T23.2a Room `workouts` v13→v14 + JSON + repository (D-196–D-199). · Status: diterima pemilik 2026-12-22, merge ke `main` — [Report](T23.2a-room-workout/REPORT.md)
 - [x] T23.2b UI daftar/editor/sheet workout di `:feature-training`, drag-reorder. · Status: diterima pemilik 2026-12-22, merge ke `development` — [Report](T23.2b-editor-workout/REPORT.md) · [Bugs](T23.2b-editor-workout/BUGS.md)
 - [x] T23.3a Mesin workout live: transisi step, peringatan, pulih setelah crash, DB v15 (D-207–D-211). · Status: diterima pemilik 2026-12-23, merge ke `development` — [Report](T23.3a-mesin-workout/REPORT.md) · [Bugs](T23.3a-mesin-workout/BUGS.md)
-- [ ] T23.3b UI panduan live di layar ride, tombol "Mulai ride dengan workout ini", pilihan di layar pra-ride. · Status: pending
+- [x] T23.3b UI panduan live di layar ride, tombol "Mulai ride dengan workout ini", pilihan di layar pra-ride (D-213–D-215). · Status: diterima pemilik 2026-12-23, merge ke `development` — [Report](T23.3b-panduan-live/REPORT.md) · [Bugs](T23.3b-panduan-live/BUGS.md)
 - [ ] T23.4 Ringkasan hasil workout vs rencana. · Status: pending
