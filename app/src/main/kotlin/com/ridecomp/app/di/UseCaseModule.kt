@@ -72,6 +72,7 @@ import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.HasProfileUseCase
 import com.ridecomp.core.usecase.ImportGpxUseCase
 import com.ridecomp.core.usecase.ImportOfflineMapUseCase
+import com.ridecomp.core.usecase.ListZoneTargetsUseCase
 import com.ridecomp.core.usecase.LoadActivityAnalysisUseCase
 import com.ridecomp.core.usecase.LoadMapRegionIndexUseCase
 import com.ridecomp.core.usecase.LoadRideChartUseCase
@@ -197,6 +198,7 @@ import com.ridecomp.core.usecase.StravaUploadRequests
 import com.ridecomp.core.usecase.SuggestBackupFileNameUseCase
 import com.ridecomp.core.usecase.SuggestExportFileNameUseCase
 import com.ridecomp.core.usecase.SuggestWorkoutUseCase
+import com.ridecomp.core.usecase.SummarizeWorkoutUseCase
 import com.ridecomp.core.usecase.TrainingCalendar
 import com.ridecomp.core.usecase.TrainingLoadStep
 import com.ridecomp.platform.export.AndroidExportFileStore
@@ -338,6 +340,8 @@ val useCaseModule = module {
     factory { SaveWorkoutUseCase(get()) }
     factory { DeleteWorkoutUseCase(get()) }
     factory { SuggestWorkoutUseCase(get(), get(), get()) }
+    factory { SummarizeWorkoutUseCase() }
+    factory { ListZoneTargetsUseCase() }
     factory { RideSessionUseCase(get(), get()) }
     factory { ObserveComponentWearUseCase(get()) }
     factory { ObserveBikeDistanceUseCase(get()) }

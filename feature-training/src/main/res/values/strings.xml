@@ -378,8 +378,8 @@
     <string name="workout_step_save">Save step</string>
     <string name="workout_join_block">Move into the repeat block</string>
     <string name="workout_leave_block">Take out of the repeat block</string>
-    <string name="workout_error_end">Enter a time (seconds 0–59, up to 24 hours) or a distance above 0.</string>
-    <string name="workout_error_target">Enter a valid target range, lowest value first.</string>
+    <string name="workout_error_end">Enter a time (seconds 0–59, up to %1$s) or a distance above 0, up to %2$s.</string>
+    <string name="workout_error_target">Enter a target range, lowest value first, up to %1$s %2$s.</string>
     <string name="workout_issue_empty">Add at least one step.</string>
     <string name="workout_issue_name">Give the workout a name.</string>
     <string name="workout_issue_name_long">The name is too long.</string>

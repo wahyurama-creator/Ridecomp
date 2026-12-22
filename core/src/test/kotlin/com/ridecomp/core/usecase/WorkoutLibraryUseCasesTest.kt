@@ -78,4 +78,23 @@ class WorkoutLibraryUseCasesTest {
         )
         assertNull(suggest())
     }
+
+    @Test
+    fun `a summary writes out the repeats`() {
+        val recovery = step.copy(kind = StepKind.RECOVERY)
+        val workout = Workout(name = "x", items = listOf(WorkoutItem.Repeat(2, listOf(step, recovery))))
+        val summary = SummarizeWorkoutUseCase()(workout)
+        assertEquals(listOf(step, recovery, step, recovery), summary.steps)
+        assertEquals(240L, summary.totals.durationS)
+        assertEquals(4, summary.totals.stepCount)
+    }
+
+    @Test
+    fun `zone targets need HR max or FTP`() {
+        assertEquals(ZoneTargets(), ListZoneTargetsUseCase()(hrMaxBpm = null, ftpW = null))
+        val targets = ListZoneTargetsUseCase()(hrMaxBpm = 190, ftpW = 250)
+        assertEquals((1..5).toList(), targets.heartRate?.map { it.zone })
+        assertEquals((2..6).toList(), targets.power?.map { it.zone })
+        assertEquals(ResolveZoneTargetUseCase().power(4, 250), targets.power?.get(2)?.target)
+    }
 }

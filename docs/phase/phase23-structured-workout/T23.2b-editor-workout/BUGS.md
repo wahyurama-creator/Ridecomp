@@ -22,3 +22,16 @@ Semua ditemukan sebelum merge, dari uji emulator dan `/code-review medium` (2026
 10. **[fixed]** Preview kosong/error belum ada (UI-06); pemisah teks dan `columns = 2` belum jadi konstanta.
 11. **[wontfix]** Daftar tidak ikut bergulir saat drag mencapai tepi layar. Workout panjang perlu dipindah bertahap,
     atau lewat aksi TalkBack.
+
+## Code review ronde 2 (2026-12-22, atas commit `c187ade`)
+
+12. **[fixed]** Workout yang baru dihapus bisa muncul lagi bila Simpan diketuk saat penghapusan berjalan. Diperbaiki:
+    `isBusy` menolak semua event selama simpan/hapus + test.
+13. **[fixed]** Perubahan yang diketik setelah menekan Simpan hilang tanpa peringatan. Diperbaiki: sama seperti #12 + test.
+14. **[fixed]** Angka non-Latin (mis. Arab) diterima kolom tapi tidak pernah bisa disimpan. Diperbaiki: `numberInput`
+    mengubahnya ke 0–9 + test.
+15. **[fixed]** Pesan error step tidak menyebut batas maksimal. Diperbaiki di `id` dan `en`, angkanya dari `WorkoutConfig`.
+16. **[fixed]** Total dan target zona dihitung di Composable. Dipindah ke `SummarizeWorkoutUseCase` dan
+    `ListZoneTargetsUseCase`, hasilnya lewat UI state + test.
+17. **[fixed]** Beberapa fungsi melebihi batas KT-05 (panjang/parameter). Dipecah.
+18. **[fixed]** Komentar `WorkoutIssue.messageRes()` tidak sesuai perilaku.

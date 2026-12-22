@@ -17,21 +17,22 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import com.ridecomp.core.config.Units
 import com.ridecomp.core.config.WorkoutConfig
 import com.ridecomp.core.model.StepKind
-import com.ridecomp.core.model.StepTarget
 import com.ridecomp.core.model.UnitSystem
-import com.ridecomp.core.usecase.ResolveZoneTargetUseCase
+import com.ridecomp.core.usecase.ZoneTargets
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.training.R
 import com.ridecomp.feature.training.model.DraftError
 import com.ridecomp.feature.training.model.StepDraft
 import com.ridecomp.feature.training.model.TargetType
+import com.ridecomp.feature.training.model.distanceWithUnit
+import com.ridecomp.feature.training.model.numberInput
 import com.ridecomp.feature.training.model.titleRes
 import com.ridecomp.feature.training.viewmodel.StepEditing
 import com.ridecomp.feature.training.viewmodel.StepSheetUiEvent
 import com.ridecomp.feature.training.viewmodel.WorkoutEditorUiEvent
-import com.ridecomp.feature.training.viewmodel.ZoneReference
 import com.ridecomp.ui.component.BigButton
 import com.ridecomp.ui.component.BigButtonSize
 import com.ridecomp.ui.component.BigButtonStyle
@@ -49,7 +50,7 @@ import kotlinx.collections.immutable.toImmutableList
 @Composable
 internal fun StepSheet(
     editing: StepEditing,
-    zones: ZoneReference,
+    zoneTargets: ZoneTargets,
     unitSystem: UnitSystem,
     onEvent: (WorkoutEditorUiEvent) -> Unit,
 ) {
@@ -76,30 +77,35 @@ internal fun StepSheet(
                 columns = CHOICE_COLUMNS,
             )
             EndFields(draft, formatter, onChange)
-            TargetFields(draft, zones, formatter, onChange)
+            TargetFields(draft, zoneTargets, formatter, onChange)
             BlockAction(editing, onEvent)
         }
-        PinnedErrors(draft.errors.map { stringResource(it.messageRes()) })
-        Row(
-            modifier = Modifier.padding(vertical = RideCompDimens.spacingSm),
-            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
-        ) {
-            if (editing.ref != null) {
-                BigButton(
-                    text = stringResource(R.string.workout_step_delete),
-                    onClick = { onEvent(StepSheetUiEvent.DeleteStep) },
-                    style = BigButtonStyle.DANGER_OUTLINE,
-                    size = BigButtonSize.TERTIARY,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+        PinnedErrors(draft.errors.map { it.message(draft.targetType, formatter) })
+        SheetButtons(isNew = editing.ref == null, onEvent)
+    }
+}
+
+@Composable
+private fun SheetButtons(isNew: Boolean, onEvent: (WorkoutEditorUiEvent) -> Unit) {
+    Row(
+        modifier = Modifier.padding(vertical = RideCompDimens.spacingSm),
+        horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+    ) {
+        if (!isNew) {
             BigButton(
-                text = stringResource(R.string.workout_step_save),
-                onClick = { onEvent(StepSheetUiEvent.SaveStep) },
+                text = stringResource(R.string.workout_step_delete),
+                onClick = { onEvent(StepSheetUiEvent.DeleteStep) },
+                style = BigButtonStyle.DANGER_OUTLINE,
                 size = BigButtonSize.TERTIARY,
-                modifier = Modifier.weight(SAVE_WEIGHT),
+                modifier = Modifier.weight(1f),
             )
         }
+        BigButton(
+            text = stringResource(R.string.workout_step_save),
+            onClick = { onEvent(StepSheetUiEvent.SaveStep) },
+            size = BigButtonSize.TERTIARY,
+            modifier = Modifier.weight(SAVE_WEIGHT),
+        )
     }
 }
 
@@ -147,7 +153,7 @@ private fun EndFields(draft: StepDraft, formatter: UnitFormatter, onChange: (Ste
 @Composable
 private fun TargetFields(
     draft: StepDraft,
-    zones: ZoneReference,
+    zoneTargets: ZoneTargets,
     formatter: UnitFormatter,
     onChange: (StepDraft) -> Unit,
 ) {
@@ -164,27 +170,8 @@ private fun TargetFields(
             columns = TARGET_COLUMNS,
         )
         if (draft.targetType != TargetType.NONE) {
-            Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
-                val unit = draft.targetType.unit(formatter)
-                val isDecimal = draft.targetType == TargetType.SPEED
-                DigitsField(
-                    label = stringResource(R.string.workout_target_min),
-                    value = draft.targetMin,
-                    suffix = unit,
-                    isDecimal = isDecimal,
-                    onChange = { onChange(draft.copy(targetMin = it)) },
-                    modifier = Modifier.weight(1f),
-                )
-                DigitsField(
-                    label = stringResource(R.string.workout_target_max),
-                    value = draft.targetMax,
-                    suffix = unit,
-                    isDecimal = isDecimal,
-                    onChange = { onChange(draft.copy(targetMax = it)) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            ZoneChips(draft, zones, onChange)
+            RangeFields(draft, formatter, onChange)
+            ZoneChips(draft, zoneTargets, onChange)
         }
         if (draft.targetType == TargetType.POWER) {
             WarningCard(
@@ -192,6 +179,30 @@ private fun TargetFields(
                 message = stringResource(R.string.workout_power_message),
             )
         }
+    }
+}
+
+@Composable
+private fun RangeFields(draft: StepDraft, formatter: UnitFormatter, onChange: (StepDraft) -> Unit) {
+    val unit = draft.targetType.unit(formatter)
+    val isDecimal = draft.targetType == TargetType.SPEED
+    Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
+        DigitsField(
+            label = stringResource(R.string.workout_target_min),
+            value = draft.targetMin,
+            suffix = unit,
+            isDecimal = isDecimal,
+            onChange = { onChange(draft.copy(targetMin = it)) },
+            modifier = Modifier.weight(1f),
+        )
+        DigitsField(
+            label = stringResource(R.string.workout_target_max),
+            value = draft.targetMax,
+            suffix = unit,
+            isDecimal = isDecimal,
+            onChange = { onChange(draft.copy(targetMax = it)) },
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -206,9 +217,12 @@ private fun TargetType.unit(formatter: UnitFormatter): String? = when (this) {
 
 /** Fills the range from a zone; without HR max or FTP it says what is missing instead. */
 @Composable
-private fun ZoneChips(draft: StepDraft, zones: ZoneReference, onChange: (StepDraft) -> Unit) {
-    val targets: List<Pair<Int, StepTarget>>? =
-        remember(draft.targetType, zones) { zoneTargets(draft.targetType, zones) }
+private fun ZoneChips(draft: StepDraft, zoneTargets: ZoneTargets, onChange: (StepDraft) -> Unit) {
+    val targets = when (draft.targetType) {
+        TargetType.HEART_RATE -> zoneTargets.heartRate
+        TargetType.POWER -> zoneTargets.power
+        TargetType.NONE, TargetType.SPEED, TargetType.CADENCE -> null
+    }
     if (targets == null) {
         val hint = when (draft.targetType) {
             TargetType.HEART_RATE -> R.string.workout_zones_need_hr_max
@@ -226,27 +240,11 @@ private fun ZoneChips(draft: StepDraft, zones: ZoneReference, onChange: (StepDra
         label = stringResource(R.string.workout_zone),
         choices = targets.map { (zone, _) -> Choice<Int?>(zone, stringResource(R.string.workout_zone_chip, zone)) }
             .toImmutableList(),
-        selected = targets.firstOrNull { (_, target) -> StepDraft().withRange(target).range == draft.range }?.first,
-        onSelect = { zone -> targets.firstOrNull { it.first == zone }?.let { onChange(draft.withRange(it.second)) } },
+        selected = targets.firstOrNull { (_, target) -> StepDraft().withRange(target).range == draft.range }?.zone,
+        onSelect = { zone -> targets.firstOrNull { it.zone == zone }?.let { onChange(draft.withRange(it.target)) } },
         horizontalPadding = RideCompDimens.none,
         columns = ZONE_COLUMNS,
     )
-}
-
-private fun zoneTargets(type: TargetType, zones: ZoneReference): List<Pair<Int, StepTarget>>? {
-    val resolve = ResolveZoneTargetUseCase()
-    return when (type) {
-        TargetType.HEART_RATE -> zones.hrMaxBpm?.let { hrMax ->
-            (1..WorkoutConfig.MAX_HEART_RATE_ZONE).map { it to resolve.heartRate(it, hrMax) }
-        }
-        TargetType.POWER -> zones.ftpW?.let { ftp ->
-            (WorkoutConfig.MIN_POWER_TARGET_ZONE..WorkoutConfig.MAX_POWER_TARGET_ZONE).map {
-                it to
-                    resolve.power(it, ftp)
-            }
-        }
-        TargetType.NONE, TargetType.SPEED, TargetType.CADENCE -> null
-    }
 }
 
 /** Into the neighbouring repeat block, or out of it: dragging only works within one list (2A). */
@@ -275,7 +273,7 @@ private fun DigitsField(
         label = label,
         value = value,
         onValueChange = { text ->
-            onChange(text.filter { it.isDigit() || (isDecimal && it in DECIMAL_SIGNS) }.take(StepDraft.MAX_DIGITS))
+            onChange(numberInput(text, isDecimal))
         },
         suffix = suffix,
         keyboardType = if (isDecimal) KeyboardType.Decimal else KeyboardType.Number,
@@ -297,13 +295,26 @@ internal fun PinnedErrors(messages: List<String>, modifier: Modifier = Modifier)
     )
 }
 
-private fun DraftError.messageRes(): Int = when (this) {
-    DraftError.END -> R.string.workout_error_end
-    DraftError.TARGET -> R.string.workout_error_target
+@Composable
+private fun DraftError.message(targetType: TargetType, formatter: UnitFormatter): String = when (this) {
+    DraftError.END -> stringResource(
+        R.string.workout_error_end,
+        formatter.duration(WorkoutConfig.MAX_STEP_DURATION_S * Units.MS_PER_SECOND),
+        formatter.distanceWithUnit(WorkoutConfig.MAX_STEP_DISTANCE_M),
+    )
+    DraftError.TARGET -> {
+        val limit = when (targetType) {
+            TargetType.HEART_RATE -> WorkoutConfig.MAX_HEART_RATE_BPM.toString()
+            TargetType.POWER -> WorkoutConfig.MAX_POWER_W.toString()
+            TargetType.CADENCE -> WorkoutConfig.MAX_CADENCE_RPM.toString()
+            TargetType.SPEED -> formatter.speed(WorkoutConfig.MAX_SPEED_MPS)
+            TargetType.NONE -> ""
+        }
+        stringResource(R.string.workout_error_target, limit, targetType.unit(formatter).orEmpty())
+    }
 }
 
 private const val SAVE_WEIGHT = 2f
 private const val CHOICE_COLUMNS = 2
 private const val ZONE_COLUMNS = 5
 private const val TARGET_COLUMNS = 3
-private const val DECIMAL_SIGNS = ".,"

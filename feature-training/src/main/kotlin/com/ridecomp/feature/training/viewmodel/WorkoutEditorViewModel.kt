@@ -13,14 +13,18 @@ import com.ridecomp.core.model.Workout
 import com.ridecomp.core.model.WorkoutIssue
 import com.ridecomp.core.model.WorkoutItem
 import com.ridecomp.core.model.WorkoutStep
+import com.ridecomp.core.model.WorkoutTotals
 import com.ridecomp.core.usecase.BuiltInWorkouts
 import com.ridecomp.core.usecase.DeleteWorkoutUseCase
 import com.ridecomp.core.usecase.GetWorkoutUseCase
+import com.ridecomp.core.usecase.ListZoneTargetsUseCase
 import com.ridecomp.core.usecase.ObserveProfileUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.SaveWorkoutUseCase
 import com.ridecomp.core.usecase.StepRef
+import com.ridecomp.core.usecase.SummarizeWorkoutUseCase
 import com.ridecomp.core.usecase.WorkoutEditing
+import com.ridecomp.core.usecase.ZoneTargets
 import com.ridecomp.core.usecase.moved
 import com.ridecomp.core.util.fold
 import com.ridecomp.feature.training.model.StepDraft
@@ -54,11 +58,14 @@ data class WorkoutEditorUiState(
     val editing: StepEditing? = null,
     val issues: Set<WorkoutIssue> = emptySet(),
     val dialog: WorkoutDialog? = null,
+    val totals: WorkoutTotals = WorkoutTotals(durationS = 0, distanceM = 0.0, stepCount = 0),
     val zones: ZoneReference = ZoneReference(),
+    val zoneTargets: ZoneTargets = ZoneTargets(),
     val unitSystem: UnitSystem = UnitSystem.METRIC,
     /** Differs from what was opened: leaving asks first. */
     val isChanged: Boolean = false,
-    val isSaving: Boolean = false,
+    /** Saving or deleting: nothing may change until the editor closes. */
+    val isBusy: Boolean = false,
     val isLoaded: Boolean = false,
 ) {
     val isSaved: Boolean get() = id != 0L
@@ -121,9 +128,15 @@ data class WorkoutEditorUseCases(
     val observeSettings: ObserveRideSettingsUseCase,
 )
 
+/** Use cases that turn the workout into what the editor shows. */
+data class WorkoutDisplayUseCases(val summarize: SummarizeWorkoutUseCase, val listZoneTargets: ListZoneTargetsUseCase)
+
 /** Workout editor (T23.2b, mockups 8.2 and 8.3): name, steps and repeat blocks in order, one step at a time. */
-class WorkoutEditorViewModel(private val args: WorkoutEditorArgs, private val useCases: WorkoutEditorUseCases) :
-    UdfViewModel<WorkoutEditorUiState, WorkoutEditorUiEvent, WorkoutEditorEffect>(WorkoutEditorUiState()) {
+class WorkoutEditorViewModel(
+    private val args: WorkoutEditorArgs,
+    private val useCases: WorkoutEditorUseCases,
+    private val display: WorkoutDisplayUseCases,
+) : UdfViewModel<WorkoutEditorUiState, WorkoutEditorUiEvent, WorkoutEditorEffect>(WorkoutEditorUiState()) {
     private var opened = Workout(name = "", items = emptyList())
     private var isClosed = false
 
@@ -133,7 +146,8 @@ class WorkoutEditorViewModel(private val args: WorkoutEditorArgs, private val us
             combine(useCases.observeProfile(), useCases.observeSettings()) { profile, settings ->
                 ZoneReference.of(profile) to settings.unitSystem
             }.collect { (zones, units) ->
-                updateState { copy(zones = zones, unitSystem = units) }
+                val targets = display.listZoneTargets(zones.hrMaxBpm, zones.ftpW)
+                updateState { copy(zones = zones, zoneTargets = targets, unitSystem = units) }
                 if (!currentState.isLoaded) load(zones)
             }
         }
@@ -147,7 +161,13 @@ class WorkoutEditorViewModel(private val args: WorkoutEditorArgs, private val us
         }
         opened = workout
         updateState {
-            copy(id = workout.id, name = workout.name, items = workout.items.toImmutableList(), isLoaded = true)
+            copy(
+                id = workout.id,
+                name = workout.name,
+                items = workout.items.toImmutableList(),
+                totals = display.summarize(workout).totals,
+                isLoaded = true,
+            )
         }
     }
 
@@ -159,9 +179,9 @@ class WorkoutEditorViewModel(private val args: WorkoutEditorArgs, private val us
         else -> opened
     }
 
-    /** Nothing after closing; while loading only leaving. */
+    /** Nothing while saving, deleting or after closing; while loading only leaving. */
     private fun canHandle(event: WorkoutEditorUiEvent): Boolean =
-        !isClosed && (currentState.isLoaded || event == WorkoutEditorUiEvent.Back)
+        !isClosed && !currentState.isBusy && (currentState.isLoaded || event == WorkoutEditorUiEvent.Back)
 
     override fun onEvent(event: WorkoutEditorUiEvent) {
         if (!canHandle(event)) return
@@ -242,8 +262,10 @@ class WorkoutEditorViewModel(private val args: WorkoutEditorArgs, private val us
         changeItems(transform)
     }
 
-    private fun changeItems(transform: (List<WorkoutItem>) -> List<WorkoutItem>) =
-        change { copy(items = transform(items).toImmutableList()) }
+    private fun changeItems(transform: (List<WorkoutItem>) -> List<WorkoutItem>) = change {
+        val changed = transform(items)
+        copy(items = changed.toImmutableList(), totals = display.summarize(Workout(id, name, changed)).totals)
+    }
 
     private fun change(reducer: WorkoutEditorUiState.() -> WorkoutEditorUiState) = updateState {
         val next = reducer()
@@ -251,13 +273,12 @@ class WorkoutEditorViewModel(private val args: WorkoutEditorArgs, private val us
     }
 
     private fun save() {
-        if (currentState.isSaving) return
         val workout = with(currentState) { Workout(id, name, items) }
-        updateState { copy(isSaving = true) }
+        updateState { copy(isBusy = true) }
         viewModelScope.launch {
             useCases.save(workout).fold(
                 onSuccess = { close() },
-                onFailure = { issues -> updateState { copy(issues = issues, isSaving = false) } },
+                onFailure = { issues -> updateState { copy(issues = issues, isBusy = false) } },
             )
         }
     }
@@ -279,7 +300,7 @@ class WorkoutEditorViewModel(private val args: WorkoutEditorArgs, private val us
 
     private fun confirmDialog() {
         val dialog = currentState.dialog ?: return
-        updateState { copy(dialog = null) }
+        updateState { copy(dialog = null, isBusy = true) }
         viewModelScope.launch {
             if (dialog == WorkoutDialog.DELETE) useCases.delete(currentState.id)
             close()

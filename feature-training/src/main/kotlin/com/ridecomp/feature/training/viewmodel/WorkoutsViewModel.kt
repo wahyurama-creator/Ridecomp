@@ -5,13 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.model.BuiltInWorkout
 import com.ridecomp.core.model.RiderProfile
 import com.ridecomp.core.model.UnitSystem
-import com.ridecomp.core.model.Workout
 import com.ridecomp.core.usecase.BuiltInWorkouts
 import com.ridecomp.core.usecase.ObserveProfileUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveWorkoutsUseCase
 import com.ridecomp.core.usecase.SuggestWorkoutUseCase
+import com.ridecomp.core.usecase.SummarizeWorkoutUseCase
 import com.ridecomp.core.usecase.WorkoutSuggestion
+import com.ridecomp.core.usecase.WorkoutSummary
 import com.ridecomp.ui.udf.NoEffect
 import com.ridecomp.ui.udf.UdfViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -29,11 +30,11 @@ data class ZoneReference(val hrMaxBpm: Int? = null, val ftpW: Int? = null) {
 }
 
 @Immutable
-data class WorkoutTemplate(val template: BuiltInWorkout, val workout: Workout)
+data class WorkoutTemplate(val template: BuiltInWorkout, val summary: WorkoutSummary)
 
 @Immutable
 data class WorkoutsUiState(
-    val workouts: ImmutableList<Workout> = persistentListOf(),
+    val workouts: ImmutableList<WorkoutSummary> = persistentListOf(),
     val templates: ImmutableList<WorkoutTemplate> = persistentListOf(),
     /** Set on an interval day of the daily coach (D-193). */
     val suggestion: WorkoutSuggestion? = null,
@@ -53,14 +54,15 @@ class WorkoutsViewModel(
     observeProfile: ObserveProfileUseCase,
     observeSettings: ObserveRideSettingsUseCase,
     private val suggestWorkout: SuggestWorkoutUseCase,
+    summarize: SummarizeWorkoutUseCase,
 ) : UdfViewModel<WorkoutsUiState, WorkoutsUiEvent, NoEffect>(WorkoutsUiState()) {
     init {
         viewModelScope.launch {
             combine(observeWorkouts(), observeProfile(), observeSettings()) { workouts, profile, settings ->
                 val templates = BuiltInWorkout.entries.map {
-                    WorkoutTemplate(it, BuiltInWorkouts.workout(it, profile.hrMaxBpm, profile.ftpW))
+                    WorkoutTemplate(it, summarize(BuiltInWorkouts.workout(it, profile.hrMaxBpm, profile.ftpW)))
                 }
-                Triple(workouts, templates, ZoneReference.of(profile) to settings.unitSystem)
+                Triple(workouts.map { summarize(it) }, templates, ZoneReference.of(profile) to settings.unitSystem)
             }.collect { (workouts, templates, shown) ->
                 updateState {
                     copy(

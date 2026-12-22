@@ -43,7 +43,7 @@ fun TargetType.titleRes(): Int = when (this) {
     TargetType.CADENCE -> R.string.workout_target_cadence
 }
 
-/** Message for an issue of the whole workout; the name's own issues show at the name field instead. */
+/** Message for an issue of the whole workout, its name included; all show under the top bar. */
 @StringRes
 fun WorkoutIssue.messageRes(): Int = when (this) {
     WorkoutIssue.EMPTY -> R.string.workout_issue_empty

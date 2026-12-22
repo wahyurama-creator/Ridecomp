@@ -9,6 +9,7 @@ import com.ridecomp.feature.training.model.DraftError
 import com.ridecomp.feature.training.model.StepDraft
 import com.ridecomp.feature.training.model.TargetType
 import com.ridecomp.feature.training.model.findErrors
+import com.ridecomp.feature.training.model.numberInput
 import com.ridecomp.feature.training.model.toStep
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,6 +62,14 @@ class StepDraftTest {
         val opened = StepDraft.of(WorkoutStep(StepKind.WORK, StepEnd.Distance(125.0), speed), metric)
         assertEquals("0.125", opened.distance)
         assertEquals(StepEnd.Distance(2_000.0), opened.copy(distance = "2").toStep(metric)?.end)
+    }
+
+    @Test
+    fun `number fields keep digits of any script`() {
+        assertEquals("120", numberInput("١٢٠", isDecimal = false))
+        assertEquals("12", numberInput("1.2-", isDecimal = false))
+        assertEquals("1,25", numberInput("1,25 km", isDecimal = true))
+        assertEquals(StepDraft.MAX_DIGITS, numberInput("1".repeat(20), isDecimal = false).length)
     }
 
     @Test

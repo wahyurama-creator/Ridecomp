@@ -39,14 +39,15 @@ preview normal/kosong/error. Drag punya padanan aksi TalkBack.
 
 ## 6. Hasil testing
 - `./gradlew ktlintCheck detekt lint test koverVerify :app:assembleDebug` → BUILD SUCCESSFUL, exit 0 pada kode final
-  (843 hasil test tercatat, 0 gagal; `koverVerify` menjaga coverage `:core` ≥ 80%).
+  setelah perbaikan code review ronde 2 (`koverVerify` menjaga coverage `:core` ≥ 80%).
 - Test baru: `WorkoutLibraryUseCasesTest`, `WorkoutEditingTest` (`:core`), `StepDraftTest`, `WorkoutViewModelsTest`
   (`:feature-training`), `ReorderTargetTest` (`:ui-common`).
 - **Emulator** (AVD Pixel 10 Pro, API 37, APK debug): template → salinan, drag step, drag blok, drag dalam blok, ubah
   ulangan, tambah blok, tambah step jarak 0,125 km, target power, chip zona, masuk/keluar blok, FTP diubah saat editor terbuka, simpan, tutup paksa lalu data
   utuh, edit ulang, dialog buang, hapus, ketuk dua kali. Tampilan dicek pada tema gelap & terang, `id` & `en`, dan layar
   360×640 dp. Log crash kosong; tidak ada pelanggaran StrictMode atau laporan kebocoran LeakCanary di logcat.
-- **Belum diuji:** HP fisik low-end, build release, TalkBack menyala, kartu saran coach di perangkat (hanya unit test),
+- Setelah ronde 2, APK final diuji ulang singkat di emulator: daftar, total, drag blok, chip zona, pesan batas.
+- **Belum diuji:** HP fisik low-end (HP dipakai pemilik untuk proyek lain; sementara emulator saja), build release, TalkBack menyala, kartu saran coach di perangkat (hanya unit test),
   dan perubahan jumlah item saat drag (BUGS #8). `scripts/check-status-sync.py` tidak bisa jalan (Python tidak
   terpasang di laptop ini); logikanya dijalankan lewat Node dan hasilnya OK. `check-docs-links.sh` OK.
 
@@ -59,7 +60,7 @@ file, PendingIntent, jaringan, SQL, rahasia, izin, dependency, SMS/share, fitur 
 Tidak ada RULE-EXCEPTION. Beda dari mockup (D-202): warna step memakai warna zona aplikasi, tombol ≥ 56 dp.
 
 ## 9. Risiko & bug yang diketahui
-11 temuan di [BUGS.md](BUGS.md), 10 diperbaiki, 1 wontfix (daftar tidak bergulir otomatis saat drag). Editan yang belum
+18 temuan di [BUGS.md](BUGS.md) (uji emulator + code review 2 ronde), 17 diperbaiki, 1 wontfix (daftar tidak bergulir otomatis saat drag). Editan yang belum
 disimpan hilang bila proses aplikasi dimatikan sistem. Teks jarak di daftar dibulatkan 2 desimal (125 m tampil 0,13 km);
 nilai tersimpannya tetap tepat.
 

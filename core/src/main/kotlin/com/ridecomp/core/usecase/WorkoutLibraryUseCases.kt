@@ -1,9 +1,13 @@
 package com.ridecomp.core.usecase
 
+import com.ridecomp.core.config.WorkoutConfig
 import com.ridecomp.core.engine.training.TrainingDayType
 import com.ridecomp.core.model.BuiltInWorkout
+import com.ridecomp.core.model.StepTarget
 import com.ridecomp.core.model.Workout
 import com.ridecomp.core.model.WorkoutIssue
+import com.ridecomp.core.model.WorkoutStep
+import com.ridecomp.core.model.WorkoutTotals
 import com.ridecomp.core.repository.DailyPlanRepository
 import com.ridecomp.core.repository.WorkoutRepository
 import com.ridecomp.core.util.Outcome
@@ -54,4 +58,31 @@ public class SuggestWorkoutUseCase(
             ?.takeIf { it.dayType == TrainingDayType.INTERVAL }
             ?.let { WorkoutSuggestion(BuiltInWorkout.VO2_4X4, it.targetDurationS) }
     }
+}
+
+/** A workout as ridden: every [steps] in order with the repeats written out, and its [totals]. */
+public data class WorkoutSummary(val workout: Workout, val steps: List<WorkoutStep>, val totals: WorkoutTotals)
+
+public class SummarizeWorkoutUseCase(private val flatten: FlattenWorkoutUseCase = FlattenWorkoutUseCase()) {
+    public operator fun invoke(workout: Workout): WorkoutSummary {
+        val steps = flatten(workout)
+        return WorkoutSummary(workout, steps.map { it.step }, workoutTotals(steps))
+    }
+}
+
+public data class ZoneTarget(val zone: Int, val target: StepTarget)
+
+/** Ready-made targets per zone; null = the profile lacks HR max or FTP. */
+public data class ZoneTargets(val heartRate: List<ZoneTarget>? = null, val power: List<ZoneTarget>? = null)
+
+public class ListZoneTargetsUseCase(private val resolve: ResolveZoneTargetUseCase = ResolveZoneTargetUseCase()) {
+    public operator fun invoke(hrMaxBpm: Int?, ftpW: Int?): ZoneTargets = ZoneTargets(
+        heartRate = hrMaxBpm?.let { hrMax ->
+            (1..WorkoutConfig.MAX_HEART_RATE_ZONE).map { ZoneTarget(it, resolve.heartRate(it, hrMax)) }
+        },
+        power = ftpW?.let { ftp ->
+            (WorkoutConfig.MIN_POWER_TARGET_ZONE..WorkoutConfig.MAX_POWER_TARGET_ZONE)
+                .map { ZoneTarget(it, resolve.power(it, ftp)) }
+        },
+    )
 }

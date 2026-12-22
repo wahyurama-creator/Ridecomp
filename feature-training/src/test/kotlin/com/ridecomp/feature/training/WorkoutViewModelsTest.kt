@@ -13,6 +13,7 @@ import com.ridecomp.core.model.Workout
 import com.ridecomp.core.model.WorkoutIssue
 import com.ridecomp.core.model.WorkoutItem
 import com.ridecomp.core.model.WorkoutStep
+import com.ridecomp.core.repository.WorkoutRepository
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
@@ -21,6 +22,7 @@ import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeWorkoutRepository
 import com.ridecomp.core.usecase.DeleteWorkoutUseCase
 import com.ridecomp.core.usecase.GetWorkoutUseCase
+import com.ridecomp.core.usecase.ListZoneTargetsUseCase
 import com.ridecomp.core.usecase.ObserveProfileChoiceUseCase
 import com.ridecomp.core.usecase.ObserveProfileUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
@@ -28,11 +30,13 @@ import com.ridecomp.core.usecase.ObserveWorkoutsUseCase
 import com.ridecomp.core.usecase.SaveWorkoutUseCase
 import com.ridecomp.core.usecase.StepRef
 import com.ridecomp.core.usecase.SuggestWorkoutUseCase
+import com.ridecomp.core.usecase.SummarizeWorkoutUseCase
 import com.ridecomp.core.usecase.TrainingCalendar
 import com.ridecomp.feature.training.model.DraftError
 import com.ridecomp.feature.training.model.TargetType
 import com.ridecomp.feature.training.viewmodel.StepSheetUiEvent
 import com.ridecomp.feature.training.viewmodel.WorkoutDialog
+import com.ridecomp.feature.training.viewmodel.WorkoutDisplayUseCases
 import com.ridecomp.feature.training.viewmodel.WorkoutEditorArgs
 import com.ridecomp.feature.training.viewmodel.WorkoutEditorEffect
 import com.ridecomp.feature.training.viewmodel.WorkoutEditorUiEvent
@@ -50,6 +54,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -74,7 +79,10 @@ class WorkoutViewModelsTest {
         Dispatchers.resetMain()
     }
 
-    private fun editor(args: WorkoutEditorArgs = WorkoutEditorArgs()) = WorkoutEditorViewModel(
+    private fun editor(
+        args: WorkoutEditorArgs = WorkoutEditorArgs(),
+        repository: WorkoutRepository = this.repository,
+    ) = WorkoutEditorViewModel(
         args,
         WorkoutEditorUseCases(
             GetWorkoutUseCase(repository),
@@ -83,6 +91,7 @@ class WorkoutViewModelsTest {
             ObserveProfileUseCase(profiles),
             ObserveRideSettingsUseCase(settings),
         ),
+        WorkoutDisplayUseCases(SummarizeWorkoutUseCase(), ListZoneTargetsUseCase()),
     )
 
     private suspend fun saved(): Long =
@@ -99,11 +108,12 @@ class WorkoutViewModelsTest {
             ObserveProfileUseCase(profiles),
             ObserveRideSettingsUseCase(settings),
             SuggestWorkoutUseCase(ObserveProfileChoiceUseCase(FakeActivityProfileRepository()), plans, calendar),
+            SummarizeWorkoutUseCase(),
         )
 
         viewModel.onEvent(WorkoutsUiEvent.Refresh)
         val state = viewModel.uiState.value
-        assertEquals(listOf("Tempo"), state.workouts.map { it.name })
+        assertEquals(listOf("Tempo"), state.workouts.map { it.workout.name })
         assertEquals(BuiltInWorkout.entries, state.templates.map { it.template })
         assertEquals(BuiltInWorkout.VO2_4X4, state.suggestion?.template)
         assertTrue(state.isLoaded)
@@ -162,6 +172,7 @@ class WorkoutViewModelsTest {
         val block = viewModel.uiState.value.items[0] as WorkoutItem.Repeat
         assertEquals(3, block.count)
         assertEquals(StepKind.RECOVERY, block.steps[0].kind)
+        assertEquals(8, viewModel.uiState.value.totals.stepCount)
 
         viewModel.onEvent(WorkoutEditorUiEvent.EditStep(StepRef(1)))
         assertEquals(true, viewModel.uiState.value.editing?.canJoinBlock)
@@ -180,7 +191,7 @@ class WorkoutViewModelsTest {
         val viewModel = editor()
         viewModel.onEvent(WorkoutEditorUiEvent.Save)
         assertEquals(setOf(WorkoutIssue.EMPTY, WorkoutIssue.BLANK_NAME), viewModel.uiState.value.issues)
-        assertFalse(viewModel.uiState.value.isSaving)
+        assertFalse(viewModel.uiState.value.isBusy)
 
         viewModel.onEvent(WorkoutEditorUiEvent.NameChanged("x".repeat(WorkoutConfig.MAX_NAME_LENGTH + 5)))
         assertEquals(WorkoutConfig.MAX_NAME_LENGTH, viewModel.uiState.value.name.length)
@@ -209,7 +220,49 @@ class WorkoutViewModelsTest {
         viewModel.onEvent(WorkoutEditorUiEvent.NameChanged("Tempo"))
         profiles.save(RiderProfile(hrMaxBpm = 190, ftpW = 300))
         assertEquals(300, viewModel.uiState.value.zones.ftpW)
+        assertEquals(ListZoneTargetsUseCase()(190, 300), viewModel.uiState.value.zoneTargets)
         assertEquals("Tempo", viewModel.uiState.value.name)
+    }
+
+    /** Holds every write until [gate] opens, like a slow phone. */
+    private class SlowRepository(private val real: WorkoutRepository, private val gate: CompletableDeferred<Unit>) :
+        WorkoutRepository by real {
+        override suspend fun save(workout: Workout): Long {
+            gate.await()
+            return real.save(workout)
+        }
+
+        override suspend fun delete(id: Long) {
+            gate.await()
+            real.delete(id)
+        }
+    }
+
+    @Test
+    fun `nothing changes while saving`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val viewModel = editor(WorkoutEditorArgs(workoutId = saved()), SlowRepository(repository, gate))
+        viewModel.effects.test {
+            viewModel.onEvent(WorkoutEditorUiEvent.Save)
+            viewModel.onEvent(WorkoutEditorUiEvent.NameChanged("Too late"))
+            viewModel.onEvent(WorkoutEditorUiEvent.Back)
+            assertEquals("Tempo", viewModel.uiState.value.name)
+            assertNull(viewModel.uiState.value.dialog)
+            expectNoEvents()
+            gate.complete(Unit)
+            assertEquals(WorkoutEditorEffect.Close, awaitItem())
+        }
+    }
+
+    @Test
+    fun `saving during a delete does not bring the workout back`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val viewModel = editor(WorkoutEditorArgs(workoutId = saved()), SlowRepository(repository, gate))
+        viewModel.onEvent(WorkoutEditorUiEvent.AskDelete)
+        viewModel.onEvent(WorkoutEditorUiEvent.ConfirmDialog)
+        viewModel.onEvent(WorkoutEditorUiEvent.Save)
+        gate.complete(Unit)
+        assertTrue(repository.workouts.value.isEmpty())
     }
 
     @Test

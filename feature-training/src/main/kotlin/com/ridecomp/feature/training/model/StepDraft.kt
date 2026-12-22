@@ -152,5 +152,13 @@ private fun StepDraft.decimalRange(limit: Double): Pair<Double, Double>? {
     return if (max != null && min in 0.0..max) min to max else null
 }
 
+/** What a number field keeps of typed [text]: digits of any script as 0-9, decimal signs when allowed. */
+fun numberInput(text: String, isDecimal: Boolean): String = text
+    .mapNotNull { sign -> sign.digitToIntOrNull()?.digitToChar() ?: sign.takeIf { isDecimal && it in DECIMAL_SIGNS } }
+    .take(StepDraft.MAX_DIGITS)
+    .joinToString("")
+
+private const val DECIMAL_SIGNS = ".,"
+
 /** Accepts a decimal comma or point. */
 private fun number(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }

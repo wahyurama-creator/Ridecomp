@@ -368,8 +368,8 @@
     <string name="workout_step_save">Simpan step</string>
     <string name="workout_join_block">Masukkan ke blok ulangi</string>
     <string name="workout_leave_block">Keluarkan dari blok ulangi</string>
-    <string name="workout_error_end">Isi waktu (detik 0–59, maksimal 24 jam) atau jarak lebih dari 0.</string>
-    <string name="workout_error_target">Isi rentang target yang benar, dari nilai terkecil.</string>
+    <string name="workout_error_end">Isi waktu (detik 0–59, maksimal %1$s) atau jarak lebih dari 0, maksimal %2$s.</string>
+    <string name="workout_error_target">Isi rentang target dari nilai terkecil, maksimal %1$s %2$s.</string>
     <string name="workout_issue_empty">Tambahkan minimal satu step.</string>
     <string name="workout_issue_name">Beri nama workout ini.</string>
     <string name="workout_issue_name_long">Nama terlalu panjang.</string>

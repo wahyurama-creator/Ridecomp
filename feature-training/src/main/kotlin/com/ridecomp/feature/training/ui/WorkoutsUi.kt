@@ -25,12 +25,11 @@ import com.ridecomp.core.config.Units
 import com.ridecomp.core.model.BuiltInWorkout
 import com.ridecomp.core.model.StepEnd
 import com.ridecomp.core.model.StepKind
-import com.ridecomp.core.model.Workout
 import com.ridecomp.core.model.WorkoutStep
 import com.ridecomp.core.usecase.BuiltInWorkouts
-import com.ridecomp.core.usecase.FlattenWorkoutUseCase
+import com.ridecomp.core.usecase.SummarizeWorkoutUseCase
 import com.ridecomp.core.usecase.WorkoutSuggestion
-import com.ridecomp.core.usecase.workoutTotals
+import com.ridecomp.core.usecase.WorkoutSummary
 import com.ridecomp.core.usecase.zone
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.training.R
@@ -110,37 +109,7 @@ fun WorkoutsScreen(
         backLabel = stringResource(R.string.plans_back),
     ) {
         if (!state.isLoaded) return@ScreenScaffold
-        LazyColumn(
-            modifier = Modifier.weight(1f).padding(horizontal = RideCompDimens.screenPaddingHorizontal),
-            verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
-        ) {
-            state.suggestion?.let { suggestion ->
-                item { SuggestionCard(suggestion, onClick = { onOpenTemplate(suggestion.template) }) }
-            }
-            item { SectionHeader(stringResource(R.string.workouts_mine), horizontalPadding = RideCompDimens.none) }
-            if (state.workouts.isEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.workouts_empty),
-                        style = RideCompTheme.typography.body,
-                        color = RideCompTheme.colors.textSecondary,
-                    )
-                }
-            }
-            items(state.workouts, key = { it.id }) { workout ->
-                WorkoutCard(workout.name, workout, state.zones, formatter, onClick = { onOpenWorkout(workout.id) })
-            }
-            item { SectionHeader(stringResource(R.string.workouts_templates), horizontalPadding = RideCompDimens.none) }
-            items(state.templates, key = { it.template.name }) { (template, workout) ->
-                WorkoutCard(
-                    name = stringResource(template.titleRes()),
-                    workout = workout,
-                    zones = state.zones,
-                    formatter = formatter,
-                    onClick = { onOpenTemplate(template) },
-                )
-            }
-        }
+        WorkoutList(state, formatter, onOpenWorkout, onOpenTemplate, Modifier.weight(1f))
         BigButton(
             text = stringResource(R.string.workouts_create),
             onClick = onCreate,
@@ -152,6 +121,48 @@ fun WorkoutsScreen(
                 vertical = RideCompDimens.spacingSm,
             ),
         )
+    }
+}
+
+@Composable
+private fun WorkoutList(
+    state: WorkoutsUiState,
+    formatter: UnitFormatter,
+    onOpenWorkout: (Long) -> Unit,
+    onOpenTemplate: (BuiltInWorkout) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier.padding(horizontal = RideCompDimens.screenPaddingHorizontal),
+        verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+    ) {
+        state.suggestion?.let { suggestion ->
+            item { SuggestionCard(suggestion, onClick = { onOpenTemplate(suggestion.template) }) }
+        }
+        item { SectionHeader(stringResource(R.string.workouts_mine), horizontalPadding = RideCompDimens.none) }
+        if (state.workouts.isEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.workouts_empty),
+                    style = RideCompTheme.typography.body,
+                    color = RideCompTheme.colors.textSecondary,
+                )
+            }
+        }
+        items(state.workouts, key = { it.workout.id }) { summary ->
+            val workout = summary.workout
+            WorkoutCard(workout.name, summary, state.zones, formatter, onClick = { onOpenWorkout(workout.id) })
+        }
+        item { SectionHeader(stringResource(R.string.workouts_templates), horizontalPadding = RideCompDimens.none) }
+        items(state.templates, key = { it.template.name }) { (template, summary) ->
+            WorkoutCard(
+                name = stringResource(template.titleRes()),
+                summary = summary,
+                zones = state.zones,
+                formatter = formatter,
+                onClick = { onOpenTemplate(template) },
+            )
+        }
     }
 }
 
@@ -183,12 +194,11 @@ private fun SuggestionCard(suggestion: WorkoutSuggestion, onClick: () -> Unit) {
 @Composable
 private fun WorkoutCard(
     name: String,
-    workout: Workout,
+    summary: WorkoutSummary,
     zones: ZoneReference,
     formatter: UnitFormatter,
     onClick: () -> Unit,
 ) {
-    val steps = remember(workout) { FlattenWorkoutUseCase()(workout) }
     RideCompCard(onClick = onClick) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -203,12 +213,12 @@ private fun WorkoutCard(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = remember(steps) { workoutTotals(steps) }.summary(formatter),
+                text = summary.totals.summary(formatter),
                 style = RideCompTheme.typography.caption,
                 color = RideCompTheme.colors.textSecondary,
             )
         }
-        StepStrip(remember(steps) { steps.map { it.step } }, zones)
+        StepStrip(summary.steps, zones)
     }
 }
 
@@ -258,12 +268,16 @@ private const val STRIP_PER_ZONE = 0.14f
 private fun WorkoutsPreview() {
     val zones = ZoneReference(hrMaxBpm = 190, ftpW = 250)
     val templates = BuiltInWorkout.entries.map {
-        WorkoutTemplate(it, BuiltInWorkouts.workout(it, zones.hrMaxBpm, zones.ftpW))
+        WorkoutTemplate(it, SummarizeWorkoutUseCase()(BuiltInWorkouts.workout(it, zones.hrMaxBpm, zones.ftpW)))
     }
     RideCompPreview {
         WorkoutsScreen(
             state = WorkoutsUiState(
-                workouts = persistentListOf(templates[1].workout.copy(id = 1, name = "Tempo Minggu pagi")),
+                workouts = persistentListOf(
+                    templates[1].summary.run {
+                        copy(workout.copy(id = 1, name = "Tempo Minggu pagi"))
+                    },
+                ),
                 templates = templates.toImmutableList(),
                 suggestion = WorkoutSuggestion(BuiltInWorkout.VO2_4X4, targetDurationS = 3_300),
                 zones = zones,
@@ -280,7 +294,9 @@ private fun WorkoutsPreview() {
 @ThemePreviews
 @Composable
 private fun WorkoutsEmptyPreview() {
-    val templates = BuiltInWorkout.entries.map { WorkoutTemplate(it, BuiltInWorkouts.workout(it, null, null)) }
+    val templates = BuiltInWorkout.entries.map {
+        WorkoutTemplate(it, SummarizeWorkoutUseCase()(BuiltInWorkouts.workout(it, null, null)))
+    }
     RideCompPreview {
         WorkoutsScreen(
             state = WorkoutsUiState(templates = templates.toImmutableList(), isLoaded = true),
