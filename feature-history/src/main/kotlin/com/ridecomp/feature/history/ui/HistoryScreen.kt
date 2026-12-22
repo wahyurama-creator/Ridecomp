@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,7 +49,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.model.Activity
+import com.ridecomp.core.model.ChallengeProgress
+import com.ridecomp.core.model.ChallengeType
 import com.ridecomp.core.model.PeriodTotals
+import com.ridecomp.core.usecase.monthlyChallengeProgress
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.history.R
 import com.ridecomp.feature.history.viewmodel.HistoryUiEvent
@@ -206,6 +210,7 @@ private fun ActivitiesTab(
             verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap),
         ) {
             item { MonthCard(state.month, formatter) }
+            item { MonthlyChallengesCard(state.month, formatter) }
             item { YearInRideEntryCard(onClick = onOpenYearInRide) }
             items(state.rides, key = { it.id }) { ride ->
                 ActivityCard(
@@ -256,6 +261,78 @@ private fun MonthCard(month: PeriodTotals, format: UnitFormatter) {
 }
 
 private const val MONTH_STAT_COLUMNS = 3
+
+/**
+ * Progress toward this month's fixed distance/elevation/ride-count targets, badge once each is reached
+ * (T22.4, mockup T22.0; Strava Challenges/Garmin Badges-style). Derived from [state.month] (no DB, no
+ * migration): the targets never change, so there is nothing to persist beyond the ride data already saved.
+ */
+@Composable
+private fun MonthlyChallengesCard(month: PeriodTotals, format: UnitFormatter) {
+    val progress = remember(month) { monthlyChallengeProgress(month) }
+    RideCompCard {
+        Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
+            Text(
+                text = stringResource(R.string.history_challenges_title).uppercase(),
+                style = RideCompTheme.typography.dataLabel,
+                color = RideCompTheme.colors.textSecondary,
+            )
+            progress.forEach { challenge -> ChallengeRow(challenge, format) }
+        }
+    }
+}
+
+@Composable
+private fun ChallengeRow(challenge: ChallengeProgress, format: UnitFormatter) {
+    val (label, valueText) = when (challenge.type) {
+        ChallengeType.DISTANCE -> stringResource(R.string.history_challenge_distance) to
+            stringResource(
+                R.string.history_challenge_value,
+                format.distance(challenge.currentValue),
+                format.distance(challenge.targetValue),
+                format.distanceUnit,
+            )
+
+        ChallengeType.ASCENT -> stringResource(R.string.history_challenge_ascent) to
+            stringResource(
+                R.string.history_challenge_value,
+                format.elevation(challenge.currentValue),
+                format.elevation(challenge.targetValue),
+                format.elevationUnit,
+            )
+
+        ChallengeType.RIDE_COUNT -> stringResource(R.string.history_challenge_rides) to
+            stringResource(
+                R.string.history_challenge_rides_value,
+                challenge.currentValue.toInt(),
+                challenge.targetValue.toInt(),
+            )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text = label, style = RideCompTheme.typography.body, color = RideCompTheme.colors.textPrimary)
+            if (challenge.isAchieved) {
+                Badge(text = stringResource(R.string.history_challenge_achieved), tone = BadgeTone.OK)
+            } else {
+                Text(
+                    text = valueText,
+                    style = RideCompTheme.typography.caption,
+                    color = RideCompTheme.colors.textSecondary,
+                )
+            }
+        }
+        LinearProgressIndicator(
+            progress = { challenge.ratio },
+            modifier = Modifier.fillMaxWidth(),
+            color = if (challenge.isAchieved) RideCompTheme.colors.ok else RideCompTheme.colors.accent,
+            trackColor = RideCompTheme.colors.surfaceRaised,
+        )
+    }
+}
 
 /** Entry to the "Year in Ride" recap (T22.3, mockup T22.0). */
 @Composable
