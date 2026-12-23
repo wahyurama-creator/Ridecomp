@@ -220,7 +220,7 @@ public class RecordingSession(
 
     /** Battery ≤ 5 %: write everything now so the ride survives the phone dying (12-FEATURE-SPECS §3). */
     public suspend fun emergencyCheckpoint(nowMs: Long) {
-        spreader.release().forEach(buffer::add)
+        // The seconds that still wait for a fix follow with it: stored now they would be a jump in the ride.
         flush(nowMs)
     }
 

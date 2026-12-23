@@ -50,7 +50,7 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
 
     /** Speed of the last fix that may count as a maximum, see [peakSpeedMps]. */
     private var fixPeakMps: Double? = null
-    private var lastEstimatedDistanceM = 0.0
+    private var lastDerivedMps: Double? = null
     private var previousFix: LocationFix? = null
     private var tentativeMovingMs: Long = 0
 
@@ -113,8 +113,12 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
 
     private fun addSpeed(speedMps: Double, fix: LocationFix, mode: CountingMode) {
         val smoothed = speedSmoother.add(speedMps, speedAlpha(fix))
-        // One fix of a slow GPS weighs a lot: the way since the previous one has to confirm its speed.
-        val peak = if (isSlowGps) derivedSpeedMps(fix)?.let { minOf(it, smoothed) } else smoothed
+        // One fix of a slow GPS weighs a lot: the way since the previous one has to confirm its speed. Without a
+        // reported speed the way is all there is, so there the fix before it has to.
+        val derived = derivedSpeedMps(fix)
+        val confirming = if (fix.speedMps != null) derived else lastDerivedMps
+        lastDerivedMps = derived
+        val peak = if (isSlowGps) confirming?.let { minOf(it, smoothed) } else smoothed
         fixPeakMps = peak
         if (mode == CountingMode.COUNT && peak != null) maxSpeedMps = maxOf(maxSpeedMps, peak)
     }
@@ -174,19 +178,14 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
     public fun peakSpeedMps(nowMs: Long): Double? = wheelSpeedMps ?: fixPeakMps?.takeIf { isFixFresh(nowMs) }
 
     /**
-     * [distanceM] moved on at the current speed since the last fix of a slow GPS, so it grows every second like the
-     * altitude does. For the grade only; never goes back.
+     * [distanceM] moved on at the last confirmed speed since the last fix of a slow GPS, so it grows every second
+     * like the altitude does. For the grade only; the next fix corrects it.
      */
     public fun estimatedDistanceM(nowMs: Long): Double {
-        val sinceFixMs = latestFix?.let { nowMs - it.timeMs }?.coerceAtLeast(0) ?: 0
-        val aheadM = if (isSlowGps && !isWheelSpeed) {
-            (currentSpeedMps(nowMs) ?: 0.0) * sinceFixMs / Units.MS_PER_SECOND
-        } else {
-            0.0
-        }
-        val estimateM = distanceM + aheadM
-        return (if (isSlowGps) maxOf(estimateM, lastEstimatedDistanceM) else estimateM)
-            .also { lastEstimatedDistanceM = it }
+        val fix = latestFix
+        if (fix == null || !isSlowGps || isWheelSpeed) return distanceM
+        val sinceFixMs = (nowMs - fix.timeMs).coerceIn(0, maxFixAgeMs)
+        return distanceM + (fixPeakMps ?: 0.0) * sinceFixMs / Units.MS_PER_SECOND
     }
 
     /** True when this second's speed comes from a wheel sensor (reliable at standstill). */

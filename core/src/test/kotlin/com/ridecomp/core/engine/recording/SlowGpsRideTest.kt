@@ -36,7 +36,7 @@ class SlowGpsRideTest {
         seconds: Int,
         kmh: Double,
         isFixDue: Boolean = false,
-        reportedKmh: Double = kmh,
+        reportedKmh: Double? = kmh,
         gradePercent: Double = 0.0,
         wanderM: Double = 0.0,
     ): List<LiveRide> = (1..seconds).map {
@@ -44,7 +44,7 @@ class SlowGpsRideTest {
         northM += kmh / 3.6
         if (it % 5 == 0 || isFixDue) {
             val latDeg = -7.0 + (northM + if (it % 10 == 0) wanderM else 0.0) * RIDE_SIM_METER_IN_LAT_DEG
-            recorder.onLocation(LocationFix(nowMs, latDeg, 110.0, 100.0, 5.0, reportedKmh / 3.6))
+            recorder.onLocation(LocationFix(nowMs, latDeg, 110.0, 100.0, 5.0, reportedKmh?.div(3.6)))
         }
         climbedM += kmh / 3.6 * gradePercent / 100
         recorder.onAltitude(100.0 + climbedM, nowMs)
@@ -106,6 +106,27 @@ class SlowGpsRideTest {
     }
 
     @Test
+    fun `rolling on in a queue between two stops counts`() {
+        val sim = slowedDownRide(isAutoPauseEnabled = false)
+        val distanceM = sim.rideSlowGps(10, kmh = 0.0).last().distanceM
+
+        // 16 m within 5 s, standing at both fixes.
+        val rolled = sim.rideSlowGps(5, kmh = 11.52, reportedKmh = 0.0).last().distanceM
+
+        assertEquals(16.0, rolled - distanceM, 0.5)
+    }
+
+    @Test
+    fun `without a reported speed one wrong position is not the maximum`() {
+        val sim = slowedDownRide()
+        sim.rideSlowGps(60, kmh = 20.0, reportedKmh = null)
+
+        sim.rideSlowGps(10, kmh = 20.0, reportedKmh = null, wanderM = 40.0)
+
+        assertTrue(sim.live().maxSpeedMps < 25.0 / 3.6)
+    }
+
+    @Test
     fun `the grade of a steady climb stays steady`() {
         val sim = slowedDownRide(AltitudeSource.BAROMETER)
         sim.rideSlowGps(120, kmh = 20.0, gradePercent = 10.0)
@@ -113,6 +134,11 @@ class SlowGpsRideTest {
         val grades = sim.rideSlowGps(60, kmh = 20.0, gradePercent = 10.0).map { it.elevation.gradePercent ?: 0.0 }
 
         assertTrue(grades.all { it in 9.0..11.0 }, grades.toString())
+
+        // One wrong speed does not disturb it.
+        val after = sim.rideSlowGps(5, kmh = 20.0, reportedKmh = 70.0, gradePercent = 10.0) +
+            sim.rideSlowGps(30, kmh = 20.0, gradePercent = 10.0)
+        assertTrue(after.all { (it.elevation.gradePercent ?: 0.0) in 8.5..11.5 }, after.toString())
     }
 
     @Test

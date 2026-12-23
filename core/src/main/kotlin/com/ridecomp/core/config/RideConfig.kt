@@ -227,6 +227,12 @@ public object AdaptiveGpsConfig {
     /** A pause this long says nothing about the use of battery while riding: measure anew after it. */
     public const val LONG_BREAK_MS: Long = 5L * Units.MS_PER_MINUTE
 
+    /**
+     * Standing still at two fixes of a slow GPS in a row, only a move this many times the accuracy was ridden: rolling
+     * on in a queue counts, a position that wanders does not.
+     */
+    public const val STANDING_ACCURACY_FACTOR: Double = 3.0
+
     /** Seconds kept back at most until the next fix of a slow GPS tells where they were ridden. */
     public const val MAX_HELD_SAMPLES: Int = 10
 

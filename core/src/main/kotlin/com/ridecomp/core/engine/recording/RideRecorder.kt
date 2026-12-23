@@ -240,6 +240,7 @@ public class RideRecorder(
         laps.start(totals.lapStart ?: progress(nowMs), startIndex = totals.lapIndex)
         workout?.restore(totals.lapIndex)
         status = resumeAs
+        pausedSinceMs = nowMs.takeIf { resumeAs == RideStatus.PAUSED || resumeAs == RideStatus.AUTO_PAUSED }
         lastTickMs = nowMs
         pendingEvents += RideEvent(nowMs, RideEventType.GAP)
     }

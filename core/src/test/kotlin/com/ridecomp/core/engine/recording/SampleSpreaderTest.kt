@@ -26,16 +26,30 @@ class SampleSpreaderTest {
     @Test
     fun `the distance of a wheel sensor stays as it was measured`() {
         spreader.add(sample(0, 0.0), isHeld = false)
-        spreader.add(sample(1, 3.0, latDeg = 0.0), isHeld = true)
+        // Standing for a second, then rolling.
+        spreader.add(sample(1, 0.0), isHeld = true)
+        spreader.add(sample(2, 3.0, latDeg = 0.0), isHeld = true)
 
-        val ready = spreader.add(sample(2, 10.0), isHeld = false)
+        val ready = spreader.add(sample(3, 9.0), isHeld = false)
 
-        assertEquals(listOf(3.0, 10.0), ready.map { it.distanceM })
-        assertEquals(listOf<Double?>(5.0, 10.0), ready.map { it.latDeg })
+        assertEquals(listOf(0.0, 3.0, 9.0), ready.map { it.distanceM })
+        assertEquals(listOf<Double?>(3.0, 6.0, 9.0), ready.map { it.latDeg })
     }
 
     @Test
-    fun `a pause and a lost signal store the waiting seconds as they are`() {
+    fun `a missed fix is bridged, a lost signal is not`() {
+        spreader.add(sample(0, 0.0), isHeld = false)
+        (1..9).forEach { spreader.add(sample(it, 0.0, latDeg = if (it < 8) 0.0 else null), isHeld = true) }
+        val bridged = spreader.add(sample(10, 100.0), isHeld = false)
+        assertEquals((1..10).map { it * 10.0 }, bridged.map { it.distanceM })
+        assertEquals((1..10).map { it * 10.0 }, bridged.map { it.latDeg })
+
+        val lost = (11..21).flatMap { spreader.add(sample(it, 100.0, latDeg = null), isHeld = true) }
+        assertEquals(List(11) { 100.0 }, lost.map { it.distanceM })
+    }
+
+    @Test
+    fun `a pause stores the waiting seconds as they are`() {
         spreader.add(sample(0, 7.0), isHeld = false)
         spreader.add(sample(1, 7.0), isHeld = true)
         assertEquals(listOf(7.0), spreader.release().map { it.distanceM })
@@ -43,9 +57,5 @@ class SampleSpreaderTest {
         // After the pause the first waiting second is the start, not the one from before it.
         (100..101).forEach { spreader.add(sample(it, 7.0), isHeld = true) }
         assertEquals(listOf(7.0, 12.0, 17.0), spreader.add(sample(102, 17.0), isHeld = false).map { it.distanceM })
-
-        spreader.add(sample(103, 17.0), isHeld = true)
-        val lost = spreader.add(sample(104, 17.0, latDeg = null), isHeld = true)
-        assertEquals(listOf(17.0, 17.0), lost.map { it.distanceM })
     }
 }

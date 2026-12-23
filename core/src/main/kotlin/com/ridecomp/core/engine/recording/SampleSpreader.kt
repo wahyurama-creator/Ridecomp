@@ -16,13 +16,18 @@ public class SampleSpreader {
 
     /** Adds the record of a second; [isHeld] when it repeats the last fix. Returns the records ready to store. */
     public fun add(sample: RideSample, isHeld: Boolean): List<RideSample> {
-        val isWaiting = isHeld && sample.latDeg != null && held.size < AdaptiveGpsConfig.MAX_HELD_SAMPLES
-        if (isWaiting) {
+        if (isHeld && held.size < AdaptiveGpsConfig.MAX_HELD_SAMPLES) {
             held += sample
             return emptyList()
         }
         val from = last ?: held.firstOrNull()
-        val ready = if (isHeld || from == null) held.toList() else held.map { it.between(from, sample) }
+        // With a wheel sensor the distance is known every second; only the position waits.
+        val isDistanceHeld = held.all { it.distanceM == from?.distanceM }
+        val ready = if (isHeld || from == null) {
+            held.toList()
+        } else {
+            held.map { it.between(from, sample, isDistanceHeld) }
+        }
         held.clear()
         last = sample
         return ready + sample
@@ -34,10 +39,8 @@ public class SampleSpreader {
         last = null
     }
 
-    private fun RideSample.between(from: RideSample, to: RideSample): RideSample {
+    private fun RideSample.between(from: RideSample, to: RideSample, isDistanceHeld: Boolean): RideSample {
         val fraction = (timeMs - from.timeMs).toDouble() / (to.timeMs - from.timeMs)
-        // With a wheel sensor the distance is known every second; only the position waits.
-        val isDistanceHeld = distanceM == from.distanceM
         return copy(
             latDeg = between(from.latDeg, to.latDeg, fraction) ?: latDeg,
             lonDeg = between(from.lonDeg, to.lonDeg, fraction) ?: lonDeg,
