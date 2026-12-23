@@ -122,12 +122,50 @@ class WorkoutResultUseCasesTest {
     fun `riding on after a crash during an auto pause counts again`() = runTest {
         val id = ride(SPEED)
         repository.saveLap(id, lap(0, 0, 40))
-        val events = listOf(RideEvent(2_000, RideEventType.AUTO_PAUSE), RideEvent(10_000, RideEventType.GAP))
+        val events = listOf(
+            RideEvent(2_000, RideEventType.AUTO_PAUSE),
+            RideEvent(10_000, RideEventType.GAP),
+            RideEvent(14_000, RideEventType.PAUSE),
+            RideEvent(20_000, RideEventType.RESUME),
+        )
         repository.appendEvents(id, events)
         samples(id, 1..4) { RideSample(0, speedMps = 8.0) }
         samples(id, 11..13) { RideSample(0, speedMps = 8.0) }
 
         assertEquals(5, result(id).seconds.inTarget)
+    }
+
+    @Test
+    fun `a stall within the auto pause delay does not end the standing still`() = runTest {
+        val id = ride(SPEED)
+        repository.saveLap(id, lap(0, 0, 40))
+        val events = listOf(
+            RideEvent(2_000, RideEventType.AUTO_PAUSE),
+            RideEvent(9_000, RideEventType.GAP),
+            RideEvent(20_000, RideEventType.AUTO_RESUME),
+        )
+        repository.appendEvents(id, events)
+        samples(id, 1..2) { RideSample(0, speedMps = 8.0) }
+        samples(id, 9..12) { RideSample(0, speedMps = 0.0) }
+        samples(id, 20..22) { RideSample(0, speedMps = 8.0) }
+
+        assertEquals(TargetSeconds(inTarget = 5), result(id).seconds)
+    }
+
+    @Test
+    fun `seconds of a lap that was not stored are not the next step's`() = runTest {
+        val id = ride(HR, HR, HR)
+        repository.saveLap(id, lap(0, 0, 10))
+        repository.saveLap(id, lap(2, 20, 30))
+        samples(id, 1..10) { heartRate(150) }
+        samples(id, 11..20) { heartRate(200) }
+        samples(id, 21..30) { heartRate(150) }
+
+        val result = result(id)
+
+        assertEquals(listOf(10, 0, 10), result.steps.map { it.seconds.measured })
+        assertEquals(100, result.seconds.percent)
+        assertEquals(2, result.doneCount)
     }
 
     @Test

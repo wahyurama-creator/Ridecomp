@@ -121,8 +121,11 @@ internal fun WorkoutResultCard(result: WorkoutResult, onClick: () -> Unit) {
     ListCard {
         ListCardRow(
             title = stringResource(R.string.workout_result_title),
-            subtitle = result.seconds.percent?.let { stringResource(R.string.workout_result_card_percent, it) }
-                ?: stringResource(R.string.workout_result_no_target),
+            subtitle = listOf(
+                result.seconds.percent?.let { stringResource(R.string.workout_result_card_percent, it) }
+                    ?: stringResource(R.string.workout_result_no_target),
+                result.stepsDone(),
+            ).joinToString(SEPARATOR),
             onClick = onClick,
             hasDivider = false,
         )
@@ -169,8 +172,13 @@ private fun ResultSummary(result: WorkoutResult, activity: Activity?, format: Un
             }
             ShareBar(fraction = (percent / Units.PERCENT).toFloat(), color = color)
         }
+        Text(text = result.stepsDone(), style = RideCompTheme.typography.caption, color = colors.textSecondary)
     }
 }
+
+@Composable
+private fun WorkoutResult.stepsDone(): String =
+    stringResource(R.string.workout_result_steps_done, doneCount, steps.size)
 
 @Composable
 private fun ShareBar(fraction: Float, color: Color) {

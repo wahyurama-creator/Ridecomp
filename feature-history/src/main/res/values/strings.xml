@@ -188,6 +188,7 @@
     <string name="workout_result_title">Workout result</string>
     <string name="workout_result_card_percent">%1$d%% of the time in the target</string>
     <string name="workout_result_no_target">No target could be measured</string>
+    <string name="workout_result_steps_done">Steps completed: %1$d/%2$d</string>
     <string name="workout_result_percent">%1$d%%</string>
     <string name="workout_result_in_target">time in the target</string>
     <string name="workout_result_per_step">Per step · plan vs actual</string>

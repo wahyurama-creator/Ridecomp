@@ -71,6 +71,9 @@ public data class WorkoutStepResult(
 public data class WorkoutResult(val name: String, val steps: List<WorkoutStepResult>) {
     /** Every measured second of every step with a target. */
     val seconds: TargetSeconds get() = steps.fold(TargetSeconds()) { sum, step -> sum + step.seconds }
+
+    /** Steps ridden to their end; the share above says nothing about the others. */
+    val doneCount: Int get() = steps.count { it.outcome == WorkoutStepOutcome.DONE }
 }
 
 /**
@@ -140,8 +143,14 @@ private class StepCounter(
         val second = sample.timeMs / Units.MS_PER_SECOND
         // The second a lap ends in still belongs to it: the lap is closed after that second is counted.
         while (lapPosition < laps.size && laps[lapPosition].endTimeMs / Units.MS_PER_SECOND < second) lapPosition++
-        val step = laps.getOrNull(lapPosition)?.index
+        val step = laps.getOrNull(lapPosition)?.takeIf { it.hasBegunBy(second) }?.index
         if (step != null && standing.none { second in it }) count(step, sample)
+    }
+
+    /** False in the hole left by a lap that could not be stored: its seconds are not the next step's. */
+    private fun Lap.hasBegunBy(second: Long): Boolean {
+        val startSecond = startTimeMs / Units.MS_PER_SECOND
+        return second > startSecond || (index == 0 && second == startSecond)
     }
 
     private fun count(step: Int, sample: RideSample) {
@@ -172,13 +181,17 @@ private class StepCounter(
  */
 private fun standingSeconds(events: List<RideEvent>): List<LongRange> = events.mapIndexedNotNull { index, event ->
     if (event.type != RideEventType.AUTO_PAUSE) return@mapIndexedNotNull null
-    val resumedAtMs = events.drop(index + 1).firstOrNull { it.type in RESUMED }?.timeMs
+    // Only a riding ride can be paused (again): what comes after belongs to a later stop.
+    val later = events.drop(index + 1).takeWhile { it.type !in PAUSED }
+    // A ride recovered after a crash goes on without a resume, only with a gap. The gap of a stall within the
+    // auto-pause delay is not one: a resume follows it.
+    val resumed = later.firstOrNull { it.type in RESUMED } ?: later.firstOrNull { it.type == RideEventType.GAP }
     val first = event.timeMs / Units.MS_PER_SECOND + 1
-    first..<(resumedAtMs?.div(Units.MS_PER_SECOND) ?: Long.MAX_VALUE)
+    first..<(resumed?.timeMs?.div(Units.MS_PER_SECOND) ?: Long.MAX_VALUE)
 }
 
-/** A ride recovered after a crash goes on recording without a resume, only with a gap. */
-private val RESUMED = setOf(RideEventType.AUTO_RESUME, RideEventType.RESUME, RideEventType.GAP)
+private val PAUSED = setOf(RideEventType.AUTO_PAUSE, RideEventType.PAUSE)
+private val RESUMED = setOf(RideEventType.AUTO_RESUME, RideEventType.RESUME)
 
 private fun Lap?.outcome(stoppedAtMs: Long?): WorkoutStepOutcome = when {
     this == null -> WorkoutStepOutcome.NOT_RIDDEN
