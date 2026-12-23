@@ -45,6 +45,9 @@ public enum class RideEventType {
     SMS_FAILED,
     OFF_ROUTE,
     BACK_ON_ROUTE,
+
+    /** The GPS rate followed the battery (T28.0): explains a coarser track afterwards. */
+    GPS_RATE_CHANGED,
 }
 
 public data class RideEvent(val timeMs: Long, val type: RideEventType)

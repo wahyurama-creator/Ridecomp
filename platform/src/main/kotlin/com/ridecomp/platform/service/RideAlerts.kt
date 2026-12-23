@@ -17,7 +17,7 @@ internal fun alertFor(type: RideEventType): AlertPattern? = when (type) {
     RideEventType.OFF_ROUTE -> AlertPattern.LONG
     RideEventType.BACK_ON_ROUTE -> AlertPattern.DOUBLE
     RideEventType.START, RideEventType.PAUSE, RideEventType.RESUME, RideEventType.STOP, RideEventType.GAP,
-    RideEventType.LAP, RideEventType.REMINDER_ACK, RideEventType.INCIDENT_DETECTED,
+    RideEventType.LAP, RideEventType.REMINDER_ACK, RideEventType.GPS_RATE_CHANGED, RideEventType.INCIDENT_DETECTED,
     RideEventType.INCIDENT_CANCELLED, RideEventType.SOS_SENT, RideEventType.SMS_FAILED,
     -> null
 }

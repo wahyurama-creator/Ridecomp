@@ -195,6 +195,51 @@ public object BatteryModeConfig {
     public const val READ_INTERVAL_MS: Long = 30_000L
 }
 
+/** Slower GPS on long rides so the battery lasts (12-FEATURE-SPECS §3.1, Phase 28). */
+public object AdaptiveGpsConfig {
+    /** GPS intervals from normal to slowest. Slower than 5 s cuts corners and delays auto pause too much. */
+    public val INTERVALS_MS: List<Long> = listOf(GpsConfig.INTERVAL_MS, 3_000L, 5_000L)
+
+    /** Slowest while following a route: a longer step could jump over the cue right before a turn. */
+    public const val ROUTE_MAX_INTERVAL_MS: Long = 3_000L
+
+    public const val MS_PER_HOUR: Long = 60L * Units.MS_PER_MINUTE
+
+    /** Planned ride lengths to choose from, in hours. */
+    public val TARGET_HOURS: List<Int> = listOf(6, 10, 16, 24)
+
+    /** Battery kept for after the ride; the critical mode starts here too. */
+    public const val RESERVE_PERCENT: Int = BatteryModeConfig.CRITICAL_PERCENT
+
+    /** The use of battery is measured over at least this long, else one percent more or less decides. */
+    public const val MIN_MEASURE_MS: Long = 20L * Units.MS_PER_MINUTE
+
+    /** An older start of the measurement is dropped, so it follows how the phone is used now. */
+    public const val MAX_MEASURE_MS: Long = MS_PER_HOUR
+
+    /** Past the planned length the ride is taken to last this much longer. */
+    public const val MIN_REMAINING_MS: Long = MS_PER_HOUR
+
+    /** Slower below this battery life / remaining time, faster above the other; apart, so it does not flip. */
+    public const val SLOWER_BELOW: Double = 1.0
+    public const val FASTER_ABOVE: Double = 1.3
+
+    /** A pause this long says nothing about the use of battery while riding: measure anew after it. */
+    public const val LONG_BREAK_MS: Long = 5L * Units.MS_PER_MINUTE
+
+    /**
+     * Standing still at two fixes of a slow GPS in a row, only a move this many times the accuracy was ridden: rolling
+     * on in a queue counts, a position that wanders does not.
+     */
+    public const val STANDING_ACCURACY_FACTOR: Double = 3.0
+
+    /** Seconds kept back at most until the next fix of a slow GPS tells where they were ridden. */
+    public const val MAX_HELD_SAMPLES: Int = 10
+
+    /** The change stays announced on the ride screen this long. */
+    public const val NOTICE_MS: Long = 15L * Units.MS_PER_SECOND
+}
+
 /** Rider profile defaults (05-DATA-MODEL §1, 02-DESIGN §3.1). */
 public object ProfileDefaults {
     public const val WEIGHT_KG: Double = 70.0

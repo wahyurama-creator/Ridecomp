@@ -81,6 +81,21 @@ Tujuan utama: **ride tidak pernah hilang karena HP mati**.
 - Pengguna dapat menonaktifkan mode Hemat (bukan Kritis/Darurat checkpoint).
 - Setiap perubahan mode dicatat sebagai event.
 
+### 3.1 Ride panjang (jeda GPS adaptif, Fase 28)
+- Setting **"Ride panjang"**: Mati (default) / 6 / 10 / 16 / 24 jam, yaitu perkiraan lama ride.
+- Laju baterai diukur dari ride yang sedang berjalan, minimal 20 menit. Daya tahan = (persen − 10) ÷ laju; dibandingkan
+  dengan sisa waktu ride (minimal 1 jam).
+- Daya tahan kurang dari sisa waktu → jeda GPS naik satu tingkat (1 → 3 → 5 detik; paling lama 3 detik bila mengikuti
+  rute). Lebih dari 1,3× sisa waktu → turun satu tingkat. HP diisi → langsung 1 detik. Jeda ride ≥ 5 menit tidak ikut
+  diukur.
+- Rekaman tetap satu titik per detik: posisi dan jarak di antara dua fix dibagi rata sebelum disimpan. Kecepatan maksimum
+  dari satu fix harus didukung jarak yang ditempuh sejak fix sebelumnya.
+- Perubahan diumumkan 15 detik di layar ride, jedanya tetap terlihat di bar status, dan dicatat sebagai event. Berlaku
+  juga di mode Kritis; tanpa setting ini GPS tetap 1 Hz di semua mode.
+- Akibatnya jejak di tikungan lebih kasar, waktu segmen bisa meleset beberapa detik, dan segmen live yang dilewati di atas
+  ±36 km/jam pada jeda 5 detik bisa tidak muncul; disebutkan di setting. Geseran pendek di antrean (berhenti di dua fix
+  berurutan, kurang dari 3× akurasi) tidak dihitung sebagai jarak.
+
 ---
 
 ## 4. Profil aktivitas (PR-F)

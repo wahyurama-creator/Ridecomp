@@ -1,6 +1,7 @@
 package com.ridecomp.core.engine.recording
 
 import com.ridecomp.core.config.ActivityConfig
+import com.ridecomp.core.config.AdaptiveGpsConfig
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.ghost.Ghost
 import com.ridecomp.core.engine.ghost.RouteTimeline
@@ -77,6 +78,7 @@ public class RecordingSession(
 ) {
     private var recorder: RideRecorder? = null
     private val buffer = TrackPointBuffer()
+    private val spreader = SampleSpreader()
 
     /** Id of the ride being recorded, null when none. */
     public var activityId: Long? = null
@@ -217,14 +219,19 @@ public class RecordingSession(
         }
     }
 
-    /** Battery ≤ 5 %: write everything now so the ride survives the phone dying (12-FEATURE-SPECS §3). */
+    /**
+     * Battery ≤ 5 %: write now so the ride survives the phone dying (12-FEATURE-SPECS §3). With a slow GPS up to
+     * [AdaptiveGpsConfig.MAX_HELD_SAMPLES] seconds still wait for a fix and are not included (D-240).
+     */
     public suspend fun emergencyCheckpoint(nowMs: Long) {
+        // The seconds that still wait for a fix follow with it: stored now they would be a jump in the ride.
         flush(nowMs)
     }
 
     private suspend fun persist(output: RecorderOutput, nowMs: Long) {
         val id = activityId ?: return
-        output.sample?.let(buffer::add)
+        output.sample?.let { spreader.add(it, output.isSampleHeld).forEach(buffer::add) }
+        if (output.live.status != RideStatus.RECORDING) spreader.release().forEach(buffer::add)
         if (output.events.isNotEmpty()) safely("events") { repository.appendEvents(id, output.events) }
         val laps = listOfNotNull(output.correctedLap) + output.laps
         laps.forEach { lap -> safely("lap") { repository.saveLap(id, lap) } }
@@ -261,6 +268,7 @@ public class RecordingSession(
     private fun end() {
         recorder = null
         activityId = null
+        spreader.release()
         buffer.onFlushed(buffer.size, 0L)
     }
 

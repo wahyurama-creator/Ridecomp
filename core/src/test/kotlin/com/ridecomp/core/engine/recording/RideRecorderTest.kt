@@ -28,8 +28,9 @@ internal const val RIDE_SIM_START_MS = 1_767_225_600_000L
 internal class RideSimulator(
     settings: RideSettings = RideSettings(drinkIntervalMin = null, eatIntervalMin = null),
     context: RideContext = RideContext(),
+    altitudeSource: AltitudeSource = AltitudeSource.GPS,
 ) {
-    val recorder = RideRecorder(settings, AltitudeSource.GPS, context = context)
+    val recorder = RideRecorder(settings, altitudeSource, context = context)
     var second = 0L
     var northM = 0.0
     val events = mutableListOf<RideEventType>()
