@@ -65,11 +65,13 @@ class LoadRideHeatmapUseCaseTest {
 
     @Test
     fun `the map opens on the rides near the newest one`() = runTest {
-        val rides = mapOf(1L to ride(10, latDeg = -7.01), 2L to ride(10, latDeg = 3.0), 3L to ride(10))
+        // The newest ride goes on 50 km further after a break; ride 2 is a holiday.
+        val afterBreak = ride(10, latDeg = -6.5).map { it.copy(bucket = it.bucket + 100) }
+        val rides = mapOf(1L to ride(10, latDeg = -7.01), 2L to ride(10, latDeg = 3.0), 3L to ride(10) + afterBreak)
 
-        val corners = load(FakeHeatmap(rides)).last().focusCorners()
+        val corners = load(FakeHeatmap(rides)).last().focus
 
-        assertEquals(listOf(-7.01, -7.0 + 9 * 0.0005), corners.map { it.latDeg })
-        assertEquals(emptyList(), load(FakeHeatmap(emptyMap())).last().focusCorners())
+        assertEquals(listOf(-7.01, -6.5 + 9 * 0.0005), corners.map { it.latDeg })
+        assertEquals(emptyList(), load(FakeHeatmap(emptyMap())).last().focus)
     }
 }

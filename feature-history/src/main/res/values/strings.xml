@@ -54,6 +54,7 @@
     <string name="heatmap_entry_subtitle">Every road you have ridden</string>
     <string name="heatmap_loading">Loading rides…</string>
     <string name="heatmap_empty">No ride with GPS yet</string>
+    <string name="heatmap_failed">Some rides could not be read</string>
     <plurals name="heatmap_limited">
         <item quantity="one">Showing the newest ride</item>
         <item quantity="other">Showing the %1$d newest rides</item>

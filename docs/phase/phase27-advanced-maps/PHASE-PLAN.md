@@ -11,7 +11,15 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 
 ## Daftar task (draf awal, disempurnakan saat fase dimulai)
 - [ ] T27.0 Reroute otomatis: hitung ulang jalur balik ke rute dari posisi off-route memakai graph OSM offline.
-- [ ] T27.1 Heatmap pribadi: agregasi track semua ride tersimpan, render overlay di peta (perhatian anggaran performa HP low-end — lihat batasan performa di `../../../CLAUDE.md`).
+- [ ] T27.1 Peta semua ride (heatmap pribadi). Cara kerja:
+  - Dibuka dari Riwayat, kartu "Peta semua ride". Memakai layar peta detail yang sudah ada (zoom, 2D/3D, offline).
+  - Setiap ride jadi satu garis setengah transparan. Jalan yang sering dilewati tampak lebih pekat; tidak perlu
+    menghitung kepadatan.
+  - Database merata-ratakan posisi per 5 detik, lalu titik yang tidak mengubah bentuk garis dibuang (toleransi 8 m).
+  - Dibaca satu ride per kali, terbaru dulu, tampil bertahap. Paling banyak 60.000 titik; di atas itu ride terlama
+    tidak ditampilkan dan jumlahnya disebutkan.
+  - Peta dibuka di sekitar ride terbaru (radius 30 km), bukan seluruh dunia.
+  - Tidak ada tabel, dependency, izin, atau pengiriman data baru.
 - [ ] T27.2 Evaluasi sumber data DEM offline per provinsi (ukuran, lisensi, format) → persetujuan pemilik.
 - [ ] T27.3 Koreksi perhitungan tanjakan memakai DEM (D-148).
 

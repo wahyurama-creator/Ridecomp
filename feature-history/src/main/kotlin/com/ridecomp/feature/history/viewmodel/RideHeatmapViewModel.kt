@@ -7,7 +7,6 @@ import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.usecase.LoadRideHeatmapUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
-import com.ridecomp.core.usecase.focusCorners
 import com.ridecomp.ui.map.MapPoint
 import com.ridecomp.ui.map.MapSource
 import com.ridecomp.ui.udf.NoEffect
@@ -30,6 +29,8 @@ data class RideHeatmapUiState(
     val rideCount: Int = 0,
     val isLoading: Boolean = true,
     val isLimited: Boolean = false,
+    /** Some rides could not be read; the others are on the map. */
+    val isLoadFailed: Boolean = false,
     val regionPaths: ImmutableList<String> = persistentListOf(),
 )
 
@@ -50,14 +51,16 @@ class RideHeatmapViewModel(
             loadHeatmap().map { heatmap ->
                 RideHeatmapUiState(
                     rides = heatmap.lines.map { it.toMapPoints() }.toImmutableList(),
-                    focus = heatmap.focusCorners().toMapPoints(),
+                    focus = heatmap.focus.toMapPoints(),
                     rideCount = heatmap.rideCount,
                     isLoading = !heatmap.isComplete,
                     isLimited = heatmap.isLimited,
+                    isLoadFailed = heatmap.hasFailed,
                 )
-            }.flowOn(dispatchers.default).collect { update ->
-                updateState { update.copy(focus = focus.ifEmpty { update.focus }, regionPaths = regionPaths) }
-            }
+            }.flowOn(dispatchers.default)
+                .collect { update ->
+                    updateState { update.copy(focus = focus.ifEmpty { update.focus }, regionPaths = regionPaths) }
+                }
         }
         viewModelScope.launch {
             observeMaps().collect { maps -> updateState { copy(regionPaths = maps.map { it.path }.toImmutableList()) } }

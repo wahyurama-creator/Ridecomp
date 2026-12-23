@@ -55,6 +55,7 @@
     <string name="heatmap_entry_subtitle">Semua jalan yang pernah kamu lewati</string>
     <string name="heatmap_loading">Memuat ride…</string>
     <string name="heatmap_empty">Belum ada ride dengan GPS</string>
+    <string name="heatmap_failed">Sebagian ride tidak bisa dibaca</string>
     <plurals name="heatmap_limited">
         <item quantity="other">Menampilkan %1$d ride terbaru</item>
     </plurals>

@@ -96,6 +96,24 @@ class RideCompDatabaseTest {
     }
 
     @Test
+    fun the_line_of_a_ride_is_averaged_per_stretch_of_time_and_shows_gaps() = runTest {
+        val dao = db.activityDao()
+        val id = dao.insert(activity(DbNames.ActivityStatus.FINISHED, 1))
+        val newer = dao.insert(activity(DbNames.ActivityStatus.FINISHED, 2))
+        dao.insert(activity(DbNames.ActivityStatus.RECORDING, 3))
+        val points = listOf(0L to -7.0, 4_000L to -7.2, 5_000L to -7.4, 60_000L to -7.6)
+        val withoutGps = point(id, 30_000).copy(lat = null, lon = null)
+        db.trackPointDao().insertAll(points.map { (t, lat) -> point(id, t).copy(lat = lat) } + withoutGps)
+
+        val line = db.trackPointDao().getBucketedLine(id, bucketMs = 5_000)
+
+        assertEquals(listOf(newer, id), dao.getFinishedIds())
+        assertEquals(listOf(0L, 1L, 12L), line.map { it.bucket })
+        assertEquals(-7.1, line.first().lat, 1e-9)
+        assertEquals(emptyList(), db.trackPointDao().getBucketedLine(newer, bucketMs = 5_000))
+    }
+
+    @Test
     fun track_points_are_read_in_chunks_and_reflush_is_idempotent() = runTest {
         val id = db.activityDao().insert(activity(DbNames.ActivityStatus.RECORDING, 1))
         val pointDao = db.trackPointDao()

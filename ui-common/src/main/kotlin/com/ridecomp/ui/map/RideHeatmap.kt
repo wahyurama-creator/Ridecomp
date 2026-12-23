@@ -1,6 +1,7 @@
 package com.ridecomp.ui.map
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,9 +40,10 @@ fun RideHeatmapScreen(
                 description = title,
                 modifier = Modifier.matchParentSize(),
             )
-            val hasNoTiles = !mapSource.hasTiles && regionPaths.isEmpty()
-            val text = note ?: if (hasNoTiles) stringResource(R.string.map_detail_no_tiles) else null
-            if (text != null) MapNote(text, Modifier.align(Alignment.TopCenter))
+            Column(Modifier.align(Alignment.TopCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (note != null) MapNote(note)
+                if (!mapSource.hasTiles && regionPaths.isEmpty()) MapNote(stringResource(R.string.map_detail_no_tiles))
+            }
         }
     }
 }

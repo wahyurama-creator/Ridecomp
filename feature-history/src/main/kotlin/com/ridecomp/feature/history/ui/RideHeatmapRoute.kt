@@ -36,6 +36,7 @@ fun RideHeatmapRoute(
 @Composable
 private fun heatmapNote(state: RideHeatmapUiState): String? = when {
     state.isLoading -> stringResource(R.string.heatmap_loading)
+    state.isLoadFailed -> stringResource(R.string.heatmap_failed)
     state.rides.isEmpty() -> stringResource(R.string.heatmap_empty)
     state.isLimited -> pluralStringResource(R.plurals.heatmap_limited, state.rideCount, state.rideCount)
     else -> null

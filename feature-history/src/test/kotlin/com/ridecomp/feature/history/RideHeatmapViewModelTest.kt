@@ -73,6 +73,24 @@ class RideHeatmapViewModelTest {
     }
 
     @Test
+    fun `a ride that cannot be read ends the loading and keeps the others`() = runTest {
+        val viewModel = viewModel(
+            object : HeatmapRepository {
+                override suspend fun rideIds() = (11L downTo 1L).toList()
+
+                override suspend fun line(activityId: Long, bucketMs: Long): List<HeatmapPoint> {
+                    check(activityId != 1L) { "disk I/O error" }
+                    return listOf(HeatmapPoint(0, -7.0, 110.0), HeatmapPoint(1, -7.0, 110.01))
+                }
+            },
+        )
+
+        val state = viewModel.uiState.value
+        assertEquals(10, state.rides.size)
+        assertTrue(state.isLoadFailed && !state.isLoading)
+    }
+
+    @Test
     fun `without rides the map stays empty`() = runTest {
         val viewModel = viewModel(
             object : HeatmapRepository {
