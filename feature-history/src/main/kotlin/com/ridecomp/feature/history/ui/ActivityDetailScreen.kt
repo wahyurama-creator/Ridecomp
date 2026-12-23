@@ -128,6 +128,8 @@ fun ActivityDetailRoute(
     onOpenProfile: () -> Unit = {},
     /** The "Results" card (T11.7), from the app: shown below the totals. */
     resultsContent: (@Composable () -> Unit)? = null,
+    /** The workout against its plan (T23.4). */
+    onOpenWorkoutResult: () -> Unit = {},
     viewModel: ActivityDetailViewModel = koinViewModel { parametersOf(activityId) },
 ) {
     val context = LocalContext.current
@@ -158,6 +160,7 @@ fun ActivityDetailRoute(
         onOpenSensors = onOpenSensors,
         onOpenProfile = onOpenProfile,
         resultsContent = resultsContent,
+        onOpenWorkoutResult = onOpenWorkoutResult,
         onOpenStravaActivity = { stravaId ->
             try {
                 context.startActivity(
@@ -195,6 +198,8 @@ fun ActivityDetailScreen(
     onOpenProfile: () -> Unit = {},
     /** The "Results" card (T11.7), from the app: shown below the totals. */
     resultsContent: (@Composable () -> Unit)? = null,
+    /** The workout against its plan (T23.4). */
+    onOpenWorkoutResult: () -> Unit = {},
 ) {
     val activity = state.activity
     ScreenScaffold(
@@ -230,6 +235,7 @@ fun ActivityDetailScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap)) {
                             if (state.route.size >= MIN_LINE_POINTS) RouteSketch(state, mapSource)
                             Totals(activity.totals, format)
+                            state.workoutResult?.let { WorkoutResultCard(it, onOpenWorkoutResult) }
                             resultsContent?.invoke()
                         }
                     }

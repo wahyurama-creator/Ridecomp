@@ -183,4 +183,29 @@
     <string name="detail_ftp_weight">Berdasarkan berat %1$s kg dan perkiraan FTP %2$d W</string>
     <string name="history_open_map">Buka peta interaktif</string>
     <string name="history_map_title">Peta aktivitas</string>
+
+    <!-- Workout result (T23.4) -->
+    <string name="workout_result_title">Hasil workout</string>
+    <string name="workout_result_card_percent">%1$d%% waktu di dalam target</string>
+    <string name="workout_result_no_target">Tidak ada target yang terukur</string>
+    <string name="workout_result_percent">%1$d%%</string>
+    <string name="workout_result_in_target">waktu di dalam target</string>
+    <string name="workout_result_per_step">Per step · rencana vs aktual</string>
+    <string name="workout_result_col_step">Step</string>
+    <string name="workout_result_col_target">Target</string>
+    <string name="workout_result_col_actual">Aktual</string>
+    <string name="workout_result_col_fit">Pas</string>
+    <string name="workout_result_kind_warmup">Pemanasan</string>
+    <string name="workout_result_kind_work">Interval</string>
+    <string name="workout_result_kind_recovery">Recovery</string>
+    <string name="workout_result_kind_cooldown">Pendinginan</string>
+    <string name="workout_result_step_round">%1$s %2$d</string>
+    <string name="workout_result_range">%1$s–%2$s %3$s</string>
+    <string name="workout_result_skipped">Dilewati</string>
+    <string name="workout_result_ended_early">Ride selesai di sini</string>
+    <string name="workout_result_not_ridden">Tidak dijalani</string>
+    <string name="workout_result_legend_in">pas target</string>
+    <string name="workout_result_legend_above">di atas</string>
+    <string name="workout_result_legend_below">di bawah</string>
+    <string name="workout_result_missing">Ride ini tidak memakai workout.</string>
 </resources>

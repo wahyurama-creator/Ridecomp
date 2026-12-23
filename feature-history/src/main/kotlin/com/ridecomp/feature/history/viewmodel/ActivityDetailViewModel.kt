@@ -22,6 +22,7 @@ import com.ridecomp.core.usecase.GetLapsUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.HrMaxSource
 import com.ridecomp.core.usecase.LoadActivityAnalysisUseCase
+import com.ridecomp.core.usecase.LoadWorkoutResultUseCase
 import com.ridecomp.core.usecase.ObserveActivityUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
@@ -33,6 +34,7 @@ import com.ridecomp.core.usecase.SaveActivityFileUseCase
 import com.ridecomp.core.usecase.SaveRideAsRouteUseCase
 import com.ridecomp.core.usecase.ShareActivityFileUseCase
 import com.ridecomp.core.usecase.SuggestExportFileNameUseCase
+import com.ridecomp.core.usecase.WorkoutResult
 import com.ridecomp.core.usecase.ZoneTimeSlice
 import com.ridecomp.core.usecase.isDuration
 import com.ridecomp.core.usecase.routeGaps
@@ -83,6 +85,8 @@ data class ActivityDetailUiState(
     val isAnalysisLoaded: Boolean = false,
     /** The rider closed the "Pasang sensor detak jantung" card for good (T11.5); hidden until known. */
     val isHeartRateTipDismissed: Boolean = true,
+    /** The ridden workout against its plan (T23.4); null for a ride without one. */
+    val workoutResult: WorkoutResult? = null,
 ) {
     val hasHeartRate: Boolean get() = sections.any { it.kind == AnalysisSectionKind.HEART_RATE }
 
@@ -153,6 +157,7 @@ data class ActivityDetailUseCases(
     val dismissTip: DismissTipUseCase,
     val hasBarometer: HasBarometerUseCase,
     val saveAsRoute: SaveRideAsRouteUseCase,
+    val loadWorkoutResult: LoadWorkoutResultUseCase,
 )
 
 /** Activity detail (T1.13): totals, charts, laps; export/share FIT & GPX (T1.14); delete. */
@@ -194,6 +199,10 @@ class ActivityDetailViewModel(
             observeActivity(activityId).collect { activity ->
                 updateState { copy(activity = activity, isMissing = activity == null) }
             }
+        }
+        viewModelScope.launch {
+            val result = withContext(dispatchers.default) { useCases.loadWorkoutResult(activityId) }
+            updateState { copy(workoutResult = result) }
         }
         viewModelScope.launch {
             useCases.observeGuide().collect { guide ->
