@@ -1,6 +1,6 @@
 ---
 Phase: phase29-advanced-analysis
-Status: review
+Status: done
 Depends on: T29.0 (mockup)
 Related: T29.1b (UI ghost), T29.2 (bandingkan ride), BUGS.md
 ---
@@ -9,7 +9,7 @@ Related: T29.1b (UI ghost), T29.2 (bandingkan ride), BUGS.md
 
 **Tanggal:** 2026-12-23
 **Branch:** `feature/T29.1a-ghost-engine`
-**Status:** Menunggu diterima pemilik
+**Status:** Diterima pemilik 2026-12-23
 
 ## 1. Ringkasan
 Rekaman ride kini bisa dibandingkan langsung dengan ride lama di rute yang sama: selisih waktu, jarak ke ghost, dan posisi

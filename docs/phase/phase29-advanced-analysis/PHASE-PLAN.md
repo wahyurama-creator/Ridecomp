@@ -13,7 +13,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 
 ## Daftar task
 - [x] T29.0 Mockup UI: pilih ghost di layar pra-ride, selisih waktu di layar ride, layar bandingkan 2 ride. Canvas baru: [RideComp Fase 29](https://claude.ai/artifact/A5ehsWXQG4uNqYkrZukGHv) (9.1–9.10), karena canvas lama tidak bisa dibuka dari akun yang dipakai agent.
-- [ ] T29.1a Mesin ghost di `:core` dan ride acuan di Room (v15→v16), pulih setelah crash.
+- [x] T29.1a Mesin ghost di `:core` dan ride acuan di Room (v15→v16), pulih setelah crash.
 - [ ] T29.1b UI ghost di layar pra-ride (hanya bila rute punya riwayat, D-225), layar ride, dan halaman peta (D-224).
 - [ ] T29.2 Bandingkan dua ride dari detail ride: per km dan segmen pribadi yang sama.
 - [ ] T29.3 Selisih live di segmen memakai laju rekor yang sebenarnya.
