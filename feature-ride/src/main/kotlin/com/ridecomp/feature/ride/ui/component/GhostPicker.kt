@@ -63,11 +63,10 @@ fun GhostPicker(
     route: Route,
     formatter: UnitFormatter,
     onToggle: (Boolean) -> Unit,
-    onSelect: (activityId: Long) -> Unit,
+    onChange: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val chosen = choice.chosen ?: return
-    var isSheetOpen by rememberSaveable { mutableStateOf(false) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
         SectionHeader(stringResource(R.string.pre_ride_ghost), horizontalPadding = RideCompDimens.none)
         ListCard {
@@ -90,21 +89,9 @@ fun GhostPicker(
             }
             if (choice.isOn) {
                 HorizontalDivider(color = RideCompTheme.colors.divider)
-                ChosenGhost(chosen, route, formatter, onChange = { isSheetOpen = true }.takeIf { choice.hasOthers })
+                ChosenGhost(chosen, route, formatter, onChange = onChange.takeIf { choice.hasOthers })
             }
         }
-    }
-    if (isSheetOpen) {
-        GhostSheet(
-            choice = choice,
-            route = route,
-            formatter = formatter,
-            onSelect = {
-                isSheetOpen = false
-                onSelect(it)
-            },
-            onDismiss = { isSheetOpen = false },
-        )
     }
 }
 
@@ -136,7 +123,7 @@ private fun ChosenGhost(ghost: GhostCandidate, route: Route, formatter: UnitForm
 /** "Pilih ghost" (mockup 9.2): the choice counts once it is confirmed. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GhostSheet(
+fun GhostSheet(
     choice: GhostChoice,
     route: Route,
     formatter: UnitFormatter,
@@ -273,7 +260,7 @@ private fun GhostPickerPreview() {
     val formatter = UnitFormatter(UnitSystem.METRIC)
     RideCompPreview {
         Column {
-            GhostPicker(choice, previewRoute, formatter, onToggle = {}, onSelect = {})
+            GhostPicker(choice, previewRoute, formatter, onToggle = {}, onChange = {})
             GhostList(choice, previewRoute, formatter, onSelect = {})
         }
     }

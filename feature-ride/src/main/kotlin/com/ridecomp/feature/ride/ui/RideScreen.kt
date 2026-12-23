@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -218,7 +219,7 @@ fun RideScreen(
     }
     // Before every early return: a pause or an incident must not lose the rider's page.
     val pagerState = rememberPagerState { screens.size }
-    KeepPageEffect(pagerState, screens)
+    FirstPageEffect(pagerState, screens)
     val incident = live.value.incident
     if (incident is IncidentState.Countdown) {
         IncidentCountdown(incident, live.value.nowMs, contactNames, onIncident, modifier)
@@ -247,6 +248,7 @@ fun RideScreen(
         LaunchedEffect(pagerState) { pagerState.scrollToPage(pagerState.currentPage) }
         HorizontalPager(
             state = pagerState,
+            key = screens::pageKey,
             modifier = Modifier.weight(1f).pointerInput(Unit) {
                 detectTapGestures(onDoubleTap = { isStatusBarVisible = !isStatusBarVisible })
             },
@@ -345,19 +347,26 @@ private fun RidePage.showsGhostStrip(hasWorkoutStrip: Boolean, isTall: Boolean):
 }
 
 /**
- * The ghost is read after the start, so its page arrives in front of the others: whoever has turned to another
- * page stays there, and the first place shows the new first page.
+ * The ghost is read after the start, so its page arrives in front of the others. The pager's keys keep a rider who
+ * has turned to another page there, also in the middle of a swipe; whoever is on the first page gets the new first one.
  */
 @Composable
-private fun KeepPageEffect(pagerState: PagerState, screens: List<RidePage>) {
-    val shown = remember { mutableStateOf(screens) }
+private fun FirstPageEffect(pagerState: PagerState, screens: List<RidePage>) {
+    val wasFirst = remember(screens) { Snapshot.withoutReadObservation { pagerState.currentPage == 0 } }
     LaunchedEffect(screens) {
-        val page = shown.value.getOrNull(pagerState.currentPage)
-        shown.value = screens
-        val index = screens.indexOf(page)
-        if (pagerState.currentPage > 0 && index >= 0 && index != pagerState.currentPage) pagerState.scrollToPage(index)
+        if (wasFirst) pagerState.scrollToPage(0)
     }
 }
+
+/** Data pages count by their place among each other: two of them may have the same fields. */
+private fun List<RidePage>.pageKey(index: Int): String = when (this[index]) {
+    is RidePage.Data -> DATA_PAGE_KEY + take(index).count { it is RidePage.Data }
+    RidePage.Ghost -> "ghost"
+    RidePage.Navigation -> "map"
+    RidePage.Workout -> "workout"
+}
+
+private const val DATA_PAGE_KEY = "data"
 
 /**
  * Page order Utama · Peta · Tanjakan · Lap (13-UI-SCREENS §2 PageIndicator, 02-DESIGN §3.4): the map
@@ -456,7 +465,8 @@ private fun NavigationPage(
     val racing = current.ghost?.takeIf { followsRoute && it.phase == GhostPhase.RACING }
     val ghost = racing?.ghostAlongM?.let { route?.line?.pointAt(it) }
     Column(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            val hasLabelRoom = maxHeight >= RideCompDimens.ghostLabelMinMapHeight
             if (isTileMap) {
                 RideMap(route.takeIf { followsRoute }, map, live, ghost, Modifier.fillMaxSize())
             } else {
@@ -470,13 +480,16 @@ private fun NavigationPage(
                     ghost = ghost,
                 )
             }
-            BackToStartButton(
-                isOn = map.isBackToStart,
-                onClick = onToggleBackToStart,
-                modifier = Modifier.align(Alignment.TopStart).padding(RideCompDimens.spacingSm),
-            )
-            racing?.let {
-                GhostMapLabel(it, formatter, Modifier.align(Alignment.TopEnd).padding(RideCompDimens.spacingSm))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(RideCompDimens.spacingSm),
+                horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+            ) {
+                BackToStartButton(isOn = map.isBackToStart, onClick = onToggleBackToStart)
+                racing?.takeIf { hasLabelRoom }?.let {
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopEnd) {
+                        GhostMapLabel(it, formatter)
+                    }
+                }
             }
         }
         if (map.isBackToStart) {

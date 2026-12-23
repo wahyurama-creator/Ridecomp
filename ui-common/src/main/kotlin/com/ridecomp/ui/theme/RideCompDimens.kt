@@ -149,6 +149,9 @@ object RideCompDimens {
     val ghostMarkerSize = 28.dp
     val ghostMarkerInset = 4.dp
     val riderMarkerSize = 16.dp
+
+    /** On a lower map (short screen with a banner) the label would hide the rider. */
+    val ghostLabelMinMapHeight = 160.dp
     val ghostOneDataRowMinHeight = 340.dp
     val ghostTwoDataRowsMinHeight = 430.dp
 
