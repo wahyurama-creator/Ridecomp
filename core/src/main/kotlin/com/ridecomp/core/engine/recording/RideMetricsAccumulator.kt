@@ -47,6 +47,9 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
     private val filter = GpsFilter()
     private val distance = DistanceTracker(alongRoute = alongRoute)
     private val speedSmoother = ExponentialSmoother(GpsConfig.SPEED_EMA_ALPHA)
+
+    /** For the maximum: a fix of a slow GPS weighs no more here, so one wrong speed never becomes the maximum. */
+    private val maxSpeedSmoother = ExponentialSmoother(GpsConfig.SPEED_EMA_ALPHA)
     private var previousFix: LocationFix? = null
     private var tentativeMovingMs: Long = 0
 
@@ -101,7 +104,8 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
             }
             val speed = fix.speedMps ?: derivedSpeedMps(fix)
             if (speed != null) {
-                val smoothed = speedSmoother.add(speed, speedAlpha(fix))
+                speedSmoother.add(speed, speedAlpha(fix))
+                val smoothed = maxSpeedSmoother.add(speed, GpsConfig.speedAlphaFor(fix.accuracyM))
                 if (mode == CountingMode.COUNT && smoothed > maxSpeedMps) maxSpeedMps = smoothed
             }
             previousFix = fix
@@ -164,6 +168,9 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
 
     /** True when this second's speed comes from a wheel sensor (reliable at standstill). */
     public val isWheelSpeed: Boolean get() = wheelSpeedMps != null
+
+    /** The GPS runs slower than once a second (T28.0). */
+    public val isSlowGps: Boolean get() = appliedIntervalMs > GpsConfig.INTERVAL_MS
 
     /** True when the last accepted fix is recent enough to use. */
     public fun isFixFresh(nowMs: Long): Boolean = latestFix?.let { nowMs - it.timeMs <= maxFixAgeMs } == true

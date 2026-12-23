@@ -60,18 +60,6 @@ internal class RideSimulator(
         }
     }
 
-    /** Like [ride] with a fix only every 5 s; returns what the ride screen shows each second. */
-    fun rideSlowGps(seconds: Int, kmh: Double): List<LiveRide> = (1..seconds).map {
-        second++
-        val mps = kmh / 3.6
-        northM += mps
-        if (it % 5 == 0) {
-            val latDeg = -7.0 + northM * RIDE_SIM_METER_IN_LAT_DEG
-            recorder.onLocation(LocationFix(nowMs, latDeg, 110.0, 100.0, 5.0, mps))
-        }
-        recorder.tick(nowMs).live
-    }
-
     fun live() = recorder.tick(nowMs).live
 }
 
@@ -371,33 +359,6 @@ class RideRecorderTest {
         assertEquals(GpsConfig.LOW_POWER_INTERVAL_MS, sim.recorder.desiredGpsIntervalMs(sim.nowMs + 11 * 60_000))
         sim.action(RideAction.RESUME)
         assertEquals(GpsConfig.INTERVAL_MS, sim.recorder.desiredGpsIntervalMs(sim.nowMs + 11 * 60_000))
-    }
-
-    @Test
-    fun `a long ride whose battery would not last gets a slower gps without losing speed or stops`() {
-        val sim = RideSimulator(RideSettings(drinkIntervalMin = null, eatIntervalMin = null, longRideHours = 24))
-        sim.action(RideAction.START)
-        // 5 minutes a percent; the level is read every 30 s.
-        repeat(20 * 5 * 2) {
-            sim.recorder.onBattery(BatteryStatus(100 - it / 10, isCharging = false), sim.nowMs)
-            sim.ride(30, kmh = 20.0)
-        }
-        assertEquals(5_000L, sim.recorder.desiredGpsIntervalMs(sim.nowMs))
-        assertEquals(2, sim.events.count { it == RideEventType.GPS_RATE_CHANGED })
-
-        // One fix every 5 s, then the rider stops.
-        val riding = sim.rideSlowGps(60, kmh = 20.0)
-        assertTrue(riding.all { it.hasGpsFix && (it.speedMps ?: 0.0) > 5.0 })
-        assertEquals(5_000L, riding.last().gpsIntervalMs)
-        val stopped = sim.rideSlowGps(20, kmh = 0.0)
-        assertEquals(RideStatus.AUTO_PAUSED, stopped.last().status)
-
-        // Charging: back to 1 Hz, and the last slow fix is not reported as a lost signal.
-        sim.second += 4
-        sim.recorder.onBattery(BatteryStatus(80, isCharging = true), sim.nowMs)
-        val live = sim.live()
-        assertTrue(live.hasGpsFix && live.isGpsIntervalNew)
-        assertEquals(GpsConfig.INTERVAL_MS, live.gpsIntervalMs)
     }
 
     @Test

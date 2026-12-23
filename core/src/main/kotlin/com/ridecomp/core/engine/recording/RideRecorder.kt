@@ -179,8 +179,15 @@ public class RideRecorder(
         settings.lightReminderMinutesBefore,
     )
     private val battery = BatteryModePolicy(settings.isBatterySaverEnabled)
-    private val adaptiveGps = AdaptiveGpsPolicy(settings.longRideHours.takeIf { context.isGpsEnabled })
+    private val adaptiveGps = AdaptiveGpsPolicy(
+        targetHours = settings.longRideHours.takeIf { context.isGpsEnabled },
+        isFollowingRoute = context.routePoints.isNotEmpty(),
+    )
     private var gpsIntervalChangedAtMs: Long? = null
+
+    /** False in the seconds between two fixes of a slow GPS: the old position says nothing new then (T28.0). */
+    private var isPositionNew = true
+    private var usedFixTimeMs: Long? = null
     private val pendingEvents = mutableListOf<RideEvent>()
     private var pendingBatteryChange: BatteryModeChange? = null
     private var status = RideStatus.IDLE
@@ -329,7 +336,10 @@ public class RideRecorder(
         val isGap = metrics.onTickInterval(interval, mode)
         if (isGap && RideStateMachine.isActive(status)) pendingEvents += RideEvent(nowMs, RideEventType.GAP)
         lastTickMs = nowMs
-        evaluateAutoPause(nowMs)
+        val fixTimeMs = metrics.latestFix?.timeMs
+        isPositionNew = !metrics.isSlowGps || fixTimeMs != usedFixTimeMs
+        usedFixTimeMs = fixTimeMs
+        if (isPositionNew || metrics.isWheelSpeed) evaluateAutoPause(nowMs)
         updateGuidance(nowMs)
         val elevationSnapshot = updateElevation(nowMs)
         estimatedPowerW = null
@@ -379,7 +389,7 @@ public class RideRecorder(
     /** Route following, live segments and the ghost, from the fresh fix while riding. */
     private fun updateGuidance(nowMs: Long) {
         val isRiding = status == RideStatus.RECORDING || status == RideStatus.AUTO_PAUSED
-        val freshFix = metrics.latestFix?.takeIf { metrics.isFixFresh(nowMs) }
+        val freshFix = metrics.latestFix?.takeIf { isPositionNew && metrics.isFixFresh(nowMs) }
         val speed = metrics.currentSpeedMps(nowMs) ?: 0.0
         route.onSecond(isRiding, freshFix, nowMs, speed, metrics.averageSpeedMps())?.let {
             pendingEvents += RideEvent(nowMs, it)

@@ -11,14 +11,16 @@ import com.ridecomp.core.config.AdaptiveGpsConfig
  * - One step at a time, then the use is measured anew, because the step changes it.
  * - Charging returns to the normal rate at once.
  */
-public class AdaptiveGpsPolicy(targetHours: Int?) {
+public class AdaptiveGpsPolicy(targetHours: Int?, isFollowingRoute: Boolean = false) {
+    private val intervalsMs = AdaptiveGpsConfig.INTERVALS_MS
+        .filter { !isFollowingRoute || it <= AdaptiveGpsConfig.ROUTE_MAX_INTERVAL_MS }
     private val targetMs: Long? = targetHours?.let { it * AdaptiveGpsConfig.MS_PER_HOUR }
     private val drops = ArrayDeque<Drop>()
     private var lastPercent: Int? = null
     private var step = 0
 
     /** GPS interval to use while riding. */
-    public val intervalMs: Long get() = AdaptiveGpsConfig.INTERVALS_MS[step]
+    public val intervalMs: Long get() = intervalsMs[step]
 
     /** The moment the level reached [percent]. */
     private class Drop(val percent: Int, val timeMs: Long)
@@ -30,7 +32,9 @@ public class AdaptiveGpsPolicy(targetHours: Int?) {
         lastPercent = status.percent
         val next = when {
             status.isCharging -> 0.also { drops.clear() }
-            previous == null || status.percent >= previous -> step
+            // The gauge corrected itself upwards: what was measured before no longer fits.
+            previous != null && status.percent > previous -> step.also { drops.clear() }
+            previous == null || status.percent == previous -> step
             else -> onDrop(Drop(status.percent, nowMs), target - elapsedMs)
         }
         val isChanged = next != step
@@ -53,7 +57,7 @@ public class AdaptiveGpsPolicy(targetHours: Int?) {
             ratio < AdaptiveGpsConfig.SLOWER_BELOW -> step + 1
             ratio > AdaptiveGpsConfig.FASTER_ABOVE -> step - 1
             else -> step
-        }.coerceIn(AdaptiveGpsConfig.INTERVALS_MS.indices)
+        }.coerceIn(intervalsMs.indices)
         if (next != step) {
             drops.clear()
             drops.addLast(drop)

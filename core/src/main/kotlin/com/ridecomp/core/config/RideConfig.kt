@@ -200,6 +200,9 @@ public object AdaptiveGpsConfig {
     /** GPS intervals from normal to slowest. Slower than 5 s cuts corners and delays auto pause too much. */
     public val INTERVALS_MS: List<Long> = listOf(GpsConfig.INTERVAL_MS, 3_000L, 5_000L)
 
+    /** Slowest while following a route: a longer step could jump over the cue right before a turn. */
+    public const val ROUTE_MAX_INTERVAL_MS: Long = 3_000L
+
     public const val MS_PER_HOUR: Long = 60L * Units.MS_PER_MINUTE
 
     /** Planned ride lengths to choose from, in hours. */

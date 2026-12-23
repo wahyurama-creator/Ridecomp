@@ -72,6 +72,24 @@ class AdaptiveGpsPolicyTest {
     }
 
     @Test
+    fun `following a route the gps slows down less`() {
+        val policy = AdaptiveGpsPolicy(24, isFollowingRoute = true)
+
+        assertEquals(3_000L, policy.drain(from = 100, to = 20, minutesPerPercent = 5).last())
+    }
+
+    @Test
+    fun `a level that rises without a charger starts the measurement anew`() {
+        val policy = AdaptiveGpsPolicy(10)
+        policy.drain(from = 100, to = 80, minutesPerPercent = 3)
+        assertEquals(5_000L, policy.intervalMs)
+
+        // The gauge corrects itself to 83 % and falls back slowly at first: too short to judge.
+        policy.read(83)
+        assertEquals(listOf(5_000L, 5_000L), policy.drain(from = 82, to = 81, minutesPerPercent = 15))
+    }
+
+    @Test
     fun `past the planned length an hour more is kept in mind`() {
         val policy = AdaptiveGpsPolicy(6)
         minute = 7 * 60

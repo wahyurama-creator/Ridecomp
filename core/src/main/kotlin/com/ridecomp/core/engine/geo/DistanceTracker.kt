@@ -65,14 +65,18 @@ public class DistanceTracker(
         val previous = anchor
         val segmentM = previous?.let { segment(it, fix) } ?: 0.0
         val reportedSpeed = fix.speedMps
-        val counted = when {
-            previous == null || !isCounting -> null
-            reportedSpeed != null -> segmentM.takeIf { reportedSpeed >= stationarySpeedMps }
-            else -> segmentM.takeIf { it > max(fix.accuracyM ?: 0.0, jitterFloorM) }
-        }
+        val counted = segmentM.takeIf { previous != null && isCounting && isMovement(it, fix) }
         val isAnchorMoving = previous == null || !isCounting || reportedSpeed != null || counted != null
         if (isAnchorMoving) anchor = fix
         return counted ?: 0.0
+    }
+
+    private fun isMovement(segmentM: Double, fix: LocationFix): Boolean {
+        val reportedSpeed = fix.speedMps
+        // With a slow GPS a stop ends a stretch that was still ridden (T28.0): then the length decides too.
+        val isLengthDeciding = reportedSpeed == null || fixIntervalMs > GpsConfig.INTERVAL_MS
+        return (reportedSpeed != null && reportedSpeed >= stationarySpeedMps) ||
+            (isLengthDeciding && segmentM > max(fix.accuracyM ?: 0.0, jitterFloorM))
     }
 
     /** Straight line, or along the route after a gap when that is plausible (never shorter, ≤ 3×, ≤ 120 km/h). */
