@@ -184,7 +184,8 @@ private fun StepTarget.valueIn(live: LiveRide): Double? = when (this) {
     is StepTarget.Cadence -> live.sensors.cadenceRpm?.toDouble()
 }
 
-private fun StepTarget.stateOf(value: Double): ZoneState = when (this) {
+/** Where [value] is against this target; also used for the result after the ride (T23.4). */
+internal fun StepTarget.stateOf(value: Double): ZoneState = when (this) {
     StepTarget.None -> ZoneState.UNKNOWN
     is StepTarget.HeartRate -> stateOf(value, minBpm.toDouble(), maxBpm.toDouble())
     is StepTarget.Power -> stateOf(value, minW.toDouble(), maxW.toDouble())

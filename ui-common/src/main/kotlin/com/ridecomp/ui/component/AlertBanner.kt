@@ -87,7 +87,8 @@ fun AlertBanner(
                 vertical = if (isStrip) RideCompDimens.spacingS else RideCompDimens.spacingSm,
             )
             .semantics { liveRegion = LiveRegionMode.Polite },
-        verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap),
+        // A one-line banner is lower than the minimum height: keep it in the middle.
+        verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap, Alignment.CenterVertically),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -183,6 +184,11 @@ private fun AlertBannerPreview() {
                 message = "74 m dari rute",
                 severity = AlertSeverity.DANGER,
                 iconRes = R.drawable.ic_warning,
+            )
+            AlertBanner(
+                message = "Sebentar lagi: Interval · 0:40",
+                severity = AlertSeverity.ACCENT,
+                iconRes = R.drawable.ic_bell,
             )
             AlertBanner(message = "Mode hemat aktif · layar redup", severity = AlertSeverity.SAVER)
         }

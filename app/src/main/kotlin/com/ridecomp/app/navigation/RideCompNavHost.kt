@@ -23,6 +23,7 @@ import com.ridecomp.feature.history.ui.ActivityDetailRoute
 import com.ridecomp.feature.history.ui.ActivityMapDetailRoute
 import com.ridecomp.feature.history.ui.HistoryRoute
 import com.ridecomp.feature.history.ui.StravaHelpRoute
+import com.ridecomp.feature.history.ui.WorkoutResultRoute
 import com.ridecomp.feature.history.ui.YearInRideRoute
 import com.ridecomp.feature.ride.ui.ActivityProfileEditorRoute
 import com.ridecomp.feature.ride.ui.ActivityProfilesRoute
@@ -137,6 +138,10 @@ object AppRoutes {
     const val NO_ID = -1L
 
     fun activityDetail(activityId: Long): String = "activity/$activityId"
+
+    const val WORKOUT_RESULT = "workout_result/{$ARG_ACTIVITY_ID}"
+
+    fun workoutResult(activityId: Long): String = "workout_result/$activityId"
 
     fun activityMap(activityId: Long): String = "activity_map/$activityId"
 
@@ -385,6 +390,20 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
     ) { entry ->
         ActivityDetail(entry.arguments?.getLong(AppRoutes.ARG_ACTIVITY_ID) ?: AppRoutes.NO_ACTIVITY, navController)
     }
+    workoutResultGraph(navController)
+}
+
+/** The workout of a ride against its plan (T23.4). */
+private fun NavGraphBuilder.workoutResultGraph(navController: NavHostController) {
+    composable(
+        AppRoutes.WORKOUT_RESULT,
+        arguments = listOf(navArgument(AppRoutes.ARG_ACTIVITY_ID) { type = NavType.LongType }),
+    ) { entry ->
+        WorkoutResultRoute(
+            activityId = entry.arguments?.getLong(AppRoutes.ARG_ACTIVITY_ID) ?: AppRoutes.NO_ACTIVITY,
+            onBack = { navController.popBackStack() },
+        )
+    }
 }
 
 /** Ride detail with its links: export help, segment, share card, Strava, sensors, profile and results (T11.7). */
@@ -403,6 +422,7 @@ private fun ActivityDetail(id: Long, navController: NavHostController) {
         onCreateSegment = { navController.navigate(AppRoutes.newSegment(id)) },
         onShareCard = { navController.navigate(AppRoutes.shareCard(id)) },
         onOpenStravaSettings = { navController.navigate(AppRoutes.STRAVA) },
+        onOpenWorkoutResult = { navController.navigate(AppRoutes.workoutResult(id)) },
         resultsContent = {
             RideResultsCard(
                 id,

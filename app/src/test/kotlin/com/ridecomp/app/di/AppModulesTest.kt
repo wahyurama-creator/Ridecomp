@@ -120,6 +120,7 @@ import com.ridecomp.core.usecase.ShareCardFiles
 import com.ridecomp.core.usecase.UpdateRepository
 import com.ridecomp.feature.history.viewmodel.ActivityDetailViewModel
 import com.ridecomp.feature.history.viewmodel.HistoryViewModel
+import com.ridecomp.feature.history.viewmodel.WorkoutResultViewModel
 import com.ridecomp.feature.ride.viewmodel.ActivityProfileEditorViewModel
 import com.ridecomp.feature.ride.viewmodel.ActivityProfilesViewModel
 import com.ridecomp.feature.ride.viewmodel.BikeEditorViewModel
@@ -325,6 +326,11 @@ class AppModulesTest {
         assertNotNull(koin.get<BikesViewModel>())
         assertNotNull(koin.get<ComponentEditorViewModel> { parametersOf(ComponentTarget(1L)) })
         assertNotNull(koin.get<BikeEditorViewModel> { parametersOf(BikeTarget.Existing(1L)) })
+    }
+
+    @Test
+    fun `the workout result view model resolves from the app graph`() {
+        assertNotNull(getKoin().get<WorkoutResultViewModel> { parametersOf(1L) })
     }
 
     @Test

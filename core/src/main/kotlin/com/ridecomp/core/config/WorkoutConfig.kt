@@ -15,6 +15,9 @@ public object WorkoutConfig {
     /** The "next step" warning comes this long before a step ends (T23.3a). */
     public const val STEP_WARNING_MS: Long = 10L * Units.MS_PER_SECOND
 
+    /** A step or a workout with at least this share of its time in the target counts as ridden as planned (T23.4). */
+    public const val ON_TARGET_PERCENT: Int = 75
+
     /** HR zones Z1..Z5. */
     public const val MAX_HEART_RATE_ZONE: Int = 5
 
