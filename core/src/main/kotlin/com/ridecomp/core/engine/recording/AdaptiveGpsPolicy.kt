@@ -25,13 +25,17 @@ public class AdaptiveGpsPolicy(targetHours: Int?, isFollowingRoute: Boolean = fa
     /** The moment the level reached [percent]. */
     private class Drop(val percent: Int, val timeMs: Long)
 
-    /** New battery reading, [elapsedMs] into the ride. Returns true when [intervalMs] changed. */
-    public fun update(status: BatteryStatus, elapsedMs: Long, nowMs: Long): Boolean {
+    /**
+     * New battery reading, [elapsedMs] into the ride. A long break ([isOnBreak]) uses little battery, so it is left out
+     * of the measurement. Returns true when [intervalMs] changed.
+     */
+    public fun update(status: BatteryStatus, elapsedMs: Long, nowMs: Long, isOnBreak: Boolean = false): Boolean {
         val target = targetMs ?: return false
         val previous = lastPercent
         lastPercent = status.percent
         val next = when {
             status.isCharging -> 0.also { drops.clear() }
+            isOnBreak -> step.also { drops.clear() }
             // The gauge corrected itself upwards: what was measured before no longer fits.
             previous != null && status.percent > previous -> step.also { drops.clear() }
             previous == null || status.percent == previous -> step

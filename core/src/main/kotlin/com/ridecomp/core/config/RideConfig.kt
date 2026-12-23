@@ -224,6 +224,12 @@ public object AdaptiveGpsConfig {
     public const val SLOWER_BELOW: Double = 1.0
     public const val FASTER_ABOVE: Double = 1.3
 
+    /** A pause this long says nothing about the use of battery while riding: measure anew after it. */
+    public const val LONG_BREAK_MS: Long = 5L * Units.MS_PER_MINUTE
+
+    /** Seconds kept back at most until the next fix of a slow GPS tells where they were ridden. */
+    public const val MAX_HELD_SAMPLES: Int = 10
+
     /** The change stays announced on the ride screen this long. */
     public const val NOTICE_MS: Long = 15L * Units.MS_PER_SECOND
 }

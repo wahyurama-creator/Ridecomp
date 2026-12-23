@@ -65,16 +65,19 @@ public class DistanceTracker(
         val previous = anchor
         val segmentM = previous?.let { segment(it, fix) } ?: 0.0
         val reportedSpeed = fix.speedMps
-        val counted = segmentM.takeIf { previous != null && isCounting && isMovement(it, fix) }
+        val counted = segmentM.takeIf { previous != null && isCounting && isMovement(previous, it, fix) }
         val isAnchorMoving = previous == null || !isCounting || reportedSpeed != null || counted != null
         if (isAnchorMoving) anchor = fix
         return counted ?: 0.0
     }
 
-    private fun isMovement(segmentM: Double, fix: LocationFix): Boolean {
+    private fun isMovement(previous: LocationFix, segmentM: Double, fix: LocationFix): Boolean {
         val reportedSpeed = fix.speedMps
-        // With a slow GPS a stop ends a stretch that was still ridden (T28.0): then the length decides too.
-        val isLengthDeciding = reportedSpeed == null || fixIntervalMs > GpsConfig.INTERVAL_MS
+        // With a slow GPS a stop ends a stretch that was still ridden (T28.0): then the length decides too. Only
+        // right after riding, so a position that wanders while standing still adds nothing.
+        val isStopAfterRiding =
+            fixIntervalMs > GpsConfig.INTERVAL_MS && (previous.speedMps ?: 0.0) >= stationarySpeedMps
+        val isLengthDeciding = reportedSpeed == null || isStopAfterRiding
         return (reportedSpeed != null && reportedSpeed >= stationarySpeedMps) ||
             (isLengthDeciding && segmentM > max(fix.accuracyM ?: 0.0, jitterFloorM))
     }

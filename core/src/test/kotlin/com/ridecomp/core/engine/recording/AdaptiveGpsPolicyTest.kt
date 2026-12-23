@@ -90,6 +90,23 @@ class AdaptiveGpsPolicyTest {
     }
 
     @Test
+    fun `a long break does not count as a battery that lasts`() {
+        val policy = AdaptiveGpsPolicy(16)
+        policy.drain(from = 100, to = 80, minutesPerPercent = 5)
+        assertEquals(5_000L, policy.intervalMs)
+
+        // Two hours of lunch use 3 %.
+        (79 downTo 77).forEach { percent ->
+            repeat(40) {
+                val now = minute++ * MINUTE_MS
+                policy.update(BatteryStatus(percent, isCharging = false), now, now, isOnBreak = true)
+            }
+        }
+
+        assertEquals(setOf(5_000L), policy.drain(from = 76, to = 66, minutesPerPercent = 5).toSet())
+    }
+
+    @Test
     fun `past the planned length an hour more is kept in mind`() {
         val policy = AdaptiveGpsPolicy(6)
         minute = 7 * 60

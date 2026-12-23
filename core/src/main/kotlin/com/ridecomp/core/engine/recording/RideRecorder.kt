@@ -129,6 +129,8 @@ public data class RecorderOutput(
     val laps: List<Lap> = emptyList(),
     /** Record of this second, only while the timer runs (RECORDING). */
     val sample: RideSample? = null,
+    /** [sample] repeats the last position of a slow GPS; the next fix tells where it was ridden ([SampleSpreader]). */
+    val isSampleHeld: Boolean = false,
     val batteryChange: BatteryModeChange? = null,
     val workoutCue: WorkoutCue? = null,
     /** A lap saved before whose moving time auto-pause changed: save it again, it is not a new lap. */
@@ -284,7 +286,8 @@ public class RideRecorder(
             pendingBatteryChange = change
             if (startedAtMs != null) change.event?.let { pendingEvents += RideEvent(nowMs, it) }
         }
-        if (startedAtMs != null && adaptiveGps.update(batteryStatus, elapsedMs(nowMs), nowMs)) {
+        val isOnBreak = pausedSinceMs?.let { nowMs - it >= AdaptiveGpsConfig.LONG_BREAK_MS } == true
+        if (startedAtMs != null && adaptiveGps.update(batteryStatus, elapsedMs(nowMs), nowMs, isOnBreak)) {
             metrics.fixIntervalMs = adaptiveGps.intervalMs
             gpsIntervalChangedAtMs = nowMs
             pendingEvents += RideEvent(nowMs, RideEventType.GPS_RATE_CHANGED)
@@ -371,6 +374,7 @@ public class RideRecorder(
         events = drainEvents(),
         laps = closed,
         sample = sample,
+        isSampleHeld = !isPositionNew,
         batteryChange = pendingBatteryChange,
         workoutCue = workout?.takeCue(),
         correctedLap = correctedLap,
@@ -383,7 +387,8 @@ public class RideRecorder(
     private fun closeDueLap(nowMs: Long): Lap? {
         val now = progress(nowMs)
         val speed = metrics.currentSpeedMps(nowMs)
-        return laps.onTick(now, speed) ?: workout?.onSecond(now, laps.status(now), speed)?.let(laps::closeStep)
+        val autoLap = laps.onTick(now, metrics.peakSpeedMps(nowMs))
+        return autoLap ?: workout?.onSecond(now, laps.status(now), speed)?.let(laps::closeStep)
     }
 
     /** Route following, live segments and the ghost, from the fresh fix while riding. */
@@ -490,7 +495,7 @@ public class RideRecorder(
             // barometer's calibration offset and count as a climb each time the source switched.
             rawAltitudeM = if (altitudeSource == AltitudeSource.BAROMETER) barometric else fix?.altitudeM,
             gpsAltitudeM = fix?.altitudeM,
-            distanceM = metrics.distanceM,
+            distanceM = metrics.estimatedDistanceM(nowMs),
             isMoving = status == RideStatus.RECORDING,
         )
     }
