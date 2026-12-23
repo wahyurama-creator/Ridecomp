@@ -29,7 +29,7 @@ Dipecah per fase (164 keputusan, D-01–D-164) agar tiap file tetap ringkas. **T
 | 19 — Halaman peta detail interaktif | [decisions/phase19-map-detail.md](decisions/phase19-map-detail.md) | D-177–D-179 |
 | 20 — Redesign layar ride & ikon tab Ride | [decisions/phase20-ride-screen-redesign.md](decisions/phase20-ride-screen-redesign.md) | D-180 |
 | 21–22 — Bantuan saat ride & Setelah ride | [decisions/phase21-22-ride-assist-post-ride.md](decisions/phase21-22-ride-assist-post-ride.md) | D-182–D-187 |
-| 23 — Workout terstruktur | [decisions/phase23-structured-workout.md](decisions/phase23-structured-workout.md) | D-191–D-199, D-201–D-218 |
+| 23 — Workout terstruktur | [decisions/phase23-structured-workout.md](decisions/phase23-structured-workout.md) | D-191–D-199, D-201–D-218, D-250 |
 | 24 — Integrasi intervals.icu (dibatalkan) | [decisions/phase24-intervals-icu.md](decisions/phase24-intervals-icu.md) | D-219 |
 | 26 — Cuaca | [decisions/phase26-weather.md](decisions/phase26-weather.md) | D-244–D-246, D-248–D-249 |
 | 27 — Peta lanjutan | [decisions/phase27-advanced-maps.md](decisions/phase27-advanced-maps.md) | D-241–D-243, D-247 |

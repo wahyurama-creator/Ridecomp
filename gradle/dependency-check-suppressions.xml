@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Supressi false-positive OWASP Dependency-Check (SUP-06), ditinjau manual tiap kemunculan baru.
+  Setiap entri WAJIB justifikasi: kenapa CPE/CVE tidak berlaku ke artifact ini.
+  Referensi: D-250 (docs/reports/DECISIONS.md), Phase Gate Fase 23.
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.4.xsd">
+
+    <!-- Build-time only (plugin classpath / KSP annotation-processor classpath): tidak pernah
+         masuk APK yang diinstall pengguna, jadi CVE pada binary ini tidak jadi risiko runtime. -->
+    <suppress>
+        <notes>Kotlin compiler/daemon/ktlint/Room annotation-processor/Android build-tools: build-time
+            tooling (plugin/KSP classpath), tidak dibundel ke APK. D-250.</notes>
+        <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/.*$</packageUrl>
+        <cve>CVE-2026-53914</cve>
+        <cve>CVE-2020-29582</cve>
+    </suppress>
+    <suppress>
+        <notes>Gradle/ktlint-cli build tooling, bukan runtime app. D-250.</notes>
+        <packageUrl regex="true">^pkg:maven/com\.pinterest\.ktlint/.*$</packageUrl>
+        <cvssBelow>10.0</cvssBelow>
+    </suppress>
+    <suppress>
+        <notes>org.jline dibawa transitif oleh kotlin-compiler (REPL/skrip), build-time saja, tidak
+            masuk APK. D-250.</notes>
+        <packageUrl regex="true">^pkg:maven/org\.jline/.*$</packageUrl>
+        <cvssBelow>10.0</cvssBelow>
+    </suppress>
+    <suppress>
+        <notes>protobuf-java dibawa transitif oleh kotlin-compiler (dipakai alat build internalnya),
+            build-time saja. D-250.</notes>
+        <packageUrl regex="true">^pkg:maven/com\.google\.protobuf/protobuf-java@2\.6\.1$</packageUrl>
+        <cvssBelow>10.0</cvssBelow>
+    </suppress>
+    <suppress>
+        <notes>Android Gradle Plugin build-tools (aapt2-proto, builder-model, manifest-merger, protos):
+            classpath plugin AGP, bukan kode yang dibundel ke APK. D-250.</notes>
+        <packageUrl regex="true">^pkg:maven/com\.android\.tools(\.build|\.analytics-library)?/.*$</packageUrl>
+        <cvssBelow>10.0</cvssBelow>
+    </suppress>
+    <suppress>
+        <notes>Room room-compiler-processing: annotation processor (KSP classpath), bukan runtime
+            Room library yang dibundel ke APK. CVE-2018-1000840 soal "processing" project lain
+            (homonim nama), bukan androidx.room. D-250.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.room/room-compiler(-processing)?@.*$</packageUrl>
+        <cvssBelow>10.0</cvssBelow>
+    </suppress>
+    <suppress>
+        <notes>sqlite-jdbc (org.xerial) hanya dipakai Room KSP untuk validasi skema saat compile
+            (kspDebugKotlinProcessorClasspath/kspReleaseKotlinProcessorClasspath), tidak pernah masuk
+            classpath runtime/APK. D-250.</notes>
+        <packageUrl regex="true">^pkg:maven/org\.xerial/sqlite-jdbc@.*$</packageUrl>
+        <cvssBelow>10.0</cvssBelow>
+    </suppress>
+
+    <!-- androidx.sqlite: CPE salah match ke produk "sqlite" (SQLite C engine) generik. Artifact di
+         sini adalah sqlite-framework (delegasi ke SQLite bawaan OS Android) dan sqlite (API murni),
+         BUKAN sqlite-bundled (yang baru membundel native SQLite sendiri). Versi 2.6.2 adalah versi
+         androidx wrapper, bukan versi engine SQLite; CVE yang di-match menyebut versi engine SQLite
+         3.x lama (mis. "SQLite through 3.19.3") yang tidak relevan ke artifact wrapper ini. D-250. -->
+    <suppress>
+        <notes>androidx.sqlite:sqlite-framework-android — delegasi ke SQLite bawaan OS, bukan native
+            SQLite yang dibundel sendiri; CPE match ke produk "sqlite" generik salah versi. D-250.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/sqlite-framework-android@.*$</packageUrl>
+        <cvssBelow>10.0</cvssBelow>
+    </suppress>
+    <suppress>
+        <notes>androidx.sqlite:sqlite-android — API murni tanpa native SQLite sendiri; CPE match ke
+            produk "sqlite" generik salah versi. D-250.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/sqlite-android@.*$</packageUrl>
+        <cvssBelow>10.0</cvssBelow>
+    </suppress>
+    <!-- CVSSv2 persis 10.0 (bukan "di bawah" 10.0), jadi di-suppress eksplisit per CVE, alasan sama. -->
+    <suppress>
+        <notes>androidx.sqlite — CVE-2015-5895 (CVSSv2 10.0), alasan sama: CPE match ke SQLite engine
+            generik, bukan wrapper androidx. D-250.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*$</packageUrl>
+        <cve>CVE-2015-5895</cve>
+    </suppress>
+
+    <!-- androidLintTool classpath: dependency-check sendiri (commons-lang3, httpclient) dipakai
+         Android Lint tool saat build, bukan runtime app. D-250. -->
+    <suppress>
+        <notes>commons-lang3 dibawa transitif oleh androidLintTool classpath, build-time saja. D-250.</notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.commons/commons-lang3@.*$</packageUrl>
+        <cvssBelow>10.0</cvssBelow>
+    </suppress>
+    <suppress>
+        <notes>httpclient dibawa transitif oleh androidLintTool classpath, build-time saja. D-250.</notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.httpcomponents/httpclient@.*$</packageUrl>
+        <cvssBelow>10.0</cvssBelow>
+    </suppress>
+
+</suppressions>

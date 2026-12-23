@@ -19,6 +19,13 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] Merged manifest release: tidak ada izin atau komponen ter-export baru dari Fase 23; cleartext mati.
 - [x] Scan CVE dengan OSV (alternatif di SUP-06, `NVD_API_KEY` tidak ada): tidak ada temuan di kode yang masuk APK. 28 temuan di tooling build, 16 di antaranya High/Critical — [hasil](../../reports/security/phase23-osv-scan.txt).
 - [x] Secret scan (gitleaks) atas 57 commit sejak `main`: tidak ada temuan.
+- [x] Scan CVE (`dependencyCheckAggregate`): **lulus** 2026-12-23 dengan `NVD_API_KEY`. 28 temuan CVSS>7 awal,
+  semua false positive (build-tool/classpath yang tidak masuk APK, atau CPE `androidx.sqlite` salah match ke
+  SQLite engine generik) — di-suppress dengan justifikasi per entri di `gradle/dependency-check-suppressions.xml`
+  (D-250). Sekalian perbaiki 7 artifact gagal dependency verification (efek upgrade Gradle wrapper 9.9.2) di
+  `gradle/verification-metadata.xml`.
+- [x] Tinjauan threat model: entri baru "Workout terstruktur (Fase 23, DB v14→v15)" ditambah di
+  `core/11-SECURITY-RULES.md` §E (D-250) — tanpa komponen/IPC/izin baru, data tetap di DB internal.
 - [ ] Perbarui tooling build yang punya temuan High/Critical (SUP-10): belum.
-- [ ] Cek update dependency, MobSF atas APK release, dan tinjauan threat model: belum.
+- [ ] Cek update dependency, MobSF atas APK release: belum.
 - [ ] Uji di HP fisik dengan sensor sungguhan (termasuk reliabilitas R1, R2): belum, HP dipakai proyek lain.

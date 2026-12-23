@@ -44,6 +44,8 @@ dependencyCheck {
     failBuildOnCVSS = cveBlockingCvssScore
     formats = listOf("HTML", "JSON")
     skipTestGroups = true
+    // D-250: false positive terdokumentasi (build-tool classpath, CPE androidx.sqlite salah match).
+    suppressionFile = "${rootDir}/gradle/dependency-check-suppressions.xml"
     nvd {
         providers.environmentVariable("NVD_API_KEY").orNull?.let { apiKey = it }
     }
