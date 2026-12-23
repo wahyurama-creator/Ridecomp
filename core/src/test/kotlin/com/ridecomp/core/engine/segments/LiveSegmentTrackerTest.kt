@@ -69,7 +69,7 @@ class LiveSegmentTrackerTest {
         // Record: the first half in 80 s (a climb), the second in 20 s.
         val tracker = LiveSegmentTracker(listOf(LiveSegment(segment, prElapsedS = 100.0)))
         val pace = RouteTimeline(doubleArrayOf(0.0, 500.0, segment.lengthM), longArrayOf(0, 80_000, 100_000))
-        tracker.paces = mapOf(segment.id to pace)
+        tracker.setPace(segment.id, pace)
 
         val states = ride(tracker, -200.0 to 0.0, 1_300.0 to 0.0)
 
@@ -84,12 +84,35 @@ class LiveSegmentTrackerTest {
         val tracker = LiveSegmentTracker(listOf(LiveSegment(segment, prElapsedS = 100.0)))
         ride(tracker, -200.0 to 0.0, 100.0 to 0.0)
         val pace = RouteTimeline(doubleArrayOf(0.0, 500.0, segment.lengthM), longArrayOf(0, 80_000, 100_000))
-        tracker.paces = mapOf(segment.id to pace)
+        tracker.setPace(segment.id, pace)
 
         val state = tracker.update(lat(0.0), lon(500.0), timeMs = 87_500)
 
         // Started at second 25: 62.5 s against 50 s of an even record.
         assertEquals(12.5, state.active?.deltaVsPrS ?: 0.0, ONE_SAMPLE_S)
+    }
+
+    @Test
+    fun `a loop does not end where it begins`() {
+        val corners = listOf(0.0 to 0.0, 400.0 to 0.0, 400.0 to 400.0, 0.0 to 400.0, 0.0 to 0.0)
+        val line = corners.zipWithNext().flatMap { (a, b) ->
+            (0 until 40).map { a.first + (b.first - a.first) * it / 40 to a.second + (b.second - a.second) * it / 40 }
+        } + (0.0 to 0.0)
+        val points = line.mapIndexed { i, (x, y) -> RoutePoint(lat(y), lon(x), null, i * 10.0) }
+        val built = SegmentBuilder.build("Putar", points, SegmentSource.ACTIVITY, 0) as Outcome.Success
+        val loop = built.value.copy(id = 2)
+
+        // Comes in along the closing leg, as after an earlier lap, and rides one lap.
+        val states = ride(
+            LiveSegmentTracker(listOf(LiveSegment(loop, prElapsedS = 200.0))),
+            0.0 to 203.0,
+            *corners.toTypedArray(),
+            200.0 to 0.0,
+        )
+
+        assertEquals(1, states.count { it.alert == SegmentAlert.FINISHED || it.alert == SegmentAlert.NEW_RECORD })
+        assertEquals(200.0, states.firstNotNullOfOrNull { it.result }?.elapsedS ?: 0.0, ONE_SAMPLE_S)
+        assertTrue(states.mapNotNull { it.active?.deltaVsPrS }.all { it > -10.0 })
     }
 
     @Test

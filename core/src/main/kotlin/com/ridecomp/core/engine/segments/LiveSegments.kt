@@ -3,6 +3,8 @@ package com.ridecomp.core.engine.segments
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.geo.GeoMath
 import com.ridecomp.core.engine.ghost.RouteTimeline
+import com.ridecomp.core.engine.route.RoutePoint
+import com.ridecomp.core.engine.route.RouteTracker
 
 /** Live segment thresholds (12-FEATURE-SPECS §9.3, D-71). */
 public object LiveSegmentConfig {
@@ -56,7 +58,7 @@ public data class LiveSegmentState(
 /**
  * Live segments (12-FEATURE-SPECS §9.3). Only segments whose box holds the position are looked at. A segment
  * starts once the rider passed closest to its start (≤ 25 m) heading along it; progress comes from a
- * `RouteTracker` on the segment line; it ends at the closest pass by the end after half its length, or is
+ * [RouteTracker] on the segment line; it ends at the closest pass by the end after half its length, or is
  * abandoned after leaving the line. Pure and confined to one coroutine (CONC-01).
  */
 public class LiveSegmentTracker(private val segments: List<LiveSegment>) {
@@ -64,7 +66,7 @@ public class LiveSegmentTracker(private val segments: List<LiveSegment>) {
      * How each record was ridden, by segment id, once it is read (T29.3). An effort under way keeps what it began
      * with, so its difference does not jump; without a pace the record counts as ridden evenly.
      */
-    internal var paces: Map<Long, RouteTimeline> = emptyMap()
+    private val paces = mutableMapOf<Long, RouteTimeline>()
 
     private val approaches = mutableMapOf<Long, Pass>()
     private var current: Running? = null
@@ -74,10 +76,14 @@ public class LiveSegmentTracker(private val segments: List<LiveSegment>) {
     private data class Pass(val distanceM: Double, val timeMs: Long)
 
     private class Running(val live: LiveSegment, val startMs: Long, val pace: RouteTimeline?) {
-        val tracker = live.segment.tracker()
+        val tracker = RouteTracker(live.segment.points.map { RoutePoint(it.latDeg, it.lonDeg, null, it.cumDistanceM) })
         var progress: SegmentProgress? = null
         var offSinceMs: Long? = null
         var endPass: Pass? = null
+    }
+
+    public fun setPace(segmentId: Long, pace: RouteTimeline) {
+        paces[segmentId] = pace
     }
 
     public fun update(latDeg: Double, lonDeg: Double, timeMs: Long): LiveSegmentState {
@@ -212,9 +218,9 @@ public class LiveSegmentFollower(segments: List<LiveSegment>) {
     public var state: LiveSegmentState? = null
         private set
 
-    /** Sets how the records were ridden, by segment id, once they are read (T29.3). */
-    public fun attachPaces(paces: Map<Long, RouteTimeline>) {
-        tracker?.paces = paces
+    /** Sets how the record of a segment was ridden, once it is read (T29.3). */
+    public fun attachPace(segmentId: Long, pace: RouteTimeline) {
+        tracker?.setPace(segmentId, pace)
     }
 
     public fun onSecond(isRiding: Boolean, latDeg: Double?, lonDeg: Double?, nowMs: Long) {

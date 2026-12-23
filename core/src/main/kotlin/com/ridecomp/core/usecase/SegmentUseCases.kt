@@ -191,23 +191,18 @@ public class GetLiveSegmentsUseCase(private val segments: SegmentRepository) {
 }
 
 /**
- * How the record over each segment was ridden, by segment id (T29.3); a segment is left out without a record or when
- * its ride cannot be read. CPU work: the caller runs it on the default dispatcher.
+ * How the record over a segment was ridden (T29.3); null without a record or without its ride. CPU work: the caller
+ * runs it on the default dispatcher.
  */
-public class LoadSegmentPacesUseCase(
+public class LoadSegmentPaceUseCase(
     private val segments: SegmentRepository,
     private val activities: ActivityRepository,
 ) {
-    public suspend operator fun invoke(live: List<LiveSegment>): Map<Long, RouteTimeline> = live
-        .filter { it.prElapsedS != null }
-        .mapNotNull { target -> load(target)?.let { target.segment.id to it } }
-        .toMap()
-
-    private suspend fun load(target: LiveSegment): RouteTimeline? {
+    public suspend operator fun invoke(target: LiveSegment): RouteTimeline? {
         val best = segments.observeEfforts(target.segment.id).first().firstOrNull()?.effort
-        // Another record since the ride began would not fit the time on screen.
+        // Without a record there is none; another one since the ride began would not fit the time on screen.
         if (best == null || best.match.elapsedS != target.prElapsedS) return null
-        val builder = SegmentPaceBuilder(target.segment, best.match)
+        val builder = SegmentPaceBuilder(target.segment.lengthM, best.match)
         var afterMs = best.match.startMs - 1
         while (afterMs < best.match.endMs) {
             val page = activities.getSamples(best.activityId, afterMs, ActivityConfig.TRACK_CHUNK_SIZE)

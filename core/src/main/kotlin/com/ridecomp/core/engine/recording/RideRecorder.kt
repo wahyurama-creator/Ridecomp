@@ -239,9 +239,9 @@ public class RideRecorder(
         this.ghost.attach(ghost, own)
     }
 
-    /** Sets how the segment records were ridden, by segment id, once they are read (T29.3). */
-    public fun attachSegmentPaces(paces: Map<Long, RouteTimeline>) {
-        segments.attachPaces(paces)
+    /** Sets how the record of a segment was ridden, once it is read (T29.3). */
+    public fun attachSegmentPace(segmentId: Long, pace: RouteTimeline) {
+        segments.attachPace(segmentId, pace)
     }
 
     /** New GPS fix; returns why it was dropped, if it was (ERR-04). */

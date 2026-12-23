@@ -37,11 +37,14 @@ internal class RideReferenceLoader(
         }.onFailure { error -> deps.logger.error(TAG, error) { "Ghost not loaded; riding without it" } }
     }
 
+    /** One by one: a segment near the start does not wait for the others, nor suffer when one cannot be read. */
     private suspend fun loadSegmentPaces(target: RecordingSession, setup: RideSetup) {
-        runCatchingCancellable {
-            val paces = withContext(deps.dispatchers.default) { deps.loadSegmentPaces(setup.segments) }
-            whileActive(target) { it.attachSegmentPaces(paces) }
-        }.onFailure { error -> deps.logger.error(TAG, error) { "Segment paces not loaded; using the average" } }
+        setup.segments.forEach { live ->
+            runCatchingCancellable {
+                val pace = withContext(deps.dispatchers.default) { deps.loadSegmentPace(live) }
+                if (pace != null) whileActive(target) { it.attachSegmentPace(live.segment.id, pace) }
+            }.onFailure { error -> deps.logger.error(TAG, error) { "Segment pace not loaded; using the average" } }
+        }
     }
 
     private companion object {

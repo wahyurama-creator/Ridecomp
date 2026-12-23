@@ -16,6 +16,8 @@ import com.ridecomp.core.util.Outcome
 import kotlin.math.cos
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -110,19 +112,20 @@ class SegmentUseCasesTest {
         }
         val created = createFromRide(activityId = 1, startDistanceM = 300.0, endDistanceM = 1_300.0, name = "Lurus")
         val segmentId = (created as Outcome.Success).value
-        val loadPaces = LoadSegmentPacesUseCase(segments, activities)
-        assertEquals(emptyMap(), loadPaces(GetLiveSegmentsUseCase(segments)()))
+        val loadPace = LoadSegmentPaceUseCase(segments, activities)
+        assertNull(loadPace(GetLiveSegmentsUseCase(segments)().single()))
         analyze()
 
-        val live = GetLiveSegmentsUseCase(segments)()
-        val pace = loadPaces(live).getValue(segmentId)
+        val live = GetLiveSegmentsUseCase(segments)().single()
+        val pace = assertNotNull(loadPace(live))
 
-        assertEquals(130.0, live.single().prElapsedS ?: 0.0, ONE_SAMPLE_S)
+        assertEquals(segmentId, live.segment.id)
+        assertEquals(130.0, live.prElapsedS ?: 0.0, ONE_SAMPLE_S)
         assertEquals(25_000.0, pace.movingMsAt(250.0).toDouble(), ONE_SAMPLE_S * MS)
         assertEquals(105_000.0, pace.movingMsAt(750.0).toDouble(), ONE_SAMPLE_S * MS)
-        assertEquals((live.single().prElapsedS ?: 0.0) * MS, pace.movingMsAt(1_000.0).toDouble(), ONE_SAMPLE_S)
+        assertEquals((live.prElapsedS ?: 0.0) * MS, pace.movingMsAt(live.segment.lengthM).toDouble(), ONE_SAMPLE_S)
         // A newer record than the one on screen does not fit its time.
-        assertEquals(emptyMap(), loadPaces(live.map { it.copy(prElapsedS = 99.0) }))
+        assertNull(loadPace(live.copy(prElapsedS = 99.0)))
     }
 
     @Test

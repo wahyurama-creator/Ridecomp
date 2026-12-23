@@ -83,7 +83,7 @@ import com.ridecomp.core.usecase.LoadRideChartUseCase
 import com.ridecomp.core.usecase.LoadRideTrailUseCase
 import com.ridecomp.core.usecase.LoadRoutePreviewUseCase
 import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
-import com.ridecomp.core.usecase.LoadSegmentPacesUseCase
+import com.ridecomp.core.usecase.LoadSegmentPaceUseCase
 import com.ridecomp.core.usecase.LoadShareCardUseCase
 import com.ridecomp.core.usecase.LoadTrackOutlineUseCase
 import com.ridecomp.core.usecase.LoadWeekZonesUseCase
@@ -403,7 +403,7 @@ val useCaseModule = module {
     factory { DeleteSegmentUseCase(get()) }
     factory { LoadTrackOutlineUseCase(get(), get()) }
     factory { GetLiveSegmentsUseCase(get()) }
-    factory { LoadSegmentPacesUseCase(get(), get()) }
+    factory { LoadSegmentPaceUseCase(get(), get()) }
     factory { TrainingCalendar(get()) }
     factory { RecomputeTrainingUseCase(get(), get(), get()) }
     factory { GenerateDailyPlanUseCase(get(), get(), get(), get(), get(), get()) }

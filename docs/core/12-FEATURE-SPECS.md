@@ -227,7 +227,7 @@ Alternatif offline untuk Strava segments (segmen resmi Strava tidak tersedia unt
 
 ### 9.3 Live segment (saat ride)
 - Saat mendekati START segmen (≤ 50 m) di arah benar: banner "Segmen: Tanjakan Kampung · mulai".
-- Selama segmen: halaman/field **"Segmen"**: waktu berjalan, jarak tersisa, **selisih vs PR** (+/− detik, diperkirakan dari progres jarak).
+- Selama segmen: halaman/field **"Segmen"**: waktu berjalan, jarak tersisa, **selisih vs PR** (+/− detik, dibanding waktu rekor di titik yang sama menurut laju rekor yang sebenarnya, waktu berhenti ikut dihitung; bila rekamannya tidak terbaca, laju rekor dianggap rata — D-233).
 - Selesai: banner hasil "1:42 · PR baru!" atau "+0:08 dari PR".
 - Hanya mengecek segmen di sekitar posisi (indeks spasial/bounding box sederhana) agar ringan.
 
