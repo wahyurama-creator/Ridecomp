@@ -22,9 +22,11 @@ import com.ridecomp.core.model.PlanRef
 import com.ridecomp.feature.history.ui.ActivityDetailRoute
 import com.ridecomp.feature.history.ui.ActivityMapDetailRoute
 import com.ridecomp.feature.history.ui.HistoryRoute
+import com.ridecomp.feature.history.ui.RideComparisonRoute
 import com.ridecomp.feature.history.ui.StravaHelpRoute
 import com.ridecomp.feature.history.ui.WorkoutResultRoute
 import com.ridecomp.feature.history.ui.YearInRideRoute
+import com.ridecomp.feature.history.viewmodel.RideComparisonArgs
 import com.ridecomp.feature.ride.ui.ActivityProfileEditorRoute
 import com.ridecomp.feature.ride.ui.ActivityProfilesRoute
 import com.ridecomp.feature.ride.ui.BikeEditorRoute
@@ -142,6 +144,13 @@ object AppRoutes {
     const val WORKOUT_RESULT = "workout_result/{$ARG_ACTIVITY_ID}"
 
     fun workoutResult(activityId: Long): String = "workout_result/$activityId"
+
+    const val ARG_OTHER_ID = "otherId"
+    const val COMPARE_RIDES = "compare_rides/{$ARG_ACTIVITY_ID}?$ARG_OTHER_ID={$ARG_OTHER_ID}"
+
+    /** Two rides over the same route (T29.2); without [otherId] the ride is the only one there. */
+    fun compareRides(activityId: Long, otherId: Long?): String =
+        "compare_rides/$activityId?$ARG_OTHER_ID=${otherId ?: NO_ID}"
 
     fun activityMap(activityId: Long): String = "activity_map/$activityId"
 
@@ -391,6 +400,7 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
         ActivityDetail(entry.arguments?.getLong(AppRoutes.ARG_ACTIVITY_ID) ?: AppRoutes.NO_ACTIVITY, navController)
     }
     workoutResultGraph(navController)
+    compareRidesGraph(navController)
 }
 
 /** The workout of a ride against its plan (T23.4). */
@@ -402,6 +412,26 @@ private fun NavGraphBuilder.workoutResultGraph(navController: NavHostController)
         WorkoutResultRoute(
             activityId = entry.arguments?.getLong(AppRoutes.ARG_ACTIVITY_ID) ?: AppRoutes.NO_ACTIVITY,
             onBack = { navController.popBackStack() },
+        )
+    }
+}
+
+/** Two rides over the same route next to each other (T29.2). */
+private fun NavGraphBuilder.compareRidesGraph(navController: NavHostController) {
+    composable(
+        AppRoutes.COMPARE_RIDES,
+        arguments = listOf(
+            navArgument(AppRoutes.ARG_ACTIVITY_ID) { type = NavType.LongType },
+            optionalIdArgument(AppRoutes.ARG_OTHER_ID),
+        ),
+    ) { entry ->
+        RideComparisonRoute(
+            args = RideComparisonArgs(
+                activityId = entry.arguments?.getLong(AppRoutes.ARG_ACTIVITY_ID) ?: AppRoutes.NO_ACTIVITY,
+                otherId = entry.optionalId(AppRoutes.ARG_OTHER_ID),
+            ),
+            onBack = { navController.popBackStack() },
+            onRideRoute = { navController.navigate(AppRoutes.preRide(it)) },
         )
     }
 }
@@ -423,6 +453,7 @@ private fun ActivityDetail(id: Long, navController: NavHostController) {
         onShareCard = { navController.navigate(AppRoutes.shareCard(id)) },
         onOpenStravaSettings = { navController.navigate(AppRoutes.STRAVA) },
         onOpenWorkoutResult = { navController.navigate(AppRoutes.workoutResult(id)) },
+        onCompare = { otherId -> navController.navigate(AppRoutes.compareRides(id, otherId)) },
         resultsContent = {
             RideResultsCard(
                 id,

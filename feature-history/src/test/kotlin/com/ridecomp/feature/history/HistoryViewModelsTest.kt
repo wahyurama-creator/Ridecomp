@@ -1,6 +1,8 @@
 package com.ridecomp.feature.history
 
 import app.cash.turbine.test
+import com.ridecomp.core.engine.route.NewRoute
+import com.ridecomp.core.engine.route.RoutePoint
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.GuideTip
 import com.ridecomp.core.model.RideSample
@@ -41,10 +43,13 @@ import com.ridecomp.core.usecase.ExportFitUseCase
 import com.ridecomp.core.usecase.ExportFormat
 import com.ridecomp.core.usecase.ExportGpxUseCase
 import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
+import com.ridecomp.core.usecase.GetComparableRidesUseCase
+import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
 import com.ridecomp.core.usecase.GetLapsUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.LoadActivityAnalysisUseCase
 import com.ridecomp.core.usecase.LoadRideChartUseCase
+import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
 import com.ridecomp.core.usecase.LoadWorkoutResultUseCase
 import com.ridecomp.core.usecase.ObserveActivityUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
@@ -95,6 +100,13 @@ class HistoryViewModelsTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val repository = FakeActivityRepository()
     private val routeRepository = FakeRouteRepository()
+    private val saveAsRoute =
+        SaveRideAsRouteUseCase(repository, routeRepository, FakeClock(), TestDispatcherProvider(dispatcher))
+    private val getComparable = GetComparableRidesUseCase(
+        repository,
+        routeRepository,
+        GetGhostCandidatesUseCase(routeRepository, repository, LoadRouteTimelineUseCase(repository)),
+    )
     private val settings = FakeSettingsRepository()
     private val handler = FakeExportedFileHandler()
     private val store = FakeExportFileStore()
@@ -188,13 +200,9 @@ class HistoryViewModelsTest {
             dismissTip = DismissTipUseCase(guide),
             // The test phone has no barometer: climbing is shown as an estimate (D-148).
             hasBarometer = HasBarometerUseCase(FakePressureSource()),
-            saveAsRoute = SaveRideAsRouteUseCase(
-                repository,
-                routeRepository,
-                FakeClock(),
-                TestDispatcherProvider(dispatcher),
-            ),
+            saveAsRoute = saveAsRoute,
             loadWorkoutResult = LoadWorkoutResultUseCase(repository),
+            getComparable = getComparable,
         )
         val strava = ActivityStravaUseCases(
             ObserveStravaStatusUseCase(stravaStore, FakeStravaApi.SETUP),
@@ -202,6 +210,27 @@ class HistoryViewModelsTest {
             QueueStravaUploadUseCase(stravaUploads, StravaUploadRequests(), FakeClock()),
         )
         return ActivityDetailViewModel(id, useCases, strava, TestDispatcherProvider(dispatcher))
+    }
+
+    @Test
+    fun `detail no longer offers a ride deleted while another screen was open`() = runTest {
+        val points = listOf(RoutePoint(0.0, 0.0, null, 0.0))
+        val route = routeRepository.save(NewRoute("Loop", null, points, distanceM = 1_000.0, ascentM = 0.0, 0L))
+        val (own, other) = listOf(1L, 2L).map { startedAt ->
+            val id = repository.create(NewActivity("u$startedAt", "Ride", startedAt, routeId = route))
+            repository.appendSamples(id, listOf(RideSample(timeMs = startedAt, latDeg = 0.0, lonDeg = 0.0)))
+            repository.finish(id, "Ride", RideTotals(distanceM = 1_000.0), endedAtMs = 2_000L)
+            repository.saveRouteTime(id, routeMovingMs = startedAt * 100_000)
+            id
+        }
+        val viewModel = detailViewModel(own)
+        viewModel.onEvent(ActivityDetailUiEvent.Shown)
+        assertEquals(listOf(other), viewModel.uiState.value.comparable?.others?.map { it.activity.id })
+
+        repository.delete(other)
+        viewModel.onEvent(ActivityDetailUiEvent.Shown)
+
+        assertEquals(emptyList(), viewModel.uiState.value.comparable?.others)
     }
 
     @Test

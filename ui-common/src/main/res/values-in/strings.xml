@@ -13,4 +13,9 @@
     <string name="map_detail_fast">Cepat</string>
     <string name="map_detail_start">Mulai</string>
     <string name="map_detail_finish">Selesai</string>
+
+    <!-- Picking an earlier ride on a route (T29.1b, T29.2) -->
+    <string name="ride_pick_fastest">TERCEPAT</string>
+    <string name="ride_pick_hr">HR %1$d</string>
+    <string name="ride_pick_no_hr">tanpa HR</string>
 </resources>

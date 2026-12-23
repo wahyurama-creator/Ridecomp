@@ -155,6 +155,10 @@ object RideCompDimens {
     val ghostOneDataRowMinHeight = 340.dp
     val ghostTwoDataRowsMinHeight = 430.dp
 
+    /** Time difference along the route between two rides (T29.2). */
+    val deltaChartHeight = 84.dp
+    val deltaDotRadius = 4.dp
+
     /** Holding a dragged item this close to the edge scrolls the list, at most this far per second. */
     val dragScrollEdge = 72.dp
     val dragScrollPerSecond = 600.dp

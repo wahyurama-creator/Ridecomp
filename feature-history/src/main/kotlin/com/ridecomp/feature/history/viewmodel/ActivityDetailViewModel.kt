@@ -14,10 +14,12 @@ import com.ridecomp.core.usecase.ActivityAnalysis
 import com.ridecomp.core.usecase.AnalysisSectionKind
 import com.ridecomp.core.usecase.AnalysisStatKind
 import com.ridecomp.core.usecase.ChartPoint
+import com.ridecomp.core.usecase.ComparableRides
 import com.ridecomp.core.usecase.DeleteActivityUseCase
 import com.ridecomp.core.usecase.DismissTipUseCase
 import com.ridecomp.core.usecase.ExportFormat
 import com.ridecomp.core.usecase.FtpEstimate
+import com.ridecomp.core.usecase.GetComparableRidesUseCase
 import com.ridecomp.core.usecase.GetLapsUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.HrMaxSource
@@ -47,6 +49,7 @@ import com.ridecomp.ui.udf.UdfViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -87,6 +90,8 @@ data class ActivityDetailUiState(
     val isHeartRateTipDismissed: Boolean = true,
     /** The ridden workout against its plan (T23.4); null for a ride without one. */
     val workoutResult: WorkoutResult? = null,
+    /** The rides on the same route (T29.2); null for a ride that cannot be compared. */
+    val comparable: ComparableRides? = null,
 ) {
     val hasHeartRate: Boolean get() = sections.any { it.kind == AnalysisSectionKind.HEART_RATE }
 
@@ -119,6 +124,9 @@ data class DetailHeartRateZones(
 )
 
 sealed interface ActivityDetailUiEvent {
+    /** The screen is shown (again): a ride on the same route may have been deleted meanwhile. */
+    data object Shown : ActivityDetailUiEvent
+
     data class Share(val format: ExportFormat) : ActivityDetailUiEvent
 
     /** "Save to Downloads": the document was picked via SAF. */
@@ -158,6 +166,7 @@ data class ActivityDetailUseCases(
     val hasBarometer: HasBarometerUseCase,
     val saveAsRoute: SaveRideAsRouteUseCase,
     val loadWorkoutResult: LoadWorkoutResultUseCase,
+    val getComparable: GetComparableRidesUseCase,
 )
 
 /** Activity detail (T1.13): totals, charts, laps; export/share FIT & GPX (T1.14); delete. */
@@ -193,6 +202,8 @@ class ActivityDetailViewModel(
     private val delete = useCases.delete
     private val dismissTip = useCases.dismissTip
     private val saveAsRoute = useCases.saveAsRoute
+    private val getComparable = useCases.getComparable
+    private var comparableJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -228,6 +239,7 @@ class ActivityDetailViewModel(
 
     override fun onEvent(event: ActivityDetailUiEvent) {
         when (event) {
+            ActivityDetailUiEvent.Shown -> loadComparable()
             is ActivityDetailUiEvent.Share -> runFileAction(successMessage = null) { share(activityId, event.format) }
             is ActivityDetailUiEvent.SaveTo -> runFileAction(FileMessage.SAVED) {
                 save(activityId, event.format, event.destinationUri)
@@ -242,6 +254,14 @@ class ActivityDetailViewModel(
             ActivityDetailUiEvent.SaveAsRoute -> runFileAction(FileMessage.ROUTE_SAVED, FileMessage.ROUTE_FAILED) {
                 if (saveAsRoute(activityId) != null) Outcome.Success(Unit) else Outcome.Failure(Unit)
             }
+        }
+    }
+
+    private fun loadComparable() {
+        comparableJob?.cancel()
+        comparableJob = viewModelScope.launch {
+            val comparable = withContext(dispatchers.default) { getComparable(activityId) }
+            updateState { copy(comparable = comparable) }
         }
     }
 

@@ -45,7 +45,6 @@ import com.ridecomp.feature.ride.model.MetricUnitLabels
 import com.ridecomp.feature.ride.model.RideMetric
 import com.ridecomp.feature.ride.model.deltaText
 import com.ridecomp.feature.ride.model.gap
-import com.ridecomp.feature.ride.model.ghostShortDate
 import com.ridecomp.feature.ride.model.lead
 import com.ridecomp.feature.ride.model.shownGapM
 import com.ridecomp.feature.ride.model.withFallbacks
@@ -55,6 +54,7 @@ import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
+import com.ridecomp.ui.util.rideShortDate
 
 /** The race in one line above the other pages (T29.1b, mockups 9.4 and 9.9). */
 @Composable
@@ -121,7 +121,7 @@ private fun RaceCard(status: GhostStatus, route: RouteProgress?, formatter: Unit
         verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS),
     ) {
         DataField(
-            label = stringResource(R.string.ride_ghost_title, ghostShortDate(status.startedAtMs)),
+            label = stringResource(R.string.ride_ghost_title, rideShortDate(status.startedAtMs)),
             value = status.deltaText(formatter),
             isHero = true,
             valueColor = color,

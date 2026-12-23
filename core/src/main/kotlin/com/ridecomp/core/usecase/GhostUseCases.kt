@@ -14,7 +14,11 @@ import com.ridecomp.core.repository.RouteRideRepository
 import kotlinx.coroutines.flow.first
 
 /** A ride that can be raced and its moving time over the route, without the way there and back. */
-public data class GhostCandidate(val activity: Activity, val routeMovingMs: Long)
+public data class GhostCandidate(val activity: Activity, val routeMovingMs: Long) {
+    /** Average over the route of [routeM]; null without a time. */
+    public fun speedMps(routeM: Double): Double? =
+        routeMovingMs.takeIf { it > 0 }?.let { routeM * Units.MS_PER_SECOND / it }
+}
 
 /**
  * Rides that can be raced on a route, fastest over the route first; empty for a route never ridden to its end, so a

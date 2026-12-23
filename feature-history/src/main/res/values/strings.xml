@@ -209,4 +209,38 @@
     <string name="workout_result_legend_above">above</string>
     <string name="workout_result_legend_below">below</string>
     <string name="workout_result_missing">This ride has no workout.</string>
+
+    <!-- Comparing two rides on a route (T29.2) -->
+    <string name="compare_title">Compare rides</string>
+    <plurals name="compare_entry_text">
+        <item quantity="one">%1$d other ride on %2$s</item>
+        <item quantity="other">%1$d other rides on %2$s</item>
+    </plurals>
+    <string name="compare_entry_none">No other ride on %1$s yet</string>
+    <string name="compare_pick">Compare with</string>
+    <string name="compare_pick_text">Other rides on %1$s. Moving time, stops left out.</string>
+    <string name="compare_confirm">Compare</string>
+    <string name="compare_loading">Comparing the rides…</string>
+    <string name="compare_missing">These rides cannot be compared.</string>
+    <string name="compare_alone">No ride to compare with yet</string>
+    <string name="compare_alone_detail">This is your only ride on %1$s. Choose the same route for your next ride, then compare the results here.</string>
+    <string name="compare_ride_again">Ride this route again</string>
+    <string name="compare_this_ride">This ride</string>
+    <string name="compare_other_ride">Compared with</string>
+    <string name="compare_speed_hr">%1$s · HR %2$d</string>
+    <string name="compare_faster">This ride was %1$s faster</string>
+    <string name="compare_slower">This ride was %1$s slower</string>
+    <string name="compare_same">Both rides took the same time</string>
+    <string name="compare_time_note">Moving time on the route, stops left out</string>
+    <string name="compare_delta_title">Difference along the route</string>
+    <string name="compare_chart_faster">faster</string>
+    <string name="compare_chart_slower">slower</string>
+    <string name="compare_show">Show</string>
+    <string name="compare_metric_time">Time</string>
+    <string name="compare_metric_speed">Speed</string>
+    <string name="compare_metric_hr">HR</string>
+    <string name="compare_segments">My segments</string>
+    <string name="compare_per_split">Per %1$s</string>
+    <string name="compare_delta">Diff.</string>
+    <string name="compare_row_spoken">%1$s: this ride %2$s, %3$s %4$s, difference %5$s</string>
 </resources>

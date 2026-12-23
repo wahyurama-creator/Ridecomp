@@ -6,9 +6,6 @@ import com.ridecomp.core.engine.ghost.GhostPhase
 import com.ridecomp.core.engine.ghost.GhostStatus
 import com.ridecomp.core.usecase.GhostCandidate
 import com.ridecomp.core.util.UnitFormatter
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -55,14 +52,3 @@ fun GhostStatus.shownGapM(): Double? = gapM?.takeIf { phase == GhostPhase.RACING
 fun UnitFormatter.gap(distanceM: Double): String = abs(distanceM).let {
     if (it < Units.METERS_PER_KM) "${shortDistance(it)} $elevationUnit" else "${distance(it)} $distanceUnit"
 }
-
-/** "Sat, 12 Dec 2026": the ride a ghost comes from. */
-fun ghostDate(startedAtMs: Long): String = DATE_FORMAT.format(startedAtMs.toLocal())
-
-/** "12 Dec" where there is little room. */
-fun ghostShortDate(startedAtMs: Long): String = SHORT_DATE_FORMAT.format(startedAtMs.toLocal())
-
-private fun Long.toLocal() = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault())
-
-private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, d MMM yyyy")
-private val SHORT_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM")

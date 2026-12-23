@@ -121,6 +121,8 @@ import com.ridecomp.core.usecase.ShareCardFiles
 import com.ridecomp.core.usecase.UpdateRepository
 import com.ridecomp.feature.history.viewmodel.ActivityDetailViewModel
 import com.ridecomp.feature.history.viewmodel.HistoryViewModel
+import com.ridecomp.feature.history.viewmodel.RideComparisonArgs
+import com.ridecomp.feature.history.viewmodel.RideComparisonViewModel
 import com.ridecomp.feature.history.viewmodel.WorkoutResultViewModel
 import com.ridecomp.feature.ride.viewmodel.ActivityProfileEditorViewModel
 import com.ridecomp.feature.ride.viewmodel.ActivityProfilesViewModel
@@ -286,6 +288,12 @@ class AppModulesTest {
         assertNotNull(koin.get<WorkoutEditorViewModel> { parametersOf(WorkoutEditorArgs()) })
         assertNotNull(koin.get<PlanDetailViewModel> { parametersOf(PlanRef.BuiltIn(BuiltInPlan.ZONE2_BASE)) })
         assertNotNull(koin.get<PlanBuilderViewModel> { parametersOf(null) })
+    }
+
+    @Test
+    fun `the ride comparison resolves from the app graph`() {
+        val args = RideComparisonArgs(1L, otherId = null)
+        assertNotNull(getKoin().get<RideComparisonViewModel> { parametersOf(args) })
     }
 
     @Test
