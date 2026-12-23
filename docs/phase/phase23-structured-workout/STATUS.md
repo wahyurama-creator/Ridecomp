@@ -11,3 +11,12 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T23.3a Mesin workout live: transisi step, peringatan, pulih setelah crash, DB v15 (D-207–D-211). · Status: diterima pemilik 2026-12-23, merge ke `development` — [Report](T23.3a-mesin-workout/REPORT.md) · [Bugs](T23.3a-mesin-workout/BUGS.md)
 - [x] T23.3b UI panduan live di layar ride, tombol "Mulai ride dengan workout ini", pilihan di layar pra-ride (D-213–D-215). · Status: diterima pemilik 2026-12-23, merge ke `development` — [Report](T23.3b-panduan-live/REPORT.md) · [Bugs](T23.3b-panduan-live/BUGS.md)
 - [x] T23.4 Ringkasan hasil workout vs rencana (D-217, D-218). · Status: diterima pemilik 2026-12-23, merge ke `development` — [Report](T23.4-hasil-workout/REPORT.md) · [Bugs](T23.4-hasil-workout/BUGS.md)
+
+## Phase Gate (2026-12-23)
+- [x] Semua task punya Feature Report yang diterima; dokumen diperbarui.
+- [x] Build release (R8) berhasil: APK 15,0 MB (arm64) dan 12,0 MB (armv7), di bawah batas 20 MB.
+- [x] Laporan lisensi dibuat; tidak ada dependency yang berubah sejak `main`.
+- [x] Merged manifest release: tidak ada izin atau komponen ter-export baru dari Fase 23; cleartext mati.
+- [ ] Scan CVE (`dependencyCheckAggregate`): belum, `NVD_API_KEY` tidak ada di laptop ini.
+- [ ] Cek update dependency, MobSF atas APK release, dan tinjauan threat model: belum.
+- [ ] Uji di HP fisik dengan sensor sungguhan (termasuk reliabilitas R1, R2): belum, HP dipakai proyek lain.
