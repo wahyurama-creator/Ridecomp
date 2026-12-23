@@ -154,6 +154,7 @@ public class ExportFitUseCase(
         RideEventType.INCIDENT_DETECTED, RideEventType.INCIDENT_CANCELLED, RideEventType.SOS_SENT,
         RideEventType.SMS_FAILED, RideEventType.OFF_ROUTE, RideEventType.BACK_ON_ROUTE,
         RideEventType.BATTERY_MODE_SAVER, RideEventType.BATTERY_MODE_CRITICAL, RideEventType.BATTERY_MODE_EMERGENCY,
+        RideEventType.GPS_RATE_CHANGED,
         -> null
     }
 

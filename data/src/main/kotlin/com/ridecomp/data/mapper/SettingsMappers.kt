@@ -1,5 +1,6 @@
 package com.ridecomp.data.mapper
 
+import com.ridecomp.core.config.AdaptiveGpsConfig
 import com.ridecomp.core.engine.map.MapCacheLimit
 import com.ridecomp.core.engine.map.OfflineMapLimit
 import com.ridecomp.core.engine.map.OnlineMapMode
@@ -42,6 +43,7 @@ internal object SettingsKeys {
     const val VOICE_LAPS = "ride.voice_laps"
     const val LIGHT_REMINDER_ENABLED = "ride.light_reminder_enabled"
     const val LIGHT_REMINDER_MINUTES_BEFORE = "ride.light_reminder_minutes_before"
+    const val LONG_RIDE_HOURS = "ride.long_ride_hours"
     const val ONBOARDING_DONE = "app.onboarding_done"
     const val DATA_PAGES = "ride.data_pages"
     const val LAST_PROFILE_ID = "app.last_profile_id"
@@ -105,6 +107,16 @@ private fun Map<String, String>.lightReminderEnabled(default: Boolean): Boolean 
 private fun Map<String, String>.lightReminderMinutes(default: Int): Int =
     this[SettingsKeys.LIGHT_REMINDER_MINUTES_BEFORE]?.toIntOrNull() ?: default
 
+private fun Map<String, String>.voice(default: VoiceSettings) = VoiceSettings(
+    everyUnits = optional(SettingsKeys.VOICE_EVERY, default.everyUnits) { raw ->
+        raw.toIntOrNull()?.takeIf { it > 0 }
+    },
+    isLapEnabled = this[SettingsKeys.VOICE_LAPS]?.toBooleanStrictOrNull() ?: default.isLapEnabled,
+)
+
+private fun Map<String, String>.longRideHours(): Int? =
+    this[SettingsKeys.LONG_RIDE_HOURS]?.toIntOrNull()?.takeIf { it in AdaptiveGpsConfig.TARGET_HOURS }
+
 /** Builds [RideSettings] from stored rows; missing or unreadable values fall back to defaults. */
 internal fun List<SettingEntity>.toRideSettings(): RideSettings {
     val values = associate { it.key to it.value }
@@ -135,14 +147,10 @@ internal fun List<SettingEntity>.toRideSettings(): RideSettings {
         mapCacheLimit = values[SettingsKeys.MAP_CACHE_LIMIT]?.toEnumOrNull<MapCacheLimit>() ?: defaults.mapCacheLimit,
         offlineMapLimit = values[SettingsKeys.OFFLINE_MAP_LIMIT]?.toEnumOrNull<OfflineMapLimit>()
             ?: defaults.offlineMapLimit,
-        voice = VoiceSettings(
-            everyUnits = values.optional(SettingsKeys.VOICE_EVERY, defaults.voice.everyUnits) { raw ->
-                raw.toIntOrNull()?.takeIf { it > 0 }
-            },
-            isLapEnabled = values[SettingsKeys.VOICE_LAPS]?.toBooleanStrictOrNull() ?: defaults.voice.isLapEnabled,
-        ),
+        voice = values.voice(defaults.voice),
         isLightReminderEnabled = values.lightReminderEnabled(defaults.isLightReminderEnabled),
         lightReminderMinutesBefore = values.lightReminderMinutes(defaults.lightReminderMinutesBefore),
+        longRideHours = values.longRideHours(),
     )
 }
 
@@ -168,6 +176,7 @@ internal fun RideSettings.toEntities(): List<SettingEntity> = listOf(
     SettingEntity(SettingsKeys.VOICE_LAPS, voice.isLapEnabled.toString()),
     SettingEntity(SettingsKeys.LIGHT_REMINDER_ENABLED, isLightReminderEnabled.toString()),
     SettingEntity(SettingsKeys.LIGHT_REMINDER_MINUTES_BEFORE, lightReminderMinutesBefore.toString()),
+    SettingEntity(SettingsKeys.LONG_RIDE_HOURS, longRideHours?.toString() ?: SettingsKeys.OFF),
 )
 
 /** [TrainingReminderSettings] from the settings rows; defaults (off, 07:00) when any key is missing. */

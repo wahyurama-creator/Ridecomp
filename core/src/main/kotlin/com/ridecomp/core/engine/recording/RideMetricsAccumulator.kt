@@ -10,6 +10,7 @@ import com.ridecomp.core.engine.geo.GpsFilter
 import com.ridecomp.core.engine.geo.GpsRejection
 import com.ridecomp.core.engine.metrics.ExponentialSmoother
 import com.ridecomp.core.model.LocationFix
+import kotlin.math.pow
 
 /** How a fix or tick interval counts toward distance and moving time. */
 public enum class CountingMode {
@@ -54,6 +55,20 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
     private var wheelDistanceM = 0.0
     private var tentativeWheelM = 0.0
 
+    /** Interval the GPS is asked for (T28.0): how old a fix may be and how much it weighs depend on it. */
+    public var fixIntervalMs: Long = GpsConfig.INTERVAL_MS
+        set(value) {
+            field = value
+            appliedIntervalMs = maxOf(appliedIntervalMs, value)
+        }
+
+    /** A shorter interval counts from its first fix on; until then the last one is not suddenly too old. */
+    private var appliedIntervalMs = GpsConfig.INTERVAL_MS
+        set(value) {
+            field = value
+            distance.fixIntervalMs = value
+        }
+
     /** Last accepted fix. */
     public var latestFix: LocationFix? = null
         private set
@@ -86,11 +101,12 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
             }
             val speed = fix.speedMps ?: derivedSpeedMps(fix)
             if (speed != null) {
-                val smoothed = speedSmoother.add(speed, GpsConfig.speedAlphaFor(fix.accuracyM))
+                val smoothed = speedSmoother.add(speed, speedAlpha(fix))
                 if (mode == CountingMode.COUNT && smoothed > maxSpeedMps) maxSpeedMps = smoothed
             }
             previousFix = fix
             latestFix = fix
+            appliedIntervalMs = fixIntervalMs
         }
         return rejection
     }
@@ -142,7 +158,7 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
         tentativeWheelM = 0.0
     }
 
-    /** Smoothed speed, or null when the last fix is older than [RecordingConfig.SAMPLE_MAX_AGE_MS]. */
+    /** Smoothed speed, or null when the last fix is too old (see [isFixFresh]). */
     public fun currentSpeedMps(nowMs: Long): Double? =
         wheelSpeedMps ?: speedSmoother.value?.takeIf { isFixFresh(nowMs) }
 
@@ -150,8 +166,16 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
     public val isWheelSpeed: Boolean get() = wheelSpeedMps != null
 
     /** True when the last accepted fix is recent enough to use. */
-    public fun isFixFresh(nowMs: Long): Boolean =
-        latestFix?.let { nowMs - it.timeMs <= RecordingConfig.SAMPLE_MAX_AGE_MS } == true
+    public fun isFixFresh(nowMs: Long): Boolean = latestFix?.let { nowMs - it.timeMs <= maxFixAgeMs } == true
+
+    private val maxFixAgeMs: Long
+        get() = RecordingConfig.SAMPLE_MAX_AGE_MS + appliedIntervalMs - GpsConfig.INTERVAL_MS
+
+    /** A slower GPS gives each fix the weight of the seconds it stands for, so a stop is seen just as fast. */
+    private fun speedAlpha(fix: LocationFix): Double {
+        val alpha = GpsConfig.speedAlphaFor(fix.accuracyM)
+        return 1 - (1 - alpha).pow((appliedIntervalMs / GpsConfig.INTERVAL_MS).toInt())
+    }
 
     /** distance / moving time (05-DATA-MODEL §3.2). */
     public fun averageSpeedMps(): Double =

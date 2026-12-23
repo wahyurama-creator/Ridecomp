@@ -24,6 +24,9 @@ public class DistanceTracker(
 ) {
     private var anchor: LocationFix? = null
 
+    /** Normal time between fixes; only a clearly longer one is a stretch without GPS (T28.0). */
+    internal var fixIntervalMs: Long = GpsConfig.INTERVAL_MS
+
     /** Total counted distance in meters. */
     public var totalM: Double = 0.0
         private set
@@ -76,7 +79,7 @@ public class DistanceTracker(
     private fun segment(from: LocationFix, to: LocationFix): Double {
         val straightM = GeoMath.distanceM(from.latDeg, from.lonDeg, to.latDeg, to.lonDeg)
         val gapMs = to.timeMs - from.timeMs
-        val routeM = alongRoute?.takeIf { gapMs >= GpsConfig.ROUTE_GAP_MIN_MS }
+        val routeM = alongRoute?.takeIf { gapMs >= GpsConfig.ROUTE_GAP_MIN_MS + fixIntervalMs - GpsConfig.INTERVAL_MS }
             ?.distanceM(from.latDeg, from.lonDeg, to.latDeg, to.lonDeg)
             ?.takeIf { route ->
                 route >= straightM &&

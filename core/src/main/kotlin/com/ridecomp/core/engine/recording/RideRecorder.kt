@@ -1,5 +1,6 @@
 package com.ridecomp.core.engine.recording
 
+import com.ridecomp.core.config.AdaptiveGpsConfig
 import com.ridecomp.core.config.AutoPauseConfig
 import com.ridecomp.core.config.GpsConfig
 import com.ridecomp.core.config.RecordingConfig
@@ -75,6 +76,10 @@ public data class LiveRide(
     val batteryMode: BatteryMode = BatteryMode.NORMAL,
     /** Last phone battery reading (status strip, 13-UI-SCREENS §2); null before the first one. */
     val phoneBatteryPercent: Int? = null,
+    /** GPS interval while riding, slower than 1 s when the battery would not last (T28.0). */
+    val gpsIntervalMs: Long = GpsConfig.INTERVAL_MS,
+    /** The interval changed moments ago: announce it. */
+    val isGpsIntervalNew: Boolean = false,
     /** Start of the current manual or auto pause ("diam 1:42", 13-UI-SCREENS #14). */
     val pausedSinceMs: Long? = null,
     val reminder: ActiveReminder? = null,
@@ -174,6 +179,8 @@ public class RideRecorder(
         settings.lightReminderMinutesBefore,
     )
     private val battery = BatteryModePolicy(settings.isBatterySaverEnabled)
+    private val adaptiveGps = AdaptiveGpsPolicy(settings.longRideHours.takeIf { context.isGpsEnabled })
+    private var gpsIntervalChangedAtMs: Long? = null
     private val pendingEvents = mutableListOf<RideEvent>()
     private var pendingBatteryChange: BatteryModeChange? = null
     private var status = RideStatus.IDLE
@@ -193,8 +200,8 @@ public class RideRecorder(
     public val currentStatus: RideStatus get() = status
 
     /**
-     * GPS interval to request now (BAT-03): 1 Hz while riding; 5 s after a manual pause > 10 min or
-     * while auto-paused past the idle prompt time. Raised again on resume.
+     * GPS interval to request now (BAT-03): 1 Hz while riding, or slower on a long ride (T28.0); 5 s after a manual
+     * pause > 10 min or while auto-paused past the idle prompt time. Raised again on resume.
      */
     public fun desiredGpsIntervalMs(nowMs: Long): Long {
         val pausedForMs = pausedSinceMs?.let { nowMs - it } ?: 0L
@@ -203,7 +210,7 @@ public class RideRecorder(
             RideStatus.AUTO_PAUSED -> pausedForMs >= idlePromptMs
             RideStatus.IDLE, RideStatus.RECORDING, RideStatus.FINISHED -> false
         }
-        return if (isLongPause) GpsConfig.LOW_POWER_INTERVAL_MS else GpsConfig.INTERVAL_MS
+        return if (isLongPause) GpsConfig.LOW_POWER_INTERVAL_MS else adaptiveGps.intervalMs
     }
 
     /**
@@ -269,6 +276,11 @@ public class RideRecorder(
         battery.update(batteryStatus)?.let { change ->
             pendingBatteryChange = change
             if (startedAtMs != null) change.event?.let { pendingEvents += RideEvent(nowMs, it) }
+        }
+        if (startedAtMs != null && adaptiveGps.update(batteryStatus, elapsedMs(nowMs), nowMs)) {
+            metrics.fixIntervalMs = adaptiveGps.intervalMs
+            gpsIntervalChangedAtMs = nowMs
+            pendingEvents += RideEvent(nowMs, RideEventType.GPS_RATE_CHANGED)
         }
     }
 
@@ -512,6 +524,8 @@ public class RideRecorder(
             gpsAccuracyM = fix?.accuracyM,
             batteryMode = battery.mode,
             phoneBatteryPercent = phoneBatteryPercent,
+            gpsIntervalMs = adaptiveGps.intervalMs,
+            isGpsIntervalNew = gpsIntervalChangedAtMs?.let { nowMs - it < AdaptiveGpsConfig.NOTICE_MS } == true,
             pausedSinceMs = pausedSinceMs,
             reminder = reminders.active,
             isIdlePromptVisible = status == RideStatus.AUTO_PAUSED &&
