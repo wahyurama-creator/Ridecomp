@@ -25,6 +25,7 @@ import com.ridecomp.core.repository.OfflineMapRepository
 import com.ridecomp.core.repository.ProfileRepository
 import com.ridecomp.core.repository.RidePositionRepository
 import com.ridecomp.core.repository.RouteRepository
+import com.ridecomp.core.repository.RouteRideRepository
 import com.ridecomp.core.repository.SafetyRepository
 import com.ridecomp.core.repository.SegmentRepository
 import com.ridecomp.core.repository.SettingsRepository
@@ -195,6 +196,7 @@ class AppModulesTest {
         single<DispatcherProvider> { TestDispatcherProvider() }
         single<Logger> { RecordingLogger() }
         single<ActivityRepository> { FakeActivityRepository() }
+        single<RouteRideRepository> { FakeActivityRepository() }
         single<ActivityDayRepository> { FakeActivityRepository() }
         single<ProfileRepository> { FakeProfileRepository() }
         single<SettingsRepository> { FakeSettingsRepository() }

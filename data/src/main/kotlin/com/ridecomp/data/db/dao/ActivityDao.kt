@@ -65,6 +65,15 @@ interface ActivityDao {
     )
     suspend fun getFinishedBetween(startMs: Long, endMs: Long): List<ActivityEntity>
 
+    /** Saved rides on [routeId] of at least [minDistanceM] with a position to compare (D-220, D-225). */
+    @Query(
+        "SELECT * FROM ${DbNames.TABLE_ACTIVITIES} WHERE status = '${DbNames.ActivityStatus.FINISHED}' " +
+            "AND route_id = :routeId AND distance_m >= :minDistanceM " +
+            "AND EXISTS (SELECT 1 FROM ${DbNames.TABLE_TRACK_POINTS} AS point " +
+            "WHERE point.activity_id = ${DbNames.TABLE_ACTIVITIES}.id AND point.lat IS NOT NULL)",
+    )
+    suspend fun getFinishedOnRoute(routeId: Long, minDistanceM: Double): List<ActivityEntity>
+
     /** Saved rides analyzed below [version], oldest first (D-67). */
     @Query(
         "SELECT * FROM ${DbNames.TABLE_ACTIVITIES} WHERE status = '${DbNames.ActivityStatus.FINISHED}' " +

@@ -25,8 +25,9 @@ public class StartRideUseCase(private val controller: RideController) {
         routeId: Long? = null,
         withSession: Boolean = false,
         workoutId: Long? = null,
+        ghostActivityId: Long? = null,
     ) {
-        controller.start(profileId, routeId, withSession, workoutId)
+        controller.start(profileId, routeId, withSession, workoutId, ghostActivityId)
     }
 }
 

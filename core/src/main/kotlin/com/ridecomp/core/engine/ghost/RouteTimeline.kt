@@ -1,0 +1,130 @@
+package com.ridecomp.core.engine.ghost
+
+import com.ridecomp.core.config.GhostConfig
+import com.ridecomp.core.config.RecordingConfig
+import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.recording.standingSeconds
+import com.ridecomp.core.engine.route.RoutePoint
+import com.ridecomp.core.engine.route.RouteProgress
+import com.ridecomp.core.engine.route.RouteTracker
+import com.ridecomp.core.engine.route.RouteTrackerConfig
+import com.ridecomp.core.model.RideEvent
+import com.ridecomp.core.model.RideSample
+
+/**
+ * When a ride was where on a route: moving time (stops left out, D-221) at each distance along it. Distances
+ * strictly increase; between two entries both are linear.
+ */
+public class RouteTimeline internal constructor(private val alongM: DoubleArray, private val movingMs: LongArray) {
+    init {
+        require(alongM.size >= 2 && alongM.size == movingMs.size)
+    }
+
+    public val startM: Double get() = alongM.first()
+    public val endM: Double get() = alongM.last()
+
+    /** Moving time at [distanceM] along the route, held at the ends. */
+    public fun movingMsAt(distanceM: Double): Long {
+        val heldM = distanceM.coerceIn(startM, endM)
+        // The last index at the end itself; the entry before it is then the start of the segment.
+        val next = firstIndex { alongM[it] > heldM }.coerceAtLeast(1)
+        val fraction = (heldM - alongM[next - 1]) / (alongM[next] - alongM[next - 1])
+        return movingMs[next - 1] + (fraction * (movingMs[next] - movingMs[next - 1])).toLong()
+    }
+
+    /** Distance along the route at [timeMs] of moving time, held at the ends. */
+    public fun alongMAt(timeMs: Long): Double {
+        if (timeMs >= movingMs.last()) return endM
+        val heldMs = timeMs.coerceAtLeast(movingMs.first())
+        // The entry before is at or before heldMs, so the two times differ.
+        val next = firstIndex { movingMs[it] > heldMs }
+        val fraction = (heldMs - movingMs[next - 1]).toDouble() / (movingMs[next] - movingMs[next - 1])
+        return alongM[next - 1] + fraction * (alongM[next] - alongM[next - 1])
+    }
+
+    /** First index for which the monotone [isAfter] holds. */
+    private inline fun firstIndex(isAfter: (Int) -> Boolean): Int {
+        var low = 0
+        var high = alongM.lastIndex
+        while (low < high) {
+            val mid = (low + high) / 2
+            if (isAfter(mid)) high = mid else low = mid + 1
+        }
+        return low
+    }
+}
+
+/**
+ * Builds a [RouteTimeline] from the stored seconds of a ride, page by page. Only the first pass over the route
+ * counts: a second lap of a loop does not replace the first.
+ */
+public class RouteTimelineBuilder(route: List<RoutePoint>, startedAtMs: Long, events: List<RideEvent>) {
+    private class Entry(val alongM: Double, val movingMs: Long, val stops: Int)
+
+    private val tracker = RouteTracker(route)
+    private val standing = standingSeconds(events.sortedBy { it.timeMs })
+    private val entries = ArrayList<Entry>()
+    private var latest: Entry? = null
+    private var previousMs: Long? = startedAtMs
+    private var movingMs = 0L
+    private var stops = 0
+
+    /** Next stored second, in time order. */
+    public fun add(sample: RideSample) {
+        val second = sample.timeMs / Units.MS_PER_SECOND
+        if (standing.any { second in it }) {
+            if (previousMs != null) stops++
+            previousMs = null
+            return
+        }
+        previousMs?.let { previous ->
+            val interval = sample.timeMs - previous
+            if (interval in 1..RecordingConfig.MAX_TICK_INTERVAL_MS) movingMs += interval
+        }
+        previousMs = sample.timeMs
+        val lat = sample.latDeg
+        val lon = sample.lonDeg
+        if (lat != null && lon != null) {
+            val progress = tracker.update(lat, lon, sample.gpsAccuracyM, sample.timeMs, avgSpeedMps = 0.0)
+            if (progress.isNearRoute) addPosition(progress.distanceAlongM)
+        }
+    }
+
+    private fun addPosition(alongM: Double) {
+        val first = entries.firstOrNull()
+        val last = latest
+        if (first != null && last != null && isNewStart(alongM, first.alongM, last.alongM)) {
+            entries.clear()
+            latest = null
+        }
+        val furthest = latest
+        if (furthest != null && alongM <= furthest.alongM) return
+        val entry = Entry(alongM, movingMs, stops)
+        latest = entry
+        val stored = entries.lastOrNull()
+        if (stored == null || alongM - stored.alongM >= GhostConfig.TIMELINE_STEP_M) entries += entry
+    }
+
+    /**
+     * The timeline, or null when the ride was never on the route. [totalMovingMs] is the ride's own moving time:
+     * the seconds an auto-resume needs to be sure are in it but have no samples, so they are shared over the stops.
+     */
+    public fun build(totalMovingMs: Long): RouteTimeline? {
+        val all = latest?.takeIf { it !== entries.last() }?.let { entries + it } ?: entries
+        if (all.size < 2) return null
+        val perStop = if (stops == 0) 0L else (totalMovingMs - movingMs) / stops
+        val correction = perStop.coerceIn(0L, GhostConfig.MAX_RESUME_CORRECTION_MS)
+        return RouteTimeline(
+            alongM = DoubleArray(all.size) { all[it].alongM },
+            movingMs = LongArray(all.size) { all[it].movingMs + all[it].stops * correction },
+        )
+    }
+}
+
+/** On the route line now: neither declared off route nor drifting away from it. */
+internal val RouteProgress.isNearRoute: Boolean
+    get() = !isOffRoute && distanceFromRouteM <= RouteTrackerConfig.OFF_ROUTE_DISTANCE_M
+
+/** True when a rider who had barely begun went back before their start: the comparison begins again there. */
+internal fun isNewStart(alongM: Double, startM: Double, furthestM: Double): Boolean =
+    alongM < startM && furthestM - startM <= GhostConfig.RESTART_WITHIN_M

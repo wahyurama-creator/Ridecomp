@@ -2,6 +2,8 @@ package com.ridecomp.core.engine.recording
 
 import com.ridecomp.core.config.ActivityConfig
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.ghost.Ghost
+import com.ridecomp.core.engine.ghost.RouteTimeline
 import com.ridecomp.core.engine.metrics.AltitudeSource
 import com.ridecomp.core.engine.route.RouteClimb
 import com.ridecomp.core.engine.route.RoutePoint
@@ -47,6 +49,8 @@ public data class RideSetup(
     val segments: List<LiveSegment> = emptyList(),
     /** Workout to follow (T23.3a); a copy is stored on the activity. */
     val workout: Workout? = null,
+    /** Earlier ride to race (T29.1a); stored on the activity, read after the start ([RecordingSession.attachGhost]). */
+    val ghostActivityId: Long? = null,
 )
 
 /** Why a session command could not run. */
@@ -99,6 +103,7 @@ public class RecordingSession(
                         setup.routeId,
                         setup.bikeId,
                         setup.workout,
+                        setup.ghostActivityId,
                     ),
                 )
             persist(started, nowMs)
@@ -173,6 +178,11 @@ public class RecordingSession(
 
     public fun onBattery(batteryStatus: BatteryStatus, nowMs: Long) {
         recorder?.onBattery(batteryStatus, nowMs)
+    }
+
+    /** Sets the ghost once it is read; [own] is this ride before a recovery, null for a new one (T29.1a). */
+    public fun attachGhost(ghost: Ghost, own: RouteTimeline?) {
+        recorder?.attachGhost(ghost, own)
     }
 
     /** GPS interval the service should request now (BAT-03). */

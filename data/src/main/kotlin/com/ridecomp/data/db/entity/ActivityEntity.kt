@@ -56,4 +56,6 @@ data class ActivityEntity(
     @ColumnInfo(name = "bike_id") val bikeId: Long? = null,
     /** Copy of the workout ridden (v15, T23.3a), as `WorkoutsJson` with its name; null without one. */
     @ColumnInfo(name = "workout_json") val workoutJson: String? = null,
+    /** Ride raced as a ghost (v16, T29.1a); no foreign key: deleting that ride keeps this one. */
+    @ColumnInfo(name = "ghost_activity_id") val ghostActivityId: Long? = null,
 )

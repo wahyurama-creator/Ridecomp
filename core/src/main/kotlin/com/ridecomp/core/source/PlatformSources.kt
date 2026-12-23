@@ -62,9 +62,16 @@ public interface RideController {
 
     /**
      * Starts the foreground service and a new ride; [withSession] measures it against today's plan (T7.4b),
-     * [workoutId] leads the rider through a saved workout instead (T23.3a).
+     * [workoutId] leads the rider through a saved workout instead (T23.3a), [ghostActivityId] is an earlier ride
+     * on the same route to race (T29.1a).
      */
-    public fun start(profileId: Long?, routeId: Long? = null, withSession: Boolean = false, workoutId: Long? = null)
+    public fun start(
+        profileId: Long?,
+        routeId: Long? = null,
+        withSession: Boolean = false,
+        workoutId: Long? = null,
+        ghostActivityId: Long? = null,
+    )
 
     /** Continues a recovered ride (03-ARCHITECTURE §4.5). */
     public fun resumeRecovered(activityId: Long)
