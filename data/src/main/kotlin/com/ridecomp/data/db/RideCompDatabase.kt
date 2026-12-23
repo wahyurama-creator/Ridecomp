@@ -389,10 +389,11 @@ object RideCompMigrations {
         }
     }
 
-    /** v16 (T29.1a): the earlier ride a ride raced; empty for every ride before it. */
+    /** v16 (T29.1a): the earlier ride a ride raced and its own time over the route; empty for every ride before it. */
     val MIGRATION_15_16: Migration = object : Migration(15, 16) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE `${DbNames.TABLE_ACTIVITIES}` ADD COLUMN `ghost_activity_id` INTEGER")
+            db.execSQL("ALTER TABLE `${DbNames.TABLE_ACTIVITIES}` ADD COLUMN `route_moving_ms` INTEGER")
         }
     }
 

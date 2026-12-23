@@ -34,6 +34,7 @@ import com.ridecomp.core.repository.DailyPlanRepository
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.repository.PendingAnalysis
 import com.ridecomp.core.repository.ProfileRepository
+import com.ridecomp.core.repository.RouteRide
 import com.ridecomp.core.repository.RouteRideRepository
 import com.ridecomp.core.repository.SettingsRepository
 import com.ridecomp.core.repository.TrainingGoalRepository
@@ -191,13 +192,20 @@ public class FakeActivityRepository :
         it.status == ActivityStatus.FINISHED && it.startedAtMs >= startMs && it.startedAtMs < endMs
     }
 
-    override suspend fun finishedOnRoute(routeId: Long, minDistanceM: Double): List<Activity> =
+    /** Measured rides; a null value did not cover the route. */
+    public val routeTimes: MutableMap<Long, Long?> = mutableMapOf()
+
+    override suspend fun saveRouteTime(activityId: Long, routeMovingMs: Long?) {
+        routeTimes[activityId] = routeMovingMs
+    }
+
+    override suspend fun finishedOnRoute(routeId: Long, minDistanceM: Double): List<RouteRide> =
         activities.value.values.filter { ride ->
             ride.status == ActivityStatus.FINISHED &&
                 ride.routeId == routeId &&
                 ride.totals.distanceM >= minDistanceM &&
                 samples[ride.id].orEmpty().any { it.latDeg != null }
-        }
+        }.map { RouteRide(it, it.id in routeTimes, routeTimes[it.id]) }
 
     /** Analysis version per ride; absent = never analyzed (see [FakeActivityAnalysisRepository]). */
     public val analyzedVersions: MutableMap<Long, Int> = mutableMapOf()

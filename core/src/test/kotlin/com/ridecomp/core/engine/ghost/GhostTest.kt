@@ -80,11 +80,23 @@ class GhostTest {
     }
 
     @Test
-    fun `only the first pass over the route counts`() {
+    fun `a second lap does not replace the first`() {
         val lap = (0..100).map { sample(it, it * 10.0) }
         val again = (101..300).map { sample(it, (it - 101) * 5.0) }
 
         assertEquals(100_000.0, assertNotNull(timeline(lap + again)).movingMsAt(1_000.0).toDouble(), 100.0)
+    }
+
+    @Test
+    fun `the way to the start over the end of a loop does not hide the lap`() {
+        val approach = (0..30).map { sample(it, 700.0 + it * 10.0) }
+        val lap = (31..131).map { sample(it, (it - 31) * 10.0) }
+
+        val ride = assertNotNull(timeline(approach + lap))
+
+        assertEquals(0.0, ride.startM, 0.5)
+        assertEquals(1_000.0, ride.endM, 0.5)
+        assertEquals(100_000.0, ride.durationMs.toDouble(), 100.0)
     }
 
     @Test
@@ -156,6 +168,32 @@ class GhostTest {
     }
 
     @Test
+    fun `reaching the start over the end of a loop is no result`() {
+        listOf(900.0, 700.0).forEach { joinedAt ->
+            val follower = follower()
+            follower.onSecond(true, progress(joinedAt), 0)
+            follower.onSecond(true, progress(1_000.0), 30_000)
+            follower.onSecond(true, progress(0.0), 31_000)
+            assertEquals(0L, follower.status?.deltaMs)
+            follower.onSecond(true, progress(100.0), 46_000)
+
+            assertEquals(GhostPhase.RACING, follower.status?.phase)
+            assertEquals(5_000.0, assertNotNull(follower.status?.deltaMs).toDouble(), 100.0)
+        }
+    }
+
+    @Test
+    fun `going back for something keeps the time it took`() {
+        val follower = follower()
+        follower.onSecond(true, progress(100.0), 0)
+        (110..500 step 10).forEach { follower.onSecond(true, progress(it.toDouble()), (it - 100) * 100L) }
+        (490 downTo 50 step 10).forEach { follower.onSecond(true, progress(it.toDouble()), 40_000 + (500 - it) * 100L) }
+        follower.onSecond(true, progress(200.0), 100_000)
+
+        assertEquals(90_000.0, assertNotNull(follower.status?.deltaMs).toDouble(), 100.0)
+    }
+
+    @Test
     fun `a ghost read after the start counts from where the rider began`() {
         val follower = GhostFollower()
         follower.onSecond(true, progress(0.0), 0)
@@ -190,6 +228,24 @@ class GhostTest {
         assertEquals(30_000.0, assertNotNull(follower.status?.deltaMs).toDouble(), 200.0)
         follower.onSecond(true, progress(500.0), 70_000)
         assertEquals(30_000.0, assertNotNull(follower.status?.deltaMs).toDouble(), 200.0)
+    }
+
+    @Test
+    fun `time measured after a recovery counts`() {
+        val own = assertNotNull(timeline((0..60).map { sample(it, it * 5.0) }))
+
+        // Back for a bottle just after the recovery: 300 -> 310 -> 290 -> 310 in 40 s.
+        val back = follower(own)
+        back.onSecond(true, progress(300.0), 60_000)
+        back.onSecond(true, progress(290.0), 80_000)
+        back.onSecond(true, progress(310.0), 100_000)
+        assertEquals(69_000.0, assertNotNull(back.status?.deltaMs).toDouble(), 300.0)
+
+        // Recovered on a detour: 300 s until the rider is back on the route, 100 m further.
+        val detour = follower(own)
+        detour.onSecond(true, progress(300.0, isOffRoute = true, fromRouteM = 200.0), 61_000)
+        detour.onSecond(true, progress(400.0), 360_000)
+        assertEquals(320_000.0, assertNotNull(detour.status?.deltaMs).toDouble(), 300.0)
     }
 
     @Test

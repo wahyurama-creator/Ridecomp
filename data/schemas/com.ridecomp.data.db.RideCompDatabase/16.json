@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 16,
-    "identityHash": "f44c911f54ef3531c00709e76c9461b5",
+    "identityHash": "ba50df5ba5fdd753c5cf235c6f58b6b0",
     "entities": [
       {
         "tableName": "profile",
@@ -103,7 +103,7 @@
       },
       {
         "tableName": "activities",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `uuid` TEXT NOT NULL, `name` TEXT NOT NULL, `status` TEXT NOT NULL, `started_at` INTEGER NOT NULL, `ended_at` INTEGER, `elapsed_s` INTEGER NOT NULL, `moving_s` INTEGER NOT NULL, `distance_m` REAL NOT NULL, `ascent_m` REAL NOT NULL, `descent_m` REAL NOT NULL, `avg_speed` REAL NOT NULL, `max_speed` REAL NOT NULL, `avg_hr` INTEGER, `max_hr` INTEGER, `avg_cadence` INTEGER, `avg_power` INTEGER, `max_power` INTEGER, `np_power` INTEGER, `est_avg_power` INTEGER, `calories` INTEGER, `route_id` INTEGER, `profile_id` INTEGER, `training_load` REAL, `load_method` TEXT, `intensity_factor` REAL, `fit_exported_at` INTEGER, `fit_path` TEXT, `strava_activity_id` TEXT, `last_checkpoint_at` INTEGER NOT NULL, `analysis_version` INTEGER NOT NULL DEFAULT 0, `bike_id` INTEGER, `workout_json` TEXT, `ghost_activity_id` INTEGER)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `uuid` TEXT NOT NULL, `name` TEXT NOT NULL, `status` TEXT NOT NULL, `started_at` INTEGER NOT NULL, `ended_at` INTEGER, `elapsed_s` INTEGER NOT NULL, `moving_s` INTEGER NOT NULL, `distance_m` REAL NOT NULL, `ascent_m` REAL NOT NULL, `descent_m` REAL NOT NULL, `avg_speed` REAL NOT NULL, `max_speed` REAL NOT NULL, `avg_hr` INTEGER, `max_hr` INTEGER, `avg_cadence` INTEGER, `avg_power` INTEGER, `max_power` INTEGER, `np_power` INTEGER, `est_avg_power` INTEGER, `calories` INTEGER, `route_id` INTEGER, `profile_id` INTEGER, `training_load` REAL, `load_method` TEXT, `intensity_factor` REAL, `fit_exported_at` INTEGER, `fit_path` TEXT, `strava_activity_id` TEXT, `last_checkpoint_at` INTEGER NOT NULL, `analysis_version` INTEGER NOT NULL DEFAULT 0, `bike_id` INTEGER, `workout_json` TEXT, `ghost_activity_id` INTEGER, `route_moving_ms` INTEGER)",
         "fields": [
           {
             "fieldPath": "id",
@@ -288,6 +288,11 @@
           {
             "fieldPath": "ghostActivityId",
             "columnName": "ghost_activity_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "routeMovingMs",
+            "columnName": "route_moving_ms",
             "affinity": "INTEGER"
           }
         ],
@@ -1972,7 +1977,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f44c911f54ef3531c00709e76c9461b5')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ba50df5ba5fdd753c5cf235c6f58b6b0')"
     ]
   }
 }

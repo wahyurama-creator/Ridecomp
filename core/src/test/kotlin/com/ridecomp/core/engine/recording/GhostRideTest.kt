@@ -51,7 +51,7 @@ class GhostRideTest {
         repeat(seconds) {
             second++
             northM += mps
-            session.onLocation(LocationFix(now, -7.0 + northM * RIDE_SIM_METER_IN_LAT_DEG, 110.0, 100.0, 5.0, mps))
+            session.onLocation(LocationFix(now, -7.0 + northM * RIDE_SIM_METER_IN_LAT_DEG, 110.0, 100.0, 5.0, abs(mps)))
             live = session.tick(now)?.live
         }
         return requireNotNull(live)
@@ -77,7 +77,7 @@ class GhostRideTest {
     @Test
     fun `candidates are full rides of the route, fastest first`() = runTest {
         val routeId = routes.save(NewRoute("Loop", null, points, 2_000.0, 0.0, 0))
-        val candidates = GetGhostCandidatesUseCase(routes, repository)
+        val candidates = GetGhostCandidatesUseCase(routes, repository, LoadRouteTimelineUseCase(repository))
         assertEquals(emptyList(), candidates(routeId))
 
         val slow = start(setup(routeId)).also { ride(250, 8.0) }
@@ -87,8 +87,33 @@ class GhostRideTest {
         val fast = start(setup(routeId)).also { ride(200, 10.0) }
         save()
 
-        assertEquals(listOf(fast, slow), candidates(routeId).map { it.id })
+        assertEquals(listOf(fast, slow), candidates(routeId).map { it.activity.id })
+        assertEquals(setOf(fast, slow), repository.routeTimes.keys)
+        assertEquals(listOf(fast, slow), candidates(routeId).map { it.activity.id })
         assertEquals(emptyList(), candidates(99))
+    }
+
+    @Test
+    fun `the time over the route decides, not the way there, and a ride elsewhere is no ghost`() = runTest {
+        val routeId = routes.save(NewRoute("Loop", null, points, 2_000.0, 0.0, 0))
+        val steady = start(setup(routeId)).also { ride(250, 8.0) }
+        save()
+        // 1 km to the start and faster on the route: more moving time in all.
+        val fromHome = start(setup(routeId))
+        northM = -1_000.0
+        ride(200, 5.0)
+        ride(200, 10.0)
+        save()
+        // Turns round after 1 km: long enough, but half the route.
+        start(setup(routeId)).also { ride(100, 10.0) }
+        ride(110, -10.0)
+        save()
+
+        val found = GetGhostCandidatesUseCase(routes, repository, LoadRouteTimelineUseCase(repository))(routeId)
+
+        assertEquals(listOf(fromHome, steady), found.map { it.activity.id })
+        assertEquals(200_000.0, found.first().routeMovingMs.toDouble(), 5_000.0)
+        assertEquals(3, repository.routeTimes.size)
     }
 
     @Test

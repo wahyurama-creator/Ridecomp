@@ -6,6 +6,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ridecomp.core.config.ProfileDefaults
+import com.ridecomp.data.repository.RouteRideRepositoryImpl
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
@@ -347,9 +348,16 @@ class RideCompMigrationTest {
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.databaseBuilder(context, RideCompDatabase::class.java, TEST_DB_16).build()
-        val ids = db.activityDao().getFinishedOnRoute(routeId = 7, minDistanceM = 9500.0).map { it.id }
+        val rides = RouteRideRepositoryImpl(db.activityDao())
+        val unmeasured = rides.finishedOnRoute(routeId = 7, minDistanceM = 9500.0).single()
+        rides.saveRouteTime(1, 42_000)
+        val measured = rides.finishedOnRoute(routeId = 7, minDistanceM = 9500.0).single()
+        rides.saveRouteTime(1, null)
+        val notCovered = rides.finishedOnRoute(routeId = 7, minDistanceM = 9500.0).single()
         db.close()
-        assertEquals(listOf(1L), ids)
+        assertEquals(1L, unmeasured.activity.id)
+        assertEquals(listOf(false, true, true), listOf(unmeasured, measured, notCovered).map { it.isMeasured })
+        assertEquals(listOf(null, 42_000L, null), listOf(unmeasured, measured, notCovered).map { it.routeMovingMs })
     }
 
     /** Road (id 1) and MTB (id 3), as seeded on a real install. */

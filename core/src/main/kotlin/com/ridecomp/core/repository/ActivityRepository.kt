@@ -111,10 +111,16 @@ public interface ActivityRoutePreviewRepository {
 /** One point of a [ActivityRoutePreviewRepository.getRoutePreview] thumbnail line. */
 public data class RoutePoint(val latDeg: Double, val lonDeg: Double)
 
+/** A ride on a route; [routeMovingMs] is null before it [isMeasured], or when the ride did not cover the route. */
+public data class RouteRide(val activity: Activity, val isMeasured: Boolean, val routeMovingMs: Long?)
+
 /** The per-route activity query kept out of [ActivityRepository] (TooManyFunctions). Implemented in :data. */
 public interface RouteRideRepository {
     /** Finished rides with GPS that followed [routeId] and are at least [minDistanceM] long (D-220, D-225). */
-    public suspend fun finishedOnRoute(routeId: Long, minDistanceM: Double): List<Activity>
+    public suspend fun finishedOnRoute(routeId: Long, minDistanceM: Double): List<RouteRide>
+
+    /** Stores the moving time over the route; null when the ride did not cover it. Routes never change shape. */
+    public suspend fun saveRouteTime(activityId: Long, routeMovingMs: Long?)
 }
 
 /** The year-range activity query kept out of [ActivityRepository] (TooManyFunctions). Implemented in :data. */

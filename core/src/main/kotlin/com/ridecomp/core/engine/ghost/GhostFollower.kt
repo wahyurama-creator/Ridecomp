@@ -1,5 +1,6 @@
 package com.ridecomp.core.engine.ghost
 
+import com.ridecomp.core.config.GhostConfig
 import com.ridecomp.core.engine.route.RouteProgress
 
 /** An earlier ride to race on the same route (D-220). */
@@ -42,68 +43,88 @@ public class GhostFollower {
     private var ghost: Ghost? = null
     private var start: Mark? = null
     private var furthestM = 0.0
+    private var previousM = 0.0
 
-    /** Lead or lag at [start]: zero, or what a recovered ride had before. */
-    private var carriedMs = 0L
-    private var isRecovered = false
+    /** Last known place of a ride recovered after a crash, until the next position. */
+    private var recoveredAt: Mark? = null
+
+    /** Riding time that went by unmeasured while the app was dead (D-227). */
+    private var unmeasuredMs = 0L
 
     /** Null without a ghost. */
     public var status: GhostStatus? = null
         private set
 
-    /**
-     * Sets the opponent. [own] is what this ride did before it was recovered after a crash; null for a new ride. The
-     * time ridden while the app was dead is unknown, so the lead before it is kept until the next position.
-     */
+    /** Sets the opponent. [own] is what this ride did before it was recovered after a crash; null for a new ride. */
     public fun attach(ghost: Ghost, own: RouteTimeline? = null) {
         this.ghost = ghost
-        status = GhostStatus(ghost.activityId, ghost.startedAtMs)
+        status = waiting(ghost)
         if (own == null) return
         val from = maxOf(own.startM, ghost.timeline.startM)
         start = Mark(from, own.movingMsAt(from))
         furthestM = own.endM
-        if (own.endM > from) compare(ghost, own.endM, own.movingMsAt(minOf(own.endM, ghost.timeline.endM)))
-        isRecovered = true
+        previousM = own.endM
+        recoveredAt = Mark(own.endM, own.movingMsAt(own.endM))
+        compare(ghost, own.endM, own.movingMsAt(minOf(own.endM, ghost.timeline.endM)))
     }
 
     /** [progress] is where the rider is on the route from a fresh fix, null without one: the values then stay. */
     public fun onSecond(isRiding: Boolean, progress: RouteProgress?, movingMs: Long) {
-        if (!isRiding || progress == null || status?.phase == GhostPhase.FINISHED) return
+        if (!isRiding || progress == null) return
         if (progress.isNearRoute) {
-            updateStart(progress.distanceAlongM, movingMs)
-            ghost?.let { compare(it, progress.distanceAlongM, movingMs) }
+            onPosition(progress.distanceAlongM, movingMs)
         } else if (progress.isOffRoute && status?.phase == GhostPhase.RACING) {
             status = status?.copy(phase = GhostPhase.OFF_ROUTE)
         }
     }
 
-    private fun updateStart(alongM: Double, movingMs: Long) {
-        if (isRecovered) {
-            isRecovered = false
-            status?.deltaMs?.let {
-                carriedMs = it
-                start = Mark(alongM, movingMs)
-                furthestM = alongM
-            }
-        }
-        val current = start
-        val isBeforeGhost = current != null && ghost?.let { current.alongM < it.timeline.startM } == true
-        if (current == null || isBeforeGhost || isNewStart(alongM, current.alongM, furthestM)) {
+    private fun onPosition(alongM: Double, movingMs: Long) {
+        val from = start
+        if (from == null || isNewStart(from, alongM)) {
             start = Mark(alongM, movingMs)
             furthestM = alongM
+            recoveredAt = null
+            unmeasuredMs = 0L
+            status = ghost?.let(::waiting)
         }
         furthestM = maxOf(furthestM, alongM)
+        previousM = alongM
+        val opponent = ghost
+        if (opponent != null && status?.phase != GhostPhase.FINISHED) {
+            recoveredAt?.let { unmeasuredMs = unmeasuredSince(it, opponent, alongM, movingMs) }
+            recoveredAt = null
+            compare(opponent, alongM, movingMs)
+        }
+    }
+
+    private fun isNewStart(from: Mark, alongM: Double): Boolean {
+        val timeline = ghost?.timeline
+        val isBeforeGhost = timeline != null && from.alongM < timeline.startM
+        val hasResult = timeline != null &&
+            furthestM - from.alongM >= timeline.lengthM * GhostConfig.KEEP_RESULT_SHARE
+        return isBeforeGhost ||
+            isLookingForStart(alongM, from.alongM, furthestM) ||
+            (!hasResult && isJumpBeforeStart(alongM, from.alongM, previousM))
+    }
+
+    /**
+     * How long the app was dead is unknown. The rider is taken to have kept the ghost's pace since [last], unless the
+     * time measured since then is already longer (a detour).
+     */
+    private fun unmeasuredSince(last: Mark, ghost: Ghost, alongM: Double, movingMs: Long): Long {
+        val ghostMs = ghost.timeline.movingMsAt(alongM) - ghost.timeline.movingMsAt(last.alongM)
+        return (ghostMs - (movingMs - last.movingMs)).coerceAtLeast(0L)
     }
 
     private fun compare(ghost: Ghost, alongM: Double, movingMs: Long) {
         val from = start ?: return
         val timeline = ghost.timeline
-        // Joining past the ghost's end is no race, unless a recovered ride crossed the end while the app was dead.
-        val isPastEnd = from.alongM >= timeline.endM && status?.deltaMs == null
-        if (from.alongM < timeline.startM || isPastEnd) return
+        // Too close to the ghost's end there is nothing to race: often the way to the start of a loop.
+        val canRace = from.alongM >= timeline.startM && timeline.endM - from.alongM > GhostConfig.RESTART_WITHIN_M
+        if (!canRace || alongM < from.alongM) return
         val ghostHereMs = timeline.movingMsAt(alongM)
         val ghostNeededMs = ghostHereMs - timeline.movingMsAt(from.alongM)
-        val deltaMs = carriedMs + (movingMs - from.movingMs) - ghostNeededMs
+        val deltaMs = movingMs - from.movingMs + unmeasuredMs - ghostNeededMs
         val ghostAlongM = timeline.alongMAt(ghostHereMs + deltaMs)
         status = status?.copy(
             phase = if (alongM >= timeline.endM) GhostPhase.FINISHED else GhostPhase.RACING,
@@ -112,4 +133,6 @@ public class GhostFollower {
             gapM = ghostAlongM - alongM,
         )
     }
+
+    private fun waiting(ghost: Ghost) = GhostStatus(ghost.activityId, ghost.startedAtMs)
 }

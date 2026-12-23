@@ -190,6 +190,7 @@ class RecordingService : LifecycleService() {
                     deps.loadGhost(ghostId, setup.routePoints) to
                         recovered?.let { deps.loadRouteTimeline(it, setup.routePoints) }
                 }
+                if (ghost == null) deps.logger.warn(TAG) { "Ghost deleted or not on the route; riding without it" }
                 sessionLock.withLock { if (ghost != null && session === target) target.attachGhost(ghost, own) }
             }.onFailure { error -> deps.logger.error(TAG, error) { "Ghost not loaded; riding without it" } }
         }

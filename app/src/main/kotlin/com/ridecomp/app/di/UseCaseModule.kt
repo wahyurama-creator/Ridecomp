@@ -330,7 +330,7 @@ val useCaseModule = module {
     factory { GetBikeUseCase(get()) }
     factory { GetSelectedBikeUseCase(get()) }
     factory { ResolveRideStartUseCase(get(), get(), get()) }
-    factory { GetGhostCandidatesUseCase(get(), get()) }
+    factory { GetGhostCandidatesUseCase(get(), get(), get()) }
     factory { LoadGhostUseCase(get()) }
     factory { LoadRouteTimelineUseCase(get()) }
     factory { ObserveBikeChoiceUseCase(get()) }

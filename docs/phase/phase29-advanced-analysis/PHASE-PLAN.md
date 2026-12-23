@@ -5,7 +5,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 **Judul di roadmap:** Fase 29 — Analisis lanjutan
 
 **Hasil/tujuan:** Ghost/virtual partner (lawan ride terbaik sendiri di rute/segmen, live di layar ride) + bandingkan dua ride berdampingan per segmen (beda dari "usaha terbaik" Fase 4 yang membandingkan semua histori sekaligus).
-**Status:** 🟡 Berjalan. Rencana disetujui pemilik 2026-12-23 ([D-220–D-227](../../reports/decisions/phase29-advanced-analysis.md)).
+**Status:** 🟡 Berjalan. Rencana disetujui pemilik 2026-12-23 ([D-220–D-228](../../reports/decisions/phase29-advanced-analysis.md)).
 
 **Catatan fase:** Dibangun di atas data usaha terbaik & segmen pribadi yang sudah ada (Fase 4, Fase 11) — tanpa dependency baru diharapkan.
 

@@ -74,6 +74,9 @@ interface ActivityDao {
     )
     suspend fun getFinishedOnRoute(routeId: Long, minDistanceM: Double): List<ActivityEntity>
 
+    @Query("UPDATE ${DbNames.TABLE_ACTIVITIES} SET route_moving_ms = :routeMovingMs WHERE id = :id")
+    suspend fun setRouteMovingMs(id: Long, routeMovingMs: Long)
+
     /** Saved rides analyzed below [version], oldest first (D-67). */
     @Query(
         "SELECT * FROM ${DbNames.TABLE_ACTIVITIES} WHERE status = '${DbNames.ActivityStatus.FINISHED}' " +

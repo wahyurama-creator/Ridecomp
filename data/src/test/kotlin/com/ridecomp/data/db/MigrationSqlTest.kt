@@ -162,14 +162,16 @@ class MigrationSqlTest {
     }
 
     @Test
-    fun `migration 15 to 16 adds only the nullable ghost of a ride`() {
+    fun `migration 15 to 16 adds only the nullable ghost and route time of a ride`() {
         val executed = executedSql { RideCompMigrations.MIGRATION_15_16.migrate(it) }
 
         assertEquals(
-            listOf("ALTER TABLE `${DbNames.TABLE_ACTIVITIES}` ADD COLUMN `ghost_activity_id` INTEGER"),
+            listOf("ghost_activity_id", "route_moving_ms").map { column ->
+                "ALTER TABLE `${DbNames.TABLE_ACTIVITIES}` ADD COLUMN `$column` INTEGER"
+            },
             executed,
         )
-        assertTrue(exportedCreateSql(16, DbNames.TABLE_ACTIVITIES).first().contains("`ghost_activity_id` INTEGER"))
+        assertTrue(exportedCreateSql(16, DbNames.TABLE_ACTIVITIES).first().contains("`route_moving_ms` INTEGER"))
     }
 
     @Test
