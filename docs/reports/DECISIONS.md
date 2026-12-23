@@ -31,7 +31,7 @@ Dipecah per fase (164 keputusan, D-01–D-164) agar tiap file tetap ringkas. **T
 | 21–22 — Bantuan saat ride & Setelah ride | [decisions/phase21-22-ride-assist-post-ride.md](decisions/phase21-22-ride-assist-post-ride.md) | D-182–D-187 |
 | 23 — Workout terstruktur | [decisions/phase23-structured-workout.md](decisions/phase23-structured-workout.md) | D-191–D-199, D-201–D-218 |
 | 24 — Integrasi intervals.icu (dibatalkan) | [decisions/phase24-intervals-icu.md](decisions/phase24-intervals-icu.md) | D-219 |
-| 29 — Analisis lanjutan | [decisions/phase29-advanced-analysis.md](decisions/phase29-advanced-analysis.md) | D-220–D-223 |
+| 29 — Analisis lanjutan | [decisions/phase29-advanced-analysis.md](decisions/phase29-advanced-analysis.md) | D-220–D-225 |
 | Lintas-fase & lainnya | [decisions/cross-cutting.md](decisions/cross-cutting.md) | U0–U3a, TB/TL/TM/TU.*, bugfix lintas-fase, dll. |
 
 Rentang D- di atas **tumpang tindih antar fase** (fix/keputusan belakangan kadang menyebut task fase sebelumnya) — cari nomor spesifik dengan `grep -rn "D-NNN" docs/reports/decisions/` bila tidak yakin filenya.

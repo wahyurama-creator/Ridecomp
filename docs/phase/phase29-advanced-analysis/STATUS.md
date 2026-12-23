@@ -4,7 +4,7 @@ Rencana: [PHASE-PLAN.md](PHASE-PLAN.md) · Indeks: [../../MEMORY.md](../../MEMOR
 
 Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 
-- [ ] T29.0 Mockup UI ghost + bandingkan ride. · Status: 8 layar dibuat ([canvas](https://claude.ai/artifact/A5ehsWXQG4uNqYkrZukGHv)), menunggu review pemilik
+- [x] T29.0 Mockup UI ghost + bandingkan ride. · Status: diterima pemilik 2026-12-23, 10 layar · [Report](T29.0-mockup-ghost/REPORT.md)
 - [ ] T29.1a Mesin ghost + Room v16. · Status: pending
 - [ ] T29.1b UI ghost. · Status: pending
 - [ ] T29.2 Bandingkan dua ride. · Status: pending
