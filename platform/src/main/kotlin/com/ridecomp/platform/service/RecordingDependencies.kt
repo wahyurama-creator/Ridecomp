@@ -25,6 +25,7 @@ import com.ridecomp.core.usecase.GetSelectedBikeUseCase
 import com.ridecomp.core.usecase.GetWorkoutUseCase
 import com.ridecomp.core.usecase.LoadGhostUseCase
 import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
+import com.ridecomp.core.usecase.LoadSegmentPacesUseCase
 import com.ridecomp.core.usecase.ResolveRideStartUseCase
 import com.ridecomp.core.usecase.RideSessionUseCase
 import com.ridecomp.platform.device.AlertPlayer
@@ -89,6 +90,7 @@ interface RecordingDependencies {
     /** Earlier ride to race on the route (T29.1a). */
     val loadGhost: LoadGhostUseCase
     val loadRouteTimeline: LoadRouteTimelineUseCase
+    val loadSegmentPaces: LoadSegmentPacesUseCase
 
     /** Notifies parts of the ridden bike that just crossed their service limit (T22.2). */
     suspend fun checkComponentServiceDue(activityId: Long)

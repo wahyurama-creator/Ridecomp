@@ -20,7 +20,6 @@ import com.ridecomp.core.engine.recording.RideSetup
 import com.ridecomp.core.engine.safety.IncidentAction
 import com.ridecomp.core.engine.sensors.ErgConfig
 import com.ridecomp.core.engine.sensors.SensorReading
-import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.PlanSession
 import com.ridecomp.core.model.RideEventType
@@ -33,7 +32,6 @@ import com.ridecomp.core.model.withBike
 import com.ridecomp.core.model.withProfile
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.core.util.onSuccess
-import com.ridecomp.core.util.runCatchingCancellable
 import com.ridecomp.platform.locale.AppLocale
 import com.ridecomp.platform.voice.RideVoiceCoach
 import kotlinx.coroutines.CoroutineScope
@@ -50,7 +48,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 
 /**
  * Foreground service that owns the whole recording pipeline (03-ARCHITECTURE §4.1). It only wires
@@ -88,6 +85,12 @@ class RecordingService : LifecycleService() {
         IncidentSupervisor(deps) { state ->
             deps.stateHolder.updateIncident(state)
             notification.update(deps.stateHolder.liveRide.value, formatter)
+        }
+    }
+
+    private val references by lazy {
+        RideReferenceLoader(deps) { target, attach ->
+            sessionLock.withLock { if (session === target) attach(target) }
         }
     }
 
@@ -151,7 +154,7 @@ class RecordingService : LifecycleService() {
             publish(output)
             voiceCoach.onWorkout(output)
             startPipeline()
-            loadGhost(newSession, setup, recovered = null)
+            serviceScope?.let { references.load(it, newSession, setup, recovered = null) }
         }
     }
 
@@ -175,25 +178,7 @@ class RecordingService : LifecycleService() {
         session = restored
         restored.tick(deps.clock.nowMs())?.let(::publish)
         startPipeline()
-        loadGhost(restored, setup, recovered = activity)
-    }
-
-    /**
-     * Reads the ghost beside the running ride: a long one takes a moment and must not hold up the start. The ride
-     * goes on without it when it cannot be read.
-     */
-    private fun loadGhost(target: RecordingSession, setup: RideSetup, recovered: Activity?) {
-        val ghostId = setup.ghostActivityId ?: return
-        serviceScope?.launch {
-            runCatchingCancellable {
-                val (ghost, own) = withContext(deps.dispatchers.default) {
-                    deps.loadGhost(ghostId, setup.routePoints) to
-                        recovered?.let { deps.loadRouteTimeline(it, setup.routePoints) }
-                }
-                if (ghost == null) deps.logger.warn(TAG) { "Ghost deleted or not on the route; riding without it" }
-                sessionLock.withLock { if (ghost != null && session === target) target.attachGhost(ghost, own) }
-            }.onFailure { error -> deps.logger.error(TAG, error) { "Ghost not loaded; riding without it" } }
-        }
+        serviceScope?.let { references.load(it, restored, setup, recovered = activity) }
     }
 
     /** Workout and ghost of the ride. Without GPS there is no position to race with. */

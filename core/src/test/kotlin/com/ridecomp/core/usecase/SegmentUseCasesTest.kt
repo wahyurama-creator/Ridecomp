@@ -102,6 +102,30 @@ class SegmentUseCasesTest {
     }
 
     @Test
+    fun `the pace of a record shows where its time went`() = runTest(dispatcher) {
+        ride(id = 1, startedAtMs = 1 * DAY_MS, speedMps = 10.0)
+        // The record ride stands still for 30 s after 500 m of the segment: that is part of its time.
+        activities.samples.getValue(1L).replaceAll {
+            if (it.distanceM > 800.0) it.copy(timeMs = it.timeMs + 30 * MS) else it
+        }
+        val created = createFromRide(activityId = 1, startDistanceM = 300.0, endDistanceM = 1_300.0, name = "Lurus")
+        val segmentId = (created as Outcome.Success).value
+        val loadPaces = LoadSegmentPacesUseCase(segments, activities)
+        assertEquals(emptyMap(), loadPaces(GetLiveSegmentsUseCase(segments)()))
+        analyze()
+
+        val live = GetLiveSegmentsUseCase(segments)()
+        val pace = loadPaces(live).getValue(segmentId)
+
+        assertEquals(130.0, live.single().prElapsedS ?: 0.0, ONE_SAMPLE_S)
+        assertEquals(25_000.0, pace.movingMsAt(250.0).toDouble(), ONE_SAMPLE_S * MS)
+        assertEquals(105_000.0, pace.movingMsAt(750.0).toDouble(), ONE_SAMPLE_S * MS)
+        assertEquals((live.single().prElapsedS ?: 0.0) * MS, pace.movingMsAt(1_000.0).toDouble(), ONE_SAMPLE_S)
+        // A newer record than the one on screen does not fit its time.
+        assertEquals(emptyMap(), loadPaces(live.map { it.copy(prElapsedS = 99.0) }))
+    }
+
+    @Test
     fun `a ride whose version is lowered during its analysis is analyzed again`() = runTest(dispatcher) {
         ride(id = 1, startedAtMs = 1 * DAY_MS, speedMps = 10.0)
         var runs = 0
