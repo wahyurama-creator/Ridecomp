@@ -17,6 +17,8 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] Build release (R8) berhasil: APK 15,0 MB (arm64) dan 12,0 MB (armv7), di bawah batas 20 MB.
 - [x] Laporan lisensi dibuat; tidak ada dependency yang berubah sejak `main`.
 - [x] Merged manifest release: tidak ada izin atau komponen ter-export baru dari Fase 23; cleartext mati.
-- [ ] Scan CVE (`dependencyCheckAggregate`): belum, `NVD_API_KEY` tidak ada di laptop ini.
+- [x] Scan CVE dengan OSV (alternatif di SUP-06, `NVD_API_KEY` tidak ada): tidak ada temuan di kode yang masuk APK. 28 temuan di tooling build, 16 di antaranya High/Critical — [hasil](../../reports/security/phase23-osv-scan.txt).
+- [x] Secret scan (gitleaks) atas 57 commit sejak `main`: tidak ada temuan.
+- [ ] Perbarui tooling build yang punya temuan High/Critical (SUP-10): belum.
 - [ ] Cek update dependency, MobSF atas APK release, dan tinjauan threat model: belum.
 - [ ] Uji di HP fisik dengan sensor sungguhan (termasuk reliabilitas R1, R2): belum, HP dipakai proyek lain.
