@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ridecomp.core.config.AdaptiveGpsConfig
 import com.ridecomp.core.config.AutoPauseConfig
 import com.ridecomp.core.config.LapConfig
 import com.ridecomp.core.config.ReminderConfig
@@ -248,6 +249,20 @@ private fun ScreenAndBattery(settings: RideSettings, onEvent: (RideSettingsUiEve
         description = stringResource(R.string.ride_settings_battery_saver_description),
         isChecked = settings.isBatterySaverEnabled,
         onCheckedChange = { onEvent(RideSettingsUiEvent.BatterySaver(it)) },
+    )
+    ChoiceChips(
+        label = stringResource(R.string.ride_settings_long_ride),
+        choices = offOr(
+            AdaptiveGpsConfig.TARGET_HOURS.map { Choice(it, stringResource(R.string.ride_settings_hours, it)) },
+        ),
+        selected = settings.longRideHours,
+        onSelect = { onEvent(RideSettingsUiEvent.LongRide(it)) },
+    )
+    Text(
+        text = stringResource(R.string.ride_settings_long_ride_description),
+        style = RideCompTheme.typography.caption,
+        color = RideCompTheme.colors.textSecondary,
+        modifier = Modifier.padding(horizontal = RideCompDimens.spacingM),
     )
     SwitchRow(
         label = stringResource(R.string.ride_settings_volume_buttons),

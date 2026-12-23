@@ -195,6 +195,11 @@
     <string name="ride_tag_zone">Z%1$d</string>
     <string name="ride_status_gps">GPS</string>
     <string name="ride_status_battery">%1$d%%</string>
+    <string name="ride_status_gps_interval">GPS %1$d dtk · %2$s</string>
+    <string name="ride_gps_interval_title">GPS tiap %1$d detik</string>
+    <string name="ride_gps_interval_message">Supaya baterai cukup sampai ride selesai. Jejak jadi sedikit lebih kasar.</string>
+    <string name="ride_gps_interval_normal_title">GPS kembali tiap detik</string>
+    <string name="ride_gps_interval_normal_message">Baterai cukup sampai ride selesai.</string>
     <string name="ride_auto_paused_detail">Lanjut sendiri saat kamu bergerak · diam %1$s</string>
     <string name="ride_reminder_drink_detail">Ketuk Sudah setelah minum</string>
     <string name="ride_reminder_eat_detail">Ketuk Sudah setelah makan</string>
