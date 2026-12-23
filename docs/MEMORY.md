@@ -24,7 +24,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 
 ## Posisi saat ini
 - **Strategi branch (D-200, 2026-12-22):** kerja harian di **`development`**; `main` khusus rilis stabil, diperbarui dari `development` hanya saat merilis. Task baru dicabang dari `development`, MR/PR ke `development`. Detail: `CLAUDE.md` §"Strategi branch".
-- **Rilis terakhir:** **0.11.0** (beta), 2026-12-11 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases) · [Release notes](releases/RELEASE-NOTES-0.11.0.md). Skema DB rilis **v11**; `development` sekarang **v15** (T23.3a, belum dirilis ke `main`).
+- **Rilis terakhir:** **0.11.0** (beta), 2026-12-11 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases) · [Release notes](releases/RELEASE-NOTES-0.11.0.md). Skema DB rilis **v11**; `development` sekarang **v16** (T29.1a, belum dirilis ke `main`).
 - **Fase selesai:** 0–5, 7, 9, 10 (rilis beta & masukan pengguna, termasuk Fase 8), 11, 12 (5/7, sisanya ditunda), 13, 14 (device verification dilewati, D-153), 15, **16** (coach latihan — ditutup tanpa screenshot layar baru, D-171), **17** (Live Update Notification, 3/4, T17.3 di-skip total D-176), **18** (redesign UI, 4/4 + revisi lanjutan, lihat di bawah), **19** (peta detail interaktif), **20** (redesign layar ride), **21** (bantuan saat ride), **22** (setelah ride — ride jadi rute, garasi sepeda, rekap tahunan, tantangan & badge), **23** (workout terstruktur), dan **29** (ghost, bandingkan ride, laju segmen). Ringkasan: [core/06-ROADMAP.md](core/06-ROADMAP.md).
 - **Fase 18 — Redesign UI (Riwayat, Latihan, Rute, Setelan) SELESAI TOTAL, di-merge ke `main` 2026-12-11.** Dikerjakan 2026-12-10—11 mendahului Fase 17 atas permintaan pemilik. Palet warna tidak berubah
   (`RideCompColors` tetap), murni restyle komponen & layout. Komponen baru reusable: `Badge`,
@@ -235,7 +235,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
   minum" terbukti muncul tepat di 3,05 km, sesuai setelan. **T21.1 selesai** (pemilik pilih simulasi
   sebagai pengganti rekam ride beneran di jalan). Detail:
   [REPORT T21.1](phase/phase21-ride-assist/T21.1-alert-makan-minum/REPORT.md).
-- **Fase aktif:** 26 (cuaca), 27 (peta lanjutan), 28 (baterai adaptif). Fase 23 dan 29 selesai di `development`, Phase Gate belum. Fase 24 dibatalkan pemilik ([D-219](reports/decisions/phase24-intervals-icu.md)).
+- **Fase aktif:** 26 (cuaca), 27 (peta lanjutan), 28 (baterai adaptif). Fase 23 dan 29 selesai di `development`; Phase Gate Fase 23 sebagian (sisa: update tooling, cek update dependency, MobSF, sensor BLE sungguhan), Fase 29 belum. Fase 24 dibatalkan pemilik ([D-219](reports/decisions/phase24-intervals-icu.md)).
   Fase 19 dan 20 belum diuji langsung oleh pemilik. Fase 25 dan 30 baru berupa kerangka; urutannya bukan wajib.
 - **Task terakhir:** T26.2 peringatan hujan saat ride, di-merge 2026-12-24 ([Report](phase/phase26-weather/T26.2-peringatan-hujan/REPORT.md)). Laporan task lain ada di STATUS tiap fase (tabel di bawah).
 - **Task berikutnya:** T27.3, lalu T26.3 (lihat "Lanjut dari sini").
@@ -272,7 +272,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 20 | Redesign layar ride & ikon Play tab Ride | Selesai (2/2, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [STATUS](phase/phase20-ride-screen-redesign/STATUS.md) |
 | 21 | Bantuan saat ride | Selesai total (5/5, T21.3–T21.4 baru di `development`, mockup T21.0 disetujui pemilik) | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md) |
 | 22 | Setelah ride | Selesai total (5/5), di `development` | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
-| 23 | Workout terstruktur | Selesai (7/7), di `development`; Phase Gate belum | [PHASE-PLAN](phase/phase23-structured-workout/PHASE-PLAN.md) · [STATUS](phase/phase23-structured-workout/STATUS.md) |
+| 23 | Workout terstruktur | Selesai (7/7), di `development`; Phase Gate sebagian | [PHASE-PLAN](phase/phase23-structured-workout/PHASE-PLAN.md) · [STATUS](phase/phase23-structured-workout/STATUS.md) |
 | 24 | Integrasi intervals.icu | Dibatalkan pemilik (D-219) | [PHASE-PLAN](phase/phase24-intervals-icu/PHASE-PLAN.md) · [STATUS](phase/phase24-intervals-icu/STATUS.md) |
 | 25 | BLE sosial | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase25-ble-social/PHASE-PLAN.md) · [STATUS](phase/phase25-ble-social/STATUS.md) |
 | 26 | Cuaca | Berjalan (3/4) | [PHASE-PLAN](phase/phase26-weather/PHASE-PLAN.md) · [STATUS](phase/phase26-weather/STATUS.md) |

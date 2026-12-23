@@ -28,4 +28,11 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
   `core/11-SECURITY-RULES.md` §E (D-250) — tanpa komponen/IPC/izin baru, data tetap di DB internal.
 - [ ] Perbarui tooling build yang punya temuan High/Critical (SUP-10): belum.
 - [ ] Cek update dependency, MobSF atas APK release: belum.
-- [ ] Uji di HP fisik dengan sensor sungguhan (termasuk reliabilitas R1, R2): belum, HP dipakai proyek lain.
+- [x] Uji di HP fisik: **sebagian**, 2026-12-23, realme RMX3830 (Android 15), build debug `development` (`./gradlew :app:installDebug`).
+  Dicek: app jalan tanpa crash (logcat bersih, tidak ada FATAL EXCEPTION), card "Latihan hari ini" tampil di Home,
+  editor/daftar workout (`T23.2b`) tampil normal, pilih template "4×4 menit Z4 HR" → "Mulai ride dengan workout ini" →
+  mesin workout live (`T23.3a`/`T23.3b`) jalan nyata: step 1/10 "Pemanasan" dengan countdown, info step berikutnya
+  benar, GPS mencoba akuisisi asli (indoor → "Sinyal GPS hilang" wajar), foreground service `RecordingService`
+  terdaftar saat rekam dan hilang lagi setelah "Buang ride", wakelock `RideComp:recording` ACQ saat mulai dan REL
+  saat berhenti (R1 terpenuhi). **Belum dicek:** sensor BLE HR/cadence sungguhan (R2 belum ketes — tidak ada sensor
+  fisik tersedia saat ini), ride dengan GPS fix di luar ruangan, rekaman sampai selesai & tersimpan ke riwayat.
