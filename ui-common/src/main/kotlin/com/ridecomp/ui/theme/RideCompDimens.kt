@@ -144,6 +144,14 @@ object RideCompDimens {
     /** Lowest window with room for the workout strip above a full page, also under two banners (T23.3b). */
     val workoutStripMinWindowHeight = 760.dp
 
+    /** Ghost on the ride screen (T29.1b): the strip above the pages, the markers and the height its data rows need. */
+    val ghostStripHeight = 44.dp
+    val ghostMarkerSize = 28.dp
+    val ghostMarkerInset = 4.dp
+    val riderMarkerSize = 16.dp
+    val ghostOneDataRowMinHeight = 340.dp
+    val ghostTwoDataRowsMinHeight = 430.dp
+
     /** Holding a dragged item this close to the edge scrolls the list, at most this far per second. */
     val dragScrollEdge = 72.dp
     val dragScrollPerSecond = 600.dp

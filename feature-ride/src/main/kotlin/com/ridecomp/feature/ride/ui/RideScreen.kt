@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,11 +45,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ridecomp.core.engine.ghost.GhostPhase
 import com.ridecomp.core.engine.map.BackToStart
 import com.ridecomp.core.engine.recording.BatteryModePolicy
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.RideAction
 import com.ridecomp.core.engine.route.RoutePoint
+import com.ridecomp.core.engine.route.pointAt
 import com.ridecomp.core.engine.route.riddenUntil
 import com.ridecomp.core.engine.safety.IncidentAction
 import com.ridecomp.core.engine.safety.IncidentState
@@ -69,6 +72,9 @@ import com.ridecomp.feature.ride.model.withFallbacks
 import com.ridecomp.feature.ride.ui.component.BreadcrumbMap
 import com.ridecomp.feature.ride.ui.component.ClimbPage
 import com.ridecomp.feature.ride.ui.component.ErgPresets
+import com.ridecomp.feature.ride.ui.component.GhostMapLabel
+import com.ridecomp.feature.ride.ui.component.GhostPage
+import com.ridecomp.feature.ride.ui.component.GhostStrip
 import com.ridecomp.feature.ride.ui.component.IncidentAlertedBanner
 import com.ridecomp.feature.ride.ui.component.IncidentCountdown
 import com.ridecomp.feature.ride.ui.component.NextClimbInfo
@@ -206,9 +212,13 @@ fun RideScreen(
     val hasMapPage = route != null || live.value.isGpsEnabled
     val workout = live.value.workout
     val hasWorkout = workout != null
-    val screens = remember(pages, hasMapPage, hasWorkout) { ridePages(pages, hasMapPage, hasWorkout) }
+    val hasGhost = live.value.ghost != null
+    val screens = remember(pages, hasMapPage, hasWorkout, hasGhost) {
+        ridePages(pages, hasMapPage, hasWorkout, hasGhost)
+    }
     // Before every early return: a pause or an incident must not lose the rider's page.
     val pagerState = rememberPagerState { screens.size }
+    KeepPageEffect(pagerState, screens)
     val incident = live.value.incident
     if (incident is IncidentState.Countdown) {
         IncidentCountdown(incident, live.value.nowMs, contactNames, onIncident, modifier)
@@ -243,7 +253,7 @@ fun RideScreen(
         ) { index ->
             Column(modifier = Modifier.fillMaxSize()) {
                 val page = screens[index]
-                if (hasStrip && page != RidePage.Workout) WorkoutStrip(workout, formatter)
+                PageStrips(page, live.value, formatter, hasWorkoutStrip = hasStrip && page != RidePage.Workout)
                 RidePageContent(page, live, formatter, labels, route, isMain = index == mainIndex(screens)) {
                     NavigationPage(route, map, live, formatter, labels, onToggleBackToStart)
                 }
@@ -258,6 +268,13 @@ fun RideScreen(
         }
         RideControlBar(status, onAction, isSkippingStep = isWorkoutRunning)
     }
+}
+
+/** The running workout and the ghost in one line each, on the pages that are not their own. */
+@Composable
+private fun PageStrips(page: RidePage, live: LiveRide, formatter: UnitFormatter, hasWorkoutStrip: Boolean) {
+    if (hasWorkoutStrip) live.workout?.let { WorkoutStrip(it, formatter) }
+    live.ghost?.takeIf { page.showsGhostStrip(hasWorkoutStrip, isTallWindow()) }?.let { GhostStrip(it, formatter) }
 }
 
 /** Everything that may show up above the pages. */
@@ -288,6 +305,7 @@ private fun RidePageContent(
 ) {
     when (page) {
         RidePage.Workout -> WorkoutPage(live, formatter, labels)
+        RidePage.Ghost -> GhostPage(live, formatter, labels)
         RidePage.Navigation -> navigation()
         is RidePage.Data -> DataPageContent(page.page, live, formatter, labels, route, isMain)
     }
@@ -312,15 +330,48 @@ private sealed interface RidePage {
     data object Navigation : RidePage
 
     data object Workout : RidePage
+
+    data object Ghost : RidePage
+}
+
+/**
+ * The map has room for the ghost strip on every screen; a page of fields only on a tall one, and for one strip:
+ * there the workout goes first (D-229).
+ */
+private fun RidePage.showsGhostStrip(hasWorkoutStrip: Boolean, isTall: Boolean): Boolean = when (this) {
+    RidePage.Navigation -> true
+    is RidePage.Data -> isTall && !hasWorkoutStrip
+    RidePage.Ghost, RidePage.Workout -> false
+}
+
+/**
+ * The ghost is read after the start, so its page arrives in front of the others: whoever has turned to another
+ * page stays there, and the first place shows the new first page.
+ */
+@Composable
+private fun KeepPageEffect(pagerState: PagerState, screens: List<RidePage>) {
+    val shown = remember { mutableStateOf(screens) }
+    LaunchedEffect(screens) {
+        val page = shown.value.getOrNull(pagerState.currentPage)
+        shown.value = screens
+        val index = screens.indexOf(page)
+        if (pagerState.currentPage > 0 && index >= 0 && index != pagerState.currentPage) pagerState.scrollToPage(index)
+    }
 }
 
 /**
  * Page order Utama · Peta · Tanjakan · Lap (13-UI-SCREENS §2 PageIndicator, 02-DESIGN §3.4): the map
- * page comes after the first data page. A workout leads: its page opens first (T23.3b).
+ * page comes after the first data page. A workout leads: its page opens first (T23.3b), then the ghost (T29.1b).
  */
-private fun ridePages(pages: List<DataPage>, hasMapPage: Boolean, hasWorkout: Boolean): List<RidePage> = buildList {
+private fun ridePages(
+    pages: List<DataPage>,
+    hasMapPage: Boolean,
+    hasWorkout: Boolean,
+    hasGhost: Boolean,
+): List<RidePage> = buildList {
     addAll(pages.map { RidePage.Data(it) })
     if (hasMapPage) add(MAP_PAGE_INDEX.coerceAtMost(size), RidePage.Navigation)
+    if (hasGhost) add(0, RidePage.Ghost)
     if (hasWorkout) add(0, RidePage.Workout)
 }
 
@@ -402,10 +453,12 @@ private fun NavigationPage(
     // Battery saver turns the tile map into the breadcrumb (13-UI-SCREENS #14, 12-FEATURE-SPECS §3).
     val isTileMap = map.hasMap && current.batteryMode == BatteryMode.NORMAL
     val followsRoute = route != null && !map.isBackToStart
+    val racing = current.ghost?.takeIf { followsRoute && it.phase == GhostPhase.RACING }
+    val ghost = racing?.ghostAlongM?.let { route?.line?.pointAt(it) }
     Column(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             if (isTileMap) {
-                RideMap(route.takeIf { followsRoute }, map, live, Modifier.fillMaxSize())
+                RideMap(route.takeIf { followsRoute }, map, live, ghost, Modifier.fillMaxSize())
             } else {
                 BreadcrumbMap(
                     line = if (followsRoute) route.line else map.trail,
@@ -414,6 +467,7 @@ private fun NavigationPage(
                     latDeg = current.latDeg,
                     lonDeg = current.lonDeg,
                     modifier = Modifier.fillMaxSize(),
+                    ghost = ghost,
                 )
             }
             BackToStartButton(
@@ -421,6 +475,9 @@ private fun NavigationPage(
                 onClick = onToggleBackToStart,
                 modifier = Modifier.align(Alignment.TopStart).padding(RideCompDimens.spacingSm),
             )
+            racing?.let {
+                GhostMapLabel(it, formatter, Modifier.align(Alignment.TopEnd).padding(RideCompDimens.spacingSm))
+            }
         }
         if (map.isBackToStart) {
             BackToStartBar(map.backToStart, formatter)
@@ -453,7 +510,13 @@ private fun NavigationPage(
  * route the line ridden so far; position, north-up. Panning stops following; "follow" brings it back.
  */
 @Composable
-private fun RideMap(route: RouteView?, map: RideMapView, live: State<LiveRide>, modifier: Modifier) {
+private fun RideMap(
+    route: RouteView?,
+    map: RideMapView,
+    live: State<LiveRide>,
+    ghost: RoutePoint?,
+    modifier: Modifier,
+) {
     var isFollowing by rememberSaveable { mutableStateOf(true) }
     // Back to start (T7.2): the ridden line becomes the way back, in accent, with the start marked.
     val line = remember(route, map.isBackToStart, map.trail) {
@@ -482,6 +545,7 @@ private fun RideMap(route: RouteView?, map: RideMapView, live: State<LiveRide>, 
             isFollowing = isFollowing,
             onUserMoved = { isFollowing = false },
             marker = start.takeIf { map.isBackToStart },
+            ghost = ghost?.let { MapPoint(it.latDeg, it.lonDeg) },
             description = stringResource(R.string.breadcrumb_description),
             modifier = Modifier.fillMaxSize(),
             // Side drags pan the map; the pages still turn with a swipe on the fields below it.

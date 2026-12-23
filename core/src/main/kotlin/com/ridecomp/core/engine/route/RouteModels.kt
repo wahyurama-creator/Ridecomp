@@ -159,6 +159,16 @@ public fun List<RoutePoint>.riddenUntil(distanceAlongM: Double): List<RoutePoint
     }
 }
 
+/** The place [distanceAlongM] along the route, e.g. the ghost on the map (T29.1b); its ends beyond them. */
+public fun List<RoutePoint>.pointAt(distanceAlongM: Double): RoutePoint? {
+    val next = indexOfFirst { it.cumDistanceM > distanceAlongM }
+    return when (next) {
+        -1 -> lastOrNull()
+        0 -> first()
+        else -> pointBetween(this[next - 1], this[next], distanceAlongM)
+    }
+}
+
 /** The point at [distanceAlongM] on the straight segment [from]–[to] (linear in degrees: short segments). */
 private fun pointBetween(from: RoutePoint, to: RoutePoint, distanceAlongM: Double): RoutePoint {
     val fraction = (distanceAlongM - from.cumDistanceM) / (to.cumDistanceM - from.cumDistanceM)

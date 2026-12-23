@@ -484,4 +484,33 @@
     <plurals name="ride_workout_steps">
         <item quantity="other">%1$d step</item>
     </plurals>
+
+    <!-- Ghost on the pre-ride and ride screens (T29.1b) -->
+    <string name="pre_ride_ghost">Ghost</string>
+    <string name="pre_ride_ghost_race">Lawan ghost</string>
+    <string name="pre_ride_ghost_fastest">Ride tercepat Anda di rute ini</string>
+    <string name="pre_ride_ghost_picked">Ride pilihan Anda di rute ini</string>
+    <string name="pre_ride_ghost_change">Ganti</string>
+    <string name="pre_ride_ghost_pick">Pilih ghost</string>
+    <string name="pre_ride_ghost_badge">TERCEPAT</string>
+    <string name="pre_ride_ghost_hr">HR %1$d</string>
+    <string name="pre_ride_ghost_no_hr">tanpa HR</string>
+    <string name="pre_ride_ghost_use">Pakai ghost ini</string>
+    <string name="ride_ghost_title">VS GHOST · %1$s</string>
+    <string name="ride_ghost_ahead">Di depan ghost</string>
+    <string name="ride_ghost_behind">Di belakang ghost</string>
+    <string name="ride_ghost_level">Sejajar dengan ghost</string>
+    <string name="ride_ghost_paused">Ghost dijeda</string>
+    <string name="ride_ghost_paused_detail">Lanjut otomatis saat Anda kembali ke rute</string>
+    <string name="ride_ghost_waiting">Ghost menunggu</string>
+    <string name="ride_ghost_waiting_detail">Mulai otomatis saat Anda berada di rute</string>
+    <string name="ride_ghost_finished">Hasil akhir: ujung rute sudah tercapai</string>
+    <string name="ride_ghost_gap_behind">Ghost %1$s di belakang Anda</string>
+    <string name="ride_ghost_gap_ahead">Ghost %1$s di depan Anda</string>
+    <string name="ride_ghost_map_behind">Ghost %1$s di belakang</string>
+    <string name="ride_ghost_map_ahead">Ghost %1$s di depan</string>
+    <string name="ride_ghost_remaining">Sisa %1$s %2$s</string>
+    <plurals name="pre_ride_ghost_pick_text">
+        <item quantity="other">%1$d ride di %2$s. Waktu bergerak, tanpa waktu berhenti.</item>
+    </plurals>
 </resources>

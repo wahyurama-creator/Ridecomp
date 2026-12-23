@@ -12,7 +12,9 @@ import com.ridecomp.core.model.ComponentWear
 import com.ridecomp.core.model.PlanSession
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.ScreenMode
+import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.usecase.BikeChoice
+import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
 import com.ridecomp.core.usecase.GpsStatus
 import com.ridecomp.core.usecase.ObserveActivePlanUseCase
 import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
@@ -31,11 +33,13 @@ import com.ridecomp.core.usecase.SelectBikeUseCase
 import com.ridecomp.core.usecase.StartRideUseCase
 import com.ridecomp.core.usecase.SummarizeWorkoutUseCase
 import com.ridecomp.core.usecase.WorkoutSummary
+import com.ridecomp.feature.ride.model.GhostChoice
 import com.ridecomp.ui.udf.UdfViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -44,7 +48,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Battery and the bike picker of the pre-ride check; GPS status is a separate lifecycle-bound flow. */
 @Immutable
@@ -71,7 +77,12 @@ data class PreRideUiState(
     val isProfileMissing: Boolean = false,
     /** Workout that leads the ride (T23.3b); it replaces [session] as the target (D-211). */
     val workout: WorkoutSummary? = null,
+    /** Earlier rides on [route] to race (T29.1b). */
+    val ghost: GhostChoice = GhostChoice(),
 ) {
+    /** Racing needs a position: an indoor bike has no ghost. */
+    val canRaceGhost: Boolean get() = route != null && selected?.isGpsEnabled != false
+
     /** Screen mode used by the ride: the profile's own choice wins over the general setting (D-32). */
     val screenMode: ScreenMode get() = selected?.screenMode ?: settings.screenMode
 
@@ -95,6 +106,10 @@ sealed interface PreRideUiEvent {
     /** Ride without the workout. */
     data object ClearWorkout : PreRideUiEvent
 
+    data class GhostOn(val isOn: Boolean) : PreRideUiEvent
+
+    data class SelectGhost(val activityId: Long) : PreRideUiEvent
+
     data object Start : PreRideUiEvent
 }
 
@@ -114,6 +129,7 @@ data class PreRideUseCases(
     val startRide: StartRideUseCase,
     val options: PreRideOptionUseCases,
     val workouts: PreRideWorkoutUseCases,
+    val getGhosts: GetGhostCandidatesUseCase,
 )
 
 /** The chosen workout (T23.3b). */
@@ -154,6 +170,7 @@ class PreRideViewModel(
     args: PreRideArgs,
     private val useCases: PreRideUseCases,
     private val savedState: SavedStateHandle,
+    private val dispatchers: DispatcherProvider,
 ) : UdfViewModel<PreRideUiState, PreRideUiEvent, PreRideEffect>(PreRideUiState(useCases.readBattery())) {
     private val choice = combine(useCases.bikes.observeBikes(), useCases.bikes.observeProfiles(), ::RideChoice)
 
@@ -169,7 +186,12 @@ class PreRideViewModel(
     /** Saved like [workoutId]. */
     private val routeId = savedState.getStateFlow(KEY_ROUTE, args.routeId)
 
+    /** Ride to race, null = the fastest; saved like [workoutId]. */
+    private val ghostId = savedState.getStateFlow<Long?>(KEY_GHOST, null)
+    private val isGhostOn = savedState.getStateFlow(KEY_GHOST_ON, true)
+
     init {
+        viewModelScope.launch { ghostChoice().collect { updateState { copy(ghost = it) } } }
         viewModelScope.launch {
             choice.collect { choice ->
                 updateState {
@@ -213,6 +235,17 @@ class PreRideViewModel(
         }
     }
 
+    /** The rides are looked up again for another route; measuring them is CPU work. */
+    private fun ghostChoice(): Flow<GhostChoice> {
+        val candidates = routeId.transformLatest { id ->
+            emit(persistentListOf())
+            if (id != null) emit(withContext(dispatchers.default) { useCases.getGhosts(id).toImmutableList() })
+        }
+        return combine(candidates, ghostId, isGhostOn) { rides, id, isOn ->
+            GhostChoice(rides, rides.firstOrNull { it.activity.id == id } ?: rides.firstOrNull(), isOn)
+        }
+    }
+
     override fun onEvent(event: PreRideUiEvent) {
         when (event) {
             is PreRideUiEvent.SelectBike -> viewModelScope.launch { useCases.bikes.selectBike(event.id) }
@@ -223,6 +256,8 @@ class PreRideViewModel(
             is PreRideUiEvent.SessionOn -> updateState { copy(isSessionOn = event.isOn) }
             is PreRideUiEvent.SelectWorkout -> savedState[KEY_WORKOUT] = event.id
             PreRideUiEvent.ClearWorkout -> savedState[KEY_WORKOUT] = null
+            is PreRideUiEvent.GhostOn -> savedState[KEY_GHOST_ON] = event.isOn
+            is PreRideUiEvent.SelectGhost -> savedState[KEY_GHOST] = event.activityId
             PreRideUiEvent.Start -> start(currentState)
         }
     }
@@ -235,6 +270,8 @@ class PreRideViewModel(
             routeId.value,
             withSession = state.isSessionOn && state.workout == null,
             workoutId = workoutId.value,
+            // Only a ghost the rider has seen on this screen.
+            ghostActivityId = state.ghost.chosen?.activity?.id?.takeIf { state.canRaceGhost && state.ghost.isOn },
         )
         sendEffect(PreRideEffect.OpenRide)
     }
@@ -244,5 +281,7 @@ class PreRideViewModel(
         const val STOP_TIMEOUT_MS = 5_000L
         const val KEY_WORKOUT = "chosenWorkoutId"
         const val KEY_ROUTE = "chosenRouteId"
+        const val KEY_GHOST = "chosenGhostId"
+        const val KEY_GHOST_ON = "isGhostOn"
     }
 }

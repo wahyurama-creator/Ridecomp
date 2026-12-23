@@ -49,9 +49,11 @@ import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeTrainingPlanRepository
 import com.ridecomp.core.testing.FakeWorkoutRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
+import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
 import com.ridecomp.core.usecase.GpsStatus
 import com.ridecomp.core.usecase.LoadRideTrailUseCase
+import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
 import com.ridecomp.core.usecase.ObserveActivePlanUseCase
 import com.ridecomp.core.usecase.ObserveActivityProfilesUseCase
 import com.ridecomp.core.usecase.ObserveActivityUseCase
@@ -175,8 +177,14 @@ class RideViewModelsTest {
                 ObserveHasProfileUseCase(riderProfiles),
             ),
             PreRideWorkoutUseCases(ObserveWorkoutsUseCase(workoutRepository), SummarizeWorkoutUseCase()),
+            GetGhostCandidatesUseCase(
+                FakeRouteRepository(),
+                repository,
+                LoadRouteTimelineUseCase(repository),
+            ),
         ),
         savedState,
+        TestDispatcherProvider(UnconfinedTestDispatcher()),
     )
 
     @Test

@@ -45,6 +45,7 @@ import com.ridecomp.feature.ride.R
 import com.ridecomp.feature.ride.model.bikeSummary
 import com.ridecomp.feature.ride.model.displayName
 import com.ridecomp.feature.ride.model.summary
+import com.ridecomp.feature.ride.ui.component.GhostPicker
 import com.ridecomp.feature.ride.viewmodel.PreRideArgs
 import com.ridecomp.feature.ride.viewmodel.PreRideEffect
 import com.ridecomp.feature.ride.viewmodel.PreRideUiEvent
@@ -263,6 +264,15 @@ private fun Checklist(
             )
         }
         RoutePicker(state, onEvent, onChooseRoute)
+        state.route?.takeIf { state.canRaceGhost }?.let { route ->
+            GhostPicker(
+                choice = state.ghost,
+                route = route,
+                formatter = UnitFormatter(state.settings.unitSystem),
+                onToggle = { onEvent(PreRideUiEvent.GhostOn(it)) },
+                onSelect = { onEvent(PreRideUiEvent.SelectGhost(it)) },
+            )
+        }
         if (state.workout == null) WorkoutPicker(state, onEvent, onChooseWorkout)
         ScreenModePicker(state, onEvent)
     }
