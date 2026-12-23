@@ -45,6 +45,8 @@ import com.ridecomp.feature.ride.R
 import com.ridecomp.feature.ride.model.bikeSummary
 import com.ridecomp.feature.ride.model.displayName
 import com.ridecomp.feature.ride.model.summary
+import com.ridecomp.feature.ride.ui.component.GhostPicker
+import com.ridecomp.feature.ride.ui.component.GhostSheet
 import com.ridecomp.feature.ride.viewmodel.PreRideArgs
 import com.ridecomp.feature.ride.viewmodel.PreRideEffect
 import com.ridecomp.feature.ride.viewmodel.PreRideUiEvent
@@ -141,6 +143,12 @@ fun PreRideScreen(
     var isProfileHintClosed by rememberSaveable { mutableStateOf(false) }
     // While GPS searches, the waiting state is shown first (#29); "Pilihan ride" opens the check list.
     var isChecklistShown by rememberSaveable { mutableStateOf(false) }
+    // Once there, the check list stays while GPS gets worse again.
+    LaunchedEffect(gps) { if (gps is GpsStatus.Ready || gps == GpsStatus.NotUsed) isChecklistShown = true }
+    var isGhostSheetOpen by rememberSaveable { mutableStateOf(false) }
+    val ghost = @Composable { ghostModifier: Modifier ->
+        GhostSection(state, onEvent, onChange = { isGhostSheetOpen = true }, ghostModifier)
+    }
     val onStart = { onEvent(PreRideUiEvent.Start) }
     ScreenScaffold(
         modifier = modifier,
@@ -164,9 +172,11 @@ fun PreRideScreen(
                 WorkoutPicker(state, onEvent, onChooseWorkout, Modifier.padding(bottom = RideCompDimens.blockGap))
             }
             if (gps is GpsStatus.Searching && !isChecklistShown) {
+                // On top like the workout: the ride may start from here, and no race may come as a surprise.
+                ghost(Modifier.padding(bottom = RideCompDimens.blockGap))
                 GpsWaiting(gps, onShowOptions = { isChecklistShown = true })
             } else {
-                Checklist(gps, state, onEvent, onChooseRoute, onChooseWorkout, onManageBikes, onOpenSensors)
+                Checklist(gps, state, onEvent, onChooseRoute, onChooseWorkout, onManageBikes, onOpenSensors, ghost)
             }
         }
         Box(
@@ -179,6 +189,38 @@ fun PreRideScreen(
             StartButtons(gps, onStart)
         }
     }
+    // Outside the parts above, which come and go with the GPS: the sheet must not.
+    val route = state.route
+    if (isGhostSheetOpen && route != null) {
+        GhostSheet(
+            choice = state.ghost,
+            route = route,
+            formatter = UnitFormatter(state.settings.unitSystem),
+            onSelect = {
+                isGhostSheetOpen = false
+                onEvent(PreRideUiEvent.SelectGhost(it))
+            },
+            onDismiss = { isGhostSheetOpen = false },
+        )
+    }
+}
+
+@Composable
+private fun GhostSection(
+    state: PreRideUiState,
+    onEvent: (PreRideUiEvent) -> Unit,
+    onChange: () -> Unit,
+    modifier: Modifier,
+) {
+    val route = state.route?.takeIf { state.canRaceGhost } ?: return
+    GhostPicker(
+        choice = state.ghost,
+        route = route,
+        formatter = UnitFormatter(state.settings.unitSystem),
+        onToggle = { onEvent(PreRideUiEvent.GhostOn(it)) },
+        onChange = onChange,
+        modifier = modifier,
+    )
 }
 
 /**
@@ -245,6 +287,7 @@ private fun Checklist(
     onChooseWorkout: () -> Unit,
     onManageBikes: () -> Unit,
     onOpenSensors: () -> Unit,
+    ghost: @Composable (Modifier) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap)) {
         ListCard {
@@ -263,6 +306,7 @@ private fun Checklist(
             )
         }
         RoutePicker(state, onEvent, onChooseRoute)
+        ghost(Modifier)
         if (state.workout == null) WorkoutPicker(state, onEvent, onChooseWorkout)
         ScreenModePicker(state, onEvent)
     }

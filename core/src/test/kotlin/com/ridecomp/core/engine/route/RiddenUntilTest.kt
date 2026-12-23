@@ -2,6 +2,7 @@ package com.ridecomp.core.engine.route
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Ridden part of the route on the tile map (T3.5). */
@@ -24,6 +25,10 @@ class RiddenUntilTest {
     @Test
     fun `before the start nothing is ridden and past the end the whole line is`() {
         assertTrue(line.riddenUntil(distanceAlongM = -5.0).isEmpty())
+        assertEquals(line.first(), line.pointAt(distanceAlongM = -5.0))
+        assertEquals(line.last(), line.pointAt(distanceAlongM = 2500.0))
+        assertEquals(line.riddenUntil(distanceAlongM = 250.0).last(), line.pointAt(distanceAlongM = 250.0))
+        assertNull(emptyList<RoutePoint>().pointAt(distanceAlongM = 0.0))
         assertEquals(line, line.riddenUntil(distanceAlongM = 2500.0))
         assertEquals(3, line.riddenUntil(distanceAlongM = 1500.0).size)
     }

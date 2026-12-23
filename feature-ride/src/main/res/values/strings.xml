@@ -494,4 +494,34 @@
         <item quantity="one">%1$d step</item>
         <item quantity="other">%1$d steps</item>
     </plurals>
+
+    <!-- Ghost on the pre-ride and ride screens (T29.1b) -->
+    <string name="pre_ride_ghost">Ghost</string>
+    <string name="pre_ride_ghost_race">Race a ghost</string>
+    <string name="pre_ride_ghost_fastest">Your fastest ride on this route</string>
+    <string name="pre_ride_ghost_picked">The ride you picked on this route</string>
+    <string name="pre_ride_ghost_change">Change</string>
+    <string name="pre_ride_ghost_pick">Choose a ghost</string>
+    <string name="pre_ride_ghost_badge">FASTEST</string>
+    <string name="pre_ride_ghost_hr">HR %1$d</string>
+    <string name="pre_ride_ghost_no_hr">no HR</string>
+    <string name="pre_ride_ghost_use">Use this ghost</string>
+    <string name="ride_ghost_title">VS GHOST · %1$s</string>
+    <string name="ride_ghost_ahead">Ahead of the ghost</string>
+    <string name="ride_ghost_behind">Behind the ghost</string>
+    <string name="ride_ghost_level">Level with the ghost</string>
+    <string name="ride_ghost_paused">Ghost paused</string>
+    <string name="ride_ghost_paused_detail">Goes on by itself once you are back on the route</string>
+    <string name="ride_ghost_waiting">Ghost waiting</string>
+    <string name="ride_ghost_waiting_detail">Starts by itself once you are on the route</string>
+    <string name="ride_ghost_finished">Final result: the end of the route is reached</string>
+    <string name="ride_ghost_gap_behind">Ghost %1$s behind you</string>
+    <string name="ride_ghost_gap_ahead">Ghost %1$s ahead of you</string>
+    <string name="ride_ghost_map_behind">Ghost %1$s behind</string>
+    <string name="ride_ghost_map_ahead">Ghost %1$s ahead</string>
+    <string name="ride_ghost_remaining">%1$s %2$s left</string>
+    <plurals name="pre_ride_ghost_pick_text">
+        <item quantity="one">%1$d ride on %2$s. Moving time, stops left out.</item>
+        <item quantity="other">%1$d rides on %2$s. Moving time, stops left out.</item>
+    </plurals>
 </resources>

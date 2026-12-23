@@ -181,6 +181,13 @@ internal object OfflineMapStyle {
         "{\"id\":\"marker\",\"type\":\"circle\",\"source\":\"${MapSourceIds.MARKER}\"," +
             "\"paint\":{\"circle-radius\":$POSITION_RADIUS,\"circle-color\":${hex(colors.ok)}," +
             "\"circle-stroke-width\":$POSITION_STROKE,\"circle-stroke-color\":${hex(colors.bg)}}}",
+        // Under the rider: at the start both are at the same place.
+        "{\"id\":\"ghost\",\"type\":\"circle\",\"source\":\"${MapSourceIds.GHOST}\"," +
+            "\"paint\":{\"circle-radius\":$GHOST_RADIUS,\"circle-color\":${hex(colors.track)}," +
+            "\"circle-stroke-width\":$GHOST_STROKE,\"circle-stroke-color\":${hex(colors.textPrimary)}}}",
+        "{\"id\":\"ghost_icon\",\"type\":\"symbol\",\"source\":\"${MapSourceIds.GHOST}\"," +
+            "\"layout\":{\"icon-image\":\"${MapImageIds.GHOST}\",\"icon-size\":$GHOST_ICON_SCALE," +
+            "\"icon-allow-overlap\":true}}",
         "{\"id\":\"position\",\"type\":\"circle\",\"source\":\"${MapSourceIds.POSITION}\"," +
             "\"paint\":{\"circle-radius\":$POSITION_RADIUS,\"circle-color\":${hex(colors.textPrimary)}," +
             "\"circle-stroke-width\":$POSITION_STROKE,\"circle-stroke-color\":${hex(colors.bg)}}}",
@@ -221,6 +228,9 @@ internal object OfflineMapStyle {
     private const val MAJOR_ROAD_WIDTH = 4f
     private const val POSITION_RADIUS = 8f
     private const val POSITION_STROKE = 3f
+    private const val GHOST_RADIUS = 13f
+    private const val GHOST_STROKE = 2f
+    private const val GHOST_ICON_SCALE = 0.75f
     private const val ENDPOINT_HALO_RADIUS = 12f
     private const val ENDPOINT_RADIUS = 8f
     private const val DEFAULT_BUILDING_HEIGHT_M = 8
@@ -239,7 +249,10 @@ internal object MapSourceIds {
 
     /** A place to go back to, e.g. the ride start (T7.2). */
     const val MARKER = "marker"
-    val ALL = listOf(ROUTE, ROUTE_GAPS, RIDDEN, POSITION, MARKER)
+
+    /** The ride being raced (T29.1b). */
+    const val GHOST = "ghost"
+    val ALL = listOf(ROUTE, ROUTE_GAPS, RIDDEN, POSITION, MARKER, GHOST)
 
     /** Detail page only (Fase 19): the route colored by speed (needs lineMetrics) and its start/finish points. */
     const val ROUTE_SPEED = "route_speed"
@@ -253,6 +266,11 @@ internal object MapSourceIds {
 object MapConfig {
     /** OpenFreeMap TileJSON (OpenMapTiles schema, no key; the dated tile path comes from it). */
     const val ONLINE_TILES_URL = "https://tiles.openfreemap.org/planet"
+}
+
+/** Images added to the style at runtime. */
+internal object MapImageIds {
+    const val GHOST = "ghost_icon"
 }
 
 /** Style layer ids the detail page switches at runtime (Fase 19). */
