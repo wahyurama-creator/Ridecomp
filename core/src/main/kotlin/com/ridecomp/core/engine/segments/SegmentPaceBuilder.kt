@@ -4,6 +4,7 @@ import com.ridecomp.core.config.GhostConfig
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.ghost.RouteTimeline
 import com.ridecomp.core.model.RideSample
+import kotlin.math.abs
 
 /**
  * Builds when an effort was where on its segment (T29.3), so a live effort meets the pace really ridden there and
@@ -31,12 +32,13 @@ internal class SegmentPaceBuilder(private val lengthM: Double, private val effor
         }
     }
 
-    /** Null without a distance in between: there is nothing better than the average then. */
+    /** Null after a detour or a gap, or without a distance in between: the average is the better guess then. */
     fun build(): RouteTimeline? {
-        val scale = if (endM > 0) lengthM / endM else 0.0
         // The end itself closes the timeline.
         val inside = riddenM.indices.filter { riddenM[it] < endM }
-        if (inside.size < 2) return null
+        val isLikeSegment = abs(endM - lengthM) <= lengthM * LiveSegmentConfig.MAX_PACE_LENGTH_ERROR_RATIO
+        if (inside.size < 2 || !isLikeSegment) return null
+        val scale = lengthM / endM
         return RouteTimeline(
             alongM = DoubleArray(inside.size + 1) { inside.getOrNull(it)?.let { i -> riddenM[i] * scale } ?: lengthM },
             movingMs = LongArray(inside.size + 1) { inside.getOrNull(it)?.let(timesMs::get) ?: elapsedMs },

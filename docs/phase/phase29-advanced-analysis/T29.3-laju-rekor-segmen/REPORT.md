@@ -37,12 +37,12 @@ Titik disimpan paling rapat tiap `TIMELINE_STEP_M` di sepanjang segmen.
 ## 5. Hasil testing
 - `./gradlew ktlintCheck detekt lint test koverVerify :app:assembleDebug`: @@FULL@@
 - Test baru: tiga di `LiveSegmentTrackerTest` (rekor tidak rata, laju datang di tengah segmen, segmen putar), satu di
-  `SegmentUseCasesTest` (rekor dengan berhenti 30 detik, tanpa rekor, rekor berganti).
+  `SegmentUseCasesTest` (rekor dengan berhenti 30 detik, tanpa rekor, rekor berganti, rekor dengan jalan memutar).
 - Emulator API 37: rekor 1:25 dibuat tidak rata (9 m/s lalu 22 m/s). Ride berikutnya stabil 12 m/s menampilkan −0:13 pada
   detik ke-37 dan −0:10 pada 1:00, lalu hasil akhir +0:04. Dengan cara lama selisih pada detik ke-37 sekitar 0.
 - **Belum diuji di perangkat:** segmen putar, ride yang pulih setelah app mati, waktu baca di HP low-end dengan banyak
   segmen, build release.
-- `/code-review medium`: @@REVIEW@@
+- `/code-review medium`: dua ronde, 4 temuan, semuanya diperbaiki. Perbaikan ronde kedua diperiksa di ronde ketiga.
 
 ## 6. Keamanan
 Tidak ada input luar, komponen, atau jaringan baru. Log hanya memuat pesan gagal, tanpa lokasi atau nama segmen.
@@ -52,5 +52,5 @@ Tidak ada.
 
 ## 8. Risiko & bug yang diketahui
 Temuan review ada di [BUGS.md](BUGS.md). Bila pengendara masuk segmen sebelum lajunya selesai dibaca, segmen itu memakai
-laju rata-rata sampai selesai (D-234). Bila rekor dibuat dengan jalan memutar di tengah segmen, tempatnya di segmen
-bergeser sedikit karena dihitung dari jarak tempuh.
+laju rata-rata sampai selesai (D-234). Begitu juga bila jarak tempuh rekor beda lebih dari 10% dari
+panjang segmen. Di bawah itu, tempatnya di segmen bisa bergeser sedikit.

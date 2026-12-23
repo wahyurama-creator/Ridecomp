@@ -126,6 +126,11 @@ class SegmentUseCasesTest {
         assertEquals((live.prElapsedS ?: 0.0) * MS, pace.movingMsAt(live.segment.lengthM).toDouble(), ONE_SAMPLE_S)
         // A newer record than the one on screen does not fit its time.
         assertNull(loadPace(live.copy(prElapsedS = 99.0)))
+        // A record with a detour of 300 m: its distance no longer tells the place on the segment.
+        activities.samples.getValue(1L).replaceAll {
+            if (it.distanceM > 800.0) it.copy(distanceM = it.distanceM + 300.0) else it
+        }
+        assertNull(loadPace(live))
     }
 
     @Test

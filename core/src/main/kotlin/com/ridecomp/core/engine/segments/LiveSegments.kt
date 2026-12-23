@@ -18,6 +18,12 @@ public object LiveSegmentConfig {
     public const val OFF_PATH_M: Double = 50.0
     public const val OFF_PATH_LIMIT_MS: Long = 15L * Units.MS_PER_SECOND
 
+    /**
+     * The record's pace is only used when its ridden distance is this close to the segment's length: after a detour
+     * or a gap the distance no longer tells the place (T29.3).
+     */
+    public const val MAX_PACE_LENGTH_ERROR_RATIO: Double = 0.1
+
     /** How long the result banner stays. */
     public const val RESULT_SHOWN_MS: Long = 10L * Units.MS_PER_SECOND
 
