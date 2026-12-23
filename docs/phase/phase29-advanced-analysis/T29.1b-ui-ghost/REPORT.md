@@ -1,6 +1,6 @@
 ---
 Phase: phase29-advanced-analysis
-Status: menunggu persetujuan pemilik
+Status: done
 Depends on: T29.0 (mockup 9.1–9.5, 9.9, 9.10), T29.1a (mesin ghost)
 Related: T29.2 (bandingkan ride), BUGS.md
 ---
@@ -9,7 +9,7 @@ Related: T29.2 (bandingkan ride), BUGS.md
 
 **Tanggal:** 2026-12-23
 **Branch:** `feature/T29.1b-ghost-ui`
-**Status:** Menunggu persetujuan pemilik
+**Status:** Diterima pemilik 2026-12-23
 
 ## 1. Ringkasan
 Pengendara bisa melawan ride lamanya di rute yang sama. Pilihannya ada di layar pra-ride, hasilnya di halaman ghost, strip
