@@ -367,6 +367,12 @@ private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
     }
 }
 
+/** Pages about all rides together, opened from History. */
+private fun NavGraphBuilder.allRidesGraph(navController: NavHostController) {
+    composable(AppRoutes.YEAR_IN_RIDE) { YearInRideRoute(onBack = { navController.popBackStack() }) }
+    composable(AppRoutes.RIDE_HEATMAP) { RideHeatmapRoute(onBack = { navController.popBackStack() }) }
+}
+
 private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
     composable(TopLevelDestination.HISTORY.route) {
         HistoryRoute(
@@ -384,12 +390,7 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
             },
         )
     }
-    composable(AppRoutes.YEAR_IN_RIDE) {
-        YearInRideRoute(onBack = { navController.popBackStack() })
-    }
-    composable(AppRoutes.RIDE_HEATMAP) {
-        RideHeatmapRoute(onBack = { navController.popBackStack() })
-    }
+    allRidesGraph(navController)
     composable(
         AppRoutes.ACTIVITY_MAP,
         arguments = listOf(navArgument(AppRoutes.ARG_ACTIVITY_ID) { type = NavType.LongType }),
