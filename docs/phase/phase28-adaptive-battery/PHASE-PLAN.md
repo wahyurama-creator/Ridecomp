@@ -17,7 +17,7 @@ Bila cukup lagi atau HP diisi, jedanya kembali rapat. Setiap perubahan tampil di
 
 ## Daftar task
 - [x] T28.0 Mesin: ukur laju baterai, tentukan jeda GPS, sesuaikan ambang yang bergantung pada fix tiap detik.
-- [ ] T28.1 Setelan "Ride panjang" (default mati) + pemberitahuan dan indikator jeda GPS di layar ride.
+- [x] T28.1 Setelan "Ride panjang" (default mati) + pemberitahuan dan indikator jeda GPS di layar ride.
 - [ ] T28.2 Uji baterai nyata ride panjang (device fisik) untuk validasi hemat daya vs akurasi track.
 
 ## DoD

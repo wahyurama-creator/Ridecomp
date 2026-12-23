@@ -20,6 +20,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import com.ridecomp.core.config.GpsConfig
+import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.ReminderType
 import com.ridecomp.core.engine.recording.RideAction
@@ -151,12 +153,44 @@ fun RideStatusBar(live: LiveRide, modifier: Modifier = Modifier, zone: ZoneId = 
     RideStatusStrip(
         clock = CLOCK_FORMAT.format(Instant.ofEpochMilli(live.nowMs).atZone(zone)),
         icons = icons,
-        battery = live.phoneBatteryPercent?.let { stringResource(R.string.ride_status_battery, it) }
-            ?: UnitFormatter.NO_VALUE,
+        battery = batteryLabel(live),
         isBatteryWarning = live.batteryMode != BatteryMode.NORMAL,
         recording = if (isRecording) RecordingIndicator.REC else RecordingIndicator.PAUSED,
         recordingLabel = stringResource(if (isRecording) R.string.ride_status_rec else R.string.ride_status_pause),
         modifier = modifier,
+    )
+}
+
+/** Phone battery, with the GPS interval in front while it is slowed down to save it (T28.1). */
+@Composable
+private fun batteryLabel(live: LiveRide): String {
+    val percent = live.phoneBatteryPercent?.let { stringResource(R.string.ride_status_battery, it) }
+        ?: UnitFormatter.NO_VALUE
+    return if (live.gpsIntervalMs > GpsConfig.INTERVAL_MS) {
+        stringResource(R.string.ride_status_gps_interval, live.gpsIntervalS, percent)
+    } else {
+        percent
+    }
+}
+
+private val LiveRide.gpsIntervalS: Int get() = (gpsIntervalMs / Units.MS_PER_SECOND).toInt()
+
+/** Announces for a moment that the GPS rate followed the battery (T28.1). */
+@Composable
+private fun GpsIntervalBanner(live: LiveRide) {
+    if (!live.isGpsIntervalNew) return
+    val isSlower = live.gpsIntervalMs > GpsConfig.INTERVAL_MS
+    AlertBanner(
+        title = if (isSlower) {
+            stringResource(R.string.ride_gps_interval_title, live.gpsIntervalS)
+        } else {
+            stringResource(R.string.ride_gps_interval_normal_title)
+        },
+        message = stringResource(
+            if (isSlower) R.string.ride_gps_interval_message else R.string.ride_gps_interval_normal_message,
+        ),
+        severity = AlertSeverity.SAVER,
+        iconRes = UiR.drawable.ic_battery,
     )
 }
 
@@ -188,6 +222,7 @@ fun RideControlBar(
 @Composable
 fun RideBanners(live: LiveRide, formatter: UnitFormatter, onAction: (RideAction) -> Unit) {
     BatteryBanner(live.batteryMode)
+    GpsIntervalBanner(live)
     if (live.isGpsEnabled && live.status == RideStatus.RECORDING && !live.hasGpsFix) {
         AlertBanner(
             message = stringResource(R.string.ride_gps_lost),
