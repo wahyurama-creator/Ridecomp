@@ -1,0 +1,12 @@
+package com.ridecomp.core.repository
+
+import com.ridecomp.core.engine.weather.WeatherForecast
+
+/** The last forecast, kept for a ride without network (T26.1). */
+public interface WeatherRepository {
+    /** Null when there is none, or it cannot be read. */
+    public suspend fun get(): WeatherForecast?
+
+    /** Replaces the last forecast; null removes it. */
+    public suspend fun set(forecast: WeatherForecast?)
+}

@@ -95,7 +95,7 @@ GRADLE_USER_HOME=<folder sementara kosong> ./gradlew --no-configuration-cache --
 |---|---|
 | SEC-NET-01 | **Network Security Config:** `cleartextTrafficPermitted="false"` untuk semua domain. Hanya HTTPS. |
 | SEC-NET-02 | Tidak ada custom `TrustManager`/`HostnameVerifier` yang menerima semua sertifikat, tidak ada bypass SSL di build mana pun. |
-| SEC-NET-03 | Domain yang dihubungi didokumentasikan: `tiles.openfreemap.org` (peta online, D-90), `www.strava.com` & `api-v3.strava.com` (Strava), server token Strava (D-82). Tidak ada request lain. |
+| SEC-NET-03 | Domain yang dihubungi didokumentasikan: `tiles.openfreemap.org` (peta online, D-90), `www.strava.com` & `api-v3.strava.com` (Strava), server token Strava (D-82), `api.open-meteo.com` (ramalan cuaca, hanya bila dinyalakan pengendara, lokasi dibulatkan 0,01°, D-244). Tidak ada request lain. |
 | SEC-NET-04 | Timeout koneksi/baca diset; respons di-parse dengan validasi (tidak mempercayai bentuk JSON begitu saja). |
 
 ### B.5 Autentikasi Strava (MASVS-AUTH, Fase 5)

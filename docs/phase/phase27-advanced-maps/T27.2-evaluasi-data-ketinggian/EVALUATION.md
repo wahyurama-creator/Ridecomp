@@ -1,6 +1,6 @@
 ---
 Phase: phase27-advanced-maps
-Status: menunggu keputusan pemilik
+Status: disetujui
 Depends on: -
 Related: T27.3 (koreksi tanjakan), T11.12 (paket peta per provinsi), D-148
 ---
@@ -8,7 +8,7 @@ Related: T27.3 (koreksi tanjakan), T11.12 (paket peta per provinsi), D-148
 # Evaluasi — T27.2: Sumber data ketinggian offline
 
 **Tanggal:** 2026-12-24
-**Status:** Evaluasi selesai, belum ada data atau kode yang dipakai. Menunggu keputusan pemilik.
+**Status:** Evaluasi selesai, belum ada data atau kode yang dipakai. Disetujui pemilik 2026-12-24.
 
 ## 1. Rekomendasi
 Pakai **Copernicus GLO-30**, dikemas per provinsi seperti paket peta offline (T11.12). Lisensinya tegas mengizinkan

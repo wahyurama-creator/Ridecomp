@@ -33,6 +33,7 @@ import com.ridecomp.core.repository.StravaUploadRepository
 import com.ridecomp.core.repository.TrainingGoalRepository
 import com.ridecomp.core.repository.TrainingPlanRepository
 import com.ridecomp.core.repository.TrainingRepository
+import com.ridecomp.core.repository.WeatherRepository
 import com.ridecomp.core.repository.WorkoutRepository
 import com.ridecomp.core.source.AccelerometerSource
 import com.ridecomp.core.source.AppLanguageStore
@@ -55,6 +56,7 @@ import com.ridecomp.core.source.SmsGateway
 import com.ridecomp.core.source.StravaAccountStore
 import com.ridecomp.core.source.StravaApi
 import com.ridecomp.core.source.TrainingReminderScheduler
+import com.ridecomp.core.source.WeatherSource
 import com.ridecomp.core.testing.FakeAccelerometerSource
 import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityProfileRepository
@@ -107,6 +109,8 @@ import com.ridecomp.core.testing.FakeTrainingPlanRepository
 import com.ridecomp.core.testing.FakeTrainingReminderScheduler
 import com.ridecomp.core.testing.FakeTrainingRepository
 import com.ridecomp.core.testing.FakeUpdateRepository
+import com.ridecomp.core.testing.FakeWeatherRepository
+import com.ridecomp.core.testing.FakeWeatherSource
 import com.ridecomp.core.testing.FakeWorkoutRepository
 import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
@@ -244,6 +248,8 @@ class AppModulesTest {
         single<TrainingReminderScheduler> { FakeTrainingReminderScheduler() }
         single<DailyPlanRepository> { FakeDailyPlanRepository() }
         single<ShareCardFiles> { FakeShareCardFiles() }
+        single<WeatherSource> { FakeWeatherSource() }
+        single<WeatherRepository> { FakeWeatherRepository() }
         single<ReleaseSource> { FakeReleaseSource() }
         single<AppInfoSource> { FakeAppInfoSource() }
         single<UpdateRepository> { FakeUpdateRepository() }

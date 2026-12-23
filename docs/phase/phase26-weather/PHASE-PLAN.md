@@ -10,7 +10,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 **Catatan fase:** Memerlukan sumber data cuaca eksternal — **dependency/API baru**, wajib evaluasi SUP-07 + persetujuan pemilik (DEP-02) sebelum implementasi (pilih provider: mis. Open-Meteo yang gratis tanpa API key vs OpenWeatherMap). HTTPS saja (SEC-NET-*); data cuaca bukan data pribadi sensitif tapi tetap tidak memuat lokasi presisi di log (DATA-06).
 
 ## Daftar task (draf awal, disempurnakan saat fase dimulai)
-- [ ] T26.0 Evaluasi & pilih provider data cuaca (tabel SUP-07) → persetujuan pemilik.
+- [x] T26.0 Evaluasi & pilih provider data cuaca (tabel SUP-07) → persetujuan pemilik.
 - [ ] T26.1 Cache prakiraan cuaca saat ada koneksi (sebelum ride dimulai), fallback tanpa alert bila tidak ada cache.
 - [ ] T26.2 Alert cuaca saat ride (mis. hujan diperkirakan, perubahan signifikan) di layar ride, berbagi slot banner dengan alert lain (pola `LightReminderGate` T21.3).
 - [ ] T26.3 Saran penyesuaian rencana latihan coach (Fase 16) berdasar cuaca ride terakhir yang tercatat.

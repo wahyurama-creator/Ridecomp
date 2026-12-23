@@ -4,7 +4,7 @@ Rencana: [PHASE-PLAN.md](PHASE-PLAN.md) · Indeks: [../../MEMORY.md](../../MEMOR
 
 Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 
-- [ ] T26.0 Evaluasi & pilih provider cuaca. · Status: evaluasi selesai 2026-12-24, menunggu keputusan pemilik ([Evaluasi](T26.0-evaluasi-cuaca/EVALUATION.md))
-- [ ] T26.1 Cache prakiraan cuaca. · Status: pending
+- [x] T26.0 Evaluasi & pilih provider cuaca. · Status: disetujui pemilik 2026-12-24, Open-Meteo (D-244) ([Evaluasi](T26.0-evaluasi-cuaca/EVALUATION.md))
+- [ ] T26.1 Cache prakiraan cuaca. · Status: sedang dikerjakan
 - [ ] T26.2 Alert cuaca saat ride. · Status: pending
 - [ ] T26.3 Saran penyesuaian rencana latihan berdasar cuaca. · Status: pending

@@ -91,6 +91,8 @@ public data class RideSettings(
     val lightReminderMinutesBefore: Int = ReminderConfig.LIGHT_MINUTES_BEFORE_SUNSET_DEFAULT,
     /** Planned hours of a long ride, for which the GPS may slow down to save battery (T28.0); null = off. */
     val longRideHours: Int? = null,
+    /** Forecast before a ride, for which the rounded place is sent to the weather service (T26.1); off by default. */
+    val isWeatherEnabled: Boolean = false,
 )
 
 /** Age in whole years at [nowMs] (UTC year difference), or null without a birth year. */

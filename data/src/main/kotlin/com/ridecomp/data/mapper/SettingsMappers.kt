@@ -44,6 +44,8 @@ internal object SettingsKeys {
     const val LIGHT_REMINDER_ENABLED = "ride.light_reminder_enabled"
     const val LIGHT_REMINDER_MINUTES_BEFORE = "ride.light_reminder_minutes_before"
     const val LONG_RIDE_HOURS = "ride.long_ride_hours"
+    const val WEATHER_ENABLED = "ride.weather_enabled"
+    const val WEATHER_LAST = "weather.last"
     const val ONBOARDING_DONE = "app.onboarding_done"
     const val DATA_PAGES = "ride.data_pages"
     const val LAST_PROFILE_ID = "app.last_profile_id"
@@ -117,6 +119,9 @@ private fun Map<String, String>.voice(default: VoiceSettings) = VoiceSettings(
 private fun Map<String, String>.longRideHours(): Int? =
     this[SettingsKeys.LONG_RIDE_HOURS]?.toIntOrNull()?.takeIf { it in AdaptiveGpsConfig.TARGET_HOURS }
 
+private fun Map<String, String>.weatherEnabled(default: Boolean): Boolean =
+    this[SettingsKeys.WEATHER_ENABLED]?.toBooleanStrictOrNull() ?: default
+
 /** Builds [RideSettings] from stored rows; missing or unreadable values fall back to defaults. */
 internal fun List<SettingEntity>.toRideSettings(): RideSettings {
     val values = associate { it.key to it.value }
@@ -151,6 +156,7 @@ internal fun List<SettingEntity>.toRideSettings(): RideSettings {
         isLightReminderEnabled = values.lightReminderEnabled(defaults.isLightReminderEnabled),
         lightReminderMinutesBefore = values.lightReminderMinutes(defaults.lightReminderMinutesBefore),
         longRideHours = values.longRideHours(),
+        isWeatherEnabled = values.weatherEnabled(defaults.isWeatherEnabled),
     )
 }
 
@@ -177,6 +183,7 @@ internal fun RideSettings.toEntities(): List<SettingEntity> = listOf(
     SettingEntity(SettingsKeys.LIGHT_REMINDER_ENABLED, isLightReminderEnabled.toString()),
     SettingEntity(SettingsKeys.LIGHT_REMINDER_MINUTES_BEFORE, lightReminderMinutesBefore.toString()),
     SettingEntity(SettingsKeys.LONG_RIDE_HOURS, longRideHours?.toString() ?: SettingsKeys.OFF),
+    SettingEntity(SettingsKeys.WEATHER_ENABLED, isWeatherEnabled.toString()),
 )
 
 /** [TrainingReminderSettings] from the settings rows; defaults (off, 07:00) when any key is missing. */

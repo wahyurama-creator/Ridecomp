@@ -5,6 +5,7 @@ import com.ridecomp.core.engine.recording.BatteryStatus
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.RideAction
 import com.ridecomp.core.engine.safety.IncidentAction
+import com.ridecomp.core.engine.weather.WeatherArea
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.source.BatteryLevelSource
@@ -78,7 +79,8 @@ public sealed interface GpsStatus {
     /** The selected profile records without GPS (Indoor). */
     public data object NotUsed : GpsStatus
 
-    public data class Ready(val accuracyM: Double?) : GpsStatus
+    /** [area] is where the ride starts, rounded: for the forecast (T26.1). */
+    public data class Ready(val accuracyM: Double?, val area: WeatherArea? = null) : GpsStatus
 }
 
 /**
@@ -95,7 +97,7 @@ public class ObserveGpsStatusUseCase(private val locationSource: LocationSource)
                 if (accuracy == null ||
                     accuracy <= GpsConfig.MAX_ACCURACY_M
                 ) {
-                    GpsStatus.Ready(accuracy)
+                    GpsStatus.Ready(accuracy, WeatherArea.of(fix.latDeg, fix.lonDeg))
                 } else {
                     GpsStatus.Searching(accuracy)
                 }

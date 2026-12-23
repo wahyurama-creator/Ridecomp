@@ -1,6 +1,6 @@
 ---
 Phase: phase26-weather
-Status: menunggu keputusan pemilik
+Status: disetujui
 Depends on: -
 Related: T26.1, T26.2, T26.3
 ---
@@ -8,7 +8,7 @@ Related: T26.1, T26.2, T26.3
 # Evaluasi — T26.0: Penyedia data cuaca
 
 **Tanggal:** 2026-12-24
-**Status:** Evaluasi selesai, belum ada kode. Menunggu keputusan pemilik.
+**Status:** Evaluasi selesai, belum ada kode. Disetujui pemilik 2026-12-24.
 
 ## 1. Rekomendasi
 Pakai **Open-Meteo**. Tidak perlu akun, kunci, atau library baru, dan datanya kecil. Syaratnya: app tetap gratis, tanpa iklan

@@ -105,6 +105,7 @@ class MappersTest {
             isLightReminderEnabled = true,
             lightReminderMinutesBefore = 45,
             longRideHours = 16,
+            isWeatherEnabled = true,
         )
 
         assertEquals(settings, settings.toEntities().toRideSettings())

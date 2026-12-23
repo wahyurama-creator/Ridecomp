@@ -1,0 +1,28 @@
+package com.ridecomp.core.config
+
+/** Weather forecast before a ride (T26.1, D-244): Open-Meteo, only when the rider switched it on. */
+public object WeatherConfig {
+    public const val FORECAST_URL: String = "https://api.open-meteo.com/v1/forecast"
+
+    /** Hours asked for: a long day on the bike. */
+    public const val FORECAST_HOURS: Int = 24
+
+    /** Hours read at most from a reply (SEC-IN). */
+    public const val MAX_HOURS: Int = 48
+
+    /** A forecast this young is not asked for again. */
+    public const val FRESH_MS: Long = 60L * 60 * 1_000
+
+    /** Without network, the last forecast still counts up to this far away: about 11 km, in 0.01° steps. */
+    public const val NEARBY_CENTI_DEG: Int = 10
+
+    /** Rain worth telling: this likely and at least this much in one hour. */
+    public const val RAIN_CHANCE_PCT: Int = 50
+    public const val RAIN_MM: Double = 0.3
+
+    public const val CONNECT_TIMEOUT_MS: Int = 10_000
+    public const val READ_TIMEOUT_MS: Int = 10_000
+
+    /** A forecast is about 2 KB; a bigger reply is refused (SEC-IN). */
+    public const val MAX_RESPONSE_BYTES: Int = 64 * 1_024
+}
