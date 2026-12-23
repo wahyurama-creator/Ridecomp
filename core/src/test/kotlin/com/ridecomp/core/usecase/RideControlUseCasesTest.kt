@@ -38,6 +38,13 @@ class RideControlUseCasesTest {
     }
 
     @Test
+    fun `a chosen ghost is passed to the controller`() {
+        StartRideUseCase(controller)(profileId = null, routeId = 2, ghostActivityId = 7)
+
+        assertEquals(7, controller.startedGhostId)
+    }
+
+    @Test
     fun `recovery choices`() = runTest {
         val repository = FakeActivityRepository()
         val id = repository.create(NewActivity("u", "Ride", 0))

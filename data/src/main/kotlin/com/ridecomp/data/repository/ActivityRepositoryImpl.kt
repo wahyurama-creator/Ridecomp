@@ -44,6 +44,7 @@ class ActivityRepositoryImpl(
             routeId = activity.routeId,
             bikeId = activity.bikeId,
             workoutJson = activity.workout?.let(WorkoutsJson::encodeSnapshot),
+            ghostActivityId = activity.ghostActivityId,
         ),
     )
 

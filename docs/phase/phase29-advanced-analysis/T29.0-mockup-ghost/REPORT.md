@@ -23,7 +23,7 @@ Related: T29.1a (mesin ghost), T29.1b (UI ghost), T29.2 (bandingkan ride)
 | 9.9 | Peta navigasi dengan posisi ghost (D-224) |
 | 9.10 | Pra-ride saat rute belum punya riwayat: pilihan ghost tidak ada (D-225) |
 
-9.9 dan 9.10 dibuat dari masukan pemilik setelah melihat 9.1–9.8, dan belum ditinjau terpisah.
+9.9 dan 9.10 dibuat dari masukan pemilik setelah melihat 9.1–9.8. Disetujui pemilik 2026-12-23.
 
 ## 3. Pengujian
 Semua layar dirender di browser lokal dan diperiksa secara visual.

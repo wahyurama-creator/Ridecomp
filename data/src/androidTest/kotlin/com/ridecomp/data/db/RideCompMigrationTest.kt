@@ -6,8 +6,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ridecomp.core.config.ProfileDefaults
+import com.ridecomp.data.repository.RouteRideRepositoryImpl
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -313,6 +315,51 @@ class RideCompMigrationTest {
         }
     }
 
+    @Test
+    fun migrate_15_to_16_keeps_rides_and_finds_those_that_can_be_a_ghost() = runTest {
+        helper.createDatabase(TEST_DB_16, 15).apply {
+            // 1 can be raced; 2 is too short, 3 has no position (indoor), 4 is on another route, 5 is not saved.
+            listOf(
+                "1, 'a', 'finished', 9600.0, 7",
+                "2, 'b', 'finished', 9400.0, 7",
+                "3, 'c', 'finished', 9900.0, 7",
+                "4, 'd', 'finished', 9900.0, 8",
+                "5, 'e', 'recording', 9900.0, 7",
+            ).forEach { values ->
+                val (id, uuid, status, distance, route) = values.split(", ")
+                execSQL(
+                    "INSERT INTO activities (id, uuid, name, status, started_at, elapsed_s, moving_s, distance_m, " +
+                        "ascent_m, descent_m, avg_speed, max_speed, last_checkpoint_at, analysis_version, route_id) " +
+                        "VALUES ($id, $uuid, 'Ride', $status, 1, 60, 60, $distance, 0, 0, 8.3, 9.0, 1, 0, $route)",
+                )
+                val lat = if (id == "3") "NULL" else "-7.0"
+                execSQL(
+                    "INSERT INTO track_points (activity_id, t, lat, lon, distance_m) VALUES ($id, 1, $lat, $lat, 0)",
+                )
+            }
+            close()
+        }
+
+        helper.runMigrationsAndValidate(TEST_DB_16, 16, true, RideCompMigrations.MIGRATION_15_16)
+            .query("SELECT COUNT(*) FROM activities WHERE ghost_activity_id IS NULL").use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(5, cursor.getInt(0))
+            }
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.databaseBuilder(context, RideCompDatabase::class.java, TEST_DB_16).build()
+        val rides = RouteRideRepositoryImpl(db.activityDao())
+        val unmeasured = rides.finishedOnRoute(routeId = 7, minDistanceM = 9500.0).single()
+        rides.saveRouteTime(1, 42_000)
+        val measured = rides.finishedOnRoute(routeId = 7, minDistanceM = 9500.0).single()
+        rides.saveRouteTime(1, null)
+        val notCovered = rides.finishedOnRoute(routeId = 7, minDistanceM = 9500.0).single()
+        db.close()
+        assertEquals(1L, unmeasured.activity.id)
+        assertEquals(listOf(false, true, true), listOf(unmeasured, measured, notCovered).map { it.isMeasured })
+        assertEquals(listOf(null, 42_000L, null), listOf(unmeasured, measured, notCovered).map { it.routeMovingMs })
+    }
+
     /** Road (id 1) and MTB (id 3), as seeded on a real install. */
     private fun SupportSQLiteDatabase.insertProfiles() {
         listOf(1 to "road", 3 to "mtb").forEachIndexed { order, (id, kind) ->
@@ -351,5 +398,6 @@ class RideCompMigrationTest {
         const val TEST_DB_13 = "migration-13-test.db"
         const val TEST_DB_14 = "migration-14-test.db"
         const val TEST_DB_15 = "migration-15-test.db"
+        const val TEST_DB_16 = "migration-16-test.db"
     }
 }

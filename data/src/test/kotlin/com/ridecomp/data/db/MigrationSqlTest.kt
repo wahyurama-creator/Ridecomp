@@ -162,6 +162,19 @@ class MigrationSqlTest {
     }
 
     @Test
+    fun `migration 15 to 16 adds only the nullable ghost and route time of a ride`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_15_16.migrate(it) }
+
+        assertEquals(
+            listOf("ghost_activity_id", "route_moving_ms").map { column ->
+                "ALTER TABLE `${DbNames.TABLE_ACTIVITIES}` ADD COLUMN `$column` INTEGER"
+            },
+            executed,
+        )
+        assertTrue(exportedCreateSql(16, DbNames.TABLE_ACTIVITIES).first().contains("`route_moving_ms` INTEGER"))
+    }
+
+    @Test
     fun `every schema version has a migration path`() {
         val versions = File(SCHEMA_DIR).listFiles().orEmpty().mapNotNull { it.nameWithoutExtension.toIntOrNull() }
 

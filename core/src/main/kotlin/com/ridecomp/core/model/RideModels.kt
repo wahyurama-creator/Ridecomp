@@ -158,6 +158,8 @@ public data class Activity(
     val routeId: Long? = null,
     /** Bike ridden (T7.3): its parts count this ride's distance. */
     val bikeId: Long? = null,
+    /** Earlier ride raced as a ghost (T29.1a); that ride may be deleted since. */
+    val ghostActivityId: Long? = null,
     /** The workout as it was when the ride started (T23.3a); only read by `ActivityRepository.get`. */
     val workout: Workout? = null,
 )

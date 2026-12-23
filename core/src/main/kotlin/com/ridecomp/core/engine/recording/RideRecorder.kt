@@ -5,6 +5,10 @@ import com.ridecomp.core.config.GpsConfig
 import com.ridecomp.core.config.RecordingConfig
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.geo.GpsRejection
+import com.ridecomp.core.engine.ghost.Ghost
+import com.ridecomp.core.engine.ghost.GhostFollower
+import com.ridecomp.core.engine.ghost.GhostStatus
+import com.ridecomp.core.engine.ghost.RouteTimeline
 import com.ridecomp.core.engine.metrics.AltitudeSource
 import com.ridecomp.core.engine.metrics.ElevationSnapshot
 import com.ridecomp.core.engine.metrics.ElevationTracker
@@ -94,6 +98,8 @@ public data class LiveRide(
     val target: TargetStatus? = null,
     /** The workout this ride follows (T23.3a); null without one. */
     val workout: WorkoutStatus? = null,
+    /** Race against an earlier ride on this route (T29.1a); null without one. */
+    val ghost: GhostStatus? = null,
 )
 
 /** Ride facts that do not change during the ride. */
@@ -146,6 +152,7 @@ public class RideRecorder(
     private val route = RouteFollower(context.routePoints, context.routeClimbs, context.routeTurns)
     private val metrics = RideMetricsAccumulator(route.alongRoute)
     private val segments = LiveSegmentFollower(context.segments)
+    private val ghost = GhostFollower()
     private val sensors = SensorRideMetrics(profile, ageYears)
     private var sensorSnapshot = SensorSnapshot()
     private var estimatedPowerW: Int? = null
@@ -225,6 +232,11 @@ public class RideRecorder(
     public fun replay(sample: RideSample, lapStartMs: Long) {
         sensors.restoreSecond(sample)
         if (sample.timeMs >= lapStartMs) laps.replaySecond(sample)
+    }
+
+    /** Sets the earlier ride to race, once it is read; [own] is this ride before a recovery (T29.1a). */
+    public fun attachGhost(ghost: Ghost, own: RouteTimeline?) {
+        this.ghost.attach(ghost, own)
     }
 
     /** New GPS fix; returns why it was dropped, if it was (ERR-04). */
@@ -347,7 +359,7 @@ public class RideRecorder(
         return laps.onTick(now, speed) ?: workout?.onSecond(now, laps.status(now), speed)?.let(laps::closeStep)
     }
 
-    /** Route following and live segments, from the fresh fix while riding. */
+    /** Route following, live segments and the ghost, from the fresh fix while riding. */
     private fun updateGuidance(nowMs: Long) {
         val isRiding = status == RideStatus.RECORDING || status == RideStatus.AUTO_PAUSED
         val freshFix = metrics.latestFix?.takeIf { metrics.isFixFresh(nowMs) }
@@ -356,6 +368,7 @@ public class RideRecorder(
             pendingEvents += RideEvent(nowMs, it)
         }
         segments.onSecond(isRiding, freshFix?.latDeg, freshFix?.lonDeg, nowMs)
+        ghost.onSecond(isRiding, route.progress.takeIf { freshFix != null }, metrics.movingMs)
     }
 
     /** Totals for the activity checkpoint and the saved ride. */
@@ -504,6 +517,7 @@ public class RideRecorder(
             profileId = context.profileId,
             route = route.progress,
             segment = segments.state,
+            ghost = ghost.status,
             routeId = context.routeId,
             latDeg = fix?.latDeg,
             lonDeg = fix?.lonDeg,

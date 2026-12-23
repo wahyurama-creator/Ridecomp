@@ -34,6 +34,8 @@ import com.ridecomp.core.repository.DailyPlanRepository
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.repository.PendingAnalysis
 import com.ridecomp.core.repository.ProfileRepository
+import com.ridecomp.core.repository.RouteRide
+import com.ridecomp.core.repository.RouteRideRepository
 import com.ridecomp.core.repository.SettingsRepository
 import com.ridecomp.core.repository.TrainingGoalRepository
 import com.ridecomp.core.repository.TrainingPlanRepository
@@ -52,7 +54,8 @@ import kotlinx.coroutines.flow.map
 public class FakeActivityRepository :
     ActivityRepository,
     ActivityDayRepository,
-    ActivityYearRepository {
+    ActivityYearRepository,
+    RouteRideRepository {
     public var isFailing: Boolean = false
     private val activities = MutableStateFlow<Map<Long, Activity>>(emptyMap())
     public val samples: MutableMap<Long, MutableList<RideSample>> = mutableMapOf()
@@ -93,6 +96,7 @@ public class FakeActivityRepository :
                 profileId = activity.profileId,
                 routeId = activity.routeId,
                 workout = activity.workout,
+                ghostActivityId = activity.ghostActivityId,
             ),
         )
         return id
@@ -187,6 +191,21 @@ public class FakeActivityRepository :
     override suspend fun finishedBetween(startMs: Long, endMs: Long): List<Activity> = activities.value.values.filter {
         it.status == ActivityStatus.FINISHED && it.startedAtMs >= startMs && it.startedAtMs < endMs
     }
+
+    /** Measured rides; a null value did not cover the route. */
+    public val routeTimes: MutableMap<Long, Long?> = mutableMapOf()
+
+    override suspend fun saveRouteTime(activityId: Long, routeMovingMs: Long?) {
+        routeTimes[activityId] = routeMovingMs
+    }
+
+    override suspend fun finishedOnRoute(routeId: Long, minDistanceM: Double): List<RouteRide> =
+        activities.value.values.filter { ride ->
+            ride.status == ActivityStatus.FINISHED &&
+                ride.routeId == routeId &&
+                ride.totals.distanceM >= minDistanceM &&
+                samples[ride.id].orEmpty().any { it.latDeg != null }
+        }.map { RouteRide(it, it.id in routeTimes, routeTimes[it.id]) }
 
     /** Analysis version per ride; absent = never analyzed (see [FakeActivityAnalysisRepository]). */
     public val analyzedVersions: MutableMap<Long, Int> = mutableMapOf()

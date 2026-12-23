@@ -20,17 +20,20 @@ import com.ridecomp.core.engine.recording.RideSetup
 import com.ridecomp.core.engine.safety.IncidentAction
 import com.ridecomp.core.engine.sensors.ErgConfig
 import com.ridecomp.core.engine.sensors.SensorReading
+import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.PlanSession
 import com.ridecomp.core.model.RideEventType
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.model.UnitSystem
+import com.ridecomp.core.model.Workout
 import com.ridecomp.core.model.ageYears
 import com.ridecomp.core.model.withBike
 import com.ridecomp.core.model.withProfile
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.core.util.onSuccess
+import com.ridecomp.core.util.runCatchingCancellable
 import com.ridecomp.platform.locale.AppLocale
 import com.ridecomp.platform.voice.RideVoiceCoach
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +50,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Foreground service that owns the whole recording pipeline (03-ARCHITECTURE §4.1). It only wires
@@ -114,12 +118,7 @@ class RecordingService : LifecycleService() {
 
     private suspend fun handle(intent: Intent?) {
         when (intent?.action) {
-            ServiceIntents.ACTION_START -> startRide(
-                intent.idExtra(ServiceIntents.EXTRA_PROFILE_ID),
-                intent.idExtra(ServiceIntents.EXTRA_ROUTE_ID),
-                intent.getBooleanExtra(ServiceIntents.EXTRA_WITH_SESSION, false),
-                intent.idExtra(ServiceIntents.EXTRA_WORKOUT_ID),
-            )
+            ServiceIntents.ACTION_START -> startRide(ServiceIntents.startRequest(intent))
             ServiceIntents.ACTION_RESUME_RECOVERED ->
                 resumeRide(intent.getLongExtra(ServiceIntents.EXTRA_ACTIVITY_ID, ServiceIntents.NO_ID), null)
             ServiceIntents.ACTION_PERFORM -> intent.getStringExtra(ServiceIntents.EXTRA_RIDE_ACTION)
@@ -135,25 +134,26 @@ class RecordingService : LifecycleService() {
         if (session == null) stopRide()
     }
 
-    private suspend fun startRide(profileId: Long?, routeId: Long?, withSession: Boolean, workoutId: Long?) =
-        sessionLock.withLock {
-            if (session != null) return@withLock
-            val settings = deps.settingsRepository.getRideSettings()
-            // Deleted meanwhile: the ride still starts, without guidance.
-            val workout = workoutId?.let { deps.getWorkout(it) }
-            val start = deps.resolveRideStart(profileId, routeId)
-            val setup = rideSetup(settings, start.profileId, start.routeId).copy(workout = workout)
-            formatter = UnitFormatter(settings.unitSystem)
-            // One coach at a time: a workout brings its own targets (D-211).
-            startRideAids(settings, setup, deps.rideSession.forNewRide(withSession && workout == null))
-            val newSession = deps.newSession()
-            newSession.start(setup, deps.clock.nowMs()).onSuccess { output ->
-                session = newSession
-                publish(output)
-                voiceCoach.onWorkout(output)
-                startPipeline()
-            }
+    private suspend fun startRide(request: StartRequest) = sessionLock.withLock {
+        if (session != null) return@withLock
+        val settings = deps.settingsRepository.getRideSettings()
+        // Deleted meanwhile: the ride still starts, without guidance.
+        val workout = request.workoutId?.let { deps.getWorkout(it) }
+        val start = deps.resolveRideStart(request.profileId, request.routeId, request.ghostActivityId)
+        val setup = rideSetup(settings, start.profileId, start.routeId)
+            .withGuides(workout, start.ghostActivityId)
+        formatter = UnitFormatter(settings.unitSystem)
+        // One coach at a time: a workout brings its own targets (D-211).
+        startRideAids(settings, setup, deps.rideSession.forNewRide(request.withSession && workout == null))
+        val newSession = deps.newSession()
+        newSession.start(setup, deps.clock.nowMs()).onSuccess { output ->
+            session = newSession
+            publish(output)
+            voiceCoach.onWorkout(output)
+            startPipeline()
+            loadGhost(newSession, setup, recovered = null)
         }
+    }
 
     /** Recovers a ride: as RECORDING after a system restart of a recording ride, else PAUSED (user decides). */
     private suspend fun resumeRide(activityId: Long, storedStatus: ActivityStatus?) = sessionLock.withLock {
@@ -161,7 +161,8 @@ class RecordingService : LifecycleService() {
         val activity = deps.activityRepository.get(activityId) ?: return@withLock
         val settings = deps.settingsRepository.getRideSettings()
         formatter = UnitFormatter(settings.unitSystem)
-        val setup = rideSetup(settings, activity.profileId, activity.routeId).copy(workout = activity.workout)
+        val setup = rideSetup(settings, activity.profileId, activity.routeId)
+            .withGuides(activity.workout, activity.ghostActivityId)
         startRideAids(settings, setup, deps.rideSession.forRecoveredRide())
         val resumeAs = if (storedStatus == ActivityStatus.RECORDING) RideStatus.RECORDING else RideStatus.PAUSED
         val restored = deps.newSession()
@@ -174,7 +175,30 @@ class RecordingService : LifecycleService() {
         session = restored
         restored.tick(deps.clock.nowMs())?.let(::publish)
         startPipeline()
+        loadGhost(restored, setup, recovered = activity)
     }
+
+    /**
+     * Reads the ghost beside the running ride: a long one takes a moment and must not hold up the start. The ride
+     * goes on without it when it cannot be read.
+     */
+    private fun loadGhost(target: RecordingSession, setup: RideSetup, recovered: Activity?) {
+        val ghostId = setup.ghostActivityId ?: return
+        serviceScope?.launch {
+            runCatchingCancellable {
+                val (ghost, own) = withContext(deps.dispatchers.default) {
+                    deps.loadGhost(ghostId, setup.routePoints) to
+                        recovered?.let { deps.loadRouteTimeline(it, setup.routePoints) }
+                }
+                if (ghost == null) deps.logger.warn(TAG) { "Ghost deleted or not on the route; riding without it" }
+                sessionLock.withLock { if (ghost != null && session === target) target.attachGhost(ghost, own) }
+            }.onFailure { error -> deps.logger.error(TAG, error) { "Ghost not loaded; riding without it" } }
+        }
+    }
+
+    /** Workout and ghost of the ride. Without GPS there is no position to race with. */
+    private fun RideSetup.withGuides(workout: Workout?, ghostActivityId: Long?): RideSetup =
+        copy(workout = workout, ghostActivityId = ghostActivityId.takeIf { isGpsEnabled })
 
     private suspend fun perform(action: RideAction) {
         val savedActivityId = session?.activityId.takeIf { action == RideAction.SAVE }
@@ -390,9 +414,6 @@ class RecordingService : LifecycleService() {
 
     private fun altitudeSource(): AltitudeSource =
         if (deps.pressureSource.hasBarometer) AltitudeSource.BAROMETER else AltitudeSource.GPS
-
-    private fun Intent.idExtra(name: String): Long? =
-        getLongExtra(name, ServiceIntents.NO_ID).takeIf { it != ServiceIntents.NO_ID }
 
     private companion object {
         const val TAG = "RecordingService"

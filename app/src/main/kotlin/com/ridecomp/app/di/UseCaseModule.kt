@@ -51,6 +51,7 @@ import com.ridecomp.core.usecase.GetBikeUseCase
 import com.ridecomp.core.usecase.GetComponentUseCase
 import com.ridecomp.core.usecase.GetCustomPlanUseCase
 import com.ridecomp.core.usecase.GetFreeStorageUseCase
+import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
 import com.ridecomp.core.usecase.GetLapsUseCase
 import com.ridecomp.core.usecase.GetLiveSegmentsUseCase
 import com.ridecomp.core.usecase.GetLoadInputsUseCase
@@ -74,10 +75,12 @@ import com.ridecomp.core.usecase.ImportGpxUseCase
 import com.ridecomp.core.usecase.ImportOfflineMapUseCase
 import com.ridecomp.core.usecase.ListZoneTargetsUseCase
 import com.ridecomp.core.usecase.LoadActivityAnalysisUseCase
+import com.ridecomp.core.usecase.LoadGhostUseCase
 import com.ridecomp.core.usecase.LoadMapRegionIndexUseCase
 import com.ridecomp.core.usecase.LoadRideChartUseCase
 import com.ridecomp.core.usecase.LoadRideTrailUseCase
 import com.ridecomp.core.usecase.LoadRoutePreviewUseCase
+import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
 import com.ridecomp.core.usecase.LoadShareCardUseCase
 import com.ridecomp.core.usecase.LoadTrackOutlineUseCase
 import com.ridecomp.core.usecase.LoadWeekZonesUseCase
@@ -326,7 +329,10 @@ val useCaseModule = module {
     factory { DeleteBikeUseCase(get()) }
     factory { GetBikeUseCase(get()) }
     factory { GetSelectedBikeUseCase(get()) }
-    factory { ResolveRideStartUseCase(get(), get()) }
+    factory { ResolveRideStartUseCase(get(), get(), get()) }
+    factory { GetGhostCandidatesUseCase(get(), get(), get()) }
+    factory { LoadGhostUseCase(get()) }
+    factory { LoadRouteTimelineUseCase(get()) }
     factory { ObserveBikeChoiceUseCase(get()) }
     factory { SaveBikeUseCase(get()) }
     factory { SelectBikeUseCase(get()) }

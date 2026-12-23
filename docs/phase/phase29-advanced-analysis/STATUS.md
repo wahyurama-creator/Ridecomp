@@ -5,7 +5,7 @@ Rencana: [PHASE-PLAN.md](PHASE-PLAN.md) · Indeks: [../../MEMORY.md](../../MEMOR
 Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 
 - [x] T29.0 Mockup UI ghost + bandingkan ride. · Status: diterima pemilik 2026-12-23, 10 layar · [Report](T29.0-mockup-ghost/REPORT.md)
-- [ ] T29.1a Mesin ghost + Room v16. · Status: pending
+- [x] T29.1a Mesin ghost + Room v16. · Status: diterima pemilik 2026-12-23 · [Report](T29.1a-mesin-ghost/REPORT.md) · [BUGS](T29.1a-mesin-ghost/BUGS.md)
 - [ ] T29.1b UI ghost. · Status: pending
 - [ ] T29.2 Bandingkan dua ride. · Status: pending
 - [ ] T29.3 Laju rekor sebenarnya di segmen live. · Status: pending
