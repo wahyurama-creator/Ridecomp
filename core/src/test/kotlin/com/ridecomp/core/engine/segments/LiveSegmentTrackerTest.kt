@@ -80,7 +80,7 @@ class LiveSegmentTrackerTest {
     }
 
     @Test
-    fun `a pace read during an effort waits for the next one`() {
+    fun `a pace read during an effort is used from then on`() {
         val tracker = LiveSegmentTracker(listOf(LiveSegment(segment, prElapsedS = 100.0)))
         ride(tracker, -200.0 to 0.0, 100.0 to 0.0)
         val pace = RouteTimeline(doubleArrayOf(0.0, 500.0, segment.lengthM), longArrayOf(0, 80_000, 100_000))
@@ -88,8 +88,8 @@ class LiveSegmentTrackerTest {
 
         val state = tracker.update(lat(0.0), lon(500.0), timeMs = 87_500)
 
-        // Started at second 25: 62.5 s against 50 s of an even record.
-        assertEquals(12.5, state.active?.deltaVsPrS ?: 0.0, ONE_SAMPLE_S)
+        // Started at second 25: 62.5 s against the 80 s the record needed.
+        assertEquals(-17.5, state.active?.deltaVsPrS ?: 0.0, ONE_SAMPLE_S)
     }
 
     @Test

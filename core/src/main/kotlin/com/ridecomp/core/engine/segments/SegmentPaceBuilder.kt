@@ -5,6 +5,7 @@ import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.ghost.RouteTimeline
 import com.ridecomp.core.model.RideSample
 import kotlin.math.abs
+import kotlin.math.min
 
 /**
  * Builds when an effort was where on its segment (T29.3), so a live effort meets the pace really ridden there and
@@ -36,8 +37,11 @@ internal class SegmentPaceBuilder(private val lengthM: Double, private val effor
     fun build(): RouteTimeline? {
         // The end itself closes the timeline.
         val inside = riddenM.indices.filter { riddenM[it] < endM }
-        val isLikeSegment = abs(endM - lengthM) <= lengthM * LiveSegmentConfig.MAX_PACE_LENGTH_ERROR_RATIO
-        if (inside.size < 2 || !isLikeSegment) return null
+        val maxErrorM = min(
+            lengthM * LiveSegmentConfig.MAX_PACE_LENGTH_ERROR_RATIO,
+            LiveSegmentConfig.MAX_PACE_LENGTH_ERROR_M,
+        )
+        if (inside.size < 2 || abs(endM - lengthM) > maxErrorM) return null
         val scale = lengthM / endM
         return RouteTimeline(
             alongM = DoubleArray(inside.size + 1) { inside.getOrNull(it)?.let { i -> riddenM[i] * scale } ?: lengthM },

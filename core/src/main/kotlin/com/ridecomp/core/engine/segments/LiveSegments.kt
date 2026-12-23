@@ -19,10 +19,11 @@ public object LiveSegmentConfig {
     public const val OFF_PATH_LIMIT_MS: Long = 15L * Units.MS_PER_SECOND
 
     /**
-     * The record's pace is only used when its ridden distance is this close to the segment's length: after a detour
-     * or a gap the distance no longer tells the place (T29.3).
+     * The record's pace is only used when its ridden distance is this close to the segment's length, by both: after a
+     * detour or a gap the distance no longer tells the place (T29.3).
      */
     public const val MAX_PACE_LENGTH_ERROR_RATIO: Double = 0.1
+    public const val MAX_PACE_LENGTH_ERROR_M: Double = 200.0
 
     /** How long the result banner stays. */
     public const val RESULT_SHOWN_MS: Long = 10L * Units.MS_PER_SECOND
@@ -69,8 +70,8 @@ public data class LiveSegmentState(
  */
 public class LiveSegmentTracker(private val segments: List<LiveSegment>) {
     /**
-     * How each record was ridden, by segment id, once it is read (T29.3). An effort under way keeps what it began
-     * with, so its difference does not jump; without a pace the record counts as ridden evenly.
+     * How each record was ridden, by segment id, once it is read (T29.3); an effort under way uses it from then on.
+     * Without a pace the record counts as ridden evenly.
      */
     private val paces = mutableMapOf<Long, RouteTimeline>()
 
@@ -81,7 +82,7 @@ public class LiveSegmentTracker(private val segments: List<LiveSegment>) {
     /** The closest pass by a point so far: where and when. */
     private data class Pass(val distanceM: Double, val timeMs: Long)
 
-    private class Running(val live: LiveSegment, val startMs: Long, val pace: RouteTimeline?) {
+    private class Running(val live: LiveSegment, val startMs: Long) {
         val tracker = RouteTracker(live.segment.points.map { RoutePoint(it.latDeg, it.lonDeg, null, it.cumDistanceM) })
         var progress: SegmentProgress? = null
         var offSinceMs: Long? = null
@@ -143,7 +144,7 @@ public class LiveSegmentTracker(private val segments: List<LiveSegment>) {
                 closest == null || d <= closest.distanceM -> approaches[segment.id] = Pass(d, timeMs)
                 closest.distanceM <= SegmentConfig.ENDPOINT_RADIUS_M && isHeadingAlong(segment, latDeg, lonDeg) -> {
                     approaches.clear()
-                    return Running(live, closest.timeMs, paces[segment.id])
+                    return Running(live, closest.timeMs)
                 }
             }
         }
@@ -171,7 +172,7 @@ public class LiveSegmentTracker(private val segments: List<LiveSegment>) {
         val elapsedMs = timeMs - running.startMs
         val alongM = match.distanceAlongM
         val expectedS = pr?.let {
-            running.pace?.movingMsAt(alongM)?.toDouble()?.div(Units.MS_PER_SECOND) ?: (it * alongM / segment.lengthM)
+            paces[segment.id]?.movingMsAt(alongM)?.toDouble()?.div(Units.MS_PER_SECOND) ?: (it * alongM / segment.lengthM)
         }
         running.progress = SegmentProgress(
             name = segment.name,

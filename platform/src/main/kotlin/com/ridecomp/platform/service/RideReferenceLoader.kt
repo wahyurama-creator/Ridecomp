@@ -37,7 +37,7 @@ internal class RideReferenceLoader(
         }.onFailure { error -> deps.logger.error(TAG, error) { "Ghost not loaded; riding without it" } }
     }
 
-    /** One by one: a segment near the start does not wait for the others, nor suffer when one cannot be read. */
+    /** One by one, each used as soon as it is read, so one that cannot be read does not touch the others. */
     private suspend fun loadSegmentPaces(target: RecordingSession, setup: RideSetup) {
         setup.segments.forEach { live ->
             runCatchingCancellable {
