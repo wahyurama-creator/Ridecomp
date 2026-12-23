@@ -51,6 +51,17 @@ public class UnitFormatter(private val unitSystem: UnitSystem, private val local
     public fun signedDuration(deltaMs: Long): String =
         (if (deltaMs < 0) MINUS_SIGN else PLUS_SIGN) + duration(kotlin.math.abs(deltaMs))
 
+    /** Speed in tenths of km/h or mph, as [speed] shows it: a difference then fits the two numbers next to it. */
+    public fun speedTenths(speedMps: Double): Int =
+        (speedMps * (if (isMetric) Units.KMH_PER_MPS else Units.MPH_PER_MPS) * TENTHS).roundToInt()
+
+    /** A speed difference in tenths with its sign ("+0.4", "−1.2"). */
+    public fun signedTenths(tenths: Int): String =
+        (if (tenths < 0) MINUS_SIGN else PLUS_SIGN) + decimal(abs(tenths) / TENTHS)
+
+    /** A whole difference with its sign ("+3", "−2"). */
+    public fun signedInteger(value: Int): String = (if (value < 0) MINUS_SIGN else PLUS_SIGN) + abs(value)
+
     /** Integer metrics (HR, cadence, power, calories). */
     public fun integer(value: Int?): String = value?.toString() ?: NO_VALUE
 
@@ -91,5 +102,6 @@ public class UnitFormatter(private val unitSystem: UnitSystem, private val local
         private const val HOURS_FORMAT = "%d:%02d:%02d"
         private const val MINUTES_FORMAT = "%d:%02d"
         private const val EPSILON = 0.05
+        private const val TENTHS = 10.0
     }
 }

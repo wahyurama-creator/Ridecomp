@@ -1,0 +1,16 @@
+package com.ridecomp.ui.util
+
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+/** "Sat, 12 Dec 2026": which earlier ride is meant. */
+fun rideDate(startedAtMs: Long): String = DATE_FORMAT.format(startedAtMs.toLocal())
+
+/** "12 Dec" where there is little room. */
+fun rideShortDate(startedAtMs: Long): String = SHORT_DATE_FORMAT.format(startedAtMs.toLocal())
+
+private fun Long.toLocal() = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault())
+
+private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, d MMM yyyy")
+private val SHORT_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM")

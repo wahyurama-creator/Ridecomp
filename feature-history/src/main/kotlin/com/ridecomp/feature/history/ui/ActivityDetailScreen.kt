@@ -130,6 +130,8 @@ fun ActivityDetailRoute(
     resultsContent: (@Composable () -> Unit)? = null,
     /** The workout against its plan (T23.4). */
     onOpenWorkoutResult: () -> Unit = {},
+    /** Comparison with another ride on the route (T29.2); null when this is the only one. */
+    onCompare: (otherId: Long?) -> Unit = {},
     viewModel: ActivityDetailViewModel = koinViewModel { parametersOf(activityId) },
 ) {
     val context = LocalContext.current
@@ -161,6 +163,7 @@ fun ActivityDetailRoute(
         onOpenProfile = onOpenProfile,
         resultsContent = resultsContent,
         onOpenWorkoutResult = onOpenWorkoutResult,
+        onCompare = onCompare,
         onOpenStravaActivity = { stravaId ->
             try {
                 context.startActivity(
@@ -200,6 +203,8 @@ fun ActivityDetailScreen(
     resultsContent: (@Composable () -> Unit)? = null,
     /** The workout against its plan (T23.4). */
     onOpenWorkoutResult: () -> Unit = {},
+    /** Comparison with another ride on the route (T29.2); null when this is the only one. */
+    onCompare: (otherId: Long?) -> Unit = {},
 ) {
     val activity = state.activity
     ScreenScaffold(
@@ -236,6 +241,7 @@ fun ActivityDetailScreen(
                             if (state.route.size >= MIN_LINE_POINTS) RouteSketch(state, mapSource)
                             Totals(activity.totals, format)
                             state.workoutResult?.let { WorkoutResultCard(it, onOpenWorkoutResult) }
+                            state.comparable?.let { RideComparisonEntry(it, format, onCompare) }
                             resultsContent?.invoke()
                         }
                     }

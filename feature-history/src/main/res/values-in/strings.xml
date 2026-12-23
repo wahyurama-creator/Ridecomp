@@ -209,4 +209,37 @@
     <string name="workout_result_legend_above">di atas</string>
     <string name="workout_result_legend_below">di bawah</string>
     <string name="workout_result_missing">Ride ini tidak memakai workout.</string>
+
+    <!-- Comparing two rides on a route (T29.2) -->
+    <string name="compare_title">Bandingkan ride</string>
+    <plurals name="compare_entry_text">
+        <item quantity="other">%1$d ride lain di %2$s</item>
+    </plurals>
+    <string name="compare_entry_none">Belum ada ride lain di %1$s</string>
+    <string name="compare_pick">Bandingkan dengan</string>
+    <string name="compare_pick_text">Ride lain di %1$s. Waktu bergerak, tanpa waktu berhenti.</string>
+    <string name="compare_confirm">Bandingkan</string>
+    <string name="compare_loading">Membandingkan ride…</string>
+    <string name="compare_missing">Kedua ride ini tidak bisa dibandingkan.</string>
+    <string name="compare_alone">Belum ada ride pembanding</string>
+    <string name="compare_alone_detail">Ini satu-satunya ride Anda di %1$s. Pilih rute yang sama di ride berikutnya, lalu bandingkan hasilnya di sini.</string>
+    <string name="compare_ride_again">Ride rute ini lagi</string>
+    <string name="compare_this_ride">Ride ini</string>
+    <string name="compare_other_ride">Pembanding</string>
+    <string name="compare_speed_hr">%1$s · HR %2$d</string>
+    <string name="compare_faster">Ride ini %1$s lebih cepat</string>
+    <string name="compare_slower">Ride ini %1$s lebih lambat</string>
+    <string name="compare_same">Waktu kedua ride sama</string>
+    <string name="compare_time_note">Waktu bergerak di rute, tanpa waktu berhenti</string>
+    <string name="compare_delta_title">Selisih sepanjang rute</string>
+    <string name="compare_chart_faster">lebih cepat</string>
+    <string name="compare_chart_slower">lebih lambat</string>
+    <string name="compare_show">Tampilkan</string>
+    <string name="compare_metric_time">Waktu</string>
+    <string name="compare_metric_speed">Kecepatan</string>
+    <string name="compare_metric_hr">HR</string>
+    <string name="compare_segments">Segmen pribadi</string>
+    <string name="compare_per_split">Per %1$s</string>
+    <string name="compare_delta">Selisih</string>
+    <string name="compare_row_spoken">%1$s: ride ini %2$s, %3$s %4$s, selisih %5$s</string>
 </resources>

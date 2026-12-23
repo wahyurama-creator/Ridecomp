@@ -492,9 +492,6 @@
     <string name="pre_ride_ghost_picked">Ride pilihan Anda di rute ini</string>
     <string name="pre_ride_ghost_change">Ganti</string>
     <string name="pre_ride_ghost_pick">Pilih ghost</string>
-    <string name="pre_ride_ghost_badge">TERCEPAT</string>
-    <string name="pre_ride_ghost_hr">HR %1$d</string>
-    <string name="pre_ride_ghost_no_hr">tanpa HR</string>
     <string name="pre_ride_ghost_use">Pakai ghost ini</string>
     <string name="ride_ghost_title">VS GHOST · %1$s</string>
     <string name="ride_ghost_ahead">Di depan ghost</string>

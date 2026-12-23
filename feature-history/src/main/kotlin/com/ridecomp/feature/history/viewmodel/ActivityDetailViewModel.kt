@@ -14,10 +14,12 @@ import com.ridecomp.core.usecase.ActivityAnalysis
 import com.ridecomp.core.usecase.AnalysisSectionKind
 import com.ridecomp.core.usecase.AnalysisStatKind
 import com.ridecomp.core.usecase.ChartPoint
+import com.ridecomp.core.usecase.ComparableRides
 import com.ridecomp.core.usecase.DeleteActivityUseCase
 import com.ridecomp.core.usecase.DismissTipUseCase
 import com.ridecomp.core.usecase.ExportFormat
 import com.ridecomp.core.usecase.FtpEstimate
+import com.ridecomp.core.usecase.GetComparableRidesUseCase
 import com.ridecomp.core.usecase.GetLapsUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.HrMaxSource
@@ -87,6 +89,8 @@ data class ActivityDetailUiState(
     val isHeartRateTipDismissed: Boolean = true,
     /** The ridden workout against its plan (T23.4); null for a ride without one. */
     val workoutResult: WorkoutResult? = null,
+    /** The rides on the same route (T29.2); null for a ride that cannot be compared. */
+    val comparable: ComparableRides? = null,
 ) {
     val hasHeartRate: Boolean get() = sections.any { it.kind == AnalysisSectionKind.HEART_RATE }
 
@@ -158,6 +162,7 @@ data class ActivityDetailUseCases(
     val hasBarometer: HasBarometerUseCase,
     val saveAsRoute: SaveRideAsRouteUseCase,
     val loadWorkoutResult: LoadWorkoutResultUseCase,
+    val getComparable: GetComparableRidesUseCase,
 )
 
 /** Activity detail (T1.13): totals, charts, laps; export/share FIT & GPX (T1.14); delete. */
@@ -203,6 +208,10 @@ class ActivityDetailViewModel(
         viewModelScope.launch {
             val result = withContext(dispatchers.default) { useCases.loadWorkoutResult(activityId) }
             updateState { copy(workoutResult = result) }
+        }
+        viewModelScope.launch {
+            val comparable = withContext(dispatchers.default) { useCases.getComparable(activityId) }
+            updateState { copy(comparable = comparable) }
         }
         viewModelScope.launch {
             useCases.observeGuide().collect { guide ->

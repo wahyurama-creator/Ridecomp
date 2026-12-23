@@ -10,14 +10,22 @@ import com.ridecomp.core.engine.route.RouteTracker
 import com.ridecomp.core.engine.route.RouteTrackerConfig
 import com.ridecomp.core.model.RideEvent
 import com.ridecomp.core.model.RideSample
+import kotlin.math.roundToInt
 
 /**
  * When a ride was where on a route: moving time (stops left out, D-221) at each distance along it. Distances
  * strictly increase; between two entries both are linear.
  */
-public class RouteTimeline internal constructor(private val alongM: DoubleArray, private val movingMs: LongArray) {
+public class RouteTimeline internal constructor(
+    private val alongM: DoubleArray,
+    private val movingMs: LongArray,
+    private val heart: Array<HeartSum>,
+) {
+    /** Heart rate added up since the ride began, over the [seconds] that had one. */
+    internal class HeartSum(val beats: Long, val seconds: Int)
+
     init {
-        require(alongM.size >= 2 && alongM.size == movingMs.size)
+        require(alongM.size >= 2 && alongM.size == movingMs.size && alongM.size == heart.size)
     }
 
     public val startM: Double get() = alongM.first()
@@ -46,6 +54,14 @@ public class RouteTimeline internal constructor(private val alongM: DoubleArray,
         return alongM[next - 1] + fraction * (alongM[next] - alongM[next - 1])
     }
 
+    /** Average heart rate while riding from [fromM] to [toM], to the nearest stored points; null without a sensor. */
+    public fun heartRateBpm(fromM: Double, toM: Double): Int? {
+        val from = heart[firstIndex { alongM[it] >= fromM }]
+        val to = heart[firstIndex { alongM[it] >= toM }]
+        val seconds = to.seconds - from.seconds
+        return if (seconds > 0) ((to.beats - from.beats).toDouble() / seconds).roundToInt() else null
+    }
+
     /** First index for which the monotone [isAfter] holds. */
     private inline fun firstIndex(isAfter: (Int) -> Boolean): Int {
         var low = 0
@@ -63,7 +79,7 @@ public class RouteTimeline internal constructor(private val alongM: DoubleArray,
  * counts: not the stretch used on the way to the start, nor a second lap of a loop.
  */
 public class RouteTimelineBuilder(route: List<RoutePoint>, startedAtMs: Long, events: List<RideEvent>) {
-    private class Entry(val alongM: Double, val movingMs: Long, val stops: Int)
+    private class Entry(val alongM: Double, val movingMs: Long, val stops: Int, val heart: RouteTimeline.HeartSum)
 
     /** One way over the route, thinned to [GhostConfig.TIMELINE_STEP_M]. */
     private class Pass(val first: Entry) {
@@ -89,6 +105,7 @@ public class RouteTimelineBuilder(route: List<RoutePoint>, startedAtMs: Long, ev
     private var previousMs: Long? = startedAtMs
     private var movingMs = 0L
     private var stops = 0
+    private var heart = RouteTimeline.HeartSum(beats = 0, seconds = 0)
 
     /** Next stored second, in time order. */
     public fun add(sample: RideSample) {
@@ -103,11 +120,12 @@ public class RouteTimelineBuilder(route: List<RoutePoint>, startedAtMs: Long, ev
             if (interval in 1..RecordingConfig.MAX_TICK_INTERVAL_MS) movingMs += interval
         }
         previousMs = sample.timeMs
+        sample.heartRateBpm?.let { heart = RouteTimeline.HeartSum(heart.beats + it, heart.seconds + 1) }
         val lat = sample.latDeg
         val lon = sample.lonDeg
         if (lat != null && lon != null) {
             val progress = tracker.update(lat, lon, sample.gpsAccuracyM, sample.timeMs, avgSpeedMps = 0.0)
-            if (progress.isNearRoute) addPosition(Entry(progress.distanceAlongM, movingMs, stops))
+            if (progress.isNearRoute) addPosition(Entry(progress.distanceAlongM, movingMs, stops, heart))
         }
     }
 
@@ -148,6 +166,7 @@ public class RouteTimelineBuilder(route: List<RoutePoint>, startedAtMs: Long, ev
         return RouteTimeline(
             alongM = DoubleArray(all.size) { all[it].alongM },
             movingMs = LongArray(all.size) { all[it].movingMs + all[it].stops * correction },
+            heart = Array(all.size) { all[it].heart },
         )
     }
 }

@@ -19,4 +19,9 @@
     <string name="map_detail_fast">Fast</string>
     <string name="map_detail_start">Start</string>
     <string name="map_detail_finish">Finish</string>
+
+    <!-- Picking an earlier ride on a route (T29.1b, T29.2) -->
+    <string name="ride_pick_fastest">FASTEST</string>
+    <string name="ride_pick_hr">HR %1$d</string>
+    <string name="ride_pick_no_hr">no HR</string>
 </resources>

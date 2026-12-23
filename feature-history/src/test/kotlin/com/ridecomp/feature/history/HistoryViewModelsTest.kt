@@ -41,10 +41,13 @@ import com.ridecomp.core.usecase.ExportFitUseCase
 import com.ridecomp.core.usecase.ExportFormat
 import com.ridecomp.core.usecase.ExportGpxUseCase
 import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
+import com.ridecomp.core.usecase.GetComparableRidesUseCase
+import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
 import com.ridecomp.core.usecase.GetLapsUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.LoadActivityAnalysisUseCase
 import com.ridecomp.core.usecase.LoadRideChartUseCase
+import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
 import com.ridecomp.core.usecase.LoadWorkoutResultUseCase
 import com.ridecomp.core.usecase.ObserveActivityUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
@@ -95,6 +98,13 @@ class HistoryViewModelsTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val repository = FakeActivityRepository()
     private val routeRepository = FakeRouteRepository()
+    private val saveAsRoute =
+        SaveRideAsRouteUseCase(repository, routeRepository, FakeClock(), TestDispatcherProvider(dispatcher))
+    private val getComparable = GetComparableRidesUseCase(
+        repository,
+        routeRepository,
+        GetGhostCandidatesUseCase(routeRepository, repository, LoadRouteTimelineUseCase(repository)),
+    )
     private val settings = FakeSettingsRepository()
     private val handler = FakeExportedFileHandler()
     private val store = FakeExportFileStore()
@@ -188,13 +198,9 @@ class HistoryViewModelsTest {
             dismissTip = DismissTipUseCase(guide),
             // The test phone has no barometer: climbing is shown as an estimate (D-148).
             hasBarometer = HasBarometerUseCase(FakePressureSource()),
-            saveAsRoute = SaveRideAsRouteUseCase(
-                repository,
-                routeRepository,
-                FakeClock(),
-                TestDispatcherProvider(dispatcher),
-            ),
+            saveAsRoute = saveAsRoute,
             loadWorkoutResult = LoadWorkoutResultUseCase(repository),
+            getComparable = getComparable,
         )
         val strava = ActivityStravaUseCases(
             ObserveStravaStatusUseCase(stravaStore, FakeStravaApi.SETUP),

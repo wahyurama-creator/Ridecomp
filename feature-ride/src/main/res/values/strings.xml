@@ -502,9 +502,6 @@
     <string name="pre_ride_ghost_picked">The ride you picked on this route</string>
     <string name="pre_ride_ghost_change">Change</string>
     <string name="pre_ride_ghost_pick">Choose a ghost</string>
-    <string name="pre_ride_ghost_badge">FASTEST</string>
-    <string name="pre_ride_ghost_hr">HR %1$d</string>
-    <string name="pre_ride_ghost_no_hr">no HR</string>
     <string name="pre_ride_ghost_use">Use this ghost</string>
     <string name="ride_ghost_title">VS GHOST · %1$s</string>
     <string name="ride_ghost_ahead">Ahead of the ghost</string>

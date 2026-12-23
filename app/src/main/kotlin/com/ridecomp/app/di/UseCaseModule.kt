@@ -13,6 +13,7 @@ import com.ridecomp.core.usecase.CheckGpsAvailabilityUseCase
 import com.ridecomp.core.usecase.CheckStravaConnectionUseCase
 import com.ridecomp.core.usecase.ClearMapCacheUseCase
 import com.ridecomp.core.usecase.ClearShareCardsUseCase
+import com.ridecomp.core.usecase.CompareRidesUseCase
 import com.ridecomp.core.usecase.CompleteOnboardingUseCase
 import com.ridecomp.core.usecase.CompleteStravaAuthUseCase
 import com.ridecomp.core.usecase.CreateBackupUseCase
@@ -48,6 +49,7 @@ import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
 import com.ridecomp.core.usecase.GetActivityKindUseCase
 import com.ridecomp.core.usecase.GetAppLanguageUseCase
 import com.ridecomp.core.usecase.GetBikeUseCase
+import com.ridecomp.core.usecase.GetComparableRidesUseCase
 import com.ridecomp.core.usecase.GetComponentUseCase
 import com.ridecomp.core.usecase.GetCustomPlanUseCase
 import com.ridecomp.core.usecase.GetFreeStorageUseCase
@@ -333,6 +335,8 @@ val useCaseModule = module {
     factory { GetGhostCandidatesUseCase(get(), get(), get()) }
     factory { LoadGhostUseCase(get()) }
     factory { LoadRouteTimelineUseCase(get()) }
+    factory { GetComparableRidesUseCase(get(), get(), get()) }
+    factory { CompareRidesUseCase(get(), get(), get(), get()) }
     factory { ObserveBikeChoiceUseCase(get()) }
     factory { SaveBikeUseCase(get()) }
     factory { SelectBikeUseCase(get()) }
