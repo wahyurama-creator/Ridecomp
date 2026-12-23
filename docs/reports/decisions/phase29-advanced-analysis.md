@@ -1,0 +1,14 @@
+# Keputusan — Fase 29 (Analisis lanjutan)
+
+→ [`docs/phase/phase29-advanced-analysis/`](../../phase/phase29-advanced-analysis/)
+
+Kembali ke indeks: [`../DECISIONS.md`](../DECISIONS.md).
+
+| # | Tanggal | Task | Keputusan | Alternatif | Alasan | Oleh |
+|---|---|---|---|---|---|---|
+| D-220 | 2026-12-23 | Fase 29 | Ghost hanya dari ride yang direkam dengan rute tersimpan yang sama; default yang tercepat, bisa diganti (1A). | Ride mana saja | Mencocokkan rekaman GPS mentah lebih rawan salah. Rekomendasi agent, disetujui pemilik. | pemilik |
+| D-221 | 2026-12-23 | Fase 29 | Waktu berhenti tidak dihitung, untuk ride ini maupun ghost (2A). | Waktu total | Sama dengan hasil workout (D-217). | pemilik |
+| D-222 | 2026-12-23 | Fase 29 | Perbandingan dua ride dibagi per km, ditambah segmen pribadi yang dilewati keduanya (3A). | Segmen pribadi saja | Tetap berguna tanpa segmen. | pemilik |
+| D-223 | 2026-12-23 | Fase 29 | T29.3 dikerjakan di fase ini, paling akhir: selisih live di segmen memakai laju rekor yang sebenarnya, bukan rata-rata (4A). | Dilewati | Selisih sekarang bisa menyesatkan di segmen yang menanjak. | pemilik |
+| D-224 | 2026-12-23 | T29.0 | Ghost juga tampil di halaman peta: penanda di garis rute sesuai posisinya, dengan selisih waktu di atas peta. | Hanya di halaman data | Pengendara melihat jarak ghost sambil navigasi. | pemilik |
+| D-225 | 2026-12-23 | T29.0 | Pilihan ghost disembunyikan bila rute yang dipilih belum punya ride yang memenuhi syarat, termasuk untuk pengguna baru. Syaratnya: ride selesai, ber-GPS, di rute yang sama, dengan jarak minimal 95% dari rute. | Tampil tapi nonaktif | Tanpa riwayat tidak ada lawan. Batas 95% (keputusan agent) mencegah ride pendek menjadi yang "tercepat". | pemilik + agent |
