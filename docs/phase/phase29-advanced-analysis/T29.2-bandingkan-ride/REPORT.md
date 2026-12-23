@@ -1,6 +1,6 @@
 ---
 Phase: phase29-advanced-analysis
-Status: menunggu persetujuan pemilik
+Status: done
 Depends on: T29.0 (mockup 9.6–9.8), T29.1a (timeline rute)
 Related: T29.1b (daftar pilih ride), T29.3 (selisih live di segmen), BUGS.md
 ---
@@ -9,7 +9,7 @@ Related: T29.1b (daftar pilih ride), T29.3 (selisih live di segmen), BUGS.md
 
 **Tanggal:** 2026-12-23
 **Branch:** `feature/T29.2-compare-rides`
-**Status:** Menunggu persetujuan pemilik
+**Status:** Diterima pemilik 2026-12-23
 
 ## 1. Ringkasan
 Dari detail ride, pengendara memilih ride lain di rute yang sama lalu melihat selisihnya: total, sepanjang rute, per km
