@@ -32,7 +32,10 @@ data class RideHeatmapUiState(
     /** Some rides could not be read; the others are on the map. */
     val isLoadFailed: Boolean = false,
     val regionPaths: ImmutableList<String> = persistentListOf(),
-)
+) {
+    /** Everything was read and no ride has a position. */
+    val isEmpty: Boolean get() = !isLoading && !isLoadFailed && rides.isEmpty()
+}
 
 /** Map of all rides (T27.1): filled while the rides are read. */
 class RideHeatmapViewModel(

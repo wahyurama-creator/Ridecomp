@@ -12,7 +12,7 @@ import com.ridecomp.ui.component.ScreenScaffold
 import kotlinx.collections.immutable.ImmutableList
 
 /**
- * Full-screen map with all rides (T27.1), opened on [focus]; [note] tells what is (not) shown. Same map and controls as
+ * Full-screen map with all rides (T27.1), opened on [focus]; [notes] tell what is (not) shown. Same map and controls as
  * [RouteMapDetailScreen]: no GPS, BLE or wakelock (09 §1).
  */
 @Composable
@@ -20,7 +20,7 @@ fun RideHeatmapScreen(
     title: String,
     rides: ImmutableList<ImmutableList<MapPoint>>,
     focus: ImmutableList<MapPoint>,
-    note: String?,
+    notes: ImmutableList<String>,
     mapSource: MapSource,
     regionPaths: ImmutableList<String>,
     onBack: () -> Unit,
@@ -41,7 +41,7 @@ fun RideHeatmapScreen(
                 modifier = Modifier.matchParentSize(),
             )
             Column(Modifier.align(Alignment.TopCenter), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (note != null) MapNote(note)
+                notes.forEach { MapNote(it) }
                 if (!mapSource.hasTiles && regionPaths.isEmpty()) MapNote(stringResource(R.string.map_detail_no_tiles))
             }
         }

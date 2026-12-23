@@ -101,6 +101,6 @@ class RideHeatmapViewModelTest {
         )
 
         assertFalse(viewModel.uiState.value.isLoading)
-        assertTrue(viewModel.uiState.value.rides.isEmpty() && viewModel.uiState.value.focus.isEmpty())
+        assertTrue(viewModel.uiState.value.isEmpty && viewModel.uiState.value.focus.isEmpty())
     }
 }
