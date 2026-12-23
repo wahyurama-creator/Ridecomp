@@ -199,11 +199,11 @@
     <string name="ride_tag_zone">Z%1$d</string>
     <string name="ride_status_gps">GPS</string>
     <string name="ride_status_battery">%1$d%%</string>
-    <string name="ride_status_gps_interval">GPS %1$d s · %2$s</string>
+    <string name="ride_status_gps_interval">%1$d s · %2$s</string>
     <string name="ride_gps_interval_title">GPS every %1$d s</string>
-    <string name="ride_gps_interval_message">To make the battery last your ride. The track gets a little coarser.</string>
+    <string name="ride_gps_interval_message">Follows the battery, so it lasts your whole ride.</string>
     <string name="ride_gps_interval_normal_title">GPS every second again</string>
-    <string name="ride_gps_interval_normal_message">The battery lasts long enough.</string>
+    <string name="ride_gps_interval_normal_message">The battery is charging or lasts long enough.</string>
     <string name="ride_auto_paused_detail">Resumes when you move · still %1$s</string>
     <string name="ride_reminder_drink_detail">Tap Done after drinking</string>
     <string name="ride_reminder_eat_detail">Tap Done after eating</string>
