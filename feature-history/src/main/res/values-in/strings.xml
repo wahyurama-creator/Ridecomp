@@ -51,6 +51,14 @@
     <string name="history_ascent_unit">%1$s ↑</string>
     <string name="year_in_ride_entry_title">Year in Ride</string>
     <string name="year_in_ride_entry_subtitle">Lihat rekap tahunan gowes kamu</string>
+    <string name="heatmap_title">Peta semua ride</string>
+    <string name="heatmap_entry_subtitle">Semua jalan yang pernah kamu lewati</string>
+    <string name="heatmap_loading">Memuat ride…</string>
+    <string name="heatmap_empty">Belum ada ride dengan GPS</string>
+    <string name="heatmap_failed">Sebagian ride tidak bisa dibaca</string>
+    <plurals name="heatmap_limited">
+        <item quantity="other">Menampilkan %1$d ride terbaru</item>
+    </plurals>
     <string name="year_in_ride_title">Year in Ride</string>
     <string name="year_in_ride_card_title">Year in Ride %1$d</string>
     <string name="year_in_ride_distance_value">%1$s %2$s</string>

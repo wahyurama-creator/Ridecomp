@@ -23,6 +23,7 @@ import com.ridecomp.feature.history.ui.ActivityDetailRoute
 import com.ridecomp.feature.history.ui.ActivityMapDetailRoute
 import com.ridecomp.feature.history.ui.HistoryRoute
 import com.ridecomp.feature.history.ui.RideComparisonRoute
+import com.ridecomp.feature.history.ui.RideHeatmapRoute
 import com.ridecomp.feature.history.ui.StravaHelpRoute
 import com.ridecomp.feature.history.ui.WorkoutResultRoute
 import com.ridecomp.feature.history.ui.YearInRideRoute
@@ -129,6 +130,7 @@ object AppRoutes {
     fun activityProfile(profileId: Long): String = "activity_profile/$profileId"
     const val STRAVA_HELP = "strava_help"
     const val YEAR_IN_RIDE = "year_in_ride"
+    const val RIDE_HEATMAP = "ride_heatmap"
     const val DEVELOPER = "developer"
     const val ARG_ACTIVITY_ID = "activityId"
     const val ACTIVITY_MAP = "activity_map/{$ARG_ACTIVITY_ID}"
@@ -365,6 +367,12 @@ private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
     }
 }
 
+/** Pages about all rides together, opened from History. */
+private fun NavGraphBuilder.allRidesGraph(navController: NavHostController) {
+    composable(AppRoutes.YEAR_IN_RIDE) { YearInRideRoute(onBack = { navController.popBackStack() }) }
+    composable(AppRoutes.RIDE_HEATMAP) { RideHeatmapRoute(onBack = { navController.popBackStack() }) }
+}
+
 private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
     composable(TopLevelDestination.HISTORY.route) {
         HistoryRoute(
@@ -373,6 +381,7 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
             onOpenActivityMap = { id -> navController.navigate(AppRoutes.activityMap(id)) },
             onRestore = { navController.navigate(AppRoutes.BACKUP) },
             onOpenYearInRide = { navController.navigate(AppRoutes.YEAR_IN_RIDE) },
+            onOpenHeatmap = { navController.navigate(AppRoutes.RIDE_HEATMAP) },
             recordsContent = {
                 RecordsRoute(onOpenActivity = { id -> navController.navigate(AppRoutes.activityDetail(id)) })
             },
@@ -381,9 +390,7 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
             },
         )
     }
-    composable(AppRoutes.YEAR_IN_RIDE) {
-        YearInRideRoute(onBack = { navController.popBackStack() })
-    }
+    allRidesGraph(navController)
     composable(
         AppRoutes.ACTIVITY_MAP,
         arguments = listOf(navArgument(AppRoutes.ARG_ACTIVITY_ID) { type = NavType.LongType }),

@@ -12,6 +12,7 @@ import com.ridecomp.core.repository.BikeComponentRepository
 import com.ridecomp.core.repository.BikeRepository
 import com.ridecomp.core.repository.DailyPlanRepository
 import com.ridecomp.core.repository.GuideRepository
+import com.ridecomp.core.repository.HeatmapRepository
 import com.ridecomp.core.repository.IncidentRepository
 import com.ridecomp.core.repository.MapPackStateRepository
 import com.ridecomp.core.repository.ProfileRepository
@@ -43,6 +44,7 @@ import com.ridecomp.data.repository.BikeComponentRepositoryImpl
 import com.ridecomp.data.repository.BikeRepositoryImpl
 import com.ridecomp.data.repository.DailyPlanRepositoryImpl
 import com.ridecomp.data.repository.GuideRepositoryImpl
+import com.ridecomp.data.repository.HeatmapRepositoryImpl
 import com.ridecomp.data.repository.IncidentRepositoryImpl
 import com.ridecomp.data.repository.MapPackStateRepositoryImpl
 import com.ridecomp.data.repository.ProfileRepositoryImpl
@@ -88,6 +90,7 @@ val dataModule = module {
     single<ActivityDayRepository> { ActivityDayRepositoryImpl(get()) }
     single<RouteRideRepository> { RouteRideRepositoryImpl(get()) }
     single<ActivityYearRepository> { ActivityYearRepositoryImpl(get()) }
+    single<HeatmapRepository> { HeatmapRepositoryImpl(get(), get()) }
     single<ActivityRoutePreviewRepository> { ActivityRoutePreviewRepositoryImpl(get()) }
     single<ProfileRepository> { ProfileRepositoryImpl(get()) }
     single<SettingsRepository> { SettingsRepositoryImpl(get()) }
