@@ -5,6 +5,6 @@ Rencana: [PHASE-PLAN.md](PHASE-PLAN.md) · Indeks: [../../MEMORY.md](../../MEMOR
 Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 
 - [ ] T27.0 Reroute otomatis. · Status: pending
-- [ ] T27.1 Heatmap pribadi. · Status: pending
+- [x] T27.1 Heatmap pribadi. · Status: di-merge 2026-12-24 atas delegasi pemilik, belum dicek pemilik ([Report](T27.1-peta-semua-ride/REPORT.md), [Bugs](T27.1-peta-semua-ride/BUGS.md))
 - [ ] T27.2 Evaluasi sumber data DEM offline. · Status: pending
 - [ ] T27.3 Koreksi tanjakan dengan DEM (D-148). · Status: pending

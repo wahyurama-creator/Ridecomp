@@ -11,7 +11,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 
 ## Daftar task (draf awal, disempurnakan saat fase dimulai)
 - [ ] T27.0 Reroute otomatis: hitung ulang jalur balik ke rute dari posisi off-route memakai graph OSM offline.
-- [ ] T27.1 Peta semua ride (heatmap pribadi). Cara kerja:
+- [x] T27.1 Peta semua ride (heatmap pribadi). Cara kerja:
   - Dibuka dari Riwayat, kartu "Peta semua ride". Memakai layar peta detail yang sudah ada (zoom, 2D/3D, offline).
   - Setiap ride jadi satu garis setengah transparan. Jalan yang sering dilewati tampak lebih pekat; tidak perlu
     menghitung kepadatan.
