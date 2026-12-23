@@ -93,7 +93,8 @@ Tujuan utama: **ride tidak pernah hilang karena HP mati**.
 - Perubahan diumumkan 15 detik di layar ride, jedanya tetap terlihat di bar status, dan dicatat sebagai event. Berlaku
   juga di mode Kritis; tanpa setting ini GPS tetap 1 Hz di semua mode.
 - Akibatnya jejak di tikungan lebih kasar, waktu segmen bisa meleset beberapa detik, dan segmen live yang dilewati di atas
-  ±36 km/jam pada jeda 5 detik bisa tidak muncul; disebutkan di setting.
+  ±36 km/jam pada jeda 5 detik bisa tidak muncul; disebutkan di setting. Geseran pendek di antrean (berhenti di dua fix
+  berurutan, kurang dari 3× akurasi) tidak dihitung sebagai jarak.
 
 ---
 

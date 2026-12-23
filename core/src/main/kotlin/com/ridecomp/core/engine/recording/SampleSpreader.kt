@@ -14,9 +14,13 @@ public class SampleSpreader {
     private val held = mutableListOf<RideSample>()
     private var last: RideSample? = null
 
+    /** No fix for too long: records are stored at once again until the next one. */
+    private var isSignalLost = false
+
     /** Adds the record of a second; [isHeld] when it repeats the last fix. Returns the records ready to store. */
     public fun add(sample: RideSample, isHeld: Boolean): List<RideSample> {
-        if (isHeld && held.size < AdaptiveGpsConfig.MAX_HELD_SAMPLES) {
+        isSignalLost = isHeld && (isSignalLost || held.size >= AdaptiveGpsConfig.MAX_HELD_SAMPLES)
+        if (isHeld && !isSignalLost) {
             held += sample
             return emptyList()
         }
@@ -37,6 +41,7 @@ public class SampleSpreader {
     public fun release(): List<RideSample> = held.toList().also {
         held.clear()
         last = null
+        isSignalLost = false
     }
 
     private fun RideSample.between(from: RideSample, to: RideSample, isDistanceHeld: Boolean): RideSample {

@@ -1,6 +1,7 @@
 package com.ridecomp.core.engine.recording
 
 import com.ridecomp.core.config.ActivityConfig
+import com.ridecomp.core.config.AdaptiveGpsConfig
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.ghost.Ghost
 import com.ridecomp.core.engine.ghost.RouteTimeline
@@ -218,7 +219,10 @@ public class RecordingSession(
         }
     }
 
-    /** Battery ≤ 5 %: write everything now so the ride survives the phone dying (12-FEATURE-SPECS §3). */
+    /**
+     * Battery ≤ 5 %: write now so the ride survives the phone dying (12-FEATURE-SPECS §3). With a slow GPS up to
+     * [AdaptiveGpsConfig.MAX_HELD_SAMPLES] seconds still wait for a fix and are not included (D-240).
+     */
     public suspend fun emergencyCheckpoint(nowMs: Long) {
         // The seconds that still wait for a fix follow with it: stored now they would be a jump in the ride.
         flush(nowMs)

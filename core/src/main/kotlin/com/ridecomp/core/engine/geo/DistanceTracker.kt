@@ -68,8 +68,7 @@ public class DistanceTracker(
         val reportedSpeed = fix.speedMps
         val isStanding = previous != null && isStillStanding(previous, fix)
         val counted = segmentM.takeIf { previous != null && isCounting && isMovement(it, fix, isStanding) }
-        val hasReportedSpeed = reportedSpeed != null && !isStanding
-        val isAnchorMoving = previous == null || !isCounting || hasReportedSpeed || counted != null
+        val isAnchorMoving = previous == null || !isCounting || reportedSpeed != null || counted != null
         if (isAnchorMoving) anchor = fix
         return counted ?: 0.0
     }
@@ -81,11 +80,10 @@ public class DistanceTracker(
         return !isStationary(fix) || (isLengthDeciding && segmentM > factor * max(fix.accuracyM ?: 0.0, jitterFloorM))
     }
 
-    /** Two standstills in a row of a slow GPS: the anchor stays, so what was rolled in between is not lost. */
+    /** Standing still at two fixes of a slow GPS in a row: only a clear move in between was ridden. */
     private fun isStillStanding(previous: LocationFix, fix: LocationFix): Boolean =
         fixIntervalMs > GpsConfig.INTERVAL_MS &&
             fix.speedMps != null &&
-            previous.speedMps != null &&
             isStationary(previous) &&
             isStationary(fix)
 

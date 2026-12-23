@@ -50,8 +50,8 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
 
     /** Speed of the last fix that may count as a maximum, see [peakSpeedMps]. */
     private var fixPeakMps: Double? = null
-    private var lastDerivedMps: Double? = null
     private var previousFix: LocationFix? = null
+    private var earlierFix: LocationFix? = null
     private var tentativeMovingMs: Long = 0
 
     // Wheel sensor (05-DATA-MODEL §3.1): when active it is the distance and speed source, GPS the fallback.
@@ -104,6 +104,7 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
                 CountingMode.NONE -> distance.add(fix, isCounting = false)
             }
             (fix.speedMps ?: derivedSpeedMps(fix))?.let { addSpeed(it, fix, mode) }
+            earlierFix = previousFix
             previousFix = fix
             latestFix = fix
             appliedIntervalMs = fixIntervalMs
@@ -114,10 +115,9 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
     private fun addSpeed(speedMps: Double, fix: LocationFix, mode: CountingMode) {
         val smoothed = speedSmoother.add(speedMps, speedAlpha(fix))
         // One fix of a slow GPS weighs a lot: the way since the previous one has to confirm its speed. Without a
-        // reported speed the way is all there is, so there the fix before it has to.
-        val derived = derivedSpeedMps(fix)
-        val confirming = if (fix.speedMps != null) derived else lastDerivedMps
-        lastDerivedMps = derived
+        // reported speed the way is all there is, so there the fix before that has to: a wrong position makes both
+        // the way to it and the way back too long, but not the way past it.
+        val confirming = if (fix.speedMps != null) derivedSpeedMps(fix) else speedAroundPreviousMps(fix)
         val peak = if (isSlowGps) confirming?.let { minOf(it, smoothed) } else smoothed
         fixPeakMps = peak
         if (mode == CountingMode.COUNT && peak != null) maxSpeedMps = maxOf(maxSpeedMps, peak)
@@ -214,12 +214,23 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
     public fun resetGpsHistory() {
         filter.reset()
         previousFix = null
+        earlierFix = null
     }
 
     private fun derivedSpeedMps(fix: LocationFix): Double? {
         val previous = previousFix ?: return null
-        val seconds = (fix.timeMs - previous.timeMs).toDouble() / Units.MS_PER_SECOND
-        val meters = GeoMath.distanceM(previous.latDeg, previous.lonDeg, fix.latDeg, fix.lonDeg)
+        return speedBetweenMps(previous, fix)
+    }
+
+    /** The slower of the way to the previous fix and the way past it, both from the fix before. */
+    private fun speedAroundPreviousMps(fix: LocationFix): Double? {
+        val earlier = earlierFix ?: return null
+        return listOfNotNull(previousFix, fix).mapNotNull { speedBetweenMps(earlier, it) }.minOrNull()
+    }
+
+    private fun speedBetweenMps(from: LocationFix, to: LocationFix): Double? {
+        val seconds = (to.timeMs - from.timeMs).toDouble() / Units.MS_PER_SECOND
+        val meters = GeoMath.distanceM(from.latDeg, from.lonDeg, to.latDeg, to.lonDeg)
         return if (seconds > 0) meters / seconds else null
     }
 }

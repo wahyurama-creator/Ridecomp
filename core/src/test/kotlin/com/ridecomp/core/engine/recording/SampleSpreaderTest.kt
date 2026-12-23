@@ -46,6 +46,10 @@ class SampleSpreaderTest {
 
         val lost = (11..21).flatMap { spreader.add(sample(it, 100.0, latDeg = null), isHeld = true) }
         assertEquals(List(11) { 100.0 }, lost.map { it.distanceM })
+        // From then on nothing waits until the signal is back.
+        assertEquals(1, spreader.add(sample(22, 100.0, latDeg = null), isHeld = true).size)
+        assertEquals(1, spreader.add(sample(23, 300.0), isHeld = false).size)
+        assertEquals(0, spreader.add(sample(24, 300.0), isHeld = true).size)
     }
 
     @Test

@@ -31,6 +31,9 @@ class SlowGpsRideTest {
 
     private var climbedM = 0.0
 
+    /** How far every second fix lies beside the road. */
+    private var sidewaysM = 0.0
+
     /** Like [RideSimulator.ride] with a fix only every 5 s; returns what the ride screen shows each second. */
     private fun RideSimulator.rideSlowGps(
         seconds: Int,
@@ -44,7 +47,8 @@ class SlowGpsRideTest {
         northM += kmh / 3.6
         if (it % 5 == 0 || isFixDue) {
             val latDeg = -7.0 + (northM + if (it % 10 == 0) wanderM else 0.0) * RIDE_SIM_METER_IN_LAT_DEG
-            recorder.onLocation(LocationFix(nowMs, latDeg, 110.0, 100.0, 5.0, reportedKmh?.div(3.6)))
+            val lonDeg = 110.0 + (if (it % 10 == 5) sidewaysM else 0.0) * RIDE_SIM_METER_IN_LAT_DEG
+            recorder.onLocation(LocationFix(nowMs, latDeg, lonDeg, 100.0, 5.0, reportedKmh?.div(3.6)))
         }
         climbedM += kmh / 3.6 * gradePercent / 100
         recorder.onAltitude(100.0 + climbedM, nowMs)
@@ -122,6 +126,9 @@ class SlowGpsRideTest {
         sim.rideSlowGps(60, kmh = 20.0, reportedKmh = null)
 
         sim.rideSlowGps(10, kmh = 20.0, reportedKmh = null, wanderM = 40.0)
+        sim.rideSlowGps(20, kmh = 20.0, reportedKmh = null)
+        sidewaysM = 40.0
+        sim.rideSlowGps(10, kmh = 20.0, reportedKmh = null)
 
         assertTrue(sim.live().maxSpeedMps < 25.0 / 3.6)
     }
