@@ -171,9 +171,8 @@ public class LiveSegmentTracker(private val segments: List<LiveSegment>) {
         val match = running.tracker.update(latDeg, lonDeg, null, timeMs, 0.0)
         val elapsedMs = timeMs - running.startMs
         val alongM = match.distanceAlongM
-        val expectedS = pr?.let {
-            paces[segment.id]?.movingMsAt(alongM)?.toDouble()?.div(Units.MS_PER_SECOND) ?: (it * alongM / segment.lengthM)
-        }
+        val paceS = paces[segment.id]?.movingMsAt(alongM)?.let { it.toDouble() / Units.MS_PER_SECOND }
+        val expectedS = pr?.let { paceS ?: (it * alongM / segment.lengthM) }
         running.progress = SegmentProgress(
             name = segment.name,
             elapsedMs = elapsedMs,

@@ -275,7 +275,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 26 | Cuaca | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase26-weather/PHASE-PLAN.md) · [STATUS](phase/phase26-weather/STATUS.md) |
 | 27 | Peta lanjutan | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase27-advanced-maps/PHASE-PLAN.md) · [STATUS](phase/phase27-advanced-maps/STATUS.md) |
 | 28 | Baterai adaptif ride panjang | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase28-adaptive-battery/PHASE-PLAN.md) · [STATUS](phase/phase28-adaptive-battery/STATUS.md) |
-| 29 | Analisis lanjutan | Berjalan (4/5) | [PHASE-PLAN](phase/phase29-advanced-analysis/PHASE-PLAN.md) · [STATUS](phase/phase29-advanced-analysis/STATUS.md) |
+| 29 | Analisis lanjutan | Selesai (5/5, Phase Gate belum) | [PHASE-PLAN](phase/phase29-advanced-analysis/PHASE-PLAN.md) · [STATUS](phase/phase29-advanced-analysis/STATUS.md) |
 | 30 | Backup otomatis Google Drive | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase30-gdrive-backup/PHASE-PLAN.md) · [STATUS](phase/phase30-gdrive-backup/STATUS.md) |
 
 ## Setup di device baru

@@ -43,7 +43,7 @@ Titik disimpan paling rapat tiap `TIMELINE_STEP_M` di sepanjang segmen.
 - **Belum diuji di perangkat:** segmen putar, ride yang pulih setelah app mati, waktu baca di HP low-end dengan banyak
   segmen, build release.
 - `/code-review medium`: tiga ronde, 6 temuan, semuanya diperbaiki. Perbaikan ronde ketiga (batas 200 m, laju dipakai begitu terbaca) diuji
-  lewat unit test, tidak di-review lagi.
+  lewat unit test dan diperiksa `/code-review low` tanpa temuan.
 
 ## 6. Keamanan
 Tidak ada input luar, komponen, atau jaringan baru. Log hanya memuat pesan gagal, tanpa lokasi atau nama segmen.
