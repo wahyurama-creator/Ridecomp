@@ -55,11 +55,15 @@ class LoadRideHeatmapUseCaseTest {
 
     @Test
     fun `beyond the limit the oldest rides are left out`() = runTest {
-        val repository = FakeHeatmap((1L..5L).associateWith { ride(HeatmapConfig.MAX_POINTS / 2, zigzag = 0.01) })
+        val pointsPerRide = 1_000
+        val fitting = HeatmapConfig.MAX_POINTS / pointsPerRide
+        val line = ride(pointsPerRide, zigzag = 0.01)
+        val repository = FakeHeatmap((1L..fitting + 5L).associateWith { line })
 
         val heatmap = load(repository).last()
 
-        assertEquals(listOf(5L, 4L), repository.read)
+        assertEquals((fitting + 5L downTo 6L).toList(), repository.read)
+        assertEquals(fitting, heatmap.rideCount)
         assertTrue(heatmap.isLimited)
     }
 
