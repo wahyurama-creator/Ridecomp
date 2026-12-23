@@ -1,6 +1,6 @@
 ---
 Phase: phase23-structured-workout
-Status: review
+Status: done
 Depends on: T23.3a (satu step = satu lap), T23.3b (panduan live)
 Related: BUGS.md
 ---
@@ -9,7 +9,7 @@ Related: BUGS.md
 
 **Tanggal:** 2026-12-23
 **Branch:** `feature/T23.4-hasil-workout`
-**Status:** Menunggu penerimaan pemilik
+**Status:** Diterima pemilik 2026-12-23
 
 ## 1. Ringkasan
 Detail ride yang memakai workout kini punya kartu **"Hasil workout"** dengan persentase waktu di dalam target dan jumlah step
