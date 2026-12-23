@@ -14,12 +14,13 @@ import kotlin.math.roundToInt
 
 /**
  * When a ride was where on a route: moving time (stops left out, D-221) at each distance along it. Distances
- * strictly increase; between two entries both are linear.
+ * strictly increase; between two entries both are linear. For the record of a personal segment the time is elapsed
+ * (T29.3).
  */
 public class RouteTimeline internal constructor(
     private val alongM: DoubleArray,
     private val movingMs: LongArray,
-    private val heart: Array<HeartSum>,
+    private val heart: Array<HeartSum> = Array(alongM.size) { HeartSum(beats = 0, seconds = 0) },
 ) {
     /** Heart rate added up since the ride began, over the [seconds] that had one. */
     internal class HeartSum(val beats: Long, val seconds: Int)

@@ -16,6 +16,8 @@ import com.ridecomp.core.util.Outcome
 import kotlin.math.cos
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -99,6 +101,36 @@ class SegmentUseCasesTest {
         assertEquals(100.0, summary.bestElapsedS ?: 0.0, ONE_SAMPLE_S)
         assertEquals(1_000.0, summary.segment.lengthM, ONE_SAMPLE_M)
         assertEquals(10.0, summary.segment.gainM, ONE_SAMPLE_M)
+    }
+
+    @Test
+    fun `the pace of a record shows where its time went`() = runTest(dispatcher) {
+        ride(id = 1, startedAtMs = 1 * DAY_MS, speedMps = 10.0)
+        // The record ride stands still for 30 s after 500 m of the segment: that is part of its time.
+        activities.samples.getValue(1L).replaceAll {
+            if (it.distanceM > 800.0) it.copy(timeMs = it.timeMs + 30 * MS) else it
+        }
+        val created = createFromRide(activityId = 1, startDistanceM = 300.0, endDistanceM = 1_300.0, name = "Lurus")
+        val segmentId = (created as Outcome.Success).value
+        val loadPace = LoadSegmentPaceUseCase(segments, activities)
+        assertNull(loadPace(GetLiveSegmentsUseCase(segments)().single()))
+        analyze()
+
+        val live = GetLiveSegmentsUseCase(segments)().single()
+        val pace = assertNotNull(loadPace(live))
+
+        assertEquals(segmentId, live.segment.id)
+        assertEquals(130.0, live.prElapsedS ?: 0.0, ONE_SAMPLE_S)
+        assertEquals(25_000.0, pace.movingMsAt(250.0).toDouble(), ONE_SAMPLE_S * MS)
+        assertEquals(105_000.0, pace.movingMsAt(750.0).toDouble(), ONE_SAMPLE_S * MS)
+        assertEquals((live.prElapsedS ?: 0.0) * MS, pace.movingMsAt(live.segment.lengthM).toDouble(), ONE_SAMPLE_S)
+        // A newer record than the one on screen does not fit its time.
+        assertNull(loadPace(live.copy(prElapsedS = 99.0)))
+        // A record with a detour of 300 m: its distance no longer tells the place on the segment.
+        activities.samples.getValue(1L).replaceAll {
+            if (it.distanceM > 800.0) it.copy(distanceM = it.distanceM + 300.0) else it
+        }
+        assertNull(loadPace(live))
     }
 
     @Test

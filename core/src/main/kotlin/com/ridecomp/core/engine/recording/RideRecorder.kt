@@ -239,6 +239,11 @@ public class RideRecorder(
         this.ghost.attach(ghost, own)
     }
 
+    /** Sets how the record of a segment was ridden, once it is read (T29.3). */
+    public fun attachSegmentPace(segmentId: Long, pace: RouteTimeline) {
+        segments.attachPace(segmentId, pace)
+    }
+
     /** New GPS fix; returns why it was dropped, if it was (ERR-04). */
     public fun onLocation(fix: LocationFix): GpsRejection? =
         metrics.onFix(fix, countingMode(fix.speedMps ?: metrics.currentSpeedMps(fix.timeMs)))

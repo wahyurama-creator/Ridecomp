@@ -185,6 +185,11 @@ public class RecordingSession(
         recorder?.attachGhost(ghost, own)
     }
 
+    /** Sets how the record of a segment was ridden, once it is read (T29.3). */
+    public fun attachSegmentPace(segmentId: Long, pace: RouteTimeline) {
+        recorder?.attachSegmentPace(segmentId, pace)
+    }
+
     /** GPS interval the service should request now (BAT-03). */
     public fun desiredGpsIntervalMs(nowMs: Long, defaultMs: Long): Long =
         recorder?.desiredGpsIntervalMs(nowMs) ?: defaultMs
