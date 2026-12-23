@@ -4,7 +4,7 @@ import com.ridecomp.core.config.ComparisonConfig
 import com.ridecomp.core.config.Units
 import kotlin.math.floor
 
-/** One ride over a stretch: moving time (a personal segment: elapsed), average speed and heart rate. */
+/** One ride over a stretch: moving time, average speed and heart rate. */
 public data class RidePart(val timeMs: Long, val speedMps: Double?, val heartRateBpm: Int?)
 
 /** Both rides over the same kilometer (or mile), which ends [endM] along the route. */

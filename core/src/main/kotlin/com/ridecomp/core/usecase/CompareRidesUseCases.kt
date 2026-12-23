@@ -4,10 +4,11 @@ import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.ghost.ComparedSegment
 import com.ridecomp.core.engine.ghost.RideComparison
 import com.ridecomp.core.engine.ghost.RidePart
+import com.ridecomp.core.engine.recording.RideStops
 import com.ridecomp.core.engine.route.Route
 import com.ridecomp.core.engine.segments.SegmentMatch
+import com.ridecomp.core.model.Activity
 import com.ridecomp.core.repository.ActivityRepository
-import com.ridecomp.core.repository.RankedSegmentEffort
 import com.ridecomp.core.repository.RouteRepository
 import com.ridecomp.core.repository.SegmentRepository
 import kotlinx.coroutines.flow.first
@@ -54,24 +55,35 @@ public class CompareRidesUseCase(
         val ownTimeline = if (points.size >= 2) loadTimeline(own, points) else null
         val otherTimeline = ownTimeline?.let { loadTimeline(other, points) }
         return otherTimeline?.let { RideComparison.of(ownTimeline, it, splitM) }
-            ?.copy(segments = compareSegments(activityId, otherId))
+            ?.copy(segments = compareSegments(own, other))
     }
 
     /** In the order of this ride; the fastest pass of each ride counts when it passed more than once. */
-    private suspend fun compareSegments(activityId: Long, otherId: Long): List<ComparedSegment> {
-        val otherBest = bestPasses(otherId)
-        return bestPasses(activityId).mapNotNull { (id, own) ->
-            otherBest[id]?.let { ComparedSegment(id, own.segmentName, own.match.toPart(), it.match.toPart()) }
+    private suspend fun compareSegments(own: Activity, other: Activity): List<ComparedSegment> {
+        val otherBest = bestPasses(other).associateBy { it.segmentId }
+        return bestPasses(own).mapNotNull { pass ->
+            otherBest[pass.segmentId]?.let { ComparedSegment(pass.segmentId, pass.name, pass.part, it.part) }
         }
     }
 
-    private suspend fun bestPasses(activityId: Long): Map<Long, RankedSegmentEffort> =
-        segments.observeRanked(activityId).first().groupBy { it.segmentId }
-            .mapValues { (_, passes) -> passes.minBy { it.match.elapsedS } }
+    private class Pass(val segmentId: Long, val name: String, val part: RidePart)
 
-    private fun SegmentMatch.toPart() = RidePart(
-        timeMs = (elapsedS * Units.MS_PER_SECOND).toLong(),
-        speedMps = avgSpeedMps,
-        heartRateBpm = avgHeartRateBpm,
-    )
+    private suspend fun bestPasses(activity: Activity): List<Pass> {
+        val stops = RideStops(activity, activities.getEvents(activity.id))
+        return segments.observeRanked(activity.id).first()
+            .map { Pass(it.segmentId, it.segmentName, it.match.toPart(stops)) }
+            .groupBy { it.segmentId }
+            .map { (_, passes) -> passes.minBy { it.part.timeMs } }
+    }
+
+    /** Stops left out, as in the rest of the comparison (D-221); the segment's own page shows elapsed time. */
+    private fun SegmentMatch.toPart(stops: RideStops): RidePart {
+        val elapsedMs = elapsedS * Units.MS_PER_SECOND
+        val movingMs = (elapsedMs - stops.stoppedMs(startMs, endMs)).toLong()
+        return RidePart(
+            timeMs = movingMs.coerceAtLeast(0),
+            speedMps = if (movingMs > 0) avgSpeedMps * elapsedMs / movingMs else null,
+            heartRateBpm = avgHeartRateBpm,
+        )
+    }
 }

@@ -1,6 +1,8 @@
 package com.ridecomp.feature.history
 
 import app.cash.turbine.test
+import com.ridecomp.core.engine.route.NewRoute
+import com.ridecomp.core.engine.route.RoutePoint
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.GuideTip
 import com.ridecomp.core.model.RideSample
@@ -208,6 +210,27 @@ class HistoryViewModelsTest {
             QueueStravaUploadUseCase(stravaUploads, StravaUploadRequests(), FakeClock()),
         )
         return ActivityDetailViewModel(id, useCases, strava, TestDispatcherProvider(dispatcher))
+    }
+
+    @Test
+    fun `detail no longer offers a ride deleted while another screen was open`() = runTest {
+        val points = listOf(RoutePoint(0.0, 0.0, null, 0.0))
+        val route = routeRepository.save(NewRoute("Loop", null, points, distanceM = 1_000.0, ascentM = 0.0, 0L))
+        val (own, other) = listOf(1L, 2L).map { startedAt ->
+            val id = repository.create(NewActivity("u$startedAt", "Ride", startedAt, routeId = route))
+            repository.appendSamples(id, listOf(RideSample(timeMs = startedAt, latDeg = 0.0, lonDeg = 0.0)))
+            repository.finish(id, "Ride", RideTotals(distanceM = 1_000.0), endedAtMs = 2_000L)
+            repository.saveRouteTime(id, routeMovingMs = startedAt * 100_000)
+            id
+        }
+        val viewModel = detailViewModel(own)
+        viewModel.onEvent(ActivityDetailUiEvent.Shown)
+        assertEquals(listOf(other), viewModel.uiState.value.comparable?.others?.map { it.activity.id })
+
+        repository.delete(other)
+        viewModel.onEvent(ActivityDetailUiEvent.Shown)
+
+        assertEquals(emptyList(), viewModel.uiState.value.comparable?.others)
     }
 
     @Test

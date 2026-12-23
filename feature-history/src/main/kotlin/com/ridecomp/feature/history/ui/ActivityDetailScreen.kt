@@ -37,6 +37,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.config.StravaConfig
 import com.ridecomp.core.config.Units
@@ -137,6 +138,10 @@ fun ActivityDetailRoute(
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val mapSource by viewModel.mapSource.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        viewModel.onEvent(ActivityDetailUiEvent.Shown)
+        onPauseOrDispose {}
+    }
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             ActivityDetailEffect.Deleted -> onDeleted()

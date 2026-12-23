@@ -49,6 +49,7 @@ import com.ridecomp.ui.udf.UdfViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -123,6 +124,9 @@ data class DetailHeartRateZones(
 )
 
 sealed interface ActivityDetailUiEvent {
+    /** The screen is shown (again): a ride on the same route may have been deleted meanwhile. */
+    data object Shown : ActivityDetailUiEvent
+
     data class Share(val format: ExportFormat) : ActivityDetailUiEvent
 
     /** "Save to Downloads": the document was picked via SAF. */
@@ -198,6 +202,8 @@ class ActivityDetailViewModel(
     private val delete = useCases.delete
     private val dismissTip = useCases.dismissTip
     private val saveAsRoute = useCases.saveAsRoute
+    private val getComparable = useCases.getComparable
+    private var comparableJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -208,10 +214,6 @@ class ActivityDetailViewModel(
         viewModelScope.launch {
             val result = withContext(dispatchers.default) { useCases.loadWorkoutResult(activityId) }
             updateState { copy(workoutResult = result) }
-        }
-        viewModelScope.launch {
-            val comparable = withContext(dispatchers.default) { useCases.getComparable(activityId) }
-            updateState { copy(comparable = comparable) }
         }
         viewModelScope.launch {
             useCases.observeGuide().collect { guide ->
@@ -237,6 +239,7 @@ class ActivityDetailViewModel(
 
     override fun onEvent(event: ActivityDetailUiEvent) {
         when (event) {
+            ActivityDetailUiEvent.Shown -> loadComparable()
             is ActivityDetailUiEvent.Share -> runFileAction(successMessage = null) { share(activityId, event.format) }
             is ActivityDetailUiEvent.SaveTo -> runFileAction(FileMessage.SAVED) {
                 save(activityId, event.format, event.destinationUri)
@@ -251,6 +254,14 @@ class ActivityDetailViewModel(
             ActivityDetailUiEvent.SaveAsRoute -> runFileAction(FileMessage.ROUTE_SAVED, FileMessage.ROUTE_FAILED) {
                 if (saveAsRoute(activityId) != null) Outcome.Success(Unit) else Outcome.Failure(Unit)
             }
+        }
+    }
+
+    private fun loadComparable() {
+        comparableJob?.cancel()
+        comparableJob = viewModelScope.launch {
+            val comparable = withContext(dispatchers.default) { getComparable(activityId) }
+            updateState { copy(comparable = comparable) }
         }
     }
 

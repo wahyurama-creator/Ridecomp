@@ -6,6 +6,8 @@ import com.ridecomp.core.engine.route.RoutePoint
 import com.ridecomp.core.engine.segments.Segment
 import com.ridecomp.core.engine.segments.SegmentMatch
 import com.ridecomp.core.engine.segments.SegmentSource
+import com.ridecomp.core.model.RideEvent
+import com.ridecomp.core.model.RideEventType
 import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.repository.NewActivity
@@ -137,6 +139,31 @@ class CompareRidesUseCasesTest {
         assertEquals("Climb", compared.name)
         assertEquals(55_500L, compared.own.timeMs)
         assertEquals(58_000L, compared.other.timeMs)
+    }
+
+    @Test
+    fun `a stop inside a segment does not count, but the seconds an auto-resume was late do`() = runTest {
+        val route = saveRoute()
+        val other = ride(route) { 10.0 }
+        // 100 s ridden, 90 s stopped, 100 s ridden; the resume came 3 s after setting off.
+        val own = ride(route) { 10.0 }
+        activities.finish(own, "Ride", RideTotals(elapsedS = 290, movingS = 200), endedAtMs = 290_000)
+        activities.appendEvents(
+            own,
+            listOf(RideEvent(100_000, RideEventType.AUTO_PAUSE), RideEvent(193_000, RideEventType.AUTO_RESUME)),
+        )
+        val id = segments.create(
+            Segment(0, "Climb", 500.0, 0.0, 0.0, emptyList(), MapBounds(0.0, 0.0, 0.0, 0.0), SOURCE, 0),
+        )
+        val match = SegmentMatch(80_000, 220_000, 140.0, avgSpeedMps = 500 / 140.0, 150, null)
+        segments.replaceForActivity(own, listOf(SegmentEffort(id, own, match, isPr = false)))
+        segments.replaceForActivity(other, listOf(pass(id, other, 0, 50.0)))
+
+        val compared = assertNotNull(compare(own, other, KM)).segments.single()
+
+        assertEquals(50_000L, compared.own.timeMs)
+        assertEquals(10.0, assertNotNull(compared.own.speedMps), 0.01)
+        assertEquals(50_000L, compared.other.timeMs)
     }
 
     @Test
