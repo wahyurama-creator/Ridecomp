@@ -1,0 +1,47 @@
+package com.ridecomp.ui.map
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.ridecomp.ui.R
+import com.ridecomp.ui.component.ScreenScaffold
+import kotlinx.collections.immutable.ImmutableList
+
+/**
+ * Full-screen map with all rides (T27.1), opened on [focus]; [note] tells what is (not) shown. Same map and controls as
+ * [RouteMapDetailScreen]: no GPS, BLE or wakelock (09 §1).
+ */
+@Composable
+fun RideHeatmapScreen(
+    title: String,
+    rides: ImmutableList<ImmutableList<MapPoint>>,
+    focus: ImmutableList<MapPoint>,
+    note: String?,
+    mapSource: MapSource,
+    regionPaths: ImmutableList<String>,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ScreenScaffold(
+        modifier = modifier,
+        title = title,
+        onBack = onBack,
+        backLabel = stringResource(R.string.map_detail_back),
+    ) {
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            DetailMap(
+                lines = DetailLines(heat = rides, focus = focus),
+                mapSource = mapSource,
+                regionPaths = regionPaths,
+                description = title,
+                modifier = Modifier.matchParentSize(),
+            )
+            val hasNoTiles = !mapSource.hasTiles && regionPaths.isEmpty()
+            val text = note ?: if (hasNoTiles) stringResource(R.string.map_detail_no_tiles) else null
+            if (text != null) MapNote(text, Modifier.align(Alignment.TopCenter))
+        }
+    }
+}

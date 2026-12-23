@@ -65,6 +65,13 @@ interface ActivityDao {
     )
     suspend fun getFinishedBetween(startMs: Long, endMs: Long): List<ActivityEntity>
 
+    /** Ids of all saved rides, newest first (map of all rides, T27.1). */
+    @Query(
+        "SELECT id FROM ${DbNames.TABLE_ACTIVITIES} WHERE status = '${DbNames.ActivityStatus.FINISHED}' " +
+            "ORDER BY started_at DESC",
+    )
+    suspend fun getFinishedIds(): List<Long>
+
     /** Saved rides on [routeId] of at least [minDistanceM] with a position to compare (D-220, D-225). */
     @Query(
         "SELECT * FROM ${DbNames.TABLE_ACTIVITIES} WHERE status = '${DbNames.ActivityStatus.FINISHED}' " +

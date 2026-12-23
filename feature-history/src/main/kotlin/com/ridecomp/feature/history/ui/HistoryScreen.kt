@@ -100,6 +100,7 @@ fun HistoryRoute(
     modifier: Modifier = Modifier,
     onRestore: () -> Unit = {},
     onOpenYearInRide: () -> Unit = {},
+    onOpenHeatmap: () -> Unit = {},
     recordsContent: (@Composable () -> Unit)? = null,
     segmentsContent: (@Composable () -> Unit)? = null,
     viewModel: HistoryViewModel = koinViewModel(),
@@ -115,6 +116,7 @@ fun HistoryRoute(
         onLoadMore = { viewModel.onEvent(HistoryUiEvent.LoadMore) },
         onRestore = onRestore,
         onOpenYearInRide = onOpenYearInRide,
+        onOpenHeatmap = onOpenHeatmap,
         recordsContent = recordsContent,
         segmentsContent = segmentsContent,
         modifier = modifier,
@@ -143,6 +145,7 @@ fun HistoryScreen(
     mapSource: MapSource = MapSource(),
     onRestore: () -> Unit = {},
     onOpenYearInRide: () -> Unit = {},
+    onOpenHeatmap: () -> Unit = {},
     recordsContent: (@Composable () -> Unit)? = null,
     segmentsContent: (@Composable () -> Unit)? = null,
 ) {
@@ -170,6 +173,7 @@ fun HistoryScreen(
                 onLoadMore,
                 onRestore,
                 onOpenYearInRide,
+                onOpenHeatmap,
             )
             HistoryTab.RECORDS -> recordsContent?.invoke()
             HistoryTab.SEGMENTS -> segmentsContent?.invoke()
@@ -187,6 +191,7 @@ private fun ActivitiesTab(
     onLoadMore: () -> Unit,
     onRestore: () -> Unit,
     onOpenYearInRide: () -> Unit,
+    onOpenHeatmap: () -> Unit,
 ) {
     if (state.isLoaded && state.rides.isEmpty()) {
         EmptyHistory(onStartRide, onRestore)
@@ -211,7 +216,10 @@ private fun ActivitiesTab(
         ) {
             item { MonthCard(state.month, formatter) }
             item { MonthlyChallengesCard(state.month, formatter) }
-            item { YearInRideEntryCard(onClick = onOpenYearInRide) }
+            item {
+                EntryCard(R.string.year_in_ride_entry_title, R.string.year_in_ride_entry_subtitle, onOpenYearInRide)
+            }
+            item { EntryCard(R.string.heatmap_title, R.string.heatmap_entry_subtitle, onOpenHeatmap) }
             items(state.rides, key = { it.id }) { ride ->
                 ActivityCard(
                     ride,
@@ -334,9 +342,9 @@ private fun ChallengeRow(challenge: ChallengeProgress, format: UnitFormatter) {
     }
 }
 
-/** Entry to the "Year in Ride" recap (T22.3, mockup T22.0). */
+/** Entry to another page: the "Year in Ride" recap (T22.3, mockup T22.0), the map of all rides (T27.1). */
 @Composable
-private fun YearInRideEntryCard(onClick: () -> Unit) {
+private fun EntryCard(@StringRes titleRes: Int, @StringRes subtitleRes: Int, onClick: () -> Unit) {
     RideCompCard(onClick = onClick) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -344,12 +352,12 @@ private fun YearInRideEntryCard(onClick: () -> Unit) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.year_in_ride_entry_title),
+                    text = stringResource(titleRes),
                     style = RideCompTheme.typography.cardTitle,
                     color = RideCompTheme.colors.textPrimary,
                 )
                 Text(
-                    text = stringResource(R.string.year_in_ride_entry_subtitle),
+                    text = stringResource(subtitleRes),
                     style = RideCompTheme.typography.caption,
                     color = RideCompTheme.colors.textSecondary,
                 )

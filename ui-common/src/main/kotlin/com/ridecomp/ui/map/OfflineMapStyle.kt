@@ -156,6 +156,11 @@ internal object OfflineMapStyle {
 
     /** Speed line, its placeholder gradient (replaced at runtime) and the start/finish markers. */
     private fun detailLayers(colors: RideCompColors): List<String> = listOf(
+        // Half transparent: where rides overlap the color adds up, so the roads ridden most stand out.
+        "{\"id\":\"heat\",\"type\":\"line\",\"source\":\"${MapSourceIds.HEAT}\"," +
+            "\"layout\":{\"line-cap\":\"round\",\"line-join\":\"round\"}," +
+            "\"paint\":{\"line-color\":${hex(colors.accent)},\"line-width\":$HEAT_WIDTH," +
+            "\"line-opacity\":$HEAT_OPACITY}}",
         "{\"id\":\"${MapLayerIds.ROUTE_SPEED}\",\"type\":\"line\",\"source\":\"${MapSourceIds.ROUTE_SPEED}\"," +
             "\"layout\":{\"line-cap\":\"round\",\"line-join\":\"round\",\"visibility\":\"none\"}," +
             "\"paint\":{\"line-width\":$ROUTE_WIDTH," +
@@ -220,6 +225,8 @@ internal object OfflineMapStyle {
 
     private const val RGB_MASK = 0xFFFFFF
     private const val ROUTE_WIDTH = 6f
+    private const val HEAT_WIDTH = 3f
+    private const val HEAT_OPACITY = 0.35f
 
     /** Dash and space of a line without GPS, in line widths. */
     private const val GAP_DASH = 1f
@@ -259,7 +266,10 @@ internal object MapSourceIds {
     const val ENDPOINTS = "endpoints"
     const val KIND_START = "start"
     const val KIND_FINISH = "finish"
-    val DETAIL = listOf(ROUTE_SPEED, ENDPOINTS)
+
+    /** All rides at once (T27.1). */
+    const val HEAT = "heat"
+    val DETAIL = listOf(ROUTE_SPEED, ENDPOINTS, HEAT)
 }
 
 /** The online map (D-90). */

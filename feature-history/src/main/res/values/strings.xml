@@ -50,6 +50,14 @@
     <string name="history_moving">moving</string>
     <string name="year_in_ride_entry_title">Year in Ride</string>
     <string name="year_in_ride_entry_subtitle">See your recap for the year</string>
+    <string name="heatmap_title">All rides on the map</string>
+    <string name="heatmap_entry_subtitle">Every road you have ridden</string>
+    <string name="heatmap_loading">Loading rides…</string>
+    <string name="heatmap_empty">No ride with GPS yet</string>
+    <plurals name="heatmap_limited">
+        <item quantity="one">Showing the newest ride</item>
+        <item quantity="other">Showing the %1$d newest rides</item>
+    </plurals>
     <string name="year_in_ride_title">Year in Ride</string>
     <string name="year_in_ride_card_title">Year in Ride %1$d</string>
     <string name="year_in_ride_distance_value">%1$s %2$s</string>
