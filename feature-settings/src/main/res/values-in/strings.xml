@@ -63,7 +63,7 @@
     <string name="ride_settings_battery_saver">Mode hemat di 20 %</string>
     <string name="ride_settings_battery_saver_description">Mode kritis (10 %) dan darurat (5 %) selalu aktif.</string>
     <string name="ride_settings_long_ride">Ride panjang</string>
-    <string name="ride_settings_long_ride_description">Perkiraan lama ride. Kalau baterai tidak akan cukup, GPS dibaca tiap 3–5 detik. Jejak jadi lebih kasar dan segmen yang dilewati kencang bisa tidak tercatat.</string>
+    <string name="ride_settings_long_ride_description">Perkiraan lama ride. Kalau baterai tidak akan cukup, GPS dibaca tiap 3–5 detik. Jejak di tikungan jadi lebih kasar dan waktu segmen bisa meleset beberapa detik.</string>
     <string name="ride_settings_hours">%1$d jam</string>
     <string name="ride_settings_volume_buttons">Tombol volume</string>
     <string name="ride_settings_volume_buttons_description">Saat ride: Volume Atas = lap, Volume Bawah = jeda/lanjut.</string>

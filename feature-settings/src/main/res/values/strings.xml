@@ -64,7 +64,7 @@
     <string name="ride_settings_battery_saver">Battery saver at 20 %</string>
     <string name="ride_settings_battery_saver_description">Critical (10 %) and emergency (5 %) modes always stay on.</string>
     <string name="ride_settings_long_ride">Long ride</string>
-    <string name="ride_settings_long_ride_description">How long you plan to ride. If the battery would not last, GPS is read every 3–5 seconds. The track gets coarser and segments ridden fast can be missed.</string>
+    <string name="ride_settings_long_ride_description">How long you plan to ride. If the battery would not last, GPS is read every 3–5 seconds. The track gets coarser in corners and segment times can be a few seconds off.</string>
     <string name="ride_settings_hours">%1$d h</string>
     <string name="ride_settings_volume_buttons">Volume buttons</string>
     <string name="ride_settings_volume_buttons_description">During a ride: Volume Up = lap, Volume Down = pause/resume.</string>
