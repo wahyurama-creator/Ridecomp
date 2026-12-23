@@ -1,6 +1,6 @@
 ---
 Phase: phase24-intervals-icu
-Status: in-progress
+Status: done
 Depends on: -
 Related: ../../phase05-strava/T5.0-T5.4-strava/REPORT.md
 ---
@@ -9,7 +9,7 @@ Related: ../../phase05-strava/T5.0-T5.4-strava/REPORT.md
 
 **Tanggal:** 2026-12-23
 **Branch:** `feature/T24.0-riset-intervals-icu`
-**Status:** Menunggu review pemilik
+**Status:** Selesai; fase dibatalkan pemilik 2026-12-23 (D-219)
 
 ## 1. Ringkasan
 Dokumentasi resmi intervals.icu dibaca dan dibandingkan dengan pola Strava (Fase 5). Hanya dokumen; tidak ada kode, dan belum ada satu pun panggilan API dengan akun sungguhan.
@@ -44,8 +44,8 @@ FIT dari `ExportFitUseCase` tidak memuat waktu ekspor (`time_created` = awal rid
 ## 5. Dependency, resource, keamanan
 Tidak ada dependency baru. Untuk implementasi: domain baru `intervals.icu` (HTTPS), satu intent-filter redirect baru, dan token di Keystore yang dikecualikan dari backup.
 
-## 6. Pilihan yang menunggu pemilik
-Lihat [PHASE-PLAN §Pilihan](../PHASE-PLAN.md).
+## 6. Pilihan yang belum diputuskan
+Pendaftaran app gagal dengan "invalid URL". Pemeriksaan di halaman formulir menerima `ridecomp://localhost/intervals-auth`; penolakan oleh server belum dipastikan. Pilihan lain ada di [PHASE-PLAN §Pilihan](../PHASE-PLAN.md).
 
 ## 7. Sumber
 - [OAuth intervals.icu](https://forum.intervals.icu/t/intervals-icu-oauth-support/2759) (diperbarui 2026-12-17)
