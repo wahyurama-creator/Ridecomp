@@ -458,7 +458,8 @@ private fun RideTrackPreview(
         Box(modifier = cardModifier.background(RideCompTheme.colors.surfaceAlt))
         return
     }
-    if (!mapSource.hasTiles) {
+    // The picture is only made online; cached tiles alone would leave it empty.
+    if (!mapSource.isOnline) {
         TrackSketch(
             points = trail,
             description = stringResource(R.string.history_track_description),
