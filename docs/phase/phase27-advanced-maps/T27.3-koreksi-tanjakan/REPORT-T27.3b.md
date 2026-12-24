@@ -1,6 +1,6 @@
 ---
 Phase: phase27-advanced-maps
-Status: in-progress
+Status: done
 Depends on: T27.3a (format paket)
 Related: T11.12, T27.4, D-247, D-252, D-255
 ---
@@ -9,7 +9,7 @@ Related: T11.12, T27.4, D-247, D-252, D-255
 
 **Tanggal:** 2026-12-24
 **Branch:** `feature/T27.3b-unduh-data-tanjakan`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-24
 
 ## 1. Ringkasan
 Di layar Peta ada bagian "Data tanjakan per provinsi": 38 provinsi, bisa dicari dengan nama provinsi, kota, atau kabupaten tanpa internet. Paket
