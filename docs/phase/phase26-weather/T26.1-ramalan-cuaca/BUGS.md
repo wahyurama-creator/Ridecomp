@@ -14,3 +14,4 @@
 | B10 | Balasan yang datang setelah fitur dimatikan bisa menyimpan lokasi lagi | review ulang | fixed: simpan dan hapus dalam satu langkah database |
 | B11 | Setelah lama offline, ramalan baru muncul sampai 15 menit setelah internet kembali (akibat B9) | review ketiga | fixed: jeda dihapus begitu jaringan tersambung lagi; jaringan yang tidak bisa dipastikan Android tetap dicoba |
 | B12 | Peluang kecil di jam awal menutupi hujan lebih deras di jam berikutnya (akibat B8) | review ketiga | fixed: kartu menyebut jam mulai, lalu peluang, curah, dan angin dari jam dengan hujan terbanyak |
+| B13 | "Puncaknya" dihitung dari peluang × jumlah air, jadi jam itu bisa berpeluang lebih kecil daripada jam lain | review ketujuh | wontfix: jam, peluang, dan jumlahnya disebut apa adanya |

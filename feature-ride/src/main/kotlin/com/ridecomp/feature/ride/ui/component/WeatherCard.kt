@@ -85,11 +85,10 @@ fun WeatherCard(outlook: WeatherOutlook?, formatter: UnitFormatter, modifier: Mo
     }
 }
 
-/** "From" only when a later hour is the worst: else the chance is about one hour. */
 @Composable
 private fun WeatherOutlook.Possible.title(): String = when {
-    from == peak && isNow -> stringResource(R.string.pre_ride_weather_possible_now)
-    from == peak -> stringResource(R.string.pre_ride_weather_possible_at, from.startTime())
+    isOneHour && isNow -> stringResource(R.string.pre_ride_weather_possible_now)
+    isOneHour -> stringResource(R.string.pre_ride_weather_possible_at, from.startTime())
     isNow -> stringResource(R.string.pre_ride_weather_possible_from_now)
     else -> stringResource(R.string.pre_ride_weather_possible_from, from.startTime())
 }
@@ -150,7 +149,7 @@ private fun WeatherCardPreview() {
     RideCompPreview {
         Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap)) {
             WeatherCard(WeatherOutlook.Rain(previewHour, isNow = false), formatter)
-            WeatherCard(WeatherOutlook.Possible(previewHour, isNow = false, peak = previewHour), formatter)
+            WeatherCard(WeatherOutlook.Possible(previewHour, isNow = false, previewHour, isOneHour = false), formatter)
             WeatherCard(WeatherOutlook.Dry(previewHour, hours = 6), formatter)
             WeatherCard(WeatherOutlook.Unavailable, formatter)
             WeatherCard(outlook = null, formatter)

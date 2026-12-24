@@ -31,17 +31,17 @@ class WeatherOutlookTest {
         val heavy = hour(3).copy(rainChancePct = 20, rainMm = 5.0)
 
         assertEquals(
-            WeatherOutlook.Possible(drizzle, isNow = false, peak = heavy),
+            WeatherOutlook.Possible(drizzle, isNow = false, peak = heavy, isOneHour = false),
             outlook(listOf(hour(0), drizzle, hour(2), heavy)),
         )
         val now = hour(0).copy(rainChancePct = 90, rainMm = 0.2)
         assertEquals(
-            WeatherOutlook.Possible(now, isNow = true, peak = now),
+            WeatherOutlook.Possible(now, isNow = true, peak = now, isOneHour = true),
             outlook(listOf(now, hour(1))),
         )
         val (weak, stronger) = listOf(hour(0).copy(rainChancePct = 25), hour(1).copy(rainChancePct = 49))
         assertEquals(
-            WeatherOutlook.Possible(weak, isNow = true, peak = stronger),
+            WeatherOutlook.Possible(weak, isNow = true, peak = stronger, isOneHour = false),
             outlook(listOf(weak, stronger)),
         )
     }
