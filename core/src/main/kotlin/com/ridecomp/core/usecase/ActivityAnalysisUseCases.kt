@@ -47,6 +47,10 @@ public data class ActivityAnalysis(
     val heartRateZones: HeartRateZones? = null,
     /** Time in power zones (T11.6): from the power meter, else the estimate; null without either. */
     val powerZones: PowerZones? = null,
+    /** Speed by kilometer or mile (T27.5); null when nothing moved. */
+    val speedSplits: SpeedSplits? = null,
+    /** Time in each cadence range; empty without a cadence sensor. */
+    val cadence: List<ZoneTimeSlice> = emptyList(),
 )
 
 /**
@@ -62,7 +66,12 @@ public class LoadActivityAnalysisUseCase(
     private val estimateFtp: EstimateFtpUseCase,
     private val clock: Clock,
 ) {
-    public suspend operator fun invoke(activityId: Long, totals: RideTotals?): ActivityAnalysis {
+    /** [splitUnitM]: meters in the distance unit shown, for the speed splits. */
+    public suspend operator fun invoke(
+        activityId: Long,
+        totals: RideTotals?,
+        splitUnitM: Double = Units.METERS_PER_KM,
+    ): ActivityAnalysis {
         val points = loadChart(activityId)
         val sections = AnalysisSectionKind.entries.mapNotNull { kind ->
             val values = points.mapNotNull { kind.valueOf(it) }
@@ -74,7 +83,14 @@ public class LoadActivityAnalysisUseCase(
         val hrMax = LoadInputs.of(profile, clock.nowMs()).hrMaxBpm
         val ftp = estimateFtp()
         val isMeter = sections.any { it.kind == AnalysisSectionKind.POWER }
-        val counter = ZoneCounter(hrMax, ftp.ftpW, isMeter).countAll(activities, activityId)
+        val counter = ZoneCounter(hrMax, ftp.ftpW, isMeter)
+        val splits = SplitCounter(points.last().distanceM, splitUnitM)
+        val cadence = CadenceCounter()
+        activities.forEachSample(activityId) { sample ->
+            counter.add(sample)
+            splits.add(sample)
+            cadence.add(sample)
+        }
         val heartRateZones = hrMax?.takeIf { counter.hasHeartRate }?.let {
             val source = if (profile.hrMaxBpm != null) HrMaxSource.PROFILE else HrMaxSource.AGE
             HeartRateZones(it, source, HeartRateZoneBounds.of(it).withSeconds(counter.heartRate))
@@ -84,7 +100,7 @@ public class LoadActivityAnalysisUseCase(
         } else {
             null
         }
-        return ActivityAnalysis(points, sections, heartRateZones, powerZones)
+        return ActivityAnalysis(points, sections, heartRateZones, powerZones, splits.result(), cadence.result())
     }
 }
 

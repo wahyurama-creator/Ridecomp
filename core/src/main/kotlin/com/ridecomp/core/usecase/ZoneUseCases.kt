@@ -1,13 +1,11 @@
 package com.ridecomp.core.usecase
 
-import com.ridecomp.core.config.ActivityConfig
 import com.ridecomp.core.config.PowerConfig
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.efforts.BestEffortKey
 import com.ridecomp.core.engine.metrics.Zones
 import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RiderLevel
-import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.BestEffortRepository
 import com.ridecomp.core.repository.GuideRepository
 import com.ridecomp.core.repository.ProfileRepository
@@ -88,9 +86,9 @@ public object PowerZoneBounds {
 }
 
 /**
- * Seconds per heart-rate and power zone in one pass over the samples (1 per second), read in bounded
- * chunks (DATA-04). Heart rate counts every sample with a value (as `ZoneTime`); power only while moving,
- * from the power meter when the ride has one, else the estimate; samples without power are skipped.
+ * Seconds per heart-rate and power zone over the samples (1 per second). Heart rate counts every sample with a
+ * value (as `ZoneTime`); power only while moving, from the power meter when the ride has one, else the estimate;
+ * samples without power are skipped.
  */
 internal class ZoneCounter(private val hrMaxBpm: Int?, private val ftpW: Int, private val isMeter: Boolean) {
     val heartRate = LongArray(HEART_RATE_ZONES)
@@ -111,16 +109,6 @@ internal class ZoneCounter(private val hrMaxBpm: Int?, private val ftpW: Int, pr
                 power[it - 1]++
                 hasPower = true
             }
-        }
-    }
-
-    suspend fun countAll(activities: ActivityRepository, activityId: Long): ZoneCounter = apply {
-        var after = Long.MIN_VALUE
-        while (true) {
-            val chunk = activities.getSamples(activityId, after, ActivityConfig.TRACK_CHUNK_SIZE)
-            if (chunk.isEmpty()) break
-            chunk.forEach(::add)
-            after = chunk.last().timeMs
         }
     }
 

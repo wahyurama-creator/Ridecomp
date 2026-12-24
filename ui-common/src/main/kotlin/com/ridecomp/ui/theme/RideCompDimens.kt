@@ -86,6 +86,7 @@ object RideCompDimens {
     val zonePercentWidth = 44.dp
     val zoneDurationWidth = 60.dp
     val chartLabelGap = 6.dp
+    val chartBarRadius = 3.dp
     val iconTileSize = 40.dp
     val formatBadgeWidth = 44.dp
     val stepBadgeSize = 24.dp
