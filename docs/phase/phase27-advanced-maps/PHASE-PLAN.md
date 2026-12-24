@@ -10,7 +10,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 **Catatan fase:** Tiga fitur peta lanjutan digabung satu fase karena sama-sama membangun di atas infrastruktur peta offline yang sudah ada (Fase 3, Fase 11). Koreksi tanjakan DEM (D-148) perlu rencana tersendiri untuk sumber data DEM per provinsi (ukuran file offline, lisensi data) — evaluasi dependency/data baru wajib persetujuan pemilik (DEP-02) sebelum diunduh/dipakai.
 
 ## Daftar task (draf awal, disempurnakan saat fase dimulai)
-- [ ] T27.0 Reroute otomatis: hitung ulang jalur balik ke rute dari posisi off-route memakai graph OSM offline.
+- [ ] T27.0 Reroute otomatis: hitung ulang jalur balik ke rute dari posisi off-route memakai data jalan di paket peta offline (D-261). Uji awal layak ([EVALUATION](T27.0-jalur-balik/EVALUATION.md)); mockup dulu.
 - [x] T27.1 Peta semua ride (heatmap pribadi). Cara kerja:
   - Dibuka dari Riwayat, kartu "Peta semua ride". Memakai layar peta detail yang sudah ada (zoom, 2D/3D, offline).
   - Setiap ride jadi satu garis setengah transparan. Jalan yang sering dilewati tampak lebih pekat; tidak perlu
