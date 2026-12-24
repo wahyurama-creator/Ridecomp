@@ -7,7 +7,9 @@ import com.ridecomp.core.engine.weather.WeatherOutlook
 import com.ridecomp.core.repository.SettingsRepository
 import com.ridecomp.core.repository.WeatherRepository
 import com.ridecomp.core.source.Clock
+import com.ridecomp.core.source.NetworkStatusSource
 import com.ridecomp.core.source.WeatherSource
+import kotlinx.coroutines.flow.first
 
 /**
  * Outlook for a ride that starts in an area (T26.1): the last one while it is fresh, else a new one, and without
@@ -19,6 +21,7 @@ public class GetWeatherUseCase(
     private val settings: SettingsRepository,
     private val repository: WeatherRepository,
     private val source: WeatherSource,
+    private val network: NetworkStatusSource,
     private val clock: Clock,
 ) {
     private var retryWaitMs = 0L
@@ -39,7 +42,9 @@ public class GetWeatherUseCase(
     }
 
     private suspend fun fetch(area: WeatherArea): WeatherForecast? {
-        if (retryWaitMs > 0 && clock.monotonicMs() - failedAtMs < retryWaitMs) return null
+        val isWaiting = retryWaitMs > 0 && clock.monotonicMs() - failedAtMs < retryWaitMs
+        // Offline costs nothing and is no failure: the forecast comes soon after the network does.
+        if (isWaiting || !network.observe().first().isConnected) return null
         val forecast = source.fetch(area)
         failedAtMs = clock.monotonicMs()
         retryWaitMs = when {

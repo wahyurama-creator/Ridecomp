@@ -31,7 +31,10 @@ class WeatherOutlookTest {
         val drizzle = hour(1).copy(rainChancePct = 90, rainMm = 0.2)
         val laterAndDry = hour(3).copy(rainChancePct = 46, rainMm = 0.0)
 
-        val rain = outlook(listOf(hour(0), hour(1), heavy, laterAndDry))
+        val weak = hour(0).copy(rainChancePct = 25, rainMm = 0.0)
+        val rare = hour(1).copy(rainChancePct = 5, rainMm = 0.4)
+
+        val rain = outlook(listOf(weak, rare, heavy, laterAndDry))
         assertEquals(WeatherOutlook.Rain(heavy, isNow = false, isLikely = false), rain)
         assertEquals(
             WeatherOutlook.Rain(drizzle, isNow = false, isLikely = false),

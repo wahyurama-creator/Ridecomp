@@ -20,6 +20,7 @@ import com.ridecomp.core.testing.FakeBikeComponentRepository
 import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeLocationSource
+import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeProfileRepository
 import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeRouteRepository
@@ -115,7 +116,7 @@ class PreRideGhostTest {
                     SaveRideSettingsUseCase(settings),
                     ObserveActivePlanUseCase(FakeTrainingPlanRepository(), TrainingCalendar(FakeClock())),
                     ObserveHasProfileUseCase(FakeProfileRepository()),
-                    GetWeatherUseCase(settings, FakeWeatherRepository(), weather, clock),
+                    GetWeatherUseCase(settings, FakeWeatherRepository(), weather, FakeNetworkStatusSource(), clock),
                 ),
                 PreRideWorkoutUseCases(ObserveWorkoutsUseCase(FakeWorkoutRepository()), SummarizeWorkoutUseCase()),
                 GetGhostCandidatesUseCase(routes, repository, LoadRouteTimelineUseCase(repository)),

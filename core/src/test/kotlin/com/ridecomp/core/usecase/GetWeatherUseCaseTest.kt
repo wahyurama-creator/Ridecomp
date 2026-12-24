@@ -1,12 +1,14 @@
 package com.ridecomp.core.usecase
 
 import com.ridecomp.core.config.WeatherConfig
+import com.ridecomp.core.engine.map.NetworkStatus
 import com.ridecomp.core.engine.weather.WeatherArea
 import com.ridecomp.core.engine.weather.WeatherForecast
 import com.ridecomp.core.engine.weather.WeatherHour
 import com.ridecomp.core.engine.weather.WeatherOutlook
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeWeatherRepository
 import com.ridecomp.core.testing.FakeWeatherSource
@@ -21,9 +23,12 @@ class GetWeatherUseCaseTest {
     private val clock = FakeClock()
     private val repository = FakeWeatherRepository()
     private val source = FakeWeatherSource()
+    private val network = FakeNetworkStatusSource()
 
-    private fun getWeather(isOn: Boolean = true) =
-        GetWeatherUseCase(FakeSettingsRepository(RideSettings(isWeatherEnabled = isOn)), repository, source, clock)
+    private fun getWeather(isOn: Boolean = true): GetWeatherUseCase {
+        val settings = FakeSettingsRepository(RideSettings(isWeatherEnabled = isOn))
+        return GetWeatherUseCase(settings, repository, source, network, clock)
+    }
 
     private fun forecast(area: WeatherArea = home) = WeatherForecast(
         area,
@@ -62,7 +67,7 @@ class GetWeatherUseCaseTest {
             getWeather(home)
             clock.advanceBy(WeatherConfig.OUTLOOK_REFRESH_MS)
         }
-        // Minutes 0, 1, 2, 4, 8, 16, 31 and 46 of an hour without network.
+        // Minutes 0, 1, 2, 4, 8, 16, 31 and 46 of an hour without a reply.
         assertEquals(8, source.asked.size)
 
         clock.advanceBy(WeatherConfig.MAX_RETRY_MS)
@@ -74,6 +79,21 @@ class GetWeatherUseCaseTest {
         clock.advanceBy(WeatherConfig.RETRY_MS)
         getWeather(home)
         assertEquals(11, source.asked.size)
+    }
+
+    @Test
+    fun `offline nothing is asked, and right after the network returns it is`() = runTest {
+        val getWeather = getWeather()
+        source.answer = forecast()
+        network.status.value = NetworkStatus.OFFLINE
+        repeat(60) {
+            assertEquals(WeatherOutlook.Unavailable, getWeather(home))
+            clock.advanceBy(WeatherConfig.RETRY_MS)
+        }
+        assertEquals(emptyList(), source.asked)
+
+        network.status.value = NetworkStatus(isConnected = true, isUnmetered = false)
+        assertIs<WeatherOutlook.Rain>(getWeather(home))
     }
 
     @Test

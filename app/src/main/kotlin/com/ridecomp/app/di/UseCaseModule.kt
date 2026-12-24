@@ -240,7 +240,7 @@ val useCaseModule = module {
     factory { DeleteActivityUseCase(get(), get(), get()) }
     factory { LoadRideChartUseCase(get()) }
     factory { LoadRoutePreviewUseCase(get()) }
-    factory { GetWeatherUseCase(get(), get(), get(), get()) }
+    factory { GetWeatherUseCase(get(), get(), get(), get(), get()) }
     factory { LoadRideHeatmapUseCase(get(), get()) }
     factory { LoadActivityAnalysisUseCase(get(), get(), get(), get(), get()) }
     factory { LoadWorkoutResultUseCase(get()) }

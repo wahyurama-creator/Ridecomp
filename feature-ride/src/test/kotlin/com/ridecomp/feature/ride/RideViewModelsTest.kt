@@ -178,7 +178,13 @@ class RideViewModelsTest {
                 SaveRideSettingsUseCase(settings),
                 ObserveActivePlanUseCase(plans, TrainingCalendar(FakeClock())),
                 ObserveHasProfileUseCase(riderProfiles),
-                GetWeatherUseCase(settings, FakeWeatherRepository(), FakeWeatherSource(), FakeClock()),
+                GetWeatherUseCase(
+                    settings,
+                    FakeWeatherRepository(),
+                    FakeWeatherSource(),
+                    FakeNetworkStatusSource(),
+                    FakeClock(),
+                ),
             ),
             PreRideWorkoutUseCases(ObserveWorkoutsUseCase(workoutRepository), SummarizeWorkoutUseCase()),
             GetGhostCandidatesUseCase(
