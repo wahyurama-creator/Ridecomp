@@ -37,8 +37,8 @@ class TrainingUseCasesTest {
         FakeTrainingGoalRepository(),
         training,
         FakeDailyPlanRepository(),
+        activities,
         calendar,
-        dispatchers,
     )
 
     private suspend fun ride(id: Long, day: Int, load: Double) {

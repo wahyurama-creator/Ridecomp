@@ -78,7 +78,6 @@ import com.ridecomp.ui.component.BigButtonSize
 import com.ridecomp.ui.component.BigButtonStyle
 import com.ridecomp.ui.component.CardTone
 import com.ridecomp.ui.component.ConfirmDialog
-import com.ridecomp.ui.component.EmptyState
 import com.ridecomp.ui.component.LinkText
 import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.StatusTone
@@ -184,7 +183,7 @@ fun HomeScreen(
             )
         } else if (state.recoverable == null) {
             // With an unsaved ride waiting, its card decides first: no second ride to start by mistake.
-            TrainingTodayCard(state.trainingGoal, state.trainingDashboard, format, onOpenTraining)
+            TrainingTodayCard(state.trainingGoal, state.trainingDashboard, onOpenTraining)
             BigButton(
                 text = stringResource(R.string.ride_start_button),
                 onClick = { onEvent(HomeUiEvent.StartRide) },
@@ -207,74 +206,6 @@ fun HomeScreen(
             onDismiss = { isDiscardDialogShown = false },
         )
     }
-}
-
-/**
- * Today's coach recommendation (T16.7, Fase 16 §4): day type, duration and a "Lihat detail" link to the
- * Training tab. Without a goal, an invite to set one instead (§4 "belum pilih objektif").
- */
-@Composable
-private fun TrainingTodayCard(
-    goal: TrainingGoal?,
-    dashboard: TrainingDashboard?,
-    formatter: UnitFormatter,
-    onOpenTraining: () -> Unit,
-) {
-    if (goal == null) {
-        EmptyState(
-            message = stringResource(R.string.home_training_empty_body),
-            actionLabel = stringResource(R.string.home_training_empty_cta),
-            onAction = onOpenTraining,
-        )
-        return
-    }
-    val plan = dashboard?.todayPlan ?: return
-    val colors = RideCompTheme.colors
-    RideCompCard(tone = CardTone.OK) {
-        Text(
-            text = stringResource(R.string.home_training_label).uppercase(),
-            style = RideCompTheme.typography.dataLabel,
-            color = colors.ok,
-        )
-        Text(text = stringResource(dayTypeRes(plan.dayType)), style = RideCompTheme.typography.cardTitle)
-        if (plan.dayType != TrainingDayType.REST) {
-            Text(
-                text = formatter.duration(plan.targetDurationS * Units.MS_PER_SECOND),
-                style = RideCompTheme.typography.body,
-                color = colors.textSecondary,
-            )
-        }
-        plan.reason?.let {
-            Text(
-                text = stringResource(reasonRes(it)),
-                style = RideCompTheme.typography.caption,
-                color = colors.textTertiary,
-                modifier = Modifier.padding(bottom = RideCompDimens.spacingSm),
-            )
-        }
-        LinkText(text = stringResource(R.string.home_training_cta), onClick = onOpenTraining)
-    }
-}
-
-/** Mirrors feature-training's own day-type/reason mapping; modules can't share private composables. */
-@StringRes
-private fun dayTypeRes(dayType: TrainingDayType): Int = when (dayType) {
-    TrainingDayType.REST -> R.string.home_training_day_rest
-    TrainingDayType.EASY -> R.string.home_training_day_easy
-    TrainingDayType.TEMPO -> R.string.home_training_day_tempo
-    TrainingDayType.INTERVAL -> R.string.home_training_day_interval
-}
-
-@StringRes
-private fun reasonRes(reason: PlanReason): Int = when (reason) {
-    PlanReason.REST_SCHEDULED -> R.string.home_training_reason_rest_scheduled
-    PlanReason.REST_LOW_FORM -> R.string.home_training_reason_rest_low_form
-    PlanReason.EASY_LOW_FORM -> R.string.home_training_reason_easy_low_form
-    PlanReason.EASY_WEIGHT_LOSS -> R.string.home_training_reason_easy_weight_loss
-    PlanReason.TEMPO_BUILD -> R.string.home_training_reason_tempo_build
-    PlanReason.INTERVAL_FRESH -> R.string.home_training_reason_interval_fresh
-    PlanReason.EVENT_TAPER -> R.string.home_training_reason_event_taper
-    PlanReason.EVENT_BUILD -> R.string.home_training_reason_event_build
 }
 
 /** "Ride**Comp**" logo and the phone battery (13-UI-SCREENS #3). */

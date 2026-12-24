@@ -6,7 +6,10 @@ import com.ridecomp.core.engine.training.DailyPlan
 import com.ridecomp.core.engine.training.PlanReason
 import com.ridecomp.core.engine.training.TrainingDayType
 import com.ridecomp.core.engine.update.AppRelease
+import com.ridecomp.core.model.Activity
+import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.RideStatus
+import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.TrainingGoal
 import com.ridecomp.core.model.TrainingGoalType
 import com.ridecomp.core.repository.NewActivity
@@ -43,6 +46,8 @@ import com.ridecomp.core.usecase.RecoveryChoice
 import com.ridecomp.core.usecase.ReviewTrainingDayUseCase
 import com.ridecomp.core.usecase.SnoozeBackupReminderUseCase
 import com.ridecomp.core.usecase.TrainingCalendar
+import com.ridecomp.feature.ride.model.TrainingTarget
+import com.ridecomp.feature.ride.model.todayTarget
 import com.ridecomp.feature.ride.viewmodel.HomeDeviceUseCases
 import com.ridecomp.feature.ride.viewmodel.HomeEffect
 import com.ridecomp.feature.ride.viewmodel.HomeTrainingUseCases
@@ -186,7 +191,17 @@ class HomeViewModelTest {
         val viewModel = homeViewModel()
 
         assertEquals(TrainingGoalType.ENDURANCE, viewModel.uiState.value.trainingGoal?.goal)
-        assertEquals(TrainingDayType.EASY, viewModel.uiState.value.trainingDashboard?.todayPlan?.dayType)
+        assertEquals(TrainingTarget(30, 0), viewModel.uiState.value.trainingDashboard?.todayTarget())
+
+        // A ride saved while Home is alive fills the ring.
+        val startedAtMs = trainingCalendar.startOfDayMs(today)
+        val totals = RideTotals(movingS = 1_230)
+        repository.put(
+            Activity(
+                1, "u1", "Ride", ActivityStatus.FINISHED, startedAtMs, null, totals, startedAtMs, profileId = profileId,
+            ),
+        )
+        assertEquals(TrainingTarget(30, 20), viewModel.uiState.value.trainingDashboard?.todayTarget())
     }
 
     private companion object {

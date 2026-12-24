@@ -120,8 +120,8 @@ abstract class ActivityDetailTestBase {
             FakeTrainingGoalRepository(),
             FakeTrainingRepository(repository),
             FakeDailyPlanRepository(),
+            repository,
             TrainingCalendar(FakeClock()),
-            TestDispatcherProvider(dispatcher),
         ),
     )
 

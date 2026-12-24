@@ -3,8 +3,11 @@ package com.ridecomp.core.usecase
 import com.ridecomp.core.engine.training.DailyTraining
 import com.ridecomp.core.engine.training.PlanReason
 import com.ridecomp.core.engine.training.TrainingDayType
+import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityKind
 import com.ridecomp.core.model.ActivityProfile
+import com.ridecomp.core.model.ActivityStatus
+import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.TrainingGoal
 import com.ridecomp.core.model.TrainingGoalType
 import com.ridecomp.core.testing.FakeActivityProfileRepository
@@ -13,7 +16,6 @@ import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakeTrainingGoalRepository
 import com.ridecomp.core.testing.FakeTrainingRepository
-import com.ridecomp.core.testing.TestDispatcherProvider
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.test.Test
@@ -40,8 +42,8 @@ class GenerateDailyPlanUseCaseTest {
         goals,
         training,
         dailyPlans,
+        activities,
         calendar,
-        TestDispatcherProvider(dispatcher),
     )
 
     @Test
@@ -75,5 +77,28 @@ class GenerateDailyPlanUseCaseTest {
         useCase()
 
         assertEquals(PlanReason.EASY_WEIGHT_LOSS, dailyPlans.get(1, calendar.today())?.reason)
+    }
+
+    @Test
+    fun `today's plan stays once it was ridden, tomorrow follows the lower form`() = runTest(dispatcher) {
+        val today = calendar.today()
+        training.days.value = mapOf(today to DailyTraining(today, 0.0, 10.0, 0.0, 10.0))
+        goals.set(TrainingGoal(activityProfileId = 1, goal = TrainingGoalType.WEIGHT_LOSS))
+        useCase()
+
+        val startedAtMs = clock.nowMs()
+        val totals = RideTotals(movingS = 1_800)
+        activities.put(
+            Activity(1, "u1", "Ride", ActivityStatus.FINISHED, startedAtMs, null, totals, startedAtMs, profileId = 1),
+        )
+        training.days.value = mapOf(today to DailyTraining(today, 100.0, 10.0, 40.0, -30.0))
+        useCase()
+
+        assertEquals(PlanReason.EASY_WEIGHT_LOSS, dailyPlans.get(1, today)?.reason)
+        assertEquals(TrainingDayType.REST, dailyPlans.get(1, today.plusDays(1))?.dayType)
+
+        activities.delete(1)
+        useCase()
+        assertEquals(TrainingDayType.REST, dailyPlans.get(1, today)?.dayType)
     }
 }

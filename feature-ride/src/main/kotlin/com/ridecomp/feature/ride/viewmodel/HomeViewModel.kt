@@ -37,8 +37,10 @@ import com.ridecomp.ui.udf.UdfViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @Immutable
@@ -152,6 +154,9 @@ data class HomeDeviceUseCases(
 
 class HomeViewModel(private val useCases: HomeUseCases) :
     UdfViewModel<HomeUiState, HomeUiEvent, HomeEffect>(HomeUiState()) {
+    /** Bumped when today's plan or minutes may have changed: a ride saved or deleted, the app opened again. */
+    private val trainingRefreshes = MutableStateFlow(0)
+
     init {
         refreshDevice()
         viewModelScope.launch {
@@ -159,7 +164,9 @@ class HomeViewModel(private val useCases: HomeUseCases) :
                 val profileId = choice.selected?.id
                 updateState { copy(trainingGoal = null, trainingDashboard = null) }
                 if (profileId == null) return@collectLatest
-                useCases.training.observeGoal(profileId).collectLatest { goal ->
+                useCases.training.observeGoal(profileId).combine(trainingRefreshes) { goal, _ ->
+                    goal
+                }.collectLatest { goal ->
                     updateState { copy(trainingGoal = goal) }
                     val dashboard = if (goal != null) useCases.training.getDashboard(profileId) else null
                     updateState { copy(trainingDashboard = dashboard) }
@@ -182,6 +189,7 @@ class HomeViewModel(private val useCases: HomeUseCases) :
                 Triple(live.isRideInProgress(), last.firstOrNull(), settings.unitSystem)
             }.collect { (inProgress, last, units) ->
                 // The service's own ride is "recording" in the database too: never offer it for recovery.
+                if (last != currentState.lastRide) trainingRefreshes.update { it + 1 }
                 val recoverable = if (inProgress) null else useCases.getRecoverable()
                 updateState {
                     copy(recoverable = recoverable, lastRide = last, isRideInProgress = inProgress, unitSystem = units)
@@ -197,7 +205,10 @@ class HomeViewModel(private val useCases: HomeUseCases) :
             is HomeUiEvent.Recover -> recover(event.choice)
             HomeUiEvent.OpenBackup -> sendEffect(HomeEffect.OpenBackup)
             HomeUiEvent.SnoozeBackupReminder -> viewModelScope.launch { useCases.snoozeBackupReminder() }
-            HomeUiEvent.Refresh -> refreshDevice()
+            HomeUiEvent.Refresh -> {
+                refreshDevice()
+                trainingRefreshes.update { it + 1 }
+            }
             HomeUiEvent.OpenUpdate -> currentState.update?.let { sendEffect(HomeEffect.OpenUrl(it.pageUrl)) }
             HomeUiEvent.DismissUpdate -> currentState.update?.let { release ->
                 viewModelScope.launch { useCases.updates.dismiss(release.version) }

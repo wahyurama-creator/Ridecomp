@@ -468,7 +468,10 @@
 
     <!-- Training card (T16.7, Fase 16 §4) -->
     <string name="home_training_label">Today\'s training</string>
-    <string name="home_training_cta">View details</string>
+    <string name="home_training_minutes">minutes</string>
+    <string name="home_training_minutes_left">min left</string>
+    <string name="home_training_progress">Minutes ridden: %1$d/%2$d.</string>
+    <string name="home_training_reached">Target reached. Minutes ridden: %1$d.</string>
     <string name="home_training_empty_body">Get a daily recommendation and reminders based on your objective.</string>
     <string name="home_training_empty_cta">Set your training goal</string>
     <string name="home_training_day_rest">Rest</string>

@@ -122,8 +122,8 @@ class ActivityUseCasesTest {
                 FakeTrainingGoalRepository(),
                 training,
                 FakeDailyPlanRepository(),
+                repository,
                 calendar,
-                dispatchers,
             ),
         )(id)
 

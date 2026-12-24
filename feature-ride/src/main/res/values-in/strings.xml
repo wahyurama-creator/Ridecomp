@@ -460,7 +460,10 @@
 
     <!-- Kartu latihan (T16.7, Fase 16 §4) -->
     <string name="home_training_label">Latihan hari ini</string>
-    <string name="home_training_cta">Lihat detail</string>
+    <string name="home_training_minutes">menit</string>
+    <string name="home_training_minutes_left">mnt lagi</string>
+    <string name="home_training_progress">Sudah %1$d dari %2$d menit.</string>
+    <string name="home_training_reached">Target tercapai, %1$d menit.</string>
     <string name="home_training_empty_body">Dapat rekomendasi harian dan pengingat sesuai objektifmu.</string>
     <string name="home_training_empty_cta">Atur tujuan latihanmu</string>
     <string name="home_training_day_rest">Istirahat</string>
