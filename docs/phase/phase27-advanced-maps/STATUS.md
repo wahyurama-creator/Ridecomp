@@ -7,4 +7,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [ ] T27.0 Reroute otomatis. · Status: pending
 - [x] T27.1 Heatmap pribadi. · Status: di-merge 2026-12-24 atas delegasi pemilik, belum dicek pemilik ([Report](T27.1-peta-semua-ride/REPORT.md), [Bugs](T27.1-peta-semua-ride/BUGS.md))
 - [x] T27.2 Evaluasi sumber data DEM offline. · Status: disetujui pemilik 2026-12-24, Copernicus GLO-30 (D-247) ([Evaluasi](T27.2-evaluasi-data-ketinggian/EVALUATION.md))
-- [ ] T27.3 Koreksi tanjakan dengan DEM (D-148). · Status: uji dengan ride sungguhan berhasil, rencana menunggu keputusan pemilik ([Uji awal](T27.3-koreksi-tanjakan/EVALUATION.md))
+- [ ] T27.3 Koreksi tanjakan dengan DEM (D-148). · Status: rencana disetujui pemilik 2026-12-24 (D-252) ([Uji awal](T27.3-koreksi-tanjakan/EVALUATION.md))
+  - [ ] T27.3a Paket ketinggian dan mesin hitung. · Status: menunggu review pemilik ([Report](T27.3-koreksi-tanjakan/REPORT-T27.3a.md))
+  - [ ] T27.3b Unduh paket. · Status: pending
+  - [ ] T27.3c Hitung ulang tanjakan ride. · Status: pending

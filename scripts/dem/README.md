@@ -13,3 +13,13 @@ Jalankan dari folder kosong di luar repo yang berisi folder `data/`:
 
 `ride.js` membandingkan tanjakan satu ride (FIT) dengan data ketinggian: `node ride.js ride.fit [km awal] [km akhir]`. Petaknya bernama `data/S07.tif`,
 `data/S08.tif`, dst. (bujur 110). File ride tidak di-commit.
+
+## Membuat paket ketinggian
+Dari folder kosong di luar repo yang berisi folder `data/`:
+
+```sh
+node <repo>/scripts/dem/pack.js di-yogyakarta jawa-tengah   # hasil: packs/<id>.rcel
+```
+
+Batas provinsinya dari `scripts/maps/provinces.json`. Petak diunduh otomatis ke `data/` dan dipakai lagi; bila unduhan gagal, jalankan ulang.
+Ukuran: DI Yogyakarta 1,04 MB, Jawa Tengah 8,75 MB. Hasilnya tidak di-commit. Formatnya dijelaskan di `ElevationPack.kt`.
