@@ -26,17 +26,17 @@ class WeatherOutlookTest {
     }
 
     @Test
-    fun `possible rain is told from its first hour on, with the highest chance and amount`() {
+    fun `possible rain is told from its first hour on, with the hour of the most rain`() {
         val drizzle = hour(1).copy(rainChancePct = 40, rainMm = 0.2)
         val heavy = hour(3).copy(rainChancePct = 20, rainMm = 5.0)
 
         assertEquals(
-            WeatherOutlook.Possible(drizzle, isNow = false, maxChancePct = 40, maxRainMm = 5.0),
+            WeatherOutlook.Possible(drizzle, isNow = false, peak = heavy),
             outlook(listOf(hour(0), drizzle, hour(2), heavy)),
         )
         val now = hour(0).copy(rainChancePct = 90, rainMm = 0.2)
         assertEquals(
-            WeatherOutlook.Possible(now, isNow = true, maxChancePct = 90, maxRainMm = 0.2),
+            WeatherOutlook.Possible(now, isNow = true, peak = now),
             outlook(listOf(now, hour(1))),
         )
     }

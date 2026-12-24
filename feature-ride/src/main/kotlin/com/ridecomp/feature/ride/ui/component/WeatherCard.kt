@@ -80,9 +80,10 @@ fun WeatherCard(outlook: WeatherOutlook?, formatter: UnitFormatter, modifier: Mo
                 },
                 stringResource(
                     R.string.pre_ride_weather_possible_detail,
-                    outlook.maxChancePct,
-                    formatter.rain(outlook.maxRainMm),
-                ) + "\n" + outlook.from.wind(formatter),
+                    outlook.peak.startTime(),
+                    outlook.peak.rainChancePct,
+                    formatter.rain(outlook.peak.rainMm),
+                ) + "\n" + outlook.peak.wind(formatter),
             )
         }
         val openLink = rememberLinkOpener()
@@ -143,7 +144,7 @@ private fun WeatherCardPreview() {
     RideCompPreview {
         Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap)) {
             WeatherCard(WeatherOutlook.Rain(previewHour, isNow = false), formatter)
-            WeatherCard(WeatherOutlook.Possible(previewHour, isNow = false, 40, 5.0), formatter)
+            WeatherCard(WeatherOutlook.Possible(previewHour, isNow = false, peak = previewHour), formatter)
             WeatherCard(WeatherOutlook.Dry(previewHour, hours = 6), formatter)
             WeatherCard(WeatherOutlook.Unavailable, formatter)
             WeatherCard(outlook = null, formatter)

@@ -10,13 +10,8 @@ public sealed interface WeatherOutlook {
     /** Rain is likely in [hour]; [isNow] when that hour has begun. */
     public data class Rain(val hour: WeatherHour, val isNow: Boolean) : WeatherOutlook
 
-    /** No likely rain, but some chance from the hour [from] on, at most [maxChancePct] and [maxRainMm] in an hour. */
-    public data class Possible(
-        val from: WeatherHour,
-        val isNow: Boolean,
-        val maxChancePct: Int,
-        val maxRainMm: Double,
-    ) : WeatherOutlook
+    /** No likely rain, but some chance from the hour [from] on, with the most to expect in the hour [peak]. */
+    public data class Possible(val from: WeatherHour, val isNow: Boolean, val peak: WeatherHour) : WeatherOutlook
 
     /** Little chance of rain for [hours] hours; [now] is the current hour. */
     public data class Dry(val now: WeatherHour, val hours: Int) : WeatherOutlook
@@ -36,7 +31,7 @@ public sealed interface WeatherOutlook {
         }
 
         private fun List<WeatherHour>.toPossible(nowMs: Long): Possible? = firstOrNull()?.let { first ->
-            Possible(first, isNow = first.startMs <= nowMs, maxOf { it.rainChancePct }, maxOf { it.rainMm })
+            Possible(first, isNow = first.startMs <= nowMs, peak = maxBy { it.rainChancePct * it.rainMm })
         }
 
         private fun dry(forecast: WeatherForecast, now: WeatherHour, nowMs: Long): WeatherOutlook {
