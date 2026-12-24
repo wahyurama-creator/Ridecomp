@@ -1,6 +1,6 @@
 ---
 Phase: phase27-advanced-maps
-Status: in-progress
+Status: done
 Depends on: T27.2 (sumber data)
 Related: D-148, D-252, D-253, D-254, EVALUATION.md
 ---
@@ -9,7 +9,7 @@ Related: D-148, D-252, D-253, D-254, EVALUATION.md
 
 **Tanggal:** 2026-12-24
 **Branch:** `feature/T27.3-koreksi-tanjakan`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-24
 
 ## 1. Ringkasan
 Skrip membuat paket ketinggian per provinsi, dan `:core` bisa membaca paket itu serta menghitung tanjakan sebuah ride dari posisinya. Belum

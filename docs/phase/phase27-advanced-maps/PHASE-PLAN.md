@@ -22,7 +22,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
   - Tidak ada tabel, dependency, izin, atau pengiriman data baru.
 - [x] T27.2 Evaluasi sumber data DEM offline per provinsi (ukuran, lisensi, format) → persetujuan pemilik.
 - [ ] T27.3 Koreksi perhitungan tanjakan memakai DEM (D-148, D-252). Dibagi tiga:
-  - [ ] T27.3a Paket ketinggian per provinsi (skrip) dan mesin hitung di `:core`. Tanpa perubahan di app.
+  - [x] T27.3a Paket ketinggian per provinsi (skrip) dan mesin hitung di `:core`. Tanpa perubahan di app.
   - [ ] T27.3b Unduh dan hapus paket di layar Peta offline, dengan teks sumber Copernicus. Mockup dulu. Unggah paket ke GitHub harus disetujui pemilik.
   - [ ] T27.3c Hitung ulang setelah ride disimpan dan tombol untuk ride lama; Room v17 menyimpan angka asli. Mockup dulu.
 
