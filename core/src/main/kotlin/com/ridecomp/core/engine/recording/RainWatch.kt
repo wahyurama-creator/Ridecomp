@@ -19,6 +19,9 @@ public class RainWatch(private val isEnabled: Boolean) {
     private var hasFired = false
     private var alert: RainAlert? = null
     private var forecast: WeatherForecast? = null
+
+    /** The forecast was old when it was handed over: there is no newer one. */
+    private var isNewestKnown = false
     private var nextLookAtMs = 0L
     private var nextRequestAtMs = 0L
 
@@ -30,9 +33,10 @@ public class RainWatch(private val isEnabled: Boolean) {
         hasFired = hasAlreadyFired
     }
 
-    public fun onForecast(forecast: WeatherForecast) {
+    public fun onForecast(forecast: WeatherForecast, nowMs: Long) {
         if (hasFired) return
         this.forecast = forecast
+        isNewestKnown = !forecast.isFresh(nowMs)
         nextLookAtMs = 0L
     }
 
@@ -40,15 +44,20 @@ public class RainWatch(private val isEnabled: Boolean) {
     public fun areaToAsk(nowMs: Long, area: WeatherArea, batteryPercent: Int?): WeatherArea? {
         val isWanted = isEnabled && !hasFired && forecast?.isFresh(nowMs) != true
         val isBatteryLow = batteryPercent != null && batteryPercent <= WeatherConfig.RIDE_MIN_BATTERY_PCT
-        if (!isWanted || isBatteryLow || nowMs < nextRequestAtMs) return null
+        if (!isWanted || isBatteryLow || isBefore(nextRequestAtMs, nowMs, WeatherConfig.RIDE_RETRY_MS)) return null
         nextRequestAtMs = nowMs + WeatherConfig.RIDE_RETRY_MS
+        isNewestKnown = false
         return area
     }
 
-    /** Returns the event to log, the one time the alert appears. Call only while nothing else owns the slot. */
+    /**
+     * Returns the event to log, the one time the alert appears. Call only while nothing else owns the slot, and with
+     * the [area] only while riding: on a break the rider would miss it.
+     */
     public fun onTick(nowMs: Long, area: WeatherArea?): RideEventType? {
         if (banner.isPending) banner.onTick(nowMs)
-        val found = area?.takeIf { !hasFired && nowMs >= nextLookAtMs }?.let { rainNear(it, nowMs) } ?: return null
+        val isDue = !hasFired && !isBefore(nextLookAtMs, nowMs, WeatherConfig.RIDE_LOOK_MS)
+        val found = area?.takeIf { isDue }?.let { rainNear(it, nowMs) } ?: return null
         hasFired = true
         alert = found
         forecast = null
@@ -60,11 +69,15 @@ public class RainWatch(private val isEnabled: Boolean) {
 
     public fun acknowledge(): Boolean = banner.acknowledge()
 
-    /** A fresh forecast counts along the way; an older one only near the place it is for. */
+    /** Still waiting for [untilMs]; not when it is further away than [waitMs]: then the clock was set back. */
+    private fun isBefore(untilMs: Long, nowMs: Long, waitMs: Long): Boolean = untilMs - nowMs in 1..waitMs
+
+    /** A fresh forecast counts along the way; an older one near its place, and only when there is no newer one. */
     private fun rainNear(area: WeatherArea, nowMs: Long): RainAlert? {
         nextLookAtMs = nowMs + WeatherConfig.RIDE_LOOK_MS
-        return forecast?.takeIf { it.isFresh(nowMs) || it.area.isNear(area) }?.let { known ->
-            known.nextRain(nowMs, withinMs = WeatherConfig.RIDE_AHEAD_MS)
+        return forecast?.takeIf { it.isFresh(nowMs) || (isNewestKnown && it.area.isNear(area)) }?.let { known ->
+            known.next(nowMs, withinMs = WeatherConfig.RIDE_AHEAD_MS)
+                .firstOrNull { it.isRainLikely && it.endMs - nowMs >= WeatherConfig.RIDE_RAIN_LEFT_MS }
                 ?.let { RainAlert(it, isNow = it.startMs <= nowMs, known.fetchedAtMs) }
         }
     }

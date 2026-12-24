@@ -40,6 +40,9 @@ public object WeatherConfig {
     public const val RIDE_AHEAD_MS: Long = 60L * 60 * 1_000
     public const val RIDE_LOOK_MS: Long = 60_000
 
+    /** A rainy hour with less time left is not worth the one alert of a ride. */
+    public const val RIDE_RAIN_LEFT_MS: Long = 10L * 60 * 1_000
+
     /** During a ride a forecast is asked for again after [FRESH_MS]; without a reply not before this. */
     public const val RIDE_RETRY_MS: Long = 15L * 60 * 1_000
 

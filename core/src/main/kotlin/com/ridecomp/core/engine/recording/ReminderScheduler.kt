@@ -181,6 +181,7 @@ public class RideReminders(
         distanceM: Double = 0.0,
         latDeg: Double? = null,
         lonDeg: Double? = null,
+        isRiding: Boolean = true,
     ): RideEventType? {
         val tick = scheduler.onTick(nowMs, movingMs, distanceM)
         if (tick.active != null) {
@@ -192,11 +193,11 @@ public class RideReminders(
         val shown = light.onTick(nowMs, latDeg, lonDeg)
         active = light.active
         if (active != null) rain.yieldSlot()
-        return if (active != null) shown else onRainTick(nowMs, latDeg, lonDeg)
+        return if (active != null) shown else onRainTick(nowMs, latDeg, lonDeg, isRiding)
     }
 
-    private fun onRainTick(nowMs: Long, latDeg: Double?, lonDeg: Double?): RideEventType? {
-        val area = if (latDeg != null && lonDeg != null) WeatherArea.of(latDeg, lonDeg) else null
+    private fun onRainTick(nowMs: Long, latDeg: Double?, lonDeg: Double?, isRiding: Boolean): RideEventType? {
+        val area = if (isRiding && latDeg != null && lonDeg != null) WeatherArea.of(latDeg, lonDeg) else null
         return rain.onTick(nowMs, area).also { active = rain.active }
     }
 

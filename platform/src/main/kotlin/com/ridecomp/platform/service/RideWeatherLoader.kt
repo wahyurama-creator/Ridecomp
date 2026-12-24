@@ -21,7 +21,9 @@ internal class RideWeatherLoader(
         if (job?.isActive == true) return
         job = scope.launch {
             runCatchingCancellable {
-                deps.getRideForecast(area)?.let { forecast -> whileActive(target) { it.onForecast(forecast) } }
+                deps.getRideForecast(area)?.let { forecast ->
+                    whileActive(target) { it.onForecast(forecast, deps.clock.nowMs()) }
+                }
             }.onFailure { error -> deps.logger.error(TAG, error) { "Forecast not loaded; riding without it" } }
         }
     }

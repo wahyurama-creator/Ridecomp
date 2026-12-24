@@ -36,7 +36,7 @@ class RainWatchTest {
         (0 until hours * HOUR_MS step 1_000).mapNotNull { nowMs ->
             onTick(nowMs, home)
             areaToAsk(nowMs, home, batteryPercent)?.let {
-                reply(nowMs)?.let(::onForecast)
+                reply(nowMs)?.let { forecast -> onForecast(forecast, nowMs) }
                 nowMs / MINUTE_MS
             }
         }
@@ -64,30 +64,75 @@ class RainWatchTest {
     @Test
     fun `rain is told once, within the hour before it, and goes away by itself`() {
         val watch = RainWatch(isEnabled = true)
-        watch.onForecast(forecast(0, rainHour = 3))
 
-        val shown = (0 until 6 * HOUR_MS step 1_000).filter { watch.onTick(it, home) == RideEventType.REMINDER_RAIN }
+        val shown = (0 until 6 * HOUR_MS step 1_000).filter { nowMs ->
+            val hoursToRain = 3 - (nowMs / HOUR_MS).toInt()
+            if (nowMs % HOUR_MS == 0L) watch.onForecast(forecast(nowMs, hoursToRain), nowMs)
+            watch.onTick(nowMs, home) == RideEventType.REMINDER_RAIN
+        }
 
         assertEquals(listOf(2 * HOUR_MS), shown)
         assertNull(watch.active)
     }
 
     @Test
-    fun `an old forecast does not count far from its place, a fresh one does`() {
+    fun `an old forecast counts only near its place and when there is no newer one`() {
+        val old = WeatherConfig.FRESH_MS
         val watch = RainWatch(isEnabled = true)
-        watch.onForecast(forecast(0, rainHour = 2))
-        assertNull(watch.onTick(WeatherConfig.FRESH_MS, far))
-        assertNotNull(watch.onTick(WeatherConfig.FRESH_MS + WeatherConfig.RIDE_LOOK_MS, home))
+        watch.onForecast(forecast(0, rainHour = 2), nowMs = 0)
+        assertNull(watch.onTick(old, home))
+
+        watch.onForecast(forecast(0, rainHour = 2), nowMs = old)
+        assertNull(watch.onTick(old, far))
+        assertNotNull(watch.onTick(old + WeatherConfig.RIDE_LOOK_MS, home))
 
         val other = RainWatch(isEnabled = true)
-        other.onForecast(forecast(0, rainHour = 1))
+        other.onForecast(forecast(0, rainHour = 1), nowMs = 0)
         assertNotNull(other.onTick(MINUTE_MS, far))
+    }
+
+    @Test
+    fun `an hour of rain that is almost over does not take the alert`() {
+        val watch = RainWatch(isEnabled = true)
+        watch.onForecast(forecast(0, rainHour = 0), nowMs = 0)
+        assertNull(watch.onTick(HOUR_MS - 2 * MINUTE_MS, home))
+
+        watch.onForecast(forecast(HOUR_MS, rainHour = 1), nowMs = HOUR_MS)
+        assertEquals(false, watch.also { it.onTick(HOUR_MS, home) }.active?.rain?.isNow)
+    }
+
+    @Test
+    fun `a clock set back does not stop it`() {
+        val watch = RainWatch(isEnabled = true)
+        val wrong = 3 * HOUR_MS
+        assertNotNull(watch.areaToAsk(wrong, home, batteryPercent = 80))
+        assertNull(watch.onTick(wrong, home))
+
+        assertNotNull(watch.areaToAsk(MINUTE_MS, home, batteryPercent = 80))
+        watch.onTick(wrong, home)
+        watch.onForecast(forecast(0, rainHour = 0), nowMs = MINUTE_MS)
+        assertNotNull(watch.onTick(MINUTE_MS, home))
+    }
+
+    @Test
+    fun `on a break nothing is told, back on the bike it is`() {
+        val sim = RideSimulator(RideSettings(drinkIntervalMin = null, eatIntervalMin = null, isWeatherEnabled = true))
+        sim.action(RideAction.START)
+        sim.ride(2, kmh = 20.0)
+        sim.action(RideAction.PAUSE)
+        sim.recorder.onForecast(forecast(sim.nowMs, rainHour = 0), sim.nowMs)
+        sim.ride(5, kmh = 0.0)
+        assertNull(sim.live().reminder)
+
+        sim.action(RideAction.RESUME)
+        sim.ride(1, kmh = 20.0)
+        assertEquals(ReminderType.RAIN, sim.live().reminder?.type)
     }
 
     @Test
     fun `it waits while another banner has the slot and is not repeated after a recovery`() {
         val watch = RainWatch(isEnabled = true)
-        watch.onForecast(forecast(0, rainHour = 0))
+        watch.onForecast(forecast(0, rainHour = 0), nowMs = 0)
         watch.onTick(0, home)
         assertEquals(true, watch.active?.rain?.isNow)
         watch.yieldSlot()
@@ -99,7 +144,7 @@ class RainWatchTest {
 
         val recovered = RainWatch(isEnabled = true)
         recovered.restore(hasAlreadyFired = true)
-        recovered.onForecast(forecast(0, rainHour = 0))
+        recovered.onForecast(forecast(0, rainHour = 0), nowMs = 0)
         assertNull(recovered.onTick(0, home))
         assertNull(recovered.areaToAsk(0, home, batteryPercent = null))
     }
@@ -117,7 +162,7 @@ class RainWatchTest {
         assertEquals(home, sim.recorder.tick(sim.nowMs).forecastArea)
         assertNull(sim.recorder.tick(sim.nowMs).forecastArea)
 
-        sim.recorder.onForecast(forecast(sim.nowMs - MINUTE_MS, rainHour = 1))
+        sim.recorder.onForecast(forecast(sim.nowMs - MINUTE_MS, rainHour = 1), sim.nowMs)
         sim.ride(1, kmh = 20.0)
         assertEquals(ReminderType.RAIN, sim.live().reminder?.type)
         sim.action(RideAction.ACK_REMINDER)

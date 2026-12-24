@@ -188,8 +188,8 @@ public class RecordingSession(
     }
 
     /** Newer forecast for the rain alert (T26.2). */
-    public fun onForecast(forecast: WeatherForecast) {
-        recorder?.onForecast(forecast)
+    public fun onForecast(forecast: WeatherForecast, nowMs: Long) {
+        recorder?.onForecast(forecast, nowMs)
     }
 
     /** Sets how the record of a segment was ridden, once it is read (T29.3). */

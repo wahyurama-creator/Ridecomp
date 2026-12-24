@@ -282,7 +282,7 @@ public class RideRecorder(
 
     /** New barometric altitude (already converted from pressure). */
     /** The forecast asked for with [RecorderOutput.forecastArea]; the ride goes on without it. */
-    public fun onForecast(forecast: WeatherForecast): Unit = reminders.rain.onForecast(forecast)
+    public fun onForecast(forecast: WeatherForecast, nowMs: Long): Unit = reminders.rain.onForecast(forecast, nowMs)
 
     public fun onAltitude(altitudeM: Double, timeMs: Long) {
         latestAltitudeM = altitudeM
@@ -376,10 +376,12 @@ public class RideRecorder(
 
     private fun updateReminders(nowMs: Long) {
         val fix = metrics.latestFix?.takeIf { metrics.isFixFresh(nowMs) }
-        reminders.onTick(nowMs, metrics.movingMs, metrics.distanceM, fix?.latDeg, fix?.lonDeg)
-            ?.let { pendingEvents += RideEvent(nowMs, it) }
-        forecastArea = fix?.takeIf { status == RideStatus.RECORDING }
+        val isRiding = status == RideStatus.RECORDING
+        // Before the reminders: a forecast that needs a newer one is not used until that was tried.
+        forecastArea = fix?.takeIf { isRiding }
             ?.let { reminders.rain.areaToAsk(nowMs, WeatherArea.of(it.latDeg, it.lonDeg), phoneBatteryPercent) }
+        reminders.onTick(nowMs, metrics.movingMs, metrics.distanceM, fix?.latDeg, fix?.lonDeg, isRiding)
+            ?.let { pendingEvents += RideEvent(nowMs, it) }
     }
 
     /** Hands over everything this second produced, once. */
