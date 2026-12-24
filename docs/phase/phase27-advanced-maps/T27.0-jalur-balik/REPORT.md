@@ -1,6 +1,6 @@
 ---
 Phase: phase27-advanced-maps
-Status: review
+Status: done
 Depends on: T27.4
 Related: D-46, D-261
 ---
@@ -9,7 +9,7 @@ Related: D-46, D-261
 
 **Tanggal:** 2026-12-24
 **Branch:** `feature/T27.0-jalur-balik`
-**Status:** Menunggu diterima pemilik
+**Status:** Diterima pemilik 2026-12-24
 
 ## 1. Ringkasan
 Saat pesepeda keluar dari rute yang diikuti, peta menampilkan garis putus-putus lewat jalan yang ada menuju bagian rute di depan. Banner

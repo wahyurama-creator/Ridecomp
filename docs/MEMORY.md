@@ -235,7 +235,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 - **Fase aktif:** 27 (peta lanjutan), 28 (baterai adaptif). Fase 23, 26, dan 29 selesai di `development`; Phase Gate Fase 23 sebagian (sisa: update tooling, cek update dependency, MobSF, sensor BLE sungguhan), Fase 26 dan 29 belum. Fase 24 dibatalkan pemilik ([D-219](reports/decisions/phase24-intervals-icu.md)).
   Fase 19 dan 20 belum diuji langsung oleh pemilik. Fase 25 dan 30 baru berupa kerangka; urutannya bukan wajib.
 - **Task terakhir:** T26.2 peringatan hujan saat ride, di-merge 2026-12-24 ([Report](phase/phase26-weather/T26.2-peringatan-hujan/REPORT.md)). Laporan task lain ada di STATUS tiap fase (tabel di bawah).
-- **Task berikutnya:** T27.0 jalur balik ke rute (D-261) sudah selesai dikerjakan, menunggu diterima pemilik ([Report](phase/phase27-advanced-maps/T27.0-jalur-balik/REPORT.md)).
+- **Task berikutnya:** belum dipilih. T27.0 jalur balik ke rute (D-261) diterima pemilik 2026-12-24 ([Report](phase/phase27-advanced-maps/T27.0-jalur-balik/REPORT.md)).
 - **Alur kerja baru (2026-12-22):** setiap task sekarang mengikuti ① Rencana → ①b **Desain UI** (wajib
   bila task menyentuh tampilan, direview pemilik sebelum lanjut) → ② Implementasi + test → ③ Code
   review → ④ Uji device fisik/simulasi → ⑤ **Create MR** → ⑥ Feature Report. Detail lengkap:
@@ -273,7 +273,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 24 | Integrasi intervals.icu | Dibatalkan pemilik (D-219) | [PHASE-PLAN](phase/phase24-intervals-icu/PHASE-PLAN.md) · [STATUS](phase/phase24-intervals-icu/STATUS.md) |
 | 25 | BLE sosial | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase25-ble-social/PHASE-PLAN.md) · [STATUS](phase/phase25-ble-social/STATUS.md) |
 | 26 | Cuaca | Selesai (4/4), di `development`; Phase Gate belum | [PHASE-PLAN](phase/phase26-weather/PHASE-PLAN.md) · [STATUS](phase/phase26-weather/STATUS.md) |
-| 27 | Peta lanjutan | Berjalan (6/7) | [PHASE-PLAN](phase/phase27-advanced-maps/PHASE-PLAN.md) · [STATUS](phase/phase27-advanced-maps/STATUS.md) |
+| 27 | Peta lanjutan | Selesai (7/7) | [PHASE-PLAN](phase/phase27-advanced-maps/PHASE-PLAN.md) · [STATUS](phase/phase27-advanced-maps/STATUS.md) |
 | 28 | Baterai adaptif ride panjang | Berjalan (2/3) | [PHASE-PLAN](phase/phase28-adaptive-battery/PHASE-PLAN.md) · [STATUS](phase/phase28-adaptive-battery/STATUS.md) |
 | 29 | Analisis lanjutan | Selesai (5/5, Phase Gate belum) | [PHASE-PLAN](phase/phase29-advanced-analysis/PHASE-PLAN.md) · [STATUS](phase/phase29-advanced-analysis/STATUS.md) |
 | 30 | Backup otomatis Google Drive | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase30-gdrive-backup/PHASE-PLAN.md) · [STATUS](phase/phase30-gdrive-backup/STATUS.md) |
