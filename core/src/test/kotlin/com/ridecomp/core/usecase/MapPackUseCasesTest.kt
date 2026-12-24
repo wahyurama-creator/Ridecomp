@@ -308,6 +308,67 @@ class MapPackUseCasesTest {
         assertEquals(mapOf<String, MapDownload>(DIY_CLIMBS.id to failed, DIY.id to failed), downloads.downloads.value)
     }
 
+    @Test
+    fun `a second download waits for the stopping one, which reports nothing any more`() = runTest {
+        downloader.gate = CompletableDeferred()
+        val stopped = CompletableDeferred<Unit>().also { downloader.stopGate = it }
+        val downloads = downloads()
+        downloads.start(DIY, VERSION)
+        // Shown at once, so nothing else can be started meanwhile.
+        assertEquals(MapDownload.Running(0, SIZE), downloads.downloads.value[DIY.id])
+        advanceUntilIdle()
+        downloads.cancel(DIY)
+        assertTrue(downloads.downloads.value.isEmpty())
+
+        downloads.start(DIY, VERSION)
+        advanceUntilIdle()
+        assertEquals(MapDownload.Running(0, SIZE), downloads.downloads.value[DIY.id])
+
+        stopped.complete(Unit)
+        downloader.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(VERSION, state.installed.value[DIY.id])
+        assertTrue(downloads.downloads.value.isEmpty())
+    }
+
+    @Test
+    fun `a pause right after the start stops it`() = runTest {
+        val downloads = downloads()
+        downloads.start(DIY, VERSION)
+        downloads.pause()
+        advanceUntilIdle()
+
+        assertTrue(state.installed.value.isEmpty())
+        assertEquals(MapDownload.Paused(0, SIZE), downloads.downloads.value[DIY.id])
+    }
+
+    @Test
+    fun `a failing second part keeps the first, cancelling a paused region leaves the running one alone`() = runTest {
+        val downloads = downloads()
+        downloader.gate = CompletableDeferred()
+        downloads.start(listOf(MapPack(DIY_CLIMBS, "elevation-2026-12"), MapPack(DIY, VERSION)))
+        advanceUntilIdle()
+        val climbsGate = downloader.gate
+        val mapGate = CompletableDeferred<Unit>().also { downloader.gate = it }
+        climbsGate?.complete(Unit)
+        advanceUntilIdle()
+        downloader.failure = MapFileTransfer.Failed(MapPackError.DOWNLOAD_FAILED)
+        mapGate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(setOf(DIY_CLIMBS.id), state.installed.value.keys)
+        assertEquals(
+            mapOf<String, MapDownload>(DIY.id to MapDownload.Failed(MapPackError.DOWNLOAD_FAILED)),
+            downloads.downloads.value,
+        )
+
+        downloader.failure = null
+        downloads.start(JATENG, VERSION)
+        downloads.cancel(DIY)
+        advanceUntilIdle()
+        assertEquals(VERSION, state.installed.value[JATENG.id])
+        assertTrue(downloader.partial.isEmpty())
+    }
+
     private fun MapRegionState.isMapOf(region: MapRegion) = this.region.id == region.id
 
     private companion object {

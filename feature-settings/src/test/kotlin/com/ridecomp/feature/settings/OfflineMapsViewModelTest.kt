@@ -2,8 +2,10 @@ package com.ridecomp.feature.settings
 
 import com.ridecomp.core.engine.map.MapBounds
 import com.ridecomp.core.engine.map.MapCacheLimit
+import com.ridecomp.core.engine.map.MapDownload
 import com.ridecomp.core.engine.map.MapImportError
 import com.ridecomp.core.engine.map.MapPackConfig
+import com.ridecomp.core.engine.map.MapPackError
 import com.ridecomp.core.engine.map.MapPackFile
 import com.ridecomp.core.engine.map.MapRegion
 import com.ridecomp.core.engine.map.MapRegionIndex
@@ -173,6 +175,24 @@ class OfflineMapsViewModelTest {
         assertEquals(setOf(DIY_CLIMBS.id, DIY.id), packState.installed.value.keys)
         viewModel.onEvent(ProvinceEvent.Search(""))
         assertEquals(listOf("di-yogyakarta"), viewModel.uiState.value.provinces.top.map { it.id })
+    }
+
+    @Test
+    fun `a pick that is too big asks again and the smaller one leaves no error behind`() = runTest {
+        val limit = settings.getRideSettings().offlineMapLimit.bytes
+        elevation.add("elevation-papua", limit - DIY.sizeBytes)
+        val viewModel = viewModel()
+        fun province() = viewModel.uiState.value.provinces.all.single { it.id == "di-yogyakarta" }
+
+        viewModel.onEvent(ProvinceEvent.Download(province()))
+        viewModel.onEvent(ProvinceEvent.Choose(ProvinceDownload.MAP_AND_CLIMBS))
+        assertEquals(MapDownload.Failed(MapPackError.TOTAL_LIMIT), province().download)
+
+        viewModel.onEvent(ProvinceEvent.Download(province()))
+        assertEquals("di-yogyakarta", viewModel.uiState.value.provinces.choice?.id)
+        viewModel.onEvent(ProvinceEvent.Choose(ProvinceDownload.MAP))
+        assertNull(province().download)
+        assertEquals(listOf(DIY_CLIMBS), province().missing.map { it.region })
     }
 
     @Test

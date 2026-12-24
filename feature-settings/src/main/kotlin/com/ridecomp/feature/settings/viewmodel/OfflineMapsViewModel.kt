@@ -259,18 +259,25 @@ class OfflineMapsViewModel(private val useCases: OfflineMapsUseCases) :
     }
 
     private fun downloadChoice(what: ProvinceDownload) {
-        val province = currentState.provinces.choice ?: return
+        val province = currentState.provinces.choice?.let(::latest) ?: return
         updateProvinces { copy(choice = null) }
-        download(province.partsFor(what))
+        val parts = province.partsFor(what)
+        // A part refused before and not picked now is no longer wanted.
+        (province.parts - parts.toSet()).forEach { useCases.regions.downloads.cancel(it.region) }
+        download(parts)
     }
 
     /** Both parts, and what a stopped download left behind. */
     private fun deleteCandidate() {
-        val province = currentState.provinces.deleteCandidate ?: return
+        val province = currentState.provinces.deleteCandidate?.let(::latest) ?: return
         updateProvinces { copy(deleteCandidate = null) }
         cancel(province)
         viewModelScope.launch { province.stored.forEach { useCases.regions.delete(it.region) } }
     }
+
+    /** The province as it is now: a download may have finished while a question was open. */
+    private fun latest(province: Province): Province =
+        currentState.provinces.all.firstOrNull { it.id == province.id } ?: province
 
     private fun updateProvinces(change: ProvincesUiState.() -> ProvincesUiState) {
         updateState { copy(provinces = provinces.change()) }

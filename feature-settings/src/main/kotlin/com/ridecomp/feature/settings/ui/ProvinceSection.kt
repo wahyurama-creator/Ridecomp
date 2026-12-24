@@ -199,7 +199,7 @@ private fun ProvinceFooter(province: Province, canDownload: Boolean, onEvent: (O
 
 /**
  * Cancel while downloading; otherwise download when something is missing, stopped or outdated, and delete
- * whenever files are on the phone.
+ * whenever files are on the phone, also those of a stopped download.
  */
 @Composable
 private fun ProvinceActions(province: Province, canDownload: Boolean, onEvent: (OfflineMapsUiEvent) -> Unit) {
@@ -222,7 +222,7 @@ private fun ProvinceActions(province: Province, canDownload: Boolean, onEvent: (
                 tint = colors.accent,
             )
         }
-        if (province.stored.isNotEmpty()) {
+        if (province.stored.isNotEmpty() || province.download != null) {
             IconSquareButton(
                 iconRes = UiR.drawable.ic_trash,
                 contentDescription = stringResource(R.string.province_delete_label, province.name),
