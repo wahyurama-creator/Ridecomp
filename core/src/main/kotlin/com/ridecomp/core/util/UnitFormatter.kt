@@ -24,6 +24,13 @@ public class UnitFormatter(private val unitSystem: UnitSystem, private val local
         speedMps?.takeIf { it.isFinite() }?.let { decimal(it * if (isMetric) Units.KMH_PER_MPS else Units.MPH_PER_MPS) }
             ?: NO_VALUE
 
+    /** Wind: a whole speed ("11"). */
+    public fun wholeSpeed(speedMps: Double): String =
+        (speedMps * if (isMetric) Units.KMH_PER_MPS else Units.MPH_PER_MPS).roundToInt().toString()
+
+    /** Rain in mm with one decimal ("1.2"). */
+    public fun rain(rainMm: Double): String = decimal(rainMm)
+
     /** Distance in km/mi with two decimals ("12.34"). */
     public fun distance(distanceM: Double?): String = distanceM?.takeIf { it.isFinite() }?.let {
         String.format(locale, TWO_DECIMALS, it / if (isMetric) Units.METERS_PER_KM else Units.METERS_PER_MILE)

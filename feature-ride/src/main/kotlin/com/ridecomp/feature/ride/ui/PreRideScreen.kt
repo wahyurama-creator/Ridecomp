@@ -47,6 +47,7 @@ import com.ridecomp.feature.ride.model.displayName
 import com.ridecomp.feature.ride.model.summary
 import com.ridecomp.feature.ride.ui.component.GhostPicker
 import com.ridecomp.feature.ride.ui.component.GhostSheet
+import com.ridecomp.feature.ride.ui.component.WeatherCard
 import com.ridecomp.feature.ride.viewmodel.PreRideArgs
 import com.ridecomp.feature.ride.viewmodel.PreRideEffect
 import com.ridecomp.feature.ride.viewmodel.PreRideUiEvent
@@ -296,6 +297,10 @@ private fun Checklist(
             state.battery?.let { CheckRow(batteryCheck(it), hasDivider = false) }
         }
         LinkText(stringResource(R.string.pre_ride_manage_sensors), onClick = onOpenSensors)
+        // Its place is taken while the forecast is asked for, so little moves under the rider's finger.
+        if (state.settings.isWeatherEnabled && (gps is GpsStatus.Ready || state.weather != null)) {
+            WeatherCard(state.weather, UnitFormatter(state.settings.unitSystem))
+        }
         BikePicker(state, onEvent, onManageBikes)
         state.session?.takeIf { state.workout == null }?.let { session ->
             SwitchRow(

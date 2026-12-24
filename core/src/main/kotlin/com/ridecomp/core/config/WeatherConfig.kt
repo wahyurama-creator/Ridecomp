@@ -4,6 +4,12 @@ package com.ridecomp.core.config
 public object WeatherConfig {
     public const val FORECAST_URL: String = "https://api.open-meteo.com/v1/forecast"
 
+    /** Page about the source and its licence, linked next to every forecast. */
+    public const val SOURCE_PAGE_URL: String = "https://open-meteo.com/en/licence"
+
+    /** Hours told about before a ride. */
+    public const val OUTLOOK_HOURS: Int = 6
+
     /** Hours asked for: a long day on the bike. */
     public const val FORECAST_HOURS: Int = 24
 

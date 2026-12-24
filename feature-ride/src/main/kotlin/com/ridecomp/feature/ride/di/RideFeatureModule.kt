@@ -36,7 +36,7 @@ val rideFeatureModule = module {
     factory { HomeTrainingUseCases(get(), get(), get()) }
     factory { HomeUseCases(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { HomeViewModel(get()) }
-    factory { PreRideOptionUseCases(get(), get(), get(), get(), get()) }
+    factory { PreRideOptionUseCases(get(), get(), get(), get(), get(), get()) }
     factory { PreRideBikeUseCases(get(), get(), get(), get()) }
     factory { PreRideWorkoutUseCases(get(), get()) }
     factory { PreRideUseCases(get(), get(), get(), get(), get(), get(), get(), get()) }

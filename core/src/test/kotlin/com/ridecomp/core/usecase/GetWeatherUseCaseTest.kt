@@ -4,6 +4,7 @@ import com.ridecomp.core.config.WeatherConfig
 import com.ridecomp.core.engine.weather.WeatherArea
 import com.ridecomp.core.engine.weather.WeatherForecast
 import com.ridecomp.core.engine.weather.WeatherHour
+import com.ridecomp.core.engine.weather.WeatherOutlook
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeSettingsRepository
@@ -11,6 +12,7 @@ import com.ridecomp.core.testing.FakeWeatherRepository
 import com.ridecomp.core.testing.FakeWeatherSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
 
@@ -43,7 +45,8 @@ class GetWeatherUseCaseTest {
         source.answer = forecast()
         val getWeather = getWeather()
 
-        assertEquals(source.answer, getWeather(home))
+        assertIs<WeatherOutlook.Rain>(getWeather(home))
+        assertEquals(source.answer, repository.stored)
         getWeather(home)
         assertEquals(1, source.asked.size)
 
@@ -57,12 +60,12 @@ class GetWeatherUseCaseTest {
 
     @Test
     fun `without network the last forecast counts nearby while it covers this hour`() = runTest {
-        val last = forecast().also { repository.stored = it }
+        repository.stored = forecast()
         clock.advanceBy(WeatherConfig.FRESH_MS)
 
-        assertEquals(last, getWeather()(home.copy(latCentiDeg = -775)))
-        assertNull(getWeather()(home.copy(latCentiDeg = -700)))
+        assertIs<WeatherOutlook.Rain>(getWeather()(home.copy(latCentiDeg = -775)))
+        assertEquals(WeatherOutlook.Unavailable, getWeather()(home.copy(latCentiDeg = -700)))
         clock.advanceBy(2 * WeatherConfig.FRESH_MS)
-        assertNull(getWeather()(home))
+        assertEquals(WeatherOutlook.Unavailable, getWeather()(home))
     }
 }

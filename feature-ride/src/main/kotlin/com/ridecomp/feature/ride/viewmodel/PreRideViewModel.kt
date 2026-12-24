@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.engine.recording.BatteryStatus
 import com.ridecomp.core.engine.route.Route
 import com.ridecomp.core.engine.sensors.SavedSensor
+import com.ridecomp.core.engine.weather.WeatherArea
+import com.ridecomp.core.engine.weather.WeatherOutlook
 import com.ridecomp.core.model.ActivityProfile
 import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.ComponentWear
@@ -15,6 +17,7 @@ import com.ridecomp.core.model.ScreenMode
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.usecase.BikeChoice
 import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
+import com.ridecomp.core.usecase.GetWeatherUseCase
 import com.ridecomp.core.usecase.GpsStatus
 import com.ridecomp.core.usecase.ObserveActivePlanUseCase
 import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
@@ -40,13 +43,17 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
@@ -79,6 +86,8 @@ data class PreRideUiState(
     val workout: WorkoutSummary? = null,
     /** Earlier rides on [route] to race (T29.1b). */
     val ghost: GhostChoice = GhostChoice(),
+    /** The next hours (T26.1); null = switched off, or not known yet. */
+    val weather: WeatherOutlook? = null,
 ) {
     /** Racing needs a position: an indoor bike has no ghost. */
     val canRaceGhost: Boolean get() = route != null && selected?.isGpsEnabled != false
@@ -150,6 +159,7 @@ data class PreRideOptionUseCases(
     val saveSettings: SaveRideSettingsUseCase,
     val observeActivePlan: ObserveActivePlanUseCase,
     val observeHasProfile: ObserveHasProfileUseCase,
+    val getWeather: GetWeatherUseCase,
 )
 
 /** The picked bike with its activity profile. */
@@ -174,10 +184,14 @@ class PreRideViewModel(
 ) : UdfViewModel<PreRideUiState, PreRideUiEvent, PreRideEffect>(PreRideUiState(useCases.readBattery())) {
     private val choice = combine(useCases.bikes.observeBikes(), useCases.bikes.observeProfiles(), ::RideChoice)
 
+    /** Where the ride starts, set by the first good fix. */
+    private val startArea = MutableStateFlow<WeatherArea?>(null)
+
     val gpsStatus: StateFlow<GpsStatus> = choice
         .map { it.profile?.isGpsEnabled != false }
         .distinctUntilChanged()
         .flatMapLatest { isGpsUsed -> if (isGpsUsed) useCases.observeGps() else flowOf(GpsStatus.NotUsed) }
+        .onEach { gps -> if (gps is GpsStatus.Ready) startArea.compareAndSet(null, gps.area) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), GpsStatus.Searching())
 
     /** Saved, also as "none": a check restored after its process was killed keeps the rider's choice. */
@@ -191,6 +205,11 @@ class PreRideViewModel(
     private val isGhostOn = savedState.getStateFlow(KEY_GHOST_ON, true)
 
     init {
+        viewModelScope.launch {
+            // Listens to the area, not to [gpsStatus]: that would keep the GPS on. Asked once per visit.
+            val weather = useCases.options.getWeather(startArea.filterNotNull().first())
+            updateState { copy(weather = weather) }
+        }
         viewModelScope.launch { ghostChoice().collect { updateState { copy(ghost = it) } } }
         viewModelScope.launch {
             choice.collect { choice ->

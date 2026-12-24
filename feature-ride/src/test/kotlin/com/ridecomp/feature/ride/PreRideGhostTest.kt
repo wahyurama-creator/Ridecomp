@@ -1,10 +1,15 @@
 package com.ridecomp.feature.ride
 
 import androidx.lifecycle.SavedStateHandle
+import app.cash.turbine.test
 import com.ridecomp.core.engine.route.NewRoute
 import com.ridecomp.core.engine.route.RoutePoint
+import com.ridecomp.core.engine.weather.WeatherArea
+import com.ridecomp.core.engine.weather.WeatherOutlook
 import com.ridecomp.core.model.Bike
+import com.ridecomp.core.model.LocationFix
 import com.ridecomp.core.model.RideSample
+import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.testing.FakeActivityProfileRepository
@@ -20,9 +25,12 @@ import com.ridecomp.core.testing.FakeRouteRepository
 import com.ridecomp.core.testing.FakeSensorRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeTrainingPlanRepository
+import com.ridecomp.core.testing.FakeWeatherRepository
+import com.ridecomp.core.testing.FakeWeatherSource
 import com.ridecomp.core.testing.FakeWorkoutRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
+import com.ridecomp.core.usecase.GetWeatherUseCase
 import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
 import com.ridecomp.core.usecase.ObserveActivePlanUseCase
 import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
@@ -67,6 +75,8 @@ class PreRideGhostTest {
     private val repository = FakeActivityRepository()
     private val routes = FakeRouteRepository()
     private val settings = FakeSettingsRepository()
+    private val location = FakeLocationSource()
+    private val weather = FakeWeatherSource()
     private val bikes = FakeBikeRepository(
         listOf(Bike(id = 1, profileId = 1), Bike(id = TRAINER_BIKE_ID, name = "Trainer", profileId = INDOOR_ID)),
     )
@@ -85,7 +95,7 @@ class PreRideGhostTest {
         PreRideViewModel(
             args,
             PreRideUseCases(
-                ObserveGpsStatusUseCase(FakeLocationSource()),
+                ObserveGpsStatusUseCase(location),
                 ReadBatteryUseCase(FakeBatteryLevelSource()),
                 PreRideBikeUseCases(
                     ObserveBikeChoiceUseCase(bikes),
@@ -101,6 +111,7 @@ class PreRideGhostTest {
                     SaveRideSettingsUseCase(settings),
                     ObserveActivePlanUseCase(FakeTrainingPlanRepository(), TrainingCalendar(FakeClock())),
                     ObserveHasProfileUseCase(FakeProfileRepository()),
+                    GetWeatherUseCase(settings, FakeWeatherRepository(), weather, FakeClock()),
                 ),
                 PreRideWorkoutUseCases(ObserveWorkoutsUseCase(FakeWorkoutRepository()), SummarizeWorkoutUseCase()),
                 GetGhostCandidatesUseCase(routes, repository, LoadRouteTimelineUseCase(repository)),
@@ -121,6 +132,24 @@ class PreRideGhostTest {
     private suspend fun saveRoute() = routes.save(
         NewRoute("Loop", null, listOf(RoutePoint(0.0, 0.0, null, 0.0)), distanceM = ROUTE_M, ascentM = 0.0, 0L),
     )
+
+    @Test
+    fun `the forecast is asked for once, at the first good fix, and does not keep the gps on`() = runTest {
+        settings.saveRideSettings(RideSettings(isWeatherEnabled = true))
+        val viewModel = preRideViewModel(PreRideArgs())
+        assertEquals(0, location.activeCollectors)
+
+        viewModel.gpsStatus.test {
+            location.fixesFlow.emit(LocationFix(0, -7.0, 110.0, null, 80.0, null))
+            assertEquals(emptyList(), weather.asked)
+            location.fixesFlow.emit(LocationFix(1, -7.0, 110.0, null, 6.0, null))
+            location.fixesFlow.emit(LocationFix(2, -7.1, 110.0, null, 6.0, null))
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        assertEquals(listOf(WeatherArea(-700, 11_000)), weather.asked)
+        assertEquals(WeatherOutlook.Unavailable, viewModel.uiState.value.weather)
+    }
 
     @Test
     fun `the fastest ride on the route is the ghost until another one is picked or it is turned off`() = runTest {

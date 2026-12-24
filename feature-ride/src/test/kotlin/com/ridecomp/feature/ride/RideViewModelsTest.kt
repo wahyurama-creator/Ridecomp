@@ -47,10 +47,13 @@ import com.ridecomp.core.testing.FakeSafetyRepository
 import com.ridecomp.core.testing.FakeSensorRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeTrainingPlanRepository
+import com.ridecomp.core.testing.FakeWeatherRepository
+import com.ridecomp.core.testing.FakeWeatherSource
 import com.ridecomp.core.testing.FakeWorkoutRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
+import com.ridecomp.core.usecase.GetWeatherUseCase
 import com.ridecomp.core.usecase.GpsStatus
 import com.ridecomp.core.usecase.LoadRideTrailUseCase
 import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
@@ -175,6 +178,7 @@ class RideViewModelsTest {
                 SaveRideSettingsUseCase(settings),
                 ObserveActivePlanUseCase(plans, TrainingCalendar(FakeClock())),
                 ObserveHasProfileUseCase(riderProfiles),
+                GetWeatherUseCase(settings, FakeWeatherRepository(), FakeWeatherSource(), FakeClock()),
             ),
             PreRideWorkoutUseCases(ObserveWorkoutsUseCase(workoutRepository), SummarizeWorkoutUseCase()),
             GetGhostCandidatesUseCase(
