@@ -1,0 +1,12 @@
+# Uji data ketinggian (T27.3)
+
+Skrip Node tanpa library untuk mengulang angka di [EVALUATION.md](../../docs/phase/phase27-advanced-maps/T27.3-koreksi-tanjakan/EVALUATION.md).
+Jalankan dari folder kosong di luar repo yang berisi folder `data/`:
+
+- `data/S08_00_E110.tif` dan `data/S09_00_E110.tif`: petak Copernicus GLO-30 dari
+  `https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_S08_00_E110_00_DEM/Copernicus_DSM_COG_10_S08_00_E110_00_DEM.tif`
+  (petak S09 dengan pola yang sama).
+- `data/roads.json`: Overpass, `[out:json];way["highway"]["name"~"^Jalan (Parangtritis|Kaliurang)"](-8.03,110.25,-7.58,110.45);out geom;`
+- `data/ew.json`: Overpass, `[out:json];way["highway"~"^(trunk|primary|secondary)$"]["name"~"^Jalan (Jenderal Sudirman|Jendral Sudirman|Urip Sumoharjo|Laksda Adisucipto|Raya Solo.*|Solo.*|Pangeran Diponegoro|Kyai Mojo)$"](-7.80,110.34,-7.76,110.45);out geom;`
+
+`size.js` mengukur ukuran paket, `roads.js` jalan menanjak, `bridges.js` jembatan dan GPS yang meleset.
