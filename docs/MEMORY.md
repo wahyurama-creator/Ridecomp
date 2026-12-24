@@ -3,14 +3,14 @@
 **Diperbarui:** 2026-12-24 · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Lanjut dari sini
-- **Branch kerja:** `development` (`main` khusus rilis, masih berisi versi lama). Belum ada rilis yang memuat Fase 23 ke atas.
+- **Branch kerja:** `development` (`main` khusus rilis, berhenti di T21.2). T21.3, T21.4, Fase 22, 23, 26–29 baru ada di `development`; rilis terakhir 0.11.0. Catatan lama di bawah yang menyebut T21.3–Fase 22 "di `main`" ditulis sebelum strategi branch D-200.
 - **Sedang dikerjakan:** T27.3 koreksi tanjakan, belum ada kode app. Uji awalnya selesai: data kecil (±0,9 MB untuk DI Yogyakarta), tepat di jalan
   menanjak, lemah di jembatan ([Uji awal](phase/phase27-advanced-maps/T27.3-koreksi-tanjakan/EVALUATION.md), skrip di [`scripts/dem`](../scripts/dem/README.md)).
 - **Menunggu pemilik:** file FIT/GPX ride D-148 (sekitar 2026-11-22, 9,5 km, Strava 17 m) dari HP realme. Hasilnya menentukan T27.3 dilanjutkan atau dibatalkan.
   File hanya dipakai lokal, jangan di-commit (repo publik).
 - **Bisa dikerjakan tanpa menunggu:** T26.3 saran latihan berdasar cuaca. Desain UI dulu, disetujui pemilik, baru kode.
 - **Perlu HP fisik:** T28.2 uji baterai ride panjang, termasuk panas dan baterai pembaruan ramalan (T26.2).
-- **Wajib sebelum rilis:** Phase Gate Fase 23, 28, dan 29 (update tooling, MobSF, threat model, uji HP fisik).
+- **Wajib sebelum rilis:** satu Phase Gate gabungan untuk semua yang belum dirilis, termasuk Fase 26 (lokasi ±1 km ke Open-Meteo) dan 27: CVE, lisensi, update tooling, MobSF, threat model, uji HP fisik.
 - **Belum dicek pemilik:** T26.1, T26.2, T27.1, T28.0, T28.1, T29.3 (di-merge atas delegasi).
 - **Kesepakatan kerja:** review agent wajib sebelum setiap merge ke `development`; uji di emulator; keputusan praktis didelegasikan ke agent dan dicatat di
   [DECISIONS](reports/DECISIONS.md); push, akun baru, layanan berbayar, dependency baru, dan unggah paket data ke GitHub harus ditanyakan dulu.
@@ -270,8 +270,8 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 18 | Redesign UI (Riwayat, Latihan, Rute, Setelan) | Selesai total (4/4 + revisi lanjutan) | [PHASE-PLAN](phase/phase18-ui-redesign/PHASE-PLAN.md) |
 | 19 | Halaman peta detail interaktif | Selesai (4/4, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase19-map-detail/PHASE-PLAN.md) · [STATUS](phase/phase19-map-detail/STATUS.md) |
 | 20 | Redesign layar ride & ikon Play tab Ride | Selesai (2/2, di `main`, regression check lulus) | [PHASE-PLAN](phase/phase20-ride-screen-redesign/PHASE-PLAN.md) · [STATUS](phase/phase20-ride-screen-redesign/STATUS.md) |
-| 21 | Bantuan saat ride | Selesai total (5/5, di `main`, mockup T21.0 disetujui pemilik) | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md) |
-| 22 | Setelah ride | Selesai total (5/5), di `main` | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
+| 21 | Bantuan saat ride | Selesai total (5/5, T21.3–T21.4 baru di `development`, mockup T21.0 disetujui pemilik) | [PHASE-PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md) |
+| 22 | Setelah ride | Selesai total (5/5), di `development` | [PHASE-PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md) |
 | 23 | Workout terstruktur | Selesai (7/7), di `development`; Phase Gate belum | [PHASE-PLAN](phase/phase23-structured-workout/PHASE-PLAN.md) · [STATUS](phase/phase23-structured-workout/STATUS.md) |
 | 24 | Integrasi intervals.icu | Dibatalkan pemilik (D-219) | [PHASE-PLAN](phase/phase24-intervals-icu/PHASE-PLAN.md) · [STATUS](phase/phase24-intervals-icu/STATUS.md) |
 | 25 | BLE sosial | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase25-ble-social/PHASE-PLAN.md) · [STATUS](phase/phase25-ble-social/STATUS.md) |
