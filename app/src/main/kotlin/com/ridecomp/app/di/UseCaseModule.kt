@@ -130,6 +130,7 @@ import com.ridecomp.core.usecase.ObservePersonalRecordsUseCase
 import com.ridecomp.core.usecase.ObservePlansUseCase
 import com.ridecomp.core.usecase.ObserveProfileChoiceUseCase
 import com.ridecomp.core.usecase.ObserveProfileUseCase
+import com.ridecomp.core.usecase.ObserveProvincesUseCase
 import com.ridecomp.core.usecase.ObserveRecordKindsUseCase
 import com.ridecomp.core.usecase.ObserveRideResultsUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
@@ -324,6 +325,7 @@ val useCaseModule = module {
             ),
         )
     }
+    factory { ObserveProvincesUseCase(get(), get(), get()) }
     factory { ObserveMapRegionOfferUseCase(get(), get(), get()) }
     factory { DismissMapRegionOfferUseCase(get()) }
     factory { DeleteMapRegionUseCase(get(), get(), get()) }

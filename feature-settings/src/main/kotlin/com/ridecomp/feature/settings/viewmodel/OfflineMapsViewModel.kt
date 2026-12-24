@@ -5,14 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.engine.map.MapCacheLimit
 import com.ridecomp.core.engine.map.MapDownload
 import com.ridecomp.core.engine.map.MapImportError
-import com.ridecomp.core.engine.map.MapRegion
+import com.ridecomp.core.engine.map.MapPack
 import com.ridecomp.core.engine.map.MapRegionMatch
 import com.ridecomp.core.engine.map.MapRegionSearch
 import com.ridecomp.core.engine.map.MapRegionState
-import com.ridecomp.core.engine.map.MapRegionStatus
 import com.ridecomp.core.engine.map.OfflineMap
 import com.ridecomp.core.engine.map.OfflineMapLimit
 import com.ridecomp.core.engine.map.OnlineMapMode
+import com.ridecomp.core.engine.map.Province
+import com.ridecomp.core.engine.map.ProvinceDownload
 import com.ridecomp.core.usecase.ClearMapCacheUseCase
 import com.ridecomp.core.usecase.DeleteMapRegionUseCase
 import com.ridecomp.core.usecase.DeleteOfflineMapUseCase
@@ -21,10 +22,9 @@ import com.ridecomp.core.usecase.GetMapCacheInfoUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.ImportOfflineMapUseCase
 import com.ridecomp.core.usecase.MapPackDownloads
-import com.ridecomp.core.usecase.ObserveElevationRegionsUseCase
 import com.ridecomp.core.usecase.ObserveMapMobileDataUseCase
-import com.ridecomp.core.usecase.ObserveMapRegionsUseCase
 import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
+import com.ridecomp.core.usecase.ObserveProvincesUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.SaveRideSettingsUseCase
 import com.ridecomp.core.usecase.SetMapCacheLimitUseCase
@@ -57,51 +57,45 @@ data class OfflineMapsUiState(
     val offlineMapLimit: OfflineMapLimit = OfflineMapLimit.DEFAULT,
     val isClearCacheAsked: Boolean = false,
     val isClearingCache: Boolean = false,
-    /** Province maps of the index (T11.12), the rider's region first. */
-    val regions: ImmutableList<MapRegionState> = persistentListOf(),
     val isMobileDataAllowed: Boolean = false,
-    val regionDeleteCandidate: MapRegion? = null,
-    val regionVersion: String = "",
-    /** Climb data per province (T27.3b); a phone with a barometer does not need it. */
-    val elevation: ElevationUiState = ElevationUiState(),
+    /** Map and climb data per province (T27.4). */
+    val provinces: ProvincesUiState = ProvincesUiState(),
 ) {
     /** Maps and climb data share one limit. */
-    val usedBytes: Long get() = maps.sumOf { it.sizeBytes } + elevation.regions.sumOf { it.storedBytes }
+    val usedBytes: Long get() = maps.sumOf { it.sizeBytes } + provinces.all.sumOf { it.climbs?.storedBytes ?: 0L }
 
-    /** One download at a time: the others wait until it is done or cancelled. */
-    val isDownloading: Boolean get() = (regions + elevation.regions).any { it.download is MapDownload.Running }
-
-    /** Imported files only: downloaded province maps are listed with their region. */
+    /** Imported files only: downloaded province maps are listed with their province. */
     val importedMaps: List<OfflineMap>
         get() {
-            val packNames = regions.flatMap { state -> state.region.files.map { it.mapName } }.toSet()
+            val packNames = provinces.all.flatMap { it.map?.region?.files.orEmpty() }.map { it.mapName }.toSet()
             return maps.filterNot { it.name in packNames }
         }
 }
 
-/** The climb data section (T27.3b): search, or the rider's province and stored ones with the rest behind "more". */
+/** The provinces (T27.4, D-258): search, or the rider's and stored ones with the rest behind "more". */
 @Immutable
-data class ElevationUiState(
+data class ProvincesUiState(
     /** By name, the rider's province first. */
-    val regions: ImmutableList<MapRegionState> = persistentListOf(),
-    val version: String = "",
+    val all: ImmutableList<Province> = persistentListOf(),
     val hasBarometer: Boolean = false,
     val query: String = "",
     val isExpanded: Boolean = false,
+    /** The province the rider picks a [ProvinceDownload] for. */
+    val choice: Province? = null,
+    val deleteCandidate: Province? = null,
 ) {
-    val stored: List<MapRegionState> get() = regions.filter { it.status != MapRegionStatus.NOT_INSTALLED }
+    /** One download at a time: the others wait until it is done or cancelled. */
+    val isDownloading: Boolean get() = all.any { it.download is MapDownload.Running }
 
     /** Provinces shown without asking for more: here and stored, and while the list is closed also downloads. */
-    val top: List<MapRegionState>
-        get() = regions.filter {
-            it.isHere || it.status != MapRegionStatus.NOT_INSTALLED || (!isExpanded && it.download != null)
-        }
+    val top: List<Province>
+        get() = all.filter { it.isHere || it.stored.isNotEmpty() || (!isExpanded && it.download != null) }
 
-    val others: List<MapRegionState> get() = regions - top.toSet()
+    val others: List<Province> get() = all - top.toSet()
 
     val isSearching: Boolean get() = query.any { it.isLetterOrDigit() }
 
-    val matches: List<MapRegionMatch> get() = MapRegionSearch.find(query, regions)
+    val matches: List<MapRegionMatch> get() = MapRegionSearch.find(query, all)
 }
 
 sealed interface OfflineMapsUiEvent {
@@ -127,23 +121,33 @@ sealed interface OfflineMapsUiEvent {
     data object ConfirmClearCache : OfflineMapsUiEvent
 
     data object DismissClearCache : OfflineMapsUiEvent
+}
 
-    /** Download, update or resume a province map (T11.12). */
-    data class DownloadRegion(val region: MapRegion) : OfflineMapsUiEvent
+/** Events of the province list (T27.4). */
+sealed interface ProvinceEvent : OfflineMapsUiEvent {
+    /** Download, update or resume; asks what to fetch when nothing is there yet. */
+    data class Download(val province: Province) : ProvinceEvent
 
-    data class CancelRegion(val region: MapRegion) : OfflineMapsUiEvent
+    data class Choose(val what: ProvinceDownload) : ProvinceEvent
 
-    data class AskDeleteRegion(val region: MapRegion) : OfflineMapsUiEvent
+    data object DismissChoice : ProvinceEvent
 
-    data object ConfirmDeleteRegion : OfflineMapsUiEvent
+    /** The part that is not on this phone yet. */
+    data class AddMissing(val province: Province) : ProvinceEvent
 
-    data object DismissDeleteRegion : OfflineMapsUiEvent
+    data class Cancel(val province: Province) : ProvinceEvent
 
-    data class MobileData(val isAllowed: Boolean) : OfflineMapsUiEvent
+    data class AskDelete(val province: Province) : ProvinceEvent
 
-    data class SearchElevation(val query: String) : OfflineMapsUiEvent
+    data object ConfirmDelete : ProvinceEvent
 
-    data object ToggleElevationList : OfflineMapsUiEvent
+    data object DismissDelete : ProvinceEvent
+
+    data class Search(val query: String) : ProvinceEvent
+
+    data object ToggleList : ProvinceEvent
+
+    data class MobileData(val isAllowed: Boolean) : ProvinceEvent
 }
 
 /** Use cases of the offline maps screen. */
@@ -160,14 +164,13 @@ data class OfflineMapsUseCases(
     val regions: OfflineMapRegionUseCases,
 )
 
-/** Province maps (T11.12) and climb data (T27.3b). */
+/** Province maps (T11.12) and climb data (T27.3b), one item per province (T27.4). */
 data class OfflineMapRegionUseCases(
-    val observe: ObserveMapRegionsUseCase,
+    val observe: ObserveProvincesUseCase,
     val downloads: MapPackDownloads,
     val delete: DeleteMapRegionUseCase,
     val observeMobileData: ObserveMapMobileDataUseCase,
     val setMobileData: SetMapMobileDataUseCase,
-    val observeElevation: ObserveElevationRegionsUseCase,
     val hasBarometer: HasBarometerUseCase,
 )
 
@@ -199,17 +202,10 @@ class OfflineMapsViewModel(private val useCases: OfflineMapsUseCases) :
         }
         viewModelScope.launch {
             useCases.regions.observe().collect { all ->
-                updateState { copy(regions = all.regions.hereFirst(), regionVersion = all.version) }
+                updateState { copy(provinces = provinces.copy(all = all.toImmutableList())) }
             }
         }
-        updateState { copy(elevation = elevation.copy(hasBarometer = useCases.regions.hasBarometer())) }
-        viewModelScope.launch {
-            useCases.regions.observeElevation().collect { all ->
-                updateState {
-                    copy(elevation = elevation.copy(regions = all.regions.hereFirst(), version = all.version))
-                }
-            }
-        }
+        updateState { copy(provinces = provinces.copy(hasBarometer = useCases.regions.hasBarometer())) }
         viewModelScope.launch {
             useCases.regions.observeMobileData().collect { updateState { copy(isMobileDataAllowed = it) } }
         }
@@ -236,36 +232,63 @@ class OfflineMapsViewModel(private val useCases: OfflineMapsUseCases) :
             OfflineMapsUiEvent.AskClearCache -> updateState { copy(isClearCacheAsked = true) }
             OfflineMapsUiEvent.DismissClearCache -> updateState { copy(isClearCacheAsked = false) }
             OfflineMapsUiEvent.ConfirmClearCache -> clearCache()
-            is OfflineMapsUiEvent.DownloadRegion, is OfflineMapsUiEvent.CancelRegion,
-            is OfflineMapsUiEvent.AskDeleteRegion, OfflineMapsUiEvent.DismissDeleteRegion,
-            OfflineMapsUiEvent.ConfirmDeleteRegion, is OfflineMapsUiEvent.MobileData,
-            is OfflineMapsUiEvent.SearchElevation, OfflineMapsUiEvent.ToggleElevationList,
-            -> onRegionEvent(event)
+            is ProvinceEvent -> onProvinceEvent(event)
         }
     }
 
-    /** Province maps (T11.12) and climb data (T27.3b). */
-    private fun onRegionEvent(event: OfflineMapsUiEvent) {
-        val regions = useCases.regions
+    private fun onProvinceEvent(event: ProvinceEvent) {
         when (event) {
-            is OfflineMapsUiEvent.DownloadRegion -> regions.downloads.start(
-                event.region,
-                if (event.region.isElevation) currentState.elevation.version else currentState.regionVersion,
-            )
-            is OfflineMapsUiEvent.CancelRegion -> regions.downloads.cancel(event.region)
-            is OfflineMapsUiEvent.AskDeleteRegion -> updateState { copy(regionDeleteCandidate = event.region) }
-            OfflineMapsUiEvent.DismissDeleteRegion -> updateState { copy(regionDeleteCandidate = null) }
-            OfflineMapsUiEvent.ConfirmDeleteRegion -> currentState.regionDeleteCandidate?.let { region ->
-                updateState { copy(regionDeleteCandidate = null) }
-                viewModelScope.launch { regions.delete(region) }
+            is ProvinceEvent.Download -> downloadOrAsk(event.province)
+            is ProvinceEvent.Choose -> downloadChoice(event.what)
+            ProvinceEvent.DismissChoice -> updateProvinces { copy(choice = null) }
+            is ProvinceEvent.AddMissing -> download(event.province.missing)
+            is ProvinceEvent.Cancel -> cancel(event.province)
+            is ProvinceEvent.AskDelete -> updateProvinces { copy(deleteCandidate = event.province) }
+            ProvinceEvent.DismissDelete -> updateProvinces { copy(deleteCandidate = null) }
+            ProvinceEvent.ConfirmDelete -> deleteCandidate()
+            is ProvinceEvent.Search -> updateProvinces { copy(query = event.query) }
+            ProvinceEvent.ToggleList -> updateProvinces { copy(isExpanded = !isExpanded) }
+            is ProvinceEvent.MobileData -> viewModelScope.launch {
+                useCases.regions.setMobileData(event.isAllowed)
             }
-            is OfflineMapsUiEvent.MobileData -> viewModelScope.launch { regions.setMobileData(event.isAllowed) }
-            is OfflineMapsUiEvent.SearchElevation ->
-                updateState { copy(elevation = elevation.copy(query = event.query)) }
-            OfflineMapsUiEvent.ToggleElevationList ->
-                updateState { copy(elevation = elevation.copy(isExpanded = !elevation.isExpanded)) }
-            else -> Unit
         }
+    }
+
+    private fun downloadOrAsk(province: Province) {
+        province.nextDownload?.let(::download) ?: updateProvinces { copy(choice = province) }
+    }
+
+    private fun downloadChoice(what: ProvinceDownload) {
+        val province = currentState.provinces.choice?.let(::latest) ?: return
+        updateProvinces { copy(choice = null) }
+        val parts = province.partsFor(what)
+        // A part refused before and not picked now is no longer wanted.
+        (province.parts - parts.toSet()).forEach { useCases.regions.downloads.cancel(it.region) }
+        download(parts)
+    }
+
+    /** Both parts, and what a stopped download left behind. */
+    private fun deleteCandidate() {
+        val province = currentState.provinces.deleteCandidate?.let(::latest) ?: return
+        updateProvinces { copy(deleteCandidate = null) }
+        cancel(province)
+        viewModelScope.launch { province.stored.forEach { useCases.regions.delete(it.region) } }
+    }
+
+    /** The province as it is now: a download may have finished while a question was open. */
+    private fun latest(province: Province): Province =
+        currentState.provinces.all.firstOrNull { it.id == province.id } ?: province
+
+    private fun updateProvinces(change: ProvincesUiState.() -> ProvincesUiState) {
+        updateState { copy(provinces = provinces.change()) }
+    }
+
+    private fun download(parts: List<MapRegionState>) {
+        useCases.regions.downloads.start(parts.map { MapPack(it.region, it.version) })
+    }
+
+    private fun cancel(province: Province) {
+        province.parts.forEach { useCases.regions.downloads.cancel(it.region) }
     }
 
     private fun clearCache() {
@@ -299,7 +322,3 @@ class OfflineMapsViewModel(private val useCases: OfflineMapsUseCases) :
         }
     }
 }
-
-/** The rider's region first, then by name. */
-private fun List<MapRegionState>.hereFirst(): ImmutableList<MapRegionState> =
-    sortedWith(compareByDescending<MapRegionState> { it.isHere }.thenBy { it.region.name }).toImmutableList()

@@ -1,56 +1,27 @@
 package com.ridecomp.core.usecase
 
-import com.ridecomp.core.engine.map.MapBounds
 import com.ridecomp.core.engine.map.MapDownload
 import com.ridecomp.core.engine.map.MapFileTransfer
 import com.ridecomp.core.engine.map.MapPackError
-import com.ridecomp.core.engine.map.MapPackFile
 import com.ridecomp.core.engine.map.MapRegion
 import com.ridecomp.core.engine.map.MapRegionIndex
 import com.ridecomp.core.engine.map.MapRegionState
 import com.ridecomp.core.engine.map.MapRegionStatus
 import com.ridecomp.core.engine.map.NetworkStatus
 import com.ridecomp.core.engine.map.TrailPoint
-import com.ridecomp.core.testing.FakeElevationPackRepository
-import com.ridecomp.core.testing.FakeMapPackDownloader
-import com.ridecomp.core.testing.FakeMapPackStateRepository
 import com.ridecomp.core.testing.FakeMapRegionIndexSource
-import com.ridecomp.core.testing.FakeNetworkStatusSource
-import com.ridecomp.core.testing.FakeOfflineMapRepository
-import com.ridecomp.core.testing.FakeRideController
-import com.ridecomp.core.testing.FakeRidePositionRepository
-import com.ridecomp.core.testing.FakeSettingsRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 
 /** Province map packs (T11.12): index checks, the region here, the offer and downloads. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class MapPackUseCasesTest {
-    private val maps = FakeOfflineMapRepository()
-    private val settings = FakeSettingsRepository()
-    private val state = FakeMapPackStateRepository()
-    private val network = FakeNetworkStatusSource(NetworkStatus(isConnected = true, isUnmetered = true))
-    private val rides = FakeRideController()
-    private val positions = FakeRidePositionRepository()
-    private val elevation = FakeElevationPackRepository()
-    private val downloader = FakeMapPackDownloader(maps, elevation)
-    private val index = FakeMapRegionIndexSource(MapRegionIndex(1, VERSION, listOf(JATENG, DIY)))
-
-    private fun TestScope.downloads() =
-        MapPackDownloads(downloader, state, network, rides, MapLimitCheck(maps, elevation, settings), this)
-
-    private fun TestScope.regions(downloads: MapPackDownloads = downloads()) =
-        ObserveMapRegionsUseCase(LoadMapRegionIndexUseCase(index), maps, state, positions, downloads)
-
+class MapPackUseCasesTest : MapPackTestBase() {
     @Test
     fun `the index keeps only valid files from our releases and a known schema`() {
         val bad = DIY.copy(id = "evil", files = listOf(DIY_FILE.copy(url = "https://example.com/x.pmtiles")))
@@ -112,63 +83,6 @@ class MapPackUseCasesTest {
         DeleteMapRegionUseCase(maps, elevation, state)(DIY)
         assertEquals(MapRegionStatus.NOT_INSTALLED, regions(downloads)().first().regions.single().status)
         assertTrue(state.installed.value.isEmpty())
-    }
-
-    @Test
-    fun `leaving the app pauses, the partial file shows after a restart, cancel deletes it`() = runTest {
-        downloader.gate = CompletableDeferred()
-        val downloads = downloads()
-        downloads.start(DIY, VERSION)
-        advanceUntilIdle()
-        assertIs<MapDownload.Running>(downloads.downloads.value["di-yogyakarta"])
-
-        downloads.pause()
-        advanceUntilIdle()
-        assertEquals(MapDownload.Paused(HALF, SIZE), downloads.downloads.value["di-yogyakarta"])
-
-        // A new process: the partial file is found again.
-        val restarted = downloads()
-        restarted.restorePaused(listOf(DIY, JATENG))
-        assertEquals(MapDownload.Paused(HALF, SIZE), restarted.downloads.value["di-yogyakarta"])
-        assertNull(restarted.downloads.value["jawa-tengah"])
-
-        restarted.cancel(DIY)
-        advanceUntilIdle()
-        assertNull(restarted.downloads.value["di-yogyakarta"])
-        assertTrue(downloader.partial.isEmpty())
-    }
-
-    @Test
-    fun `a ride starting pauses the download`() = runTest {
-        downloader.gate = CompletableDeferred()
-        val downloads = downloads()
-        downloads.start(DIY, VERSION)
-        advanceUntilIdle()
-
-        rides.activityId.value = 7
-        advanceUntilIdle()
-
-        assertIs<MapDownload.Paused>(downloads.downloads.value["di-yogyakarta"])
-    }
-
-    @Test
-    fun `a ride pauses a download started while the cancelled one was still stopping`() = runTest {
-        downloader.gate = CompletableDeferred()
-        val stopped = CompletableDeferred<Unit>().also { downloader.stopGate = it }
-        val downloads = downloads()
-        downloads.start(DIY, VERSION)
-        advanceUntilIdle()
-        downloads.cancel(DIY)
-        advanceUntilIdle()
-        downloads.start(JATENG, VERSION)
-        advanceUntilIdle()
-        stopped.complete(Unit)
-        advanceUntilIdle()
-
-        rides.activityId.value = 7
-        advanceUntilIdle()
-
-        assertIs<MapDownload.Paused>(downloads.downloads.value["jawa-tengah"])
     }
 
     @Test
@@ -262,27 +176,4 @@ class MapPackUseCasesTest {
     }
 
     private fun MapRegionState.isMapOf(region: MapRegion) = this.region.id == region.id
-
-    private companion object {
-        const val VERSION = "maps-2026-11"
-        const val SIZE = 21_295_529L
-        const val HALF = SIZE / 2
-        const val HASH = "6335245d4704321b434bc2043fa93be9f7085c53c091de46baf5f16a49e9774b"
-        const val URL = "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-11/"
-
-        val DIY_FILE = MapPackFile("di-yogyakarta.pmtiles", URL + "di-yogyakarta.pmtiles", SIZE, HASH)
-        val DIY = MapRegion("di-yogyakarta", "DI Yogyakarta", MapBounds(109.9, -8.42, 110.84, -7.54), listOf(DIY_FILE))
-        val DIY_CLIMBS = DIY.copy(
-            id = "elevation-di-yogyakarta",
-            files = listOf(
-                MapPackFile("elevation-di-yogyakarta.rcel", URL + "elevation-di-yogyakarta.rcel", 1_040_453L, HASH),
-            ),
-        )
-        val JATENG = MapRegion(
-            "jawa-tengah",
-            "Jawa Tengah",
-            MapBounds(108.56, -8.44, 111.87, -4.04),
-            listOf(MapPackFile("jawa-tengah.pmtiles", URL + "jawa-tengah.pmtiles", SIZE, HASH)),
-        )
-    }
 }

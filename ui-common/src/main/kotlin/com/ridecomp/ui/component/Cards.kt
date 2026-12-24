@@ -161,6 +161,8 @@ fun ListCardRow(
     hasChevron: Boolean = true,
     /** Danger-colored title (delete). */
     isDestructive: Boolean = false,
+    /** Under the subtitle: a progress bar or a [LinkText]. */
+    footer: (@Composable () -> Unit)? = null,
 ) {
     val colors = RideCompTheme.colors
     Column(modifier = modifier.fillMaxWidth()) {
@@ -183,6 +185,7 @@ fun ListCardRow(
                 if (subtitle != null) {
                     Text(text = subtitle, style = RideCompTheme.typography.caption, color = colors.textSecondary)
                 }
+                footer?.invoke()
             }
             if (value != null) {
                 // A long value wraps instead of squeezing the title to nothing (Setelan "Peta", 360 dp).

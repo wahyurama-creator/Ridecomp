@@ -2,13 +2,15 @@ package com.ridecomp.feature.settings
 
 import com.ridecomp.core.engine.map.MapBounds
 import com.ridecomp.core.engine.map.MapCacheLimit
+import com.ridecomp.core.engine.map.MapDownload
 import com.ridecomp.core.engine.map.MapImportError
 import com.ridecomp.core.engine.map.MapPackConfig
+import com.ridecomp.core.engine.map.MapPackError
 import com.ridecomp.core.engine.map.MapPackFile
 import com.ridecomp.core.engine.map.MapRegion
 import com.ridecomp.core.engine.map.MapRegionIndex
-import com.ridecomp.core.engine.map.MapRegionStatus
 import com.ridecomp.core.engine.map.OnlineMapMode
+import com.ridecomp.core.engine.map.ProvinceDownload
 import com.ridecomp.core.engine.map.TrailPoint
 import com.ridecomp.core.testing.FakeElevationPackRepository
 import com.ridecomp.core.testing.FakeMapCacheSource
@@ -35,6 +37,7 @@ import com.ridecomp.core.usecase.ObserveElevationRegionsUseCase
 import com.ridecomp.core.usecase.ObserveMapMobileDataUseCase
 import com.ridecomp.core.usecase.ObserveMapRegionsUseCase
 import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
+import com.ridecomp.core.usecase.ObserveProvincesUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.SaveRideSettingsUseCase
 import com.ridecomp.core.usecase.SetMapCacheLimitUseCase
@@ -43,6 +46,7 @@ import com.ridecomp.feature.settings.viewmodel.OfflineMapRegionUseCases
 import com.ridecomp.feature.settings.viewmodel.OfflineMapsUiEvent
 import com.ridecomp.feature.settings.viewmodel.OfflineMapsUseCases
 import com.ridecomp.feature.settings.viewmodel.OfflineMapsViewModel
+import com.ridecomp.feature.settings.viewmodel.ProvinceEvent
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -108,66 +112,87 @@ class OfflineMapsViewModelTest {
             CoroutineScope(Dispatchers.Unconfined),
         )
         return OfflineMapRegionUseCases(
-            ObserveMapRegionsUseCase(LoadMapRegionIndexUseCase(index), repository, packState, positions, downloads),
+            ObserveProvincesUseCase(
+                ObserveMapRegionsUseCase(LoadMapRegionIndexUseCase(index), repository, packState, positions, downloads),
+                ObserveElevationRegionsUseCase(
+                    ObserveMapRegionsUseCase(
+                        LoadMapRegionIndexUseCase(climbIndex),
+                        elevation,
+                        packState,
+                        positions,
+                        downloads,
+                    ),
+                ),
+                HasBarometerUseCase(FakePressureSource()),
+            ),
             downloads,
             DeleteMapRegionUseCase(repository, elevation, packState),
             ObserveMapMobileDataUseCase(packState),
             SetMapMobileDataUseCase(packState),
-            ObserveElevationRegionsUseCase(
-                ObserveMapRegionsUseCase(
-                    LoadMapRegionIndexUseCase(climbIndex),
-                    elevation,
-                    packState,
-                    positions,
-                    downloads,
-                ),
-            ),
             HasBarometerUseCase(FakePressureSource()),
         )
     }
 
     @Test
-    fun `province maps download, hide from the imported list and delete after asking`() = runTest {
+    fun `a province asks what to download, hides from the imported list and is deleted after asking`() = runTest {
         positions.lastPosition.value = TrailPoint(-7.8, 110.37)
         val viewModel = viewModel()
-        val region = viewModel.uiState.value.regions.single()
-        assertTrue(region.isHere)
-        assertEquals(MapRegionStatus.NOT_INSTALLED, region.status)
+        fun provinces() = viewModel.uiState.value.provinces
+        assertEquals(listOf("di-yogyakarta"), provinces().top.map { it.id })
+        assertEquals(listOf("bali"), provinces().others.map { it.id })
 
-        viewModel.onEvent(OfflineMapsUiEvent.DownloadRegion(DIY))
+        viewModel.onEvent(ProvinceEvent.Download(provinces().top.single()))
+        assertEquals("di-yogyakarta", provinces().choice?.id)
+        viewModel.onEvent(ProvinceEvent.Choose(ProvinceDownload.MAP_AND_CLIMBS))
 
-        assertEquals(MapRegionStatus.INSTALLED, viewModel.uiState.value.regions.single().status)
+        assertNull(provinces().choice)
+        assertEquals(mapOf(DIY.id to VERSION, DIY_CLIMBS.id to CLIMB_VERSION), packState.installed.value)
+        assertEquals(DIY.sizeBytes + DIY_CLIMBS.sizeBytes, viewModel.uiState.value.usedBytes)
         assertTrue(viewModel.uiState.value.importedMaps.isEmpty())
-        viewModel.onEvent(OfflineMapsUiEvent.AskDeleteRegion(DIY))
-        assertEquals(DIY, viewModel.uiState.value.regionDeleteCandidate)
-        viewModel.onEvent(OfflineMapsUiEvent.ConfirmDeleteRegion)
-        assertEquals(MapRegionStatus.NOT_INSTALLED, viewModel.uiState.value.regions.single().status)
 
-        viewModel.onEvent(OfflineMapsUiEvent.MobileData(true))
+        viewModel.onEvent(ProvinceEvent.AskDelete(provinces().top.single()))
+        assertEquals("di-yogyakarta", provinces().deleteCandidate?.id)
+        viewModel.onEvent(ProvinceEvent.ConfirmDelete)
+        assertTrue(provinces().all.all { it.stored.isEmpty() })
+        assertEquals(0L, viewModel.uiState.value.usedBytes)
+
+        viewModel.onEvent(ProvinceEvent.MobileData(true))
         assertTrue(viewModel.uiState.value.isMobileDataAllowed)
     }
 
     @Test
-    fun `climb data opens with the province here, downloads from a search and counts as used space`() = runTest {
-        positions.lastPosition.value = TrailPoint(-7.8, 110.37)
+    fun `climb data alone, then the map is added from a city search`() = runTest {
         val viewModel = viewModel()
-        fun climbs() = viewModel.uiState.value.elevation
-        assertEquals(listOf(DIY_CLIMBS), climbs().top.map { it.region })
-        assertEquals(listOf(BALI_CLIMBS), climbs().others.map { it.region })
+        fun match() = viewModel.uiState.value.provinces.matches.single().province
+        viewModel.onEvent(ProvinceEvent.Search("jogja"))
 
-        viewModel.onEvent(OfflineMapsUiEvent.SearchElevation("denpasar"))
-        assertEquals(BALI_CLIMBS, climbs().matches.single().state.region)
-        viewModel.onEvent(OfflineMapsUiEvent.DownloadRegion(BALI_CLIMBS))
+        viewModel.onEvent(ProvinceEvent.Download(match()))
+        viewModel.onEvent(ProvinceEvent.Choose(ProvinceDownload.CLIMBS))
+        assertEquals(setOf(DIY_CLIMBS.id), packState.installed.value.keys)
+        assertEquals(listOf(DIY), match().missing.map { it.region })
 
-        assertEquals(CLIMB_VERSION, packState.installed.value[BALI_CLIMBS.id])
-        assertEquals(BALI_CLIMBS.sizeBytes, viewModel.uiState.value.usedBytes)
-        viewModel.onEvent(OfflineMapsUiEvent.SearchElevation(""))
-        assertEquals(listOf(DIY_CLIMBS, BALI_CLIMBS), climbs().top.map { it.region })
+        viewModel.onEvent(ProvinceEvent.AddMissing(match()))
+        assertEquals(setOf(DIY_CLIMBS.id, DIY.id), packState.installed.value.keys)
+        viewModel.onEvent(ProvinceEvent.Search(""))
+        assertEquals(listOf("di-yogyakarta"), viewModel.uiState.value.provinces.top.map { it.id })
+    }
 
-        viewModel.onEvent(OfflineMapsUiEvent.AskDeleteRegion(BALI_CLIMBS))
-        viewModel.onEvent(OfflineMapsUiEvent.ConfirmDeleteRegion)
-        assertTrue(climbs().stored.isEmpty())
-        assertEquals(0L, viewModel.uiState.value.usedBytes)
+    @Test
+    fun `a pick that is too big asks again and the smaller one leaves no error behind`() = runTest {
+        val limit = settings.getRideSettings().offlineMapLimit.bytes
+        elevation.add("elevation-papua", limit - DIY.sizeBytes)
+        val viewModel = viewModel()
+        fun province() = viewModel.uiState.value.provinces.all.single { it.id == "di-yogyakarta" }
+
+        viewModel.onEvent(ProvinceEvent.Download(province()))
+        viewModel.onEvent(ProvinceEvent.Choose(ProvinceDownload.MAP_AND_CLIMBS))
+        assertEquals(MapDownload.Failed(MapPackError.TOTAL_LIMIT), province().download)
+
+        viewModel.onEvent(ProvinceEvent.Download(province()))
+        assertEquals("di-yogyakarta", viewModel.uiState.value.provinces.choice?.id)
+        viewModel.onEvent(ProvinceEvent.Choose(ProvinceDownload.MAP))
+        assertNull(province().download)
+        assertEquals(listOf(DIY_CLIMBS), province().missing.map { it.region })
     }
 
     @Test

@@ -27,11 +27,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.engine.map.MapCacheLimit
-import com.ridecomp.core.engine.map.MapDownload
 import com.ridecomp.core.engine.map.MapImportError
-import com.ridecomp.core.engine.map.MapPackError
-import com.ridecomp.core.engine.map.MapRegionState
-import com.ridecomp.core.engine.map.MapRegionStatus
 import com.ridecomp.core.engine.map.OfflineMap
 import com.ridecomp.core.engine.map.OfflineMapConfig
 import com.ridecomp.core.engine.map.OfflineMapLimit
@@ -56,7 +52,6 @@ import com.ridecomp.ui.component.ListCardRow
 import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SectionHeader
-import com.ridecomp.ui.component.SwitchRow
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
@@ -136,8 +131,7 @@ fun OfflineMapsScreen(
         ) {
             OnlineMapChoice(state.onlineMapMode) { onEvent(OfflineMapsUiEvent.OnlineMode(it)) }
             MapCacheSection(state, onEvent)
-            if (state.regions.isNotEmpty()) RegionMapsSection(state, onEvent)
-            if (state.elevation.regions.isNotEmpty()) ElevationSection(state, onEvent)
+            if (state.provinces.all.isNotEmpty()) ProvinceSection(state, onEvent)
             SectionHeader(stringResource(R.string.maps_offline_header), horizontalPadding = RideCompDimens.none)
             tipContent?.invoke()
             StorageCard(state, onEvent)
@@ -166,21 +160,7 @@ fun OfflineMapsScreen(
             HowToCard()
         }
     }
-    state.regionDeleteCandidate?.let { region ->
-        ConfirmDialog(
-            title = stringResource(
-                if (region.isElevation) R.string.elevation_delete_title else R.string.offline_maps_delete_title,
-                region.name,
-            ),
-            message = stringResource(
-                if (region.isElevation) R.string.elevation_delete_message else R.string.offline_maps_delete_message,
-            ),
-            confirmLabel = stringResource(R.string.offline_maps_delete),
-            dismissLabel = stringResource(R.string.backup_cancel),
-            onConfirm = { onEvent(OfflineMapsUiEvent.ConfirmDeleteRegion) },
-            onDismiss = { onEvent(OfflineMapsUiEvent.DismissDeleteRegion) },
-        )
-    }
+    ProvinceDialogs(state.provinces, onEvent)
     if (state.isClearCacheAsked) {
         ConfirmDialog(
             title = stringResource(R.string.maps_cache_clear_title),
@@ -257,131 +237,6 @@ private fun MapCacheSection(state: OfflineMapsUiState, onEvent: (OfflineMapsUiEv
             size = BigButtonSize.SECONDARY,
         )
     }
-}
-
-/**
- * Province maps (T11.12): the rider's region first, size and state, and download/resume, cancel, update or
- * delete; Wi‑Fi only unless mobile data is allowed.
- */
-@Composable
-private fun RegionMapsSection(state: OfflineMapsUiState, onEvent: (OfflineMapsUiEvent) -> Unit) {
-    SectionHeader(stringResource(R.string.maps_regions_header), horizontalPadding = RideCompDimens.none)
-    ListCard {
-        state.regions.forEachIndexed { index, region ->
-            RegionRow(region, hasDivider = index < state.regions.lastIndex, !state.isDownloading, onEvent)
-        }
-        SwitchRow(
-            label = stringResource(R.string.maps_regions_mobile_data),
-            description = stringResource(R.string.maps_regions_mobile_data_hint),
-            isChecked = state.isMobileDataAllowed,
-            onCheckedChange = { onEvent(OfflineMapsUiEvent.MobileData(it)) },
-        )
-    }
-}
-
-@Composable
-internal fun RegionRow(
-    state: MapRegionState,
-    hasDivider: Boolean,
-    canDownload: Boolean,
-    onEvent: (OfflineMapsUiEvent) -> Unit,
-    /** Cities found in the region (climb data search). */
-    places: String? = null,
-) {
-    val context = LocalContext.current
-    val colors = RideCompTheme.colors
-    val region = state.region
-    val size = Formatter.formatShortFileSize(context, region.sizeBytes)
-    val download = state.download
-    val detail = when (download) {
-        is MapDownload.Running -> stringResource(
-            R.string.maps_regions_downloading,
-            Formatter.formatShortFileSize(context, download.downloadedBytes),
-            size,
-        )
-        is MapDownload.Paused -> stringResource(R.string.maps_regions_paused, size)
-        is MapDownload.Failed -> stringResource(download.error.labelRes(), size)
-        null -> stringResource(state.status.labelRes(), size)
-    }
-    ListCardRow(
-        title = region.name,
-        subtitle = listOfNotNull(
-            places,
-            if (state.isHere) stringResource(R.string.maps_regions_here, detail) else detail,
-        ).joinToString("\n"),
-        hasDivider = hasDivider,
-        hasChevron = false,
-        leading = {
-            val tint = if (state.status == MapRegionStatus.INSTALLED) colors.ok else colors.textSecondary
-            val icon = if (region.isElevation) UiR.drawable.ic_mountain else UiR.drawable.ic_map
-            Icon(painterResource(icon), contentDescription = null, tint = tint)
-        },
-        trailing = { RegionActions(state, canDownload, onEvent) },
-    )
-}
-
-/**
- * Cancel while downloading; otherwise download when the map is missing or outdated, and delete whenever its
- * files are on the phone (also an outdated or same-named imported file, which must stay deletable).
- */
-@Composable
-private fun RegionActions(state: MapRegionState, canDownload: Boolean, onEvent: (OfflineMapsUiEvent) -> Unit) {
-    val region = state.region
-    val colors = RideCompTheme.colors
-    if (state.download is MapDownload.Running) {
-        IconSquareButton(
-            iconRes = UiR.drawable.ic_close,
-            contentDescription = stringResource(R.string.maps_regions_cancel, region.name),
-            onClick = { onEvent(OfflineMapsUiEvent.CancelRegion(region)) },
-        )
-        return
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs)) {
-        if (state.status != MapRegionStatus.INSTALLED) {
-            IconSquareButton(
-                iconRes = UiR.drawable.ic_download,
-                contentDescription = stringResource(
-                    if (region.isElevation) R.string.elevation_download else R.string.maps_regions_download,
-                    region.name,
-                ),
-                isEnabled = canDownload,
-                onClick = { onEvent(OfflineMapsUiEvent.DownloadRegion(region)) },
-                tint = colors.accent,
-            )
-        }
-        if (state.status != MapRegionStatus.NOT_INSTALLED) {
-            IconSquareButton(
-                iconRes = UiR.drawable.ic_trash,
-                contentDescription = stringResource(
-                    if (region.isElevation) R.string.elevation_delete_label else R.string.offline_maps_delete_label,
-                    region.name,
-                ),
-                onClick = { onEvent(OfflineMapsUiEvent.AskDeleteRegion(region)) },
-                tint = colors.danger,
-            )
-        }
-    }
-}
-
-/** What the rider can do about it; the rest is worth another try. */
-@StringRes
-private fun MapPackError.labelRes(): Int = when (this) {
-    MapPackError.TOTAL_LIMIT -> R.string.maps_regions_limit
-    MapPackError.NEEDS_WIFI -> R.string.maps_regions_needs_wifi
-    MapPackError.NO_NETWORK -> R.string.maps_regions_no_network
-    MapPackError.NO_SPACE -> R.string.maps_regions_no_space
-    MapPackError.RIDING,
-    MapPackError.DOWNLOAD_FAILED,
-    MapPackError.CHECKSUM,
-    MapPackError.INVALID_FILE,
-    -> R.string.maps_regions_failed
-}
-
-@StringRes
-private fun MapRegionStatus.labelRes(): Int = when (this) {
-    MapRegionStatus.NOT_INSTALLED -> R.string.maps_regions_not_installed
-    MapRegionStatus.INSTALLED -> R.string.maps_regions_installed
-    MapRegionStatus.UPDATE_AVAILABLE -> R.string.maps_regions_update
 }
 
 /** Most space all offline maps may use: 500 MB, 1 GB or 2 GB (T11.14, default 1 GB). */

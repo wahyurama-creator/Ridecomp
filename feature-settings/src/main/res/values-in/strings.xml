@@ -384,13 +384,11 @@
     <string name="maps_cache_clear_message">Peta yang pernah dilihat tidak tampil lagi tanpa internet sampai dibuka online lagi. Ride, rute, dan file peta offline tetap ada.</string>
     <string name="maps_regions_header">Peta per provinsi</string>
     <string name="maps_regions_here">Wilayahmu · %1$s</string>
-    <string name="maps_regions_not_installed">%1$s · belum diunduh</string>
-    <string name="maps_regions_installed">%1$s · tersimpan di HP</string>
-    <string name="maps_regions_update">%1$s · data peta lebih baru</string>
+    <string name="maps_regions_not_installed">peta %1$s</string>
     <string name="maps_regions_downloading">Mengunduh %1$s dari %2$s</string>
     <string name="maps_regions_paused">%1$s · dijeda, ketuk untuk lanjut</string>
     <string name="maps_regions_failed">%1$s · terhenti, ketuk untuk coba lagi</string>
-    <string name="maps_regions_download">Unduh peta %1$s</string>
+    <string name="maps_regions_download">Unduh %1$s</string>
     <string name="maps_regions_cancel">Batalkan unduhan %1$s</string>
     <string name="maps_regions_mobile_data">Unduh juga lewat data seluler</string>
     <string name="maps_regions_mobile_data_hint">Bila tidak dinyalakan, peta provinsi dan data tanjakan hanya diunduh lewat Wi‑Fi.</string>
@@ -399,6 +397,7 @@
     <string name="offline_maps_limit_label">Batas peta offline</string>
     <string name="offline_maps_limit_hint">Peta impor, peta provinsi, dan data tanjakan bersama-sama. Yang tidak muat tidak disimpan.</string>
     <string name="maps_regions_needs_wifi">%1$s · butuh Wi‑Fi, atau nyalakan \"Unduh juga lewat data seluler\"</string>
+    <string name="maps_regions_riding">%1$s · tidak saat ride, unduh setelah selesai</string>
     <string name="maps_regions_no_network">%1$s · tidak ada internet</string>
     <string name="maps_regions_no_space">%1$s · ruang HP tidak cukup</string>
     <string name="maps_regions_limit">%1$s · tidak muat dalam batas peta offline</string>
@@ -445,18 +444,33 @@
     <string name="display_theme_system_hint">Gelap atau terang mengikuti setelan HP-mu.</string>
 
     <!-- T27.3b -->
-    <string name="elevation_header">Data tanjakan per provinsi</string>
-    <string name="elevation_hint">Untuk HP tanpa barometer. Tanjakan ride dihitung ulang dari data ini setelah ride disimpan, karena ketinggian GPS sering meleset.</string>
+    <string name="elevation_source_label">Sumber data tanjakan: Copernicus</string>
     <string name="elevation_search">Cari provinsi atau kota</string>
     <string name="elevation_search_clear">Hapus pencarian</string>
     <string name="elevation_search_none">Tidak ada provinsi atau kota dengan nama itu. Coba nama provinsinya.</string>
     <string name="elevation_less">Tampilkan lebih sedikit</string>
-    <string name="elevation_barometer_title">Tidak perlu diunduh</string>
-    <string name="elevation_barometer_hint">HP ini punya barometer. Tanjakannya sudah dihitung dari tekanan udara.</string>
-    <string name="elevation_download">Unduh data tanjakan %1$s</string>
-    <string name="elevation_delete_label">Hapus data tanjakan %1$s</string>
-    <string name="elevation_delete_title">Hapus data tanjakan %1$s?</string>
-    <string name="elevation_delete_message">File data dihapus dari HP. Ride yang sudah tersimpan tidak berubah.</string>
+    <string name="elevation_barometer_hint">HP ini punya barometer, jadi data tanjakan tidak perlu diunduh.</string>
+
+    <!-- T27.4 -->
+    <string name="province_climbs_only">data tanjakan %1$s</string>
+    <string name="province_both_stored">Peta dan data tanjakan tersimpan</string>
+    <string name="province_map_stored">Peta tersimpan</string>
+    <string name="province_climbs_stored">Data tanjakan tersimpan</string>
+    <string name="province_update">%1$s · ada data lebih baru</string>
+    <string name="province_delete_label">Hapus %1$s</string>
+    <string name="province_delete_title">Hapus data %1$s?</string>
+    <string name="province_delete_message">Peta dan data tanjakan provinsi ini dihapus dari HP. Ride, rute, dan riwayat tetap ada.</string>
+    <string name="province_add_map">+ Peta (%1$s)</string>
+    <string name="province_add_climbs">+ Data tanjakan (%1$s)</string>
+    <string name="province_choice_title">Unduh %1$s</string>
+    <string name="province_choice_text">Pilih yang mau diunduh.</string>
+    <string name="province_choice_both">Peta dan data tanjakan</string>
+    <string name="province_choice_both_hint">Angka tanjakan ride lebih tepat daripada GPS.</string>
+    <string name="province_choice_map">Peta saja</string>
+    <string name="province_choice_map_hint">Tanjakan ride dihitung dari GPS, sering meleset.</string>
+    <string name="province_choice_climbs">Data tanjakan saja</string>
+    <string name="province_choice_climbs_hint">Untuk yang cukup memakai peta online.</string>
+    <string name="province_choice_download">Unduh %1$s</string>
     <plurals name="elevation_more">
         <item quantity="other">Lihat %1$d provinsi lain</item>
     </plurals>

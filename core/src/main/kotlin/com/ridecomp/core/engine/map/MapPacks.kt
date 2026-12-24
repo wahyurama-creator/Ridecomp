@@ -118,4 +118,9 @@ public data class MapRegionState(
     val isHere: Boolean,
     /** Size of its files on this phone; differs from the index while an update is waiting. */
     val storedBytes: Long = 0,
+    /** The index version a download brings. */
+    val version: String = "",
 )
+
+/** A region to download and the index [version] it is recorded with. */
+public data class MapPack(val region: MapRegion, val version: String)

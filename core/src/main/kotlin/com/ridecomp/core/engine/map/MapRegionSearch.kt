@@ -1,7 +1,7 @@
 package com.ridecomp.core.engine.map
 
-/** A region found by its own name, or by [places] in it (at most [MapRegionSearch.MAX_PLACES]). */
-public data class MapRegionMatch(val state: MapRegionState, val places: List<String>)
+/** A province found by its own name, or by [places] in it (at most [MapRegionSearch.MAX_PLACES]). */
+public data class MapRegionMatch(val province: Province, val places: List<String>)
 
 /** Finds regions by province, city or regency without internet (T27.3b, D-255). */
 public object MapRegionSearch {
@@ -10,19 +10,19 @@ public object MapRegionSearch {
     private const val SHORT_REGENCY = "kab"
     private val KIND = Regex("^(Kota|Kab\\.) ")
 
-    /** Regions named like [query] first, then those with a place starting with it, then the rest. */
-    public fun find(query: String, regions: List<MapRegionState>): List<MapRegionMatch> {
+    /** Provinces named like [query] first, then those with a place starting with it, then the rest. */
+    public fun find(query: String, provinces: List<Province>): List<MapRegionMatch> {
         val wanted = query.simplified().replace(LONG_REGENCY, SHORT_REGENCY)
         if (wanted.isEmpty()) return emptyList()
-        val (byName, others) = regions.partition { wanted in it.region.name.simplified() }
-        val byPlace = others.mapNotNull { state ->
-            val (starting, containing) = state.region.places
+        val (byName, others) = provinces.partition { wanted in it.name.simplified() }
+        val byPlace = others.mapNotNull { province ->
+            val (starting, containing) = province.places
                 .filter { wanted in it.simplified() }
                 .partition { it.startsWithName(wanted) }
             val places = (starting + containing).take(MAX_PLACES)
-            if (places.isEmpty()) null else MapRegionMatch(state, places) to starting.isEmpty()
+            if (places.isEmpty()) null else MapRegionMatch(province, places) to starting.isEmpty()
         }
-        return byName.sortedBy { !it.region.name.startsWithName(wanted) }.map { MapRegionMatch(it, emptyList()) } +
+        return byName.sortedBy { !it.name.startsWithName(wanted) }.map { MapRegionMatch(it, emptyList()) } +
             byPlace.sortedBy { it.second }.map { it.first }
     }
 
