@@ -4,10 +4,7 @@
 
 ## Lanjut dari sini
 - **Branch kerja:** `development` (`main` khusus rilis, berhenti di T21.2). T21.3, T21.4, Fase 22, 23, 26–29 baru ada di `development`; rilis terakhir 0.11.0. Catatan lama di bawah yang menyebut T21.3–Fase 22 "di `main`" ditulis sebelum strategi branch D-200.
-- **Sedang dikerjakan:** T27.3 koreksi tanjakan, belum ada kode app. Uji awalnya selesai: data kecil (±0,9 MB untuk DI Yogyakarta), tepat di jalan
-  menanjak, lemah di jembatan ([Uji awal](phase/phase27-advanced-maps/T27.3-koreksi-tanjakan/EVALUATION.md), skrip di [`scripts/dem`](../scripts/dem/README.md)).
-- **Menunggu pemilik:** file FIT/GPX ride D-148 (sekitar 2026-11-22, 9,5 km, Strava 17 m) dari HP realme. Hasilnya menentukan T27.3 dilanjutkan atau dibatalkan.
-  File hanya dipakai lokal, jangan di-commit (repo publik).
+- **Sedang dikerjakan:** T27.3 koreksi tanjakan (D-252, dibagi a/b/c). T27.3a (paket `.rcel` dan mesin hitung di `:core`) selesai ([Report](phase/phase27-advanced-maps/T27.3-koreksi-tanjakan/REPORT-T27.3a.md)). Sekarang T27.3b di branch `feature/T27.3b-unduh-data-tanjakan`: 38 provinsi dengan pencarian provinsi/kota ([mockup](https://claude.ai/artifact/E7zLd7yEQnLEyyHL812Wvg)); unggah paket ke GitHub masih harus disetujui pemilik. File ride pemilik jangan di-commit (repo publik).
 - **Task terakhir:** T26.3 saran hujan di Latihan, diterima pemilik 2026-12-24, di `development` ([Report](phase/phase26-weather/T26.3-saran-cuaca-latihan/REPORT.md)).
 - **Perlu HP fisik:** T28.2 uji baterai ride panjang, termasuk panas dan baterai pembaruan ramalan (T26.2).
 - **Wajib sebelum rilis:** satu Phase Gate gabungan untuk semua yang belum dirilis, termasuk Fase 26 (lokasi ±1 km ke Open-Meteo) dan 27: CVE, lisensi, update tooling, MobSF, threat model, uji HP fisik.

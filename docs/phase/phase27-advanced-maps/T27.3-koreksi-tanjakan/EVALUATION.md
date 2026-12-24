@@ -1,6 +1,6 @@
 ---
 Phase: phase27-advanced-maps
-Status: menunggu file ride pemilik
+Status: menunggu keputusan pemilik
 Depends on: T27.2 (pilihan sumber data)
 Related: D-148 (kasus 698 m vs 17 m)
 ---
@@ -8,7 +8,7 @@ Related: D-148 (kasus 698 m vs 17 m)
 # Uji awal — T27.3: ukuran dan ketepatan Copernicus GLO-30
 
 **Tanggal:** 2026-12-24
-**Status:** Ukuran terbukti kecil. Ketepatan baik di jalan biasa, kurang baik di jembatan. Belum diuji dengan ride D-148. Belum ada kode app.
+**Status:** Ukuran terbukti kecil. Ketepatan baik di jalan biasa dan di satu ride sungguhan (§5), kurang baik di jembatan. Ride D-148 sendiri tidak tersedia. Belum ada kode app.
 
 ## 1. Ukuran
 Kotak yang menutup DI Yogyakarta (0,67° × 0,84°), dibulatkan, disimpan sebagai selisih antartitik, lalu dikompres:
@@ -44,3 +44,23 @@ RideComp ±273 m setelah perbaikan). File itu sudah dihapus setelah analisis D-1
 ## 4. Langkah berikutnya
 1. Pemilik mengekspor ride D-148 sebagai FIT atau GPX. File hanya dipakai lokal dan tidak di-commit.
 2. Hitung tanjakannya dengan 60 m / 0,5 m. Bila jelas lebih dekat ke 17 m daripada ±273 m, lanjut ke desain. Bila tidak, koreksi tidak dibuat.
+
+## 5. Uji dengan ride sungguhan (2026-12-24)
+Pemilik mengirim ride lain, bukan ride D-148: ±18 km, direkam app Strava, tanjakan 116 m menurut filenya. Ketinggian di file itu menjadi acuan.
+Data 60 m, dibulatkan 0,5 m; angka = tanjakan pada ambang 3 / 5 m:
+
+| Bagian | File Strava | DEM, rata-rata 100 m | DEM, rata-rata 200 m |
+|---|---|---|---|
+| Seluruh ride | 120 / 117 m | 129 / 125 m | **119 / 112 m** |
+| 9 km pertama, hampir datar | 18 / 18 m | 22 / 18 m | **16 / 12 m** |
+| 5,5 km berbukit | 99 / 99 m | 107 / 107 m | **103 / 100 m** |
+| 3,7 km terakhir, datar | 3 / 0 m | 0 / 0 m | 0 / 0 m |
+
+- Beda ketinggian file dengan DEM: median 0,8 m, 90% titik antara −7 dan +4 m.
+- Posisi GPS yang digeser ±5–20 m mengubah hasil seluruh ride menjadi 111–125 m.
+- Bagian datar mirip kasus D-148. Di sana DEM meleset paling banyak 6 m, sedangkan ride D-148 dari ketinggian GPS masih kelebihan ±256 m.
+
+**Batasnya:** satu ride. Tidak diketahui apakah Strava sudah mengoreksi ketinggian di file itu. Rata-rata 200 m dipilih setelah melihat data ini,
+jadi perlu dipastikan dengan ride lain.
+
+**Kesimpulan:** cukup untuk melanjutkan ke rencana T27.3 tanpa ride D-148.
