@@ -13,6 +13,8 @@ import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBestEffortRepository
+import com.ridecomp.core.testing.FakePressureSource
+import com.ridecomp.core.testing.FakeTerrainSource
 import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import kotlin.test.Test
@@ -46,6 +48,7 @@ class BestEffortUseCasesTest {
         listOf(BestEffortsStep(efforts, evaluate, kindOf)),
         AnalysisRequests(),
         logger,
+        CorrectRideClimbUseCase(FakeTerrainSource(), analysis, FakePressureSource()),
     )
 
     /** A finished ride of 1.2 km at a constant [speedMps]. */
@@ -132,6 +135,7 @@ class BestEffortUseCasesTest {
             listOf(BestEffortsStep(failingRepository, evaluate, kindOf)),
             AnalysisRequests(),
             logger,
+            CorrectRideClimbUseCase(FakeTerrainSource(), analysis, FakePressureSource()),
         )
 
         failingAnalyze()

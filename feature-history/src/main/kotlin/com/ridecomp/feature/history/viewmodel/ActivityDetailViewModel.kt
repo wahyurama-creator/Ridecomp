@@ -6,6 +6,7 @@ import com.ridecomp.core.config.Units
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.GuideTip
 import com.ridecomp.core.model.Lap
+import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.StravaStatus
 import com.ridecomp.core.model.StravaUpload
 import com.ridecomp.core.model.UnitSystem
@@ -14,6 +15,8 @@ import com.ridecomp.core.usecase.ActivityAnalysis
 import com.ridecomp.core.usecase.AnalysisSectionKind
 import com.ridecomp.core.usecase.AnalysisStatKind
 import com.ridecomp.core.usecase.ChartPoint
+import com.ridecomp.core.usecase.ClimbData
+import com.ridecomp.core.usecase.ClimbRecalculation
 import com.ridecomp.core.usecase.ComparableRides
 import com.ridecomp.core.usecase.DeleteActivityUseCase
 import com.ridecomp.core.usecase.DismissTipUseCase
@@ -26,12 +29,14 @@ import com.ridecomp.core.usecase.HrMaxSource
 import com.ridecomp.core.usecase.LoadActivityAnalysisUseCase
 import com.ridecomp.core.usecase.LoadWorkoutResultUseCase
 import com.ridecomp.core.usecase.ObserveActivityUseCase
+import com.ridecomp.core.usecase.ObserveClimbDataUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveStravaStatusUseCase
 import com.ridecomp.core.usecase.ObserveStravaUploadUseCase
 import com.ridecomp.core.usecase.QueueStravaUploadUseCase
+import com.ridecomp.core.usecase.RecalculateRideClimbUseCase
 import com.ridecomp.core.usecase.SaveActivityFileUseCase
 import com.ridecomp.core.usecase.SaveRideAsRouteUseCase
 import com.ridecomp.core.usecase.ShareActivityFileUseCase
@@ -52,8 +57,11 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -92,6 +100,11 @@ data class ActivityDetailUiState(
     val workoutResult: WorkoutResult? = null,
     /** The rides on the same route (T29.2); null for a ride that cannot be compared. */
     val comparable: ComparableRides? = null,
+    /** Climb data where the ride started (T27.3c); null without GPS, outside the provinces or not needed. */
+    val climbData: ClimbData? = null,
+    val isClimbCalculating: Boolean = false,
+    /** How the last recalculation ended; null before it and once other climb data is stored. */
+    val climbResult: ClimbRecalculation? = null,
 ) {
     val hasHeartRate: Boolean get() = sections.any { it.kind == AnalysisSectionKind.HEART_RATE }
 
@@ -143,6 +156,9 @@ sealed interface ActivityDetailUiEvent {
     /** "Jangan tampilkan lagi" on the heart-rate sensor card (T11.5). */
     data object DismissHeartRateTip : ActivityDetailUiEvent
 
+    /** "Hitung ulang tanjakan" from the downloaded climb data (T27.3c). */
+    data object RecalculateClimb : ActivityDetailUiEvent
+
     data object MessageShown : ActivityDetailUiEvent
 }
 
@@ -167,6 +183,8 @@ data class ActivityDetailUseCases(
     val saveAsRoute: SaveRideAsRouteUseCase,
     val loadWorkoutResult: LoadWorkoutResultUseCase,
     val getComparable: GetComparableRidesUseCase,
+    val observeClimbData: ObserveClimbDataUseCase,
+    val recalculateClimb: RecalculateRideClimbUseCase,
 )
 
 /** Activity detail (T1.13): totals, charts, laps; export/share FIT & GPX (T1.14); delete. */
@@ -203,6 +221,7 @@ class ActivityDetailViewModel(
     private val dismissTip = useCases.dismissTip
     private val saveAsRoute = useCases.saveAsRoute
     private val getComparable = useCases.getComparable
+    private val recalculateClimb = useCases.recalculateClimb
     private var comparableJob: Job? = null
 
     init {
@@ -227,9 +246,22 @@ class ActivityDetailViewModel(
             strava.observeUpload(activityId).collect { upload -> updateState { copy(stravaUpload = upload) } }
         }
         viewModelScope.launch {
-            useCases.observeSettings().collect { settings ->
-                updateState { copy(unitSystem = settings.unitSystem) }
-                loadDetails(settings.unitSystem)
+            // The totals change when the climb is worked out again, also right after the ride is saved.
+            combine(
+                useCases.observeSettings().map { it.unitSystem }.distinctUntilChanged(),
+                observeActivity(activityId).mapNotNull { it?.totals }.distinctUntilChanged(),
+                ::Pair,
+            ).collect { (unitSystem, totals) ->
+                updateState { copy(unitSystem = unitSystem) }
+                loadDetails(unitSystem, totals)
+            }
+        }
+        if (!useCases.hasBarometer()) {
+            viewModelScope.launch {
+                val start = uiState.mapNotNull { it.route.firstOrNull() }.first()
+                useCases.observeClimbData(start.latDeg, start.lonDeg).collect { data ->
+                    updateState { copy(climbData = data, climbResult = null) }
+                }
             }
         }
     }
@@ -249,6 +281,7 @@ class ActivityDetailViewModel(
                 sendEffect(ActivityDetailEffect.Deleted)
             }
             ActivityDetailUiEvent.MessageShown -> updateState { copy(message = null) }
+            ActivityDetailUiEvent.RecalculateClimb -> recalculate()
             ActivityDetailUiEvent.UploadToStrava -> viewModelScope.launch { strava.queueUpload(activityId) }
             ActivityDetailUiEvent.DismissHeartRateTip -> viewModelScope.launch { dismissTip(GuideTip.HEART_RATE_ZONES) }
             ActivityDetailUiEvent.SaveAsRoute -> runFileAction(FileMessage.ROUTE_SAVED, FileMessage.ROUTE_FAILED) {
@@ -265,11 +298,19 @@ class ActivityDetailViewModel(
         }
     }
 
-    private suspend fun loadDetails(unitSystem: UnitSystem) {
+    private fun recalculate() {
+        if (uiState.value.isClimbCalculating) return
+        updateState { copy(isClimbCalculating = true) }
+        viewModelScope.launch {
+            val result = recalculateClimb(activityId)
+            updateState { copy(isClimbCalculating = false, climbResult = result) }
+        }
+    }
+
+    private suspend fun loadDetails(unitSystem: UnitSystem, totals: RideTotals) {
         val laps = getLaps(activityId).toImmutableList()
         // Downsampling, section numbers and conversion are CPU work: off the main thread (02-DESIGN §6).
         // The ride's own totals (moving average, max) feed the sections, so both show the same numbers.
-        val totals = observeActivity(activityId).first()?.totals
         val (analysis, sections, route) = withContext(dispatchers.default) {
             val analysis = loadAnalysis(activityId, totals)
             Triple(analysis, analysis.toSections(unitSystem), analysis.points.toRoute())

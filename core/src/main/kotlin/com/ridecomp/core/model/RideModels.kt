@@ -1,5 +1,7 @@
 package com.ridecomp.core.model
 
+import com.ridecomp.core.engine.elevation.TerrainClimb
+
 /** One GPS fix as delivered by a [com.ridecomp.core.source.LocationSource]. */
 public data class LocationFix(
     val timeMs: Long,
@@ -164,6 +166,8 @@ public data class Activity(
     val bikeId: Long? = null,
     /** Earlier ride raced as a ghost (T29.1a); that ride may be deleted since. */
     val ghostActivityId: Long? = null,
+    /** Climb by GPS, once [totals] have the terrain's instead (T27.3c). */
+    val gpsClimb: TerrainClimb? = null,
     /** The workout as it was when the ride started (T23.3a); only read by `ActivityRepository.get`. */
     val workout: Workout? = null,
 )

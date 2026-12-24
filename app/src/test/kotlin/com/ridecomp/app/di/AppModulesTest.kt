@@ -56,6 +56,7 @@ import com.ridecomp.core.source.SafetyMessages
 import com.ridecomp.core.source.SmsGateway
 import com.ridecomp.core.source.StravaAccountStore
 import com.ridecomp.core.source.StravaApi
+import com.ridecomp.core.source.TerrainSource
 import com.ridecomp.core.source.TrainingReminderScheduler
 import com.ridecomp.core.source.WeatherSource
 import com.ridecomp.core.testing.FakeAccelerometerSource
@@ -106,6 +107,7 @@ import com.ridecomp.core.testing.FakeSmsGateway
 import com.ridecomp.core.testing.FakeStravaAccountStore
 import com.ridecomp.core.testing.FakeStravaApi
 import com.ridecomp.core.testing.FakeStravaUploadRepository
+import com.ridecomp.core.testing.FakeTerrainSource
 import com.ridecomp.core.testing.FakeTrainingGoalRepository
 import com.ridecomp.core.testing.FakeTrainingPlanRepository
 import com.ridecomp.core.testing.FakeTrainingReminderScheduler
@@ -243,6 +245,7 @@ class AppModulesTest {
         single<MapRegionIndexSource> { FakeMapRegionIndexSource() }
         single<MapRegionIndexSource>(ELEVATION_INDEX) { FakeMapRegionIndexSource() }
         single<ElevationPackRepository> { FakeElevationPackRepository() }
+        single<TerrainSource> { FakeTerrainSource() }
         single<MapPackStateRepository> { FakeMapPackStateRepository() }
         single<RidePositionRepository> { FakeRidePositionRepository() }
         single<BestEffortRepository> { FakeBestEffortRepository(get()) }

@@ -60,4 +60,7 @@ data class ActivityEntity(
     @ColumnInfo(name = "ghost_activity_id") val ghostActivityId: Long? = null,
     /** Moving time over the followed route (v16, D-228); null = not measured, negative = route not covered. */
     @ColumnInfo(name = "route_moving_ms") val routeMovingMs: Long? = null,
+    /** Climb by GPS (v17, T27.3c) once `ascent_m`/`descent_m` come from the terrain; null = they are the originals. */
+    @ColumnInfo(name = "gps_ascent_m") val gpsAscentM: Double? = null,
+    @ColumnInfo(name = "gps_descent_m") val gpsDescentM: Double? = null,
 )

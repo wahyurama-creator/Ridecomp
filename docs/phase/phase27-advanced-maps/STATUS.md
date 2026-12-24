@@ -7,8 +7,9 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [ ] T27.0 Reroute otomatis. · Status: pending
 - [x] T27.1 Heatmap pribadi. · Status: di-merge 2026-12-24 atas delegasi pemilik, belum dicek pemilik ([Report](T27.1-peta-semua-ride/REPORT.md), [Bugs](T27.1-peta-semua-ride/BUGS.md))
 - [x] T27.2 Evaluasi sumber data DEM offline. · Status: disetujui pemilik 2026-12-24, Copernicus GLO-30 (D-247) ([Evaluasi](T27.2-evaluasi-data-ketinggian/EVALUATION.md))
-- [ ] T27.3 Koreksi tanjakan dengan DEM (D-148). · Status: rencana disetujui pemilik 2026-12-24 (D-252) ([Uji awal](T27.3-koreksi-tanjakan/EVALUATION.md))
+- [x] T27.3 Koreksi tanjakan dengan DEM (D-148). · Status: selesai 2026-12-24 (D-252) ([Uji awal](T27.3-koreksi-tanjakan/EVALUATION.md))
   - [x] T27.3a Paket ketinggian dan mesin hitung. · Status: selesai 2026-12-24 ([Report](T27.3-koreksi-tanjakan/REPORT-T27.3a.md))
   - [x] T27.3b Unduh paket. · Status: diterima pemilik 2026-12-24 ([Report](T27.3-koreksi-tanjakan/REPORT-T27.3b.md), [Bugs](T27.3-koreksi-tanjakan/BUGS.md))
-  - [ ] T27.3c Hitung ulang tanjakan ride. · Status: in-progress, mockup
+  - [x] T27.3c Hitung ulang tanjakan ride. · Status: diterima pemilik 2026-12-24 ([Report](T27.3-koreksi-tanjakan/REPORT-T27.3c.md), [Bugs](T27.3-koreksi-tanjakan/BUGS.md))
+- [ ] T27.5 Redesain halaman detail ride. · Status: in-progress, mockup
 - [ ] T27.4 Peta offline untuk 38 provinsi. · Status: pending, setelah T27.3

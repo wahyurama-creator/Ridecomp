@@ -116,8 +116,10 @@ fun RideChart(
                 bottom = size.height - textHeight - gapPx,
             )
             drawText(unitLayout, topLeft = Offset(0f, 0f))
-            drawGrid(plot, chart, yLayouts, colors.divider)
-            drawXLabels(plot, chart, xLayouts, gapPx, colors.divider)
+            // Clearer than a divider, which almost disappears on the dark theme.
+            val gridColor = colors.textTertiary.copy(alpha = GRID_ALPHA)
+            drawGrid(plot, chart, yLayouts, gridColor)
+            drawXLabels(plot, chart, xLayouts, gapPx, gridColor)
             if (background != null && backgroundRange != null) {
                 val shade = colors.textTertiary.copy(alpha = BACKGROUND_ALPHA)
                 drawArea(background, plot, chart.minX, chart.width, backgroundRange, shade, null)
@@ -329,6 +331,7 @@ private fun List<ChartValue>.nearest(chart: ChartLayout, fraction: Double): Char
 private fun format(value: Double, decimals: Int, locale: Locale): String =
     String.format(locale, "%.${decimals}f", value)
 
+private const val GRID_ALPHA = 0.25f
 private const val FILL_ALPHA = 0.28f
 private const val FILL_OVER_BACKGROUND_ALPHA = 0.55f
 private const val BACKGROUND_ALPHA = 0.16f

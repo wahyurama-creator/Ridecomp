@@ -172,6 +172,24 @@ class MapPackUseCasesTest {
     }
 
     @Test
+    fun `climb data is offered where the ride started and any pack around it will do`() = runTest {
+        index.index = MapRegionIndex(1, VERSION, listOf(JATENG, DIY).map { it.copy(id = "elevation-${it.id}") })
+        val downloads = downloads()
+        val climbData = ObserveClimbDataUseCase(ObserveElevationRegionsUseCase(regions(downloads)))
+        assertNull(climbData(-6.2, 106.8).first())
+        val before = climbData(-7.8, 110.37).first()
+        assertEquals("elevation-di-yogyakarta" to false, before?.let { it.region.id to it.isStored })
+
+        // Central Java's box holds Yogyakarta too.
+        downloads.start(index.index.regions.first(), VERSION)
+        advanceUntilIdle()
+
+        val after = climbData(-7.8, 110.37).first()
+        assertEquals("elevation-di-yogyakarta" to true, after?.let { it.region.id to it.isStored })
+        assertEquals(setOf("elevation-jawa-tengah"), after?.stored)
+    }
+
+    @Test
     fun `mobile data needs permission, a ride or no network blocks, a bad file fails`() = runTest {
         val downloads = downloads()
         network.status.value = NetworkStatus(isConnected = true, isUnmetered = false)

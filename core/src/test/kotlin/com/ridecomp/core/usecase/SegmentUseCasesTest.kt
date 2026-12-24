@@ -9,7 +9,9 @@ import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakePressureSource
 import com.ridecomp.core.testing.FakeSegmentRepository
+import com.ridecomp.core.testing.FakeTerrainSource
 import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.util.Outcome
@@ -49,6 +51,7 @@ class SegmentUseCasesTest {
         listOf(otherStep, SegmentsStep(segments, dispatchers)),
         requests,
         RecordingLogger(),
+        CorrectRideClimbUseCase(FakeTerrainSource(), analysis, FakePressureSource()),
     )
 
     private fun lat(y: Double) = LAT0 + y / M_PER_DEG
@@ -146,7 +149,14 @@ class SegmentUseCasesTest {
             }
         }
 
-        AnalyzeActivitiesUseCase(analysis, readTrack, listOf(lowering), requests, RecordingLogger())()
+        AnalyzeActivitiesUseCase(
+            analysis,
+            readTrack,
+            listOf(lowering),
+            requests,
+            RecordingLogger(),
+            CorrectRideClimbUseCase(FakeTerrainSource(), analysis, FakePressureSource()),
+        )()
 
         assertEquals(2, runs)
         assertEquals(AnalysisConfig.VERSION, activities.analyzedVersions[1])

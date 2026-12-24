@@ -110,6 +110,14 @@
     <string name="detail_info_speed">The average counts only the time you were moving; stops are left out (total time includes them). The maximum is filtered so GPS jumps do not count. The grey area behind the chart is the elevation.</string>
     <string name="detail_info_elevation">Elevation gain and descent add up every climb and drop of the ride. The chart covers just the range of the ride, with a little room above and below, so the shape of the climbs shows.</string>
     <string name="detail_ascent_estimated">Estimated from GPS: this phone has no barometer, so climbing can be much higher than it really was.</string>
+    <string name="detail_ascent_terrain">Climb and descent worked out from terrain data. By GPS: up %1$s, down %2$s.</string>
+    <string name="detail_climb_recalculate">Work out the climb again</string>
+    <string name="detail_climb_calculating">Working it out…</string>
+    <string name="detail_climb_download">Download climb data</string>
+    <string name="detail_climb_download_here">%1$s · %2$s, then work it out here</string>
+    <string name="detail_climb_download_more">Choose a province on the Maps screen</string>
+    <string name="detail_climb_outside">Could not be worked out: part of the ride is outside the climb data on this phone. Also download the other provinces you rode through. The ride is unchanged.</string>
+    <string name="detail_climb_failed">Could not be worked out this time. The ride is unchanged.</string>
     <string name="detail_info_heart_rate">From the heart rate sensor connected during the ride. A gap in the chart means the sensor dropped out for a while.</string>
     <string name="detail_info_power">From a power meter or smart trainer. NP (normalized power) weighs the hard efforts more, so it is closer to how hard the ride felt than the plain average.</string>
     <string name="detail_info_cadence">Pedal turns per minute. The average counts only while pedaling; coasting is left out.</string>

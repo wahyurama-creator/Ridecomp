@@ -1,5 +1,6 @@
 package com.ridecomp.data.mapper
 
+import com.ridecomp.core.engine.elevation.TerrainClimb
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.Lap
@@ -73,6 +74,7 @@ internal fun ActivityEntity.toDomain(): Activity? = status.toActivityStatus()?.l
         fitExportedAtMs = fitExportedAt,
         bikeId = bikeId,
         ghostActivityId = ghostActivityId,
+        gpsClimb = gpsAscentM?.let { TerrainClimb(it, gpsDescentM ?: 0.0) },
     )
 }
 

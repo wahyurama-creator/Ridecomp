@@ -1,5 +1,6 @@
 package com.ridecomp.data.repository
 
+import com.ridecomp.core.engine.elevation.TerrainClimb
 import com.ridecomp.core.repository.ActivityAnalysisRepository
 import com.ridecomp.core.repository.PendingAnalysis
 import com.ridecomp.data.db.dao.ActivityDao
@@ -18,5 +19,9 @@ class ActivityAnalysisRepositoryImpl(private val activityDao: ActivityDao) : Act
 
     override suspend fun resetAnalysis(toVersion: Int) {
         activityDao.lowerAnalysisVersion(toVersion)
+    }
+
+    override suspend fun saveTerrainClimb(activityId: Long, climb: TerrainClimb) {
+        activityDao.setTerrainClimb(activityId, climb.ascentM, climb.descentM)
     }
 }

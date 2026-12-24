@@ -83,11 +83,11 @@ class ActivityRepositoryImpl(
     }
 
     override suspend fun rename(activityId: Long, name: String) {
-        modify(activityId) { it.copy(name = name) }
+        activityDao.setName(activityId, name)
     }
 
     override suspend fun markFitExported(activityId: Long, fitPath: String, atMs: Long) {
-        modify(activityId) { it.copy(fitPath = fitPath, fitExportedAt = atMs) }
+        activityDao.setFitExported(activityId, fitPath, atMs)
     }
 
     override suspend fun get(activityId: Long): Activity? = withContext(dispatchers.default) {
@@ -120,6 +120,7 @@ class ActivityRepositoryImpl(
 
     override suspend fun getSampleCount(activityId: Long): Int = trackPointDao.count(activityId)
 
+    /** Only while the ride is recorded: nothing else writes to it then. */
     private suspend fun modify(activityId: Long, change: (ActivityEntity) -> ActivityEntity) {
         activityDao.getById(activityId)?.let { activityDao.update(change(it)) }
     }

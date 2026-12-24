@@ -4,9 +4,11 @@ import android.content.Context
 import com.ridecomp.core.engine.elevation.ElevationBytes
 import com.ridecomp.core.engine.elevation.ElevationPack
 import com.ridecomp.core.engine.elevation.StoredElevationPack
+import com.ridecomp.core.engine.elevation.TerrainHeights
 import com.ridecomp.core.repository.ElevationPackRepository
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.source.Logger
+import com.ridecomp.core.source.TerrainSource
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -21,6 +23,7 @@ class AndroidElevationPackStore(
     private val dispatchers: DispatcherProvider,
     private val logger: Logger,
 ) : ElevationPackRepository,
+    TerrainSource,
     PackFiles {
     private val packs = MutableStateFlow<List<StoredElevationPack>>(emptyList())
 
@@ -61,6 +64,25 @@ class AndroidElevationPackStore(
 
     override fun allocatableBytes(): Long = context.allocatableBytes(directory)
 
+    override suspend fun <T : Any> read(use: (TerrainHeights) -> T?): T? = withContext(dispatchers.io) {
+        val files = mutableListOf<RandomAccessFile>()
+        try {
+            val packs = packFiles().mapNotNull { file ->
+                ElevationPack.open(RandomAccessFile(file, "r").also(files::add).asElevationBytes())
+            }
+            if (packs.isEmpty()) {
+                null
+            } else {
+                use { latDeg, lonDeg -> packs.firstNotNullOfOrNull { it.heightM(latDeg, lonDeg) } }
+            }
+        } finally {
+            files.forEach { it.close() }
+        }
+    }
+
+    private fun packFiles(): List<File> =
+        directory.listFiles { file -> file.name.endsWith(ElevationPack.FILE_EXTENSION) }.orEmpty().toList()
+
     private fun isPack(file: File): Boolean = try {
         RandomAccessFile(file, "r").use { ElevationPack.open(it.asElevationBytes()) != null }
     } catch (error: IOException) {
@@ -70,7 +92,7 @@ class AndroidElevationPackStore(
 
     private suspend fun refresh() {
         packs.value = withContext(dispatchers.io) {
-            directory.listFiles { file -> file.name.endsWith(ElevationPack.FILE_EXTENSION) }.orEmpty()
+            packFiles()
                 .map { StoredElevationPack(it.name.removeSuffix(ElevationPack.FILE_EXTENSION), it.length()) }
                 .sortedBy { it.name }
         }

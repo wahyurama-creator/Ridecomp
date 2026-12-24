@@ -133,6 +133,8 @@ fun ActivityDetailRoute(
     onOpenWorkoutResult: () -> Unit = {},
     /** Comparison with another ride on the route (T29.2); null when this is the only one. */
     onCompare: (otherId: Long?) -> Unit = {},
+    /** Climb data is downloaded on the Maps screen (T27.3c). */
+    onOpenMaps: () -> Unit = {},
     viewModel: ActivityDetailViewModel = koinViewModel { parametersOf(activityId) },
 ) {
     val context = LocalContext.current
@@ -169,6 +171,7 @@ fun ActivityDetailRoute(
         resultsContent = resultsContent,
         onOpenWorkoutResult = onOpenWorkoutResult,
         onCompare = onCompare,
+        onOpenMaps = onOpenMaps,
         onOpenStravaActivity = { stravaId ->
             try {
                 context.startActivity(
@@ -210,6 +213,8 @@ fun ActivityDetailScreen(
     onOpenWorkoutResult: () -> Unit = {},
     /** Comparison with another ride on the route (T29.2); null when this is the only one. */
     onCompare: (otherId: Long?) -> Unit = {},
+    /** Climb data is downloaded on the Maps screen (T27.3c). */
+    onOpenMaps: () -> Unit = {},
 ) {
     val activity = state.activity
     ScreenScaffold(
@@ -252,7 +257,7 @@ fun ActivityDetailScreen(
                     }
                     onShareCard?.let { item(key = ITEM_SHARE) { ShareCardEntry(it) } }
                     items(state.sections, key = { it.kind }) { section ->
-                        SectionItem(state, section, format, onOpenProfile)
+                        SectionItem(state, section, format, onEvent, onOpenProfile, onOpenMaps)
                     }
                     state.powerZones?.takeIf { it.isEstimatedPower }?.let { zones ->
                         item(key = ITEM_ESTIMATED_POWER_ZONES) { EstimatedPowerZonesCard(zones, format, onOpenProfile) }
@@ -449,7 +454,9 @@ private fun SectionItem(
     state: ActivityDetailUiState,
     section: DetailSection,
     format: UnitFormatter,
+    onEvent: (ActivityDetailUiEvent) -> Unit,
     onOpenProfile: () -> Unit,
+    onOpenMaps: () -> Unit,
 ) {
     // Elevation in grey behind speed, as on printed ride summaries.
     val background = state.sections.takeIf { section.kind == AnalysisSectionKind.SPEED }
@@ -460,13 +467,8 @@ private fun SectionItem(
             AnalysisSectionKind.POWER -> state.powerZones?.takeUnless { it.isEstimatedPower }?.let {
                 PowerZonesBlock(it, format, hasHeading = true, onOpenProfile = onOpenProfile)
             }
-            AnalysisSectionKind.ELEVATION -> if (state.isAscentEstimated) {
-                Text(
-                    text = stringResource(R.string.detail_ascent_estimated),
-                    style = RideCompTheme.typography.caption,
-                    color = RideCompTheme.colors.textSecondary,
-                )
-            }
+            AnalysisSectionKind.ELEVATION ->
+                ClimbFooter(state, format, { onEvent(ActivityDetailUiEvent.RecalculateClimb) }, onOpenMaps)
             AnalysisSectionKind.SPEED, AnalysisSectionKind.CADENCE -> Unit
         }
     }
