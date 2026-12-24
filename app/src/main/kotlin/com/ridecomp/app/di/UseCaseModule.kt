@@ -149,6 +149,7 @@ import com.ridecomp.core.usecase.ObserveTrainingGoalUseCase
 import com.ridecomp.core.usecase.ObserveTrainingReminderUseCase
 import com.ridecomp.core.usecase.ObserveTrainingUseCase
 import com.ridecomp.core.usecase.ObserveUpdateSettingsUseCase
+import com.ridecomp.core.usecase.ObserveWayBackUseCase
 import com.ridecomp.core.usecase.ObserveWorkoutsUseCase
 import com.ridecomp.core.usecase.PairSensorUseCase
 import com.ridecomp.core.usecase.PerformIncidentActionUseCase
@@ -295,6 +296,7 @@ val useCaseModule = module {
     factory { GetRouteGuidanceUseCase(get(), get()) }
     factory { ObserveOfflineMapsUseCase(get()) }
     factory { ObserveMapTilesUseCase(get(), get(), get()) }
+    factory { ObserveWayBackUseCase(get(), get(), get(), get(), get()) }
     factory { GetMapCacheInfoUseCase(get(), get()) }
     factory { SetMapCacheLimitUseCase(get()) }
     factory { ClearMapCacheUseCase(get(), get()) }

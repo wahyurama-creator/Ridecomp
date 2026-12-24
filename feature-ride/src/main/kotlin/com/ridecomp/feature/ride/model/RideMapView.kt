@@ -6,6 +6,7 @@ import com.ridecomp.core.engine.map.BackToStart
 import com.ridecomp.core.engine.map.MapTiles
 import com.ridecomp.core.engine.map.TrailPoint
 import com.ridecomp.core.engine.route.RoutePoint
+import com.ridecomp.core.engine.wayback.WayBack
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -24,6 +25,8 @@ data class RideMapView(
     /** "Back to start" is on (T7.2); [backToStart] is null until there is a position. */
     val isBackToStart: Boolean = false,
     val backToStart: BackToStart? = null,
+    /** Over roads back to the route (T27.0). */
+    val wayBack: WayBack? = null,
 ) {
     val hasMap: Boolean get() = isOnline || isCached || regionPaths.isNotEmpty()
 

@@ -42,6 +42,7 @@ import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeOfflineMapRepository
 import com.ridecomp.core.testing.FakeProfileRepository
 import com.ridecomp.core.testing.FakeRideController
+import com.ridecomp.core.testing.FakeRoadTileSource
 import com.ridecomp.core.testing.FakeRouteRepository
 import com.ridecomp.core.testing.FakeSafetyRepository
 import com.ridecomp.core.testing.FakeSensorRepository
@@ -50,6 +51,7 @@ import com.ridecomp.core.testing.FakeTrainingPlanRepository
 import com.ridecomp.core.testing.FakeWeatherRepository
 import com.ridecomp.core.testing.FakeWeatherSource
 import com.ridecomp.core.testing.FakeWorkoutRepository
+import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
@@ -74,6 +76,7 @@ import com.ridecomp.core.usecase.ObserveRouteUseCase
 import com.ridecomp.core.usecase.ObserveSafetyUseCase
 import com.ridecomp.core.usecase.ObserveSavedSensorsUseCase
 import com.ridecomp.core.usecase.ObserveTrainerUseCase
+import com.ridecomp.core.usecase.ObserveWayBackUseCase
 import com.ridecomp.core.usecase.ObserveWorkoutsUseCase
 import com.ridecomp.core.usecase.PerformIncidentActionUseCase
 import com.ridecomp.core.usecase.PerformRideActionUseCase
@@ -328,6 +331,7 @@ class RideViewModelsTest {
         RideMapUseCases(
             ObserveMapTilesUseCase(network, settings, FakeOfflineMapRepository()),
             LoadRideTrailUseCase(repository),
+            noWayBack(controller),
         ),
         RideTrainerUseCases(
             ObserveTrainerUseCase(trainer),
@@ -476,3 +480,13 @@ class RideViewModelsTest {
         const val DAY_MS = 86_400_000L
     }
 }
+
+/** No offline map, so never a way back; the use case has its own tests. */
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun noWayBack(controller: FakeRideController) = ObserveWayBackUseCase(
+    controller,
+    FakeRouteRepository(),
+    FakeRoadTileSource(),
+    TestDispatcherProvider(UnconfinedTestDispatcher()),
+    RecordingLogger(),
+)
