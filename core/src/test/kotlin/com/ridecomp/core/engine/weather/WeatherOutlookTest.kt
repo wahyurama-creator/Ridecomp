@@ -39,6 +39,11 @@ class WeatherOutlookTest {
             WeatherOutlook.Possible(now, isNow = true, peak = now),
             outlook(listOf(now, hour(1))),
         )
+        val (weak, stronger) = listOf(hour(0).copy(rainChancePct = 25), hour(1).copy(rainChancePct = 49))
+        assertEquals(
+            WeatherOutlook.Possible(weak, isNow = true, peak = stronger),
+            outlook(listOf(weak, stronger)),
+        )
     }
 
     @Test

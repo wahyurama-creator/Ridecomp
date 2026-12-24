@@ -73,17 +73,8 @@ fun WeatherCard(outlook: WeatherOutlook?, formatter: UnitFormatter, modifier: Mo
             )
             is WeatherOutlook.Possible -> WeatherRow(
                 UiR.drawable.ic_rain,
-                if (outlook.isNow) {
-                    stringResource(R.string.pre_ride_weather_possible_now)
-                } else {
-                    stringResource(R.string.pre_ride_weather_possible_from, outlook.from.startTime())
-                },
-                stringResource(
-                    R.string.pre_ride_weather_possible_detail,
-                    outlook.peak.startTime(),
-                    outlook.peak.rainChancePct,
-                    formatter.rain(outlook.peak.rainMm),
-                ) + "\n" + outlook.peak.wind(formatter),
+                outlook.title(),
+                outlook.detail(formatter) + "\n" + outlook.peak.wind(formatter),
             )
         }
         val openLink = rememberLinkOpener()
@@ -92,6 +83,21 @@ fun WeatherCard(outlook: WeatherOutlook?, formatter: UnitFormatter, modifier: Mo
             onClick = { openLink(WeatherConfig.SOURCE_PAGE_URL) },
         )
     }
+}
+
+/** "From" only when a later hour is the worst: else the chance is about one hour. */
+@Composable
+private fun WeatherOutlook.Possible.title(): String = when {
+    from == peak && isNow -> stringResource(R.string.pre_ride_weather_possible_now)
+    from == peak -> stringResource(R.string.pre_ride_weather_possible_at, from.startTime())
+    isNow -> stringResource(R.string.pre_ride_weather_possible_from_now)
+    else -> stringResource(R.string.pre_ride_weather_possible_from, from.startTime())
+}
+
+@Composable
+private fun WeatherOutlook.Possible.detail(formatter: UnitFormatter): String {
+    val rain = stringResource(R.string.pre_ride_weather_rain_detail, peak.rainChancePct, formatter.rain(peak.rainMm))
+    return if (from == peak) rain else stringResource(R.string.pre_ride_weather_possible_peak, peak.startTime(), rain)
 }
 
 private fun WeatherHour.startTime(): String =

@@ -31,7 +31,8 @@ public sealed interface WeatherOutlook {
         }
 
         private fun List<WeatherHour>.toPossible(nowMs: Long): Possible? = firstOrNull()?.let { first ->
-            Possible(first, isNow = first.startMs <= nowMs, peak = maxBy { it.rainChancePct * it.rainMm })
+            val peak = maxWith(compareBy({ it.rainChancePct * it.rainMm }, { it.rainChancePct }))
+            Possible(first, isNow = first.startMs <= nowMs, peak)
         }
 
         private fun dry(forecast: WeatherForecast, now: WeatherHour, nowMs: Long): WeatherOutlook {

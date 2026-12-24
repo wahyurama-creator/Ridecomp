@@ -247,9 +247,11 @@
     <string name="pre_ride_weather_unavailable_hint">Needs internet. You can still start the ride.</string>
     <string name="pre_ride_weather_rain_now">Rain is likely now</string>
     <string name="pre_ride_weather_rain_at">Rain is likely around %1$s</string>
-    <string name="pre_ride_weather_possible_now">Some chance of rain from now on</string>
+    <string name="pre_ride_weather_possible_now">Some chance of rain now</string>
+    <string name="pre_ride_weather_possible_from_now">Some chance of rain from now on</string>
+    <string name="pre_ride_weather_possible_at">Some chance of rain around %1$s</string>
     <string name="pre_ride_weather_possible_from">Some chance of rain from %1$s</string>
-    <string name="pre_ride_weather_possible_detail">Most around %1$s: %2$d%% chance · %3$s mm</string>
+    <string name="pre_ride_weather_possible_peak">Peak around %1$s: %2$s</string>
     <string name="pre_ride_weather_rain_detail">%1$d%% chance · %2$s mm</string>
     <string name="pre_ride_weather_wind">Wind %1$s %3$s, gusts %2$s %3$s</string>
     <string name="pre_ride_weather_source">Weather data by Open-Meteo.com (CC BY 4.0)</string>
