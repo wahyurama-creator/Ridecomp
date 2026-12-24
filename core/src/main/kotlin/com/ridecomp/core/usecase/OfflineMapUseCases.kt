@@ -3,6 +3,7 @@ package com.ridecomp.core.usecase
 import com.ridecomp.core.engine.map.MapImportError
 import com.ridecomp.core.engine.map.OfflineMap
 import com.ridecomp.core.engine.map.OfflineMapConfig
+import com.ridecomp.core.repository.ElevationPackRepository
 import com.ridecomp.core.repository.OfflineMapRepository
 import com.ridecomp.core.repository.SettingsRepository
 import com.ridecomp.core.util.Outcome
@@ -20,12 +21,14 @@ public class ObserveOfflineMapsUseCase(private val repository: OfflineMapReposit
  */
 public class ImportOfflineMapUseCase(
     private val repository: OfflineMapRepository,
+    private val elevation: ElevationPackRepository,
     private val settings: SettingsRepository,
 ) {
     public suspend operator fun invoke(uri: String, fallbackName: String): Outcome<OfflineMap, MapImportError> {
         val label = repository.displayName(uri)?.removeSuffix(OfflineMapConfig.FILE_EXTENSION)
         val name = safeName(label ?: fallbackName).ifEmpty { safeName(fallbackName) }
-        val room = settings.getRideSettings().offlineMapLimit.roomFor(name, repository.observeAll().first())
+        val stored = repository.observeAll().first() + elevation.observeAll().first()
+        val room = settings.getRideSettings().offlineMapLimit.roomFor(name, stored)
         return repository.import(uri, name, room)
     }
 

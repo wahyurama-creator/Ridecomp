@@ -410,11 +410,11 @@
     <string name="maps_regions_download">Download map %1$s</string>
     <string name="maps_regions_cancel">Cancel download %1$s</string>
     <string name="maps_regions_mobile_data">Also download on mobile data</string>
-    <string name="maps_regions_mobile_data_hint">When off, province maps download over Wi‑Fi only.</string>
+    <string name="maps_regions_mobile_data_hint">When off, province maps and climb data download over Wi‑Fi only.</string>
     <string name="offline_maps_error_limit">The offline map limit is full. Delete a map or raise the limit.</string>
     <string name="offline_maps_low_space">Less than 500 MB free on the phone: rides need space too.</string>
     <string name="offline_maps_limit_label">Offline maps limit</string>
-    <string name="offline_maps_limit_hint">Imported and province maps together. A map that does not fit is not saved.</string>
+    <string name="offline_maps_limit_hint">Imported maps, province maps and climb data together. What does not fit is not saved.</string>
     <string name="maps_regions_limit">%1$s · does not fit the offline map limit</string>
     <string name="maps_offline_header">Offline maps (optional)</string>
     <string name="settings_maps_online_value">Online: %1$s</string>
@@ -459,4 +459,27 @@
     <string name="display_theme_light_hint">Often easier to read in bright sun.</string>
     <string name="display_theme_system">Follow phone</string>
     <string name="display_theme_system_hint">Dark or light as your phone is set.</string>
+
+    <!-- T27.3b -->
+    <string name="elevation_header">Climb data per province</string>
+    <string name="elevation_hint">For phones without a barometer. The climbing of a ride is worked out again from this data after the ride is saved, because GPS altitude is often off.</string>
+    <string name="elevation_source" translatable="false">Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</string>
+    <string name="elevation_search">Search province or city</string>
+    <string name="elevation_search_clear">Clear search</string>
+    <string name="elevation_search_none">No province or city with that name. Try the name of the province.</string>
+    <string name="elevation_less">Show fewer</string>
+    <string name="elevation_barometer_title">No download needed</string>
+    <string name="elevation_barometer_hint">This phone has a barometer. Climbing is already measured from air pressure.</string>
+    <string name="elevation_download">Download climb data %1$s</string>
+    <string name="elevation_delete_label">Delete climb data %1$s</string>
+    <string name="elevation_delete_title">Delete climb data %1$s?</string>
+    <string name="elevation_delete_message">The data file is removed from this phone. Saved rides do not change.</string>
+    <plurals name="elevation_more">
+        <item quantity="one">Show %1$d other province</item>
+        <item quantity="other">Show %1$d other provinces</item>
+    </plurals>
+    <plurals name="elevation_all">
+        <item quantity="one">Show %1$d province</item>
+        <item quantity="other">Show %1$d provinces</item>
+    </plurals>
 </resources>

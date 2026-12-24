@@ -9,8 +9,10 @@ import com.ridecomp.core.engine.map.MapRegionIndex
 import com.ridecomp.core.engine.map.MapRegionState
 import com.ridecomp.core.engine.map.MapRegionStatus
 import com.ridecomp.core.engine.map.NetworkStatus
+import com.ridecomp.core.repository.ElevationPackRepository
 import com.ridecomp.core.repository.MapPackStateRepository
 import com.ridecomp.core.repository.OfflineMapRepository
+import com.ridecomp.core.repository.PackRepository
 import com.ridecomp.core.repository.RidePositionRepository
 import com.ridecomp.core.repository.SettingsRepository
 import com.ridecomp.core.source.MapPackDownloader
@@ -148,11 +150,18 @@ public class MapPackDownloads(
     }
 }
 
-/** Whether a region fits the total offline map limit, counting its own files as replaced (T11.14). */
-public class MapLimitCheck(private val maps: OfflineMapRepository, private val settings: SettingsRepository) {
+/**
+ * Whether a region fits the total offline map limit, counting its own files as replaced (T11.14). Climb data
+ * counts too (T27.3b).
+ */
+public class MapLimitCheck(
+    private val maps: OfflineMapRepository,
+    private val elevation: ElevationPackRepository,
+    private val settings: SettingsRepository,
+) {
     public suspend fun fits(region: MapRegion): Boolean {
         val limit = settings.getRideSettings().offlineMapLimit
-        val stored = maps.observeAll().first()
+        val stored = maps.observeAll().first() + elevation.observeAll().first()
         val own = region.files.map { it.mapName }.toSet()
         val others = stored.filterNot { it.name in own }.sumOf { it.sizeBytes }
         return others + region.sizeBytes <= limit.bytes
@@ -179,7 +188,7 @@ public data class MapRegions(val version: String, val regions: List<MapRegionSta
 
 public class ObserveMapRegionsUseCase(
     private val loadIndex: LoadMapRegionIndexUseCase,
-    private val offlineMaps: OfflineMapRepository,
+    private val packs: PackRepository,
     private val state: MapPackStateRepository,
     private val positions: RidePositionRepository,
     private val downloads: MapPackDownloads,
@@ -187,18 +196,18 @@ public class ObserveMapRegionsUseCase(
     public operator fun invoke(): Flow<MapRegions> = flow {
         val index = loadIndex()
         // Partial files of regions no longer offered and imports cut off by the app being killed (T11.14).
-        offlineMaps.cleanTemporary(index.regions.flatMap { region -> region.files.map { it.mapName } }.toSet())
+        packs.cleanTemporary(index.regions.flatMap { region -> region.files.map { it.mapName } }.toSet())
         downloads.restorePaused(index.regions)
         emit(index)
     }.let { indexFlow ->
         combine(
             indexFlow,
-            offlineMaps.observeAll(),
+            packs.observeAll(),
             state.observeInstalled(),
             positions.observeLastPosition(),
             downloads.downloads,
-        ) { index, maps, installed, position, running ->
-            val names = maps.map { it.name }.toSet()
+        ) { index, stored, installed, position, running ->
+            val names = stored.map { it.name }.toSet()
             val here = position?.let { MapRegion.at(index.regions, it.latDeg, it.lonDeg) }
             val states = index.regions.map { region ->
                 val hasFiles = region.files.all { it.mapName in names }
@@ -212,6 +221,11 @@ public class ObserveMapRegionsUseCase(
             MapRegions(index.version, states)
         }.distinctUntilChanged()
     }
+}
+
+/** The provinces with climb data (T27.3b), like [ObserveMapRegionsUseCase] for province maps. */
+public class ObserveElevationRegionsUseCase(private val regions: ObserveMapRegionsUseCase) {
+    public operator fun invoke(): Flow<MapRegions> = regions()
 }
 
 /** What the home card offers (T11.12): the region here when not installed or outdated and not declined. */
@@ -242,10 +256,11 @@ public class DismissMapRegionOfferUseCase(private val state: MapPackStateReposit
 /** Deletes a region's files and forgets it. */
 public class DeleteMapRegionUseCase(
     private val offlineMaps: OfflineMapRepository,
+    private val elevation: ElevationPackRepository,
     private val state: MapPackStateRepository,
 ) {
     public suspend operator fun invoke(region: MapRegion) {
-        region.files.forEach { offlineMaps.delete(it.mapName) }
+        region.files.forEach { (if (it.isElevation) elevation else offlineMaps).delete(it.mapName) }
         state.setInstalled(region.id, null)
     }
 }

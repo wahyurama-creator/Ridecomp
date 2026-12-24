@@ -49,10 +49,13 @@ public class FakeMapPackStateRepository : MapPackStateRepository {
 }
 
 /**
- * Downloads [MapPackFile]s into [maps] (named by [MapPackFile.mapName]) in two progress steps; [gate] holds a
+ * Downloads [MapPackFile]s into [maps] or [elevation] (named by [MapPackFile.mapName]) in two progress steps; [gate] holds a
  * download half-way so a test can pause it, [failure] makes it fail.
  */
-public class FakeMapPackDownloader(private val maps: FakeOfflineMapRepository) : MapPackDownloader {
+public class FakeMapPackDownloader(
+    private val maps: FakeOfflineMapRepository,
+    private val elevation: FakeElevationPackRepository = FakeElevationPackRepository(),
+) : MapPackDownloader {
     public val partial: MutableMap<String, Long> = mutableMapOf()
     public var gate: CompletableDeferred<Unit>? = null
     public var failure: MapFileTransfer.Failed? = null
@@ -67,7 +70,7 @@ public class FakeMapPackDownloader(private val maps: FakeOfflineMapRepository) :
             return@flow
         }
         partial.remove(file.name)
-        maps.add(file.mapName, file.sizeBytes)
+        if (file.isElevation) elevation.add(file.mapName, file.sizeBytes) else maps.add(file.mapName, file.sizeBytes)
         emit(MapFileTransfer.Progress(file.sizeBytes))
         emit(MapFileTransfer.Done)
     }

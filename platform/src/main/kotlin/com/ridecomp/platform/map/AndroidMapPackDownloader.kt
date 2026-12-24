@@ -27,12 +27,14 @@ import kotlinx.coroutines.withContext
 
 /**
  * Region pack download over HTTPS from the project's GitHub release (T11.12, D-130): resumes `<name>.download`
- * with an HTTP Range request, caps the size, verifies the SHA-256 and then the PMTiles header (through the
- * store) before the file becomes an offline map. A failed checksum deletes the file; a broken connection keeps
- * it for the next try. Progress at most once a second. The socket is tagged (StrictMode untagged sockets).
+ * with an HTTP Range request, caps the size, verifies the SHA-256 and then the file's header (through its
+ * store) before it becomes an offline map or climb data. A failed checksum deletes the file; a broken
+ * connection keeps it for the next try. Progress at most once a second. The socket is tagged (StrictMode
+ * untagged sockets).
  */
 class AndroidMapPackDownloader(
-    private val store: AndroidOfflineMapStore,
+    private val maps: AndroidOfflineMapStore,
+    private val elevation: AndroidElevationPackStore,
     private val clock: Clock,
     private val dispatchers: DispatcherProvider,
     private val logger: Logger,
@@ -42,6 +44,7 @@ class AndroidMapPackDownloader(
             emit(MapFileTransfer.Failed(MapPackError.DOWNLOAD_FAILED))
             return@flow
         }
+        val store = store(file)
         val partial = store.downloadFile(file.mapName)
         if (partial.length() > file.sizeBytes) partial.delete()
         val needed = file.sizeBytes - partial.length()
@@ -56,7 +59,7 @@ class AndroidMapPackDownloader(
                 partial.delete()
                 emit(MapFileTransfer.Failed(MapPackError.CHECKSUM))
             }
-            store.adopt(partial, file.mapName) != null -> {
+            !store.adopt(partial, file.mapName) -> {
                 partial.delete()
                 emit(MapFileTransfer.Failed(MapPackError.NOT_PMTILES))
             }
@@ -65,11 +68,13 @@ class AndroidMapPackDownloader(
     }.flowOn(dispatchers.io)
 
     override suspend fun partialBytes(file: MapPackFile): Long =
-        withContext(dispatchers.io) { store.downloadFile(file.mapName).length() }
+        withContext(dispatchers.io) { store(file).downloadFile(file.mapName).length() }
 
     override suspend fun discardPartial(file: MapPackFile) {
-        withContext(dispatchers.io) { store.downloadFile(file.mapName).delete() }
+        withContext(dispatchers.io) { store(file).downloadFile(file.mapName).delete() }
     }
+
+    private fun store(file: MapPackFile): PackFiles = if (file.isElevation) elevation else maps
 
     /** Appends the rest of the file to [partial]; null when it is complete. */
     private suspend fun fetch(

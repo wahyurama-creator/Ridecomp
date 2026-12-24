@@ -137,6 +137,7 @@ fun OfflineMapsScreen(
             OnlineMapChoice(state.onlineMapMode) { onEvent(OfflineMapsUiEvent.OnlineMode(it)) }
             MapCacheSection(state, onEvent)
             if (state.regions.isNotEmpty()) RegionMapsSection(state, onEvent)
+            if (state.elevation.regions.isNotEmpty()) ElevationSection(state, onEvent)
             SectionHeader(stringResource(R.string.maps_offline_header), horizontalPadding = RideCompDimens.none)
             tipContent?.invoke()
             StorageCard(state, onEvent)
@@ -167,8 +168,13 @@ fun OfflineMapsScreen(
     }
     state.regionDeleteCandidate?.let { region ->
         ConfirmDialog(
-            title = stringResource(R.string.offline_maps_delete_title, region.name),
-            message = stringResource(R.string.offline_maps_delete_message),
+            title = stringResource(
+                if (region.isElevation) R.string.elevation_delete_title else R.string.offline_maps_delete_title,
+                region.name,
+            ),
+            message = stringResource(
+                if (region.isElevation) R.string.elevation_delete_message else R.string.offline_maps_delete_message,
+            ),
             confirmLabel = stringResource(R.string.offline_maps_delete),
             dismissLabel = stringResource(R.string.backup_cancel),
             onConfirm = { onEvent(OfflineMapsUiEvent.ConfirmDeleteRegion) },
@@ -262,7 +268,7 @@ private fun RegionMapsSection(state: OfflineMapsUiState, onEvent: (OfflineMapsUi
     SectionHeader(stringResource(R.string.maps_regions_header), horizontalPadding = RideCompDimens.none)
     ListCard {
         state.regions.forEachIndexed { index, region ->
-            RegionRow(region, hasDivider = index < state.regions.lastIndex, onEvent)
+            RegionRow(region, hasDivider = index < state.regions.lastIndex, !state.isDownloading, onEvent)
         }
         SwitchRow(
             label = stringResource(R.string.maps_regions_mobile_data),
@@ -274,7 +280,14 @@ private fun RegionMapsSection(state: OfflineMapsUiState, onEvent: (OfflineMapsUi
 }
 
 @Composable
-private fun RegionRow(state: MapRegionState, hasDivider: Boolean, onEvent: (OfflineMapsUiEvent) -> Unit) {
+internal fun RegionRow(
+    state: MapRegionState,
+    hasDivider: Boolean,
+    canDownload: Boolean,
+    onEvent: (OfflineMapsUiEvent) -> Unit,
+    /** Cities found in the region (climb data search). */
+    places: String? = null,
+) {
     val context = LocalContext.current
     val colors = RideCompTheme.colors
     val region = state.region
@@ -296,14 +309,18 @@ private fun RegionRow(state: MapRegionState, hasDivider: Boolean, onEvent: (Offl
     }
     ListCardRow(
         title = region.name,
-        subtitle = if (state.isHere) stringResource(R.string.maps_regions_here, detail) else detail,
+        subtitle = listOfNotNull(
+            places,
+            if (state.isHere) stringResource(R.string.maps_regions_here, detail) else detail,
+        ).joinToString("\n"),
         hasDivider = hasDivider,
         hasChevron = false,
         leading = {
             val tint = if (state.status == MapRegionStatus.INSTALLED) colors.ok else colors.textSecondary
-            Icon(painterResource(UiR.drawable.ic_map), contentDescription = null, tint = tint)
+            val icon = if (region.isElevation) UiR.drawable.ic_mountain else UiR.drawable.ic_map
+            Icon(painterResource(icon), contentDescription = null, tint = tint)
         },
-        trailing = { RegionActions(state, onEvent) },
+        trailing = { RegionActions(state, canDownload, onEvent) },
     )
 }
 
@@ -312,7 +329,7 @@ private fun RegionRow(state: MapRegionState, hasDivider: Boolean, onEvent: (Offl
  * files are on the phone (also an outdated or same-named imported file, which must stay deletable).
  */
 @Composable
-private fun RegionActions(state: MapRegionState, onEvent: (OfflineMapsUiEvent) -> Unit) {
+private fun RegionActions(state: MapRegionState, canDownload: Boolean, onEvent: (OfflineMapsUiEvent) -> Unit) {
     val region = state.region
     val colors = RideCompTheme.colors
     if (state.download is MapDownload.Running) {
@@ -327,7 +344,11 @@ private fun RegionActions(state: MapRegionState, onEvent: (OfflineMapsUiEvent) -
         if (state.status != MapRegionStatus.INSTALLED) {
             IconSquareButton(
                 iconRes = UiR.drawable.ic_download,
-                contentDescription = stringResource(R.string.maps_regions_download, region.name),
+                contentDescription = stringResource(
+                    if (region.isElevation) R.string.elevation_download else R.string.maps_regions_download,
+                    region.name,
+                ),
+                isEnabled = canDownload,
                 onClick = { onEvent(OfflineMapsUiEvent.DownloadRegion(region)) },
                 tint = colors.accent,
             )
@@ -335,7 +356,10 @@ private fun RegionActions(state: MapRegionState, onEvent: (OfflineMapsUiEvent) -
         if (state.status != MapRegionStatus.NOT_INSTALLED) {
             IconSquareButton(
                 iconRes = UiR.drawable.ic_trash,
-                contentDescription = stringResource(R.string.offline_maps_delete_label, region.name),
+                contentDescription = stringResource(
+                    if (region.isElevation) R.string.elevation_delete_label else R.string.offline_maps_delete_label,
+                    region.name,
+                ),
                 onClick = { onEvent(OfflineMapsUiEvent.AskDeleteRegion(region)) },
                 tint = colors.danger,
             )
