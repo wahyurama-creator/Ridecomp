@@ -82,18 +82,27 @@ class GetWeatherUseCaseTest {
     }
 
     @Test
-    fun `offline nothing is asked, and right after the network returns it is`() = runTest {
+    fun `as soon as the network returns it asks, however long the wait was`() = runTest {
         val getWeather = getWeather()
-        source.answer = forecast()
-        network.status.value = NetworkStatus.OFFLINE
-        repeat(60) {
+        suspend fun failForAnHour() = repeat(60) {
             assertEquals(WeatherOutlook.Unavailable, getWeather(home))
-            clock.advanceBy(WeatherConfig.RETRY_MS)
+            clock.advanceBy(WeatherConfig.OUTLOOK_REFRESH_MS)
         }
-        assertEquals(emptyList(), source.asked)
+        failForAnHour()
+        network.status.value = NetworkStatus.OFFLINE
+        getWeather(home)
 
         network.status.value = NetworkStatus(isConnected = true, isUnmetered = false)
+        source.answer = forecast()
         assertIs<WeatherOutlook.Rain>(getWeather(home))
+    }
+
+    @Test
+    fun `a network that android cannot confirm is tried too`() = runTest {
+        network.status.value = NetworkStatus.OFFLINE
+        source.answer = forecast()
+
+        assertIs<WeatherOutlook.Rain>(getWeather()(home))
     }
 
     @Test

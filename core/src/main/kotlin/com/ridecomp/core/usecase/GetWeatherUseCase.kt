@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.first
  * Outlook for a ride that starts in an area (T26.1): the last one while it is fresh, else a new one, and without
  * network the last one if it still covers this hour nearby. Switched off, nothing is asked;
  * saving the settings then removes the last forecast.
- * After a failed request it waits longer and longer before the next one. Not thread-safe: one per screen.
+ * After a failed request it waits longer and longer, until the network returns. Not thread-safe: one per screen.
  */
 public class GetWeatherUseCase(
     private val settings: SettingsRepository,
@@ -26,6 +26,7 @@ public class GetWeatherUseCase(
 ) {
     private var retryWaitMs = 0L
     private var failedAtMs = 0L
+    private var wasConnected = false
 
     /** Null when switched off. */
     public suspend operator fun invoke(area: WeatherArea): WeatherOutlook? {
@@ -42,9 +43,11 @@ public class GetWeatherUseCase(
     }
 
     private suspend fun fetch(area: WeatherArea): WeatherForecast? {
-        val isWaiting = retryWaitMs > 0 && clock.monotonicMs() - failedAtMs < retryWaitMs
-        // Offline costs nothing and is no failure: the forecast comes soon after the network does.
-        if (isWaiting || !network.observe().first().isConnected) return null
+        // Not a condition to ask: some networks work although Android cannot confirm it.
+        val isConnected = network.observe().first().isConnected
+        if (isConnected && !wasConnected) retryWaitMs = 0
+        wasConnected = isConnected
+        if (retryWaitMs > 0 && clock.monotonicMs() - failedAtMs < retryWaitMs) return null
         val forecast = source.fetch(area)
         failedAtMs = clock.monotonicMs()
         retryWaitMs = when {

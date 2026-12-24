@@ -29,6 +29,9 @@ public object WeatherConfig {
     /** From this chance on, or from [RAIN_MM] at any chance, the rider is not told that it stays dry. */
     public const val POSSIBLE_CHANCE_PCT: Int = 25
 
+    /** Of the hours with only possible rain, the first with this share of the most expected rain is told. */
+    public const val MATTERS_SHARE: Double = 0.5
+
     /** While the check before a ride is open, the outlook follows the clock. */
     public const val OUTLOOK_REFRESH_MS: Long = 60_000
 

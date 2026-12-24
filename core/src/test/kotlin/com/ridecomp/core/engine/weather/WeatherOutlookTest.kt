@@ -2,6 +2,7 @@ package com.ridecomp.core.engine.weather
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 class WeatherOutlookTest {
     private val hourMs = 3_600_000L
@@ -26,20 +27,23 @@ class WeatherOutlookTest {
     }
 
     @Test
-    fun `heavy rain at a lower chance, or likely drizzle, is never told as dry`() {
-        val heavy = hour(2).copy(rainChancePct = 45, rainMm = 5.0)
-        val drizzle = hour(1).copy(rainChancePct = 90, rainMm = 0.2)
-        val laterAndDry = hour(3).copy(rainChancePct = 46, rainMm = 0.0)
+    fun `possible rain is told for the first hour that matters, never as dry`() {
+        fun told(vararg rain: Pair<Int, Double>): Int {
+            val hours = rain.mapIndexed { i, (chance, mm) -> hour(i).copy(rainChancePct = chance, rainMm = mm) }
+            val outlook = outlook(hours)
+            assertIs<WeatherOutlook.Rain>(outlook)
+            assertEquals(false, outlook.isLikely)
+            return hours.indexOf(outlook.hour)
+        }
 
-        val weak = hour(0).copy(rainChancePct = 25, rainMm = 0.0)
-        val rare = hour(1).copy(rainChancePct = 5, rainMm = 0.4)
-
-        val rain = outlook(listOf(weak, rare, heavy, laterAndDry))
-        assertEquals(WeatherOutlook.Rain(heavy, isNow = false, isLikely = false), rain)
-        assertEquals(
-            WeatherOutlook.Rain(drizzle, isNow = false, isLikely = false),
-            outlook(listOf(hour(0), drizzle, hour(2))),
-        )
+        assertEquals(2, told(0 to 0.0, 0 to 0.0, 45 to 5.0, 46 to 0.0))
+        assertEquals(0, told(45 to 2.0, 0 to 0.0, 46 to 0.0))
+        assertEquals(0, told(45 to 2.0, 49 to 2.1))
+        assertEquals(0, told(20 to 5.0, 30 to 0.0))
+        assertEquals(1, told(25 to 0.0, 49 to 8.0))
+        assertEquals(1, told(5 to 0.4, 49 to 8.0))
+        assertEquals(0, told(90 to 0.2, 1 to 0.3))
+        assertEquals(0, told(30 to 0.0, 40 to 0.0))
     }
 
     @Test

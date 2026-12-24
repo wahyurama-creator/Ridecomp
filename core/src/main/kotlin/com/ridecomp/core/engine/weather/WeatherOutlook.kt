@@ -23,19 +23,16 @@ public sealed interface WeatherOutlook {
         private fun of(forecast: WeatherForecast, now: WeatherHour, nowMs: Long): WeatherOutlook {
             val withinMs = WeatherConfig.OUTLOOK_HOURS * HOUR_MS
             val rain = forecast.nextRain(nowMs, withinMs)
-                ?: forecast.next(nowMs, withinMs)
-                    .filter { it.isRainPossible }
-                    .minByOrNull { it.rank() }
+                ?: forecast.next(nowMs, withinMs).filter { it.isRainPossible }.firstThatMatters()
             if (rain != null) return Rain(rain, isNow = rain.startMs <= nowMs, rain.isRainLikely)
             val hours = ((forecast.coveredUntilMs(now) - nowMs) / HOUR_MS).toInt()
             return if (hours >= 1) Dry(now, hours.coerceAtMost(WeatherConfig.OUTLOOK_HOURS)) else Unavailable
         }
 
-        /** Real rain at a fair chance goes first, then rain at a small one, then a chance of nothing. */
-        private fun WeatherHour.rank(): Int = when {
-            rainMm < WeatherConfig.RAIN_MM -> 2
-            rainChancePct < WeatherConfig.POSSIBLE_CHANCE_PCT -> 1
-            else -> 0
+        /** The first hour with a good part of the most rain to expect, so neither a wet nor a near one is hidden. */
+        private fun List<WeatherHour>.firstThatMatters(): WeatherHour? {
+            val most = maxOfOrNull { it.rainChancePct * it.rainMm } ?: return null
+            return first { it.rainChancePct * it.rainMm >= most * WeatherConfig.MATTERS_SHARE }
         }
 
         private fun WeatherForecast.coveredUntilMs(from: WeatherHour): Long =
