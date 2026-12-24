@@ -54,7 +54,7 @@
     <string name="ride_settings_light_reminder_description">Alerts once per ride near or after sunset.</string>
     <string name="ride_settings_light_reminder_minutes">Minutes before sunset</string>
     <string name="ride_settings_weather">Weather forecast</string>
-    <string name="ride_settings_weather_description">Shown before a ride, with one alert during it when rain is likely. Your approximate location (±1 km) is sent to Open-Meteo when you prepare a ride and about once an hour while you ride.</string>
+    <string name="ride_settings_weather_description">Shown before a ride and in Training, with one alert during a ride when rain is likely. Your approximate location (±1 km) is sent to Open-Meteo when you prepare a ride or open Training, and about once an hour while you ride.</string>
     <string name="ride_settings_minutes">%1$d min</string>
     <string name="ride_settings_reminder_by_time">Time</string>
     <string name="ride_settings_reminder_by_distance">Distance</string>

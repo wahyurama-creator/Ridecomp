@@ -8,7 +8,7 @@
   menanjak, lemah di jembatan ([Uji awal](phase/phase27-advanced-maps/T27.3-koreksi-tanjakan/EVALUATION.md), skrip di [`scripts/dem`](../scripts/dem/README.md)).
 - **Menunggu pemilik:** file FIT/GPX ride D-148 (sekitar 2026-11-22, 9,5 km, Strava 17 m) dari HP realme. Hasilnya menentukan T27.3 dilanjutkan atau dibatalkan.
   File hanya dipakai lokal, jangan di-commit (repo publik).
-- **Bisa dikerjakan tanpa menunggu:** T26.3 saran latihan berdasar cuaca. Desain UI dulu, disetujui pemilik, baru kode.
+- **Task terakhir:** T26.3 saran hujan di Latihan, diterima pemilik 2026-12-24, di `development` ([Report](phase/phase26-weather/T26.3-saran-cuaca-latihan/REPORT.md)).
 - **Perlu HP fisik:** T28.2 uji baterai ride panjang, termasuk panas dan baterai pembaruan ramalan (T26.2).
 - **Wajib sebelum rilis:** satu Phase Gate gabungan untuk semua yang belum dirilis, termasuk Fase 26 (lokasi ±1 km ke Open-Meteo) dan 27: CVE, lisensi, update tooling, MobSF, threat model, uji HP fisik.
 - **Belum dicek pemilik:** T26.1, T26.2, T27.1, T28.0, T28.1, T29.3 (di-merge atas delegasi).
@@ -235,10 +235,10 @@ Peta lengkap: [INDEX.md](INDEX.md).
   minum" terbukti muncul tepat di 3,05 km, sesuai setelan. **T21.1 selesai** (pemilik pilih simulasi
   sebagai pengganti rekam ride beneran di jalan). Detail:
   [REPORT T21.1](phase/phase21-ride-assist/T21.1-alert-makan-minum/REPORT.md).
-- **Fase aktif:** 26 (cuaca), 27 (peta lanjutan), 28 (baterai adaptif). Fase 23 dan 29 selesai di `development`; Phase Gate Fase 23 sebagian (sisa: update tooling, cek update dependency, MobSF, sensor BLE sungguhan), Fase 29 belum. Fase 24 dibatalkan pemilik ([D-219](reports/decisions/phase24-intervals-icu.md)).
+- **Fase aktif:** 27 (peta lanjutan), 28 (baterai adaptif). Fase 23, 26, dan 29 selesai di `development`; Phase Gate Fase 23 sebagian (sisa: update tooling, cek update dependency, MobSF, sensor BLE sungguhan), Fase 26 dan 29 belum. Fase 24 dibatalkan pemilik ([D-219](reports/decisions/phase24-intervals-icu.md)).
   Fase 19 dan 20 belum diuji langsung oleh pemilik. Fase 25 dan 30 baru berupa kerangka; urutannya bukan wajib.
 - **Task terakhir:** T26.2 peringatan hujan saat ride, di-merge 2026-12-24 ([Report](phase/phase26-weather/T26.2-peringatan-hujan/REPORT.md)). Laporan task lain ada di STATUS tiap fase (tabel di bawah).
-- **Task berikutnya:** T27.3, lalu T26.3 (lihat "Lanjut dari sini").
+- **Task berikutnya:** T27.3 (lihat "Lanjut dari sini").
 - **Alur kerja baru (2026-12-22):** setiap task sekarang mengikuti ① Rencana → ①b **Desain UI** (wajib
   bila task menyentuh tampilan, direview pemilik sebelum lanjut) → ② Implementasi + test → ③ Code
   review → ④ Uji device fisik/simulasi → ⑤ **Create MR** → ⑥ Feature Report. Detail lengkap:
@@ -275,7 +275,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 23 | Workout terstruktur | Selesai (7/7), di `development`; Phase Gate sebagian | [PHASE-PLAN](phase/phase23-structured-workout/PHASE-PLAN.md) · [STATUS](phase/phase23-structured-workout/STATUS.md) |
 | 24 | Integrasi intervals.icu | Dibatalkan pemilik (D-219) | [PHASE-PLAN](phase/phase24-intervals-icu/PHASE-PLAN.md) · [STATUS](phase/phase24-intervals-icu/STATUS.md) |
 | 25 | BLE sosial | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase25-ble-social/PHASE-PLAN.md) · [STATUS](phase/phase25-ble-social/STATUS.md) |
-| 26 | Cuaca | Berjalan (3/4) | [PHASE-PLAN](phase/phase26-weather/PHASE-PLAN.md) · [STATUS](phase/phase26-weather/STATUS.md) |
+| 26 | Cuaca | Selesai (4/4), di `development`; Phase Gate belum | [PHASE-PLAN](phase/phase26-weather/PHASE-PLAN.md) · [STATUS](phase/phase26-weather/STATUS.md) |
 | 27 | Peta lanjutan | Berjalan (2/4) | [PHASE-PLAN](phase/phase27-advanced-maps/PHASE-PLAN.md) · [STATUS](phase/phase27-advanced-maps/STATUS.md) |
 | 28 | Baterai adaptif ride panjang | Berjalan (2/3) | [PHASE-PLAN](phase/phase28-adaptive-battery/PHASE-PLAN.md) · [STATUS](phase/phase28-adaptive-battery/STATUS.md) |
 | 29 | Analisis lanjutan | Selesai (5/5, Phase Gate belum) | [PHASE-PLAN](phase/phase29-advanced-analysis/PHASE-PLAN.md) · [STATUS](phase/phase29-advanced-analysis/STATUS.md) |
