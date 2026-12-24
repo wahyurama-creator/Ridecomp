@@ -99,7 +99,7 @@ data class ElevationUiState(
 
     val others: List<MapRegionState> get() = regions - top.toSet()
 
-    val isSearching: Boolean get() = query.isNotBlank()
+    val isSearching: Boolean get() = query.any { it.isLetterOrDigit() }
 
     val matches: List<MapRegionMatch> get() = MapRegionSearch.find(query, regions)
 }

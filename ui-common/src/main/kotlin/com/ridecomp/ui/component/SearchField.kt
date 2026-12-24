@@ -49,7 +49,7 @@ fun SearchField(
         singleLine = true,
         textStyle = RideCompTheme.typography.body.copy(color = colors.textPrimary),
         cursorBrush = SolidColor(colors.accent),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
         modifier = modifier
             .fillMaxWidth()

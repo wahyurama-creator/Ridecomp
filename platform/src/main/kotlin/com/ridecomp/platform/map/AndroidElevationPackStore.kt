@@ -32,11 +32,15 @@ class AndroidElevationPackStore(
 
     override fun observeAll(): Flow<List<StoredElevationPack>> = packs.onStart { if (!isLoaded) refresh() }
 
+    /** Also deletes packs of provinces no longer in the index: they could not be seen or deleted on the screen. */
     override suspend fun cleanTemporary(keepDownloads: Set<String>) {
+        // An unreadable index must not cost the rider their packs.
+        if (keepDownloads.isEmpty()) return
         withContext(dispatchers.io) {
-            directory.listFiles { file -> file.name.endsWith(DOWNLOAD_SUFFIX) }.orEmpty()
-                .filterNot { it.name.removeSuffix(DOWNLOAD_SUFFIX) in keepDownloads }
-                .forEach { it.delete() }
+            directory.listFiles().orEmpty().filterNot {
+                it.nameWithoutExtension in keepDownloads
+            }.forEach { it.delete() }
+            refresh()
         }
     }
 

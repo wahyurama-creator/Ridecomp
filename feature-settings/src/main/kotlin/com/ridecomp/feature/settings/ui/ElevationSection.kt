@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
@@ -75,7 +76,7 @@ private fun BarometerCard(stored: List<MapRegionState>, onEvent: (OfflineMapsUiE
 
 @Composable
 private fun Matches(elevation: ElevationUiState, canDownload: Boolean, onEvent: (OfflineMapsUiEvent) -> Unit) {
-    val matches = elevation.matches
+    val matches = remember(elevation.query, elevation.regions) { elevation.matches }
     if (matches.isEmpty()) {
         Caption(stringResource(R.string.elevation_search_none))
         return

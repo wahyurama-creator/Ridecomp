@@ -11,6 +11,8 @@ class MapRegionSearchTest {
         region("Sulawesi Tenggara", "Kota Baubau"),
         region("Sulawesi Tengah", "Kab. Tojo Una-Una"),
         region("Bali", "Kab. Badung"),
+        region("Kepulauan Riau", "Kota Batam"),
+        region("Riau", "Kota Dumai"),
         region("Kalimantan Timur", "Kota Balikpapan"),
     )
 
@@ -32,6 +34,7 @@ class MapRegionSearchTest {
     @Test
     fun `the province itself comes first, then places starting with the text`() {
         assertEquals(listOf("Bali" to emptyList(), "Kalimantan Timur" to listOf("Kota Balikpapan")), find("bali"))
+        assertEquals(listOf("Riau", "Kepulauan Riau"), find("riau").map { it.first })
         assertEquals(listOf("Jawa Timur", "Jawa Tengah"), find("malang").map { it.first })
     }
 

@@ -22,7 +22,8 @@ public object MapRegionSearch {
             val places = (starting + containing).take(MAX_PLACES)
             if (places.isEmpty()) null else MapRegionMatch(state, places) to starting.isEmpty()
         }
-        return byName.map { MapRegionMatch(it, emptyList()) } + byPlace.sortedBy { it.second }.map { it.first }
+        return byName.sortedBy { !it.region.name.startsWithName(wanted) }.map { MapRegionMatch(it, emptyList()) } +
+            byPlace.sortedBy { it.second }.map { it.first }
     }
 
     private fun String.startsWithName(wanted: String): Boolean =
