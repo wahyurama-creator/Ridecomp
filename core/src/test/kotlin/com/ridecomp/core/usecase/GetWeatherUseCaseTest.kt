@@ -67,8 +67,8 @@ class GetWeatherUseCaseTest {
             getWeather(home)
             clock.advanceBy(WeatherConfig.OUTLOOK_REFRESH_MS)
         }
-        // Minutes 0, 1, 2, 4, 8, 16, 31 and 46 of an hour without a reply.
-        assertEquals(8, source.asked.size)
+        // Minutes 0, 1, 2 and 4 of an hour without a reply, then every second one.
+        assertEquals(31, source.asked.size)
 
         clock.advanceBy(WeatherConfig.MAX_RETRY_MS)
         source.answer = forecast()
@@ -78,7 +78,7 @@ class GetWeatherUseCaseTest {
         getWeather(home)
         clock.advanceBy(WeatherConfig.RETRY_MS)
         getWeather(home)
-        assertEquals(11, source.asked.size)
+        assertEquals(34, source.asked.size)
     }
 
     @Test

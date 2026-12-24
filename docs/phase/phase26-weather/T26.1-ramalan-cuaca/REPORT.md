@@ -30,7 +30,7 @@ Keputusan: D-244 sampai D-246.
 Tidak ada. Tidak ada izin baru.
 
 ## 4. Resource & siklus hidup
-Ramalan yang berumur < 1 jam tidak diminta lagi. Bila gagal, jedanya 30 detik lalu berlipat dua sampai 15 menit, hanya selama layar pra-ride terbuka. Batas waktu sambung dan
+Ramalan yang berumur < 1 jam tidak diminta lagi. Bila gagal, jedanya 30 detik lalu berlipat dua sampai 2 menit, hanya selama layar pra-ride terbuka. Batas waktu sambung dan
 baca 10 detik; koneksi ditutup di `finally`. Kartu tidak membuat GPS tetap menyala (ada test-nya). Pembaruan selama ride adalah bagian T26.2 (D-248).
 
 ## 5. Hasil testing

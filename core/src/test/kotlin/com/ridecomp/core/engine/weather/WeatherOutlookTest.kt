@@ -38,7 +38,8 @@ class WeatherOutlookTest {
 
         assertEquals(2, told(0 to 0.0, 0 to 0.0, 45 to 5.0, 46 to 0.0))
         assertEquals(0, told(45 to 2.0, 0 to 0.0, 46 to 0.0))
-        assertEquals(0, told(45 to 2.0, 49 to 2.1))
+        assertEquals(0, told(45 to 2.0, 45 to 5.0))
+        assertEquals(0, told(45 to 0.9, 5 to 20.0))
         assertEquals(0, told(20 to 5.0, 30 to 0.0))
         assertEquals(1, told(25 to 0.0, 49 to 8.0))
         assertEquals(1, told(5 to 0.4, 49 to 8.0))

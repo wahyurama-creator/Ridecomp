@@ -29,8 +29,10 @@ public sealed interface WeatherOutlook {
             return if (hours >= 1) Dry(now, hours.coerceAtMost(WeatherConfig.OUTLOOK_HOURS)) else Unavailable
         }
 
-        /** The first hour with a good part of the most rain to expect, so neither a wet nor a near one is hidden. */
+        /** The first real rain at a fair chance; without any, the first with a good part of the most to expect. */
         private fun List<WeatherHour>.firstThatMatters(): WeatherHour? {
+            firstOrNull { it.rainMm >= WeatherConfig.RAIN_MM && it.rainChancePct >= WeatherConfig.POSSIBLE_CHANCE_PCT }
+                ?.let { return it }
             val most = maxOfOrNull { it.rainChancePct * it.rainMm } ?: return null
             return first { it.rainChancePct * it.rainMm >= most * WeatherConfig.MATTERS_SHARE }
         }
