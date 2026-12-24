@@ -11,5 +11,5 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
   - [x] T27.3a Paket ketinggian dan mesin hitung. · Status: selesai 2026-12-24 ([Report](T27.3-koreksi-tanjakan/REPORT-T27.3a.md))
   - [x] T27.3b Unduh paket. · Status: diterima pemilik 2026-12-24 ([Report](T27.3-koreksi-tanjakan/REPORT-T27.3b.md), [Bugs](T27.3-koreksi-tanjakan/BUGS.md))
   - [x] T27.3c Hitung ulang tanjakan ride. · Status: diterima pemilik 2026-12-24 ([Report](T27.3-koreksi-tanjakan/REPORT-T27.3c.md), [Bugs](T27.3-koreksi-tanjakan/BUGS.md))
-- [ ] T27.5 Redesain halaman detail ride. · Status: review, menunggu diterima pemilik ([mockup](https://claude.ai/artifact/45sP929AqKYUhFE6XeznaN) disetujui 2026-12-24, [Report](T27.5-redesain-detail-ride/REPORT.md), [Bugs](T27.5-redesain-detail-ride/BUGS.md))
+- [x] T27.5 Redesain halaman detail ride. · Status: diterima pemilik 2026-12-24 ([mockup](https://claude.ai/artifact/45sP929AqKYUhFE6XeznaN) disetujui 2026-12-24, [Report](T27.5-redesain-detail-ride/REPORT.md), [Bugs](T27.5-redesain-detail-ride/BUGS.md))
 - [ ] T27.4 Peta offline untuk 38 provinsi. · Status: pending, setelah T27.3

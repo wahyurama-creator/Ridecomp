@@ -1,6 +1,6 @@
 ---
 Phase: phase27-advanced-maps
-Status: review
+Status: done
 Depends on: T27.3c (kartu Elevasi dan hitung ulang tanjakan)
 Related: T27.4, D-256
 ---
@@ -9,7 +9,7 @@ Related: T27.4, D-256
 
 **Tanggal:** 2026-12-24
 **Branch:** `feature/T27.5-redesain-detail-ride`
-**Status:** Menunggu diterima pemilik
+**Status:** Diterima pemilik 2026-12-24
 
 ## 1. Ringkasan
 Halaman detail ride punya bagian atas baru (jarak besar, waktu bergerak, rata-rata, tanjakan). Tiap kategori punya bentuk grafik sendiri:
