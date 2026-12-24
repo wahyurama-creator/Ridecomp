@@ -36,7 +36,7 @@ BUILDS_URL = "https://build-metadata.protomaps.dev/builds.json"
 BUILD_URL = "https://build.protomaps.com/{key}"
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 RELEASE_URL = "https://github.com/{repo}/releases/download/{tag}/{file}"
-USER_AGENT = "RideComp-build-regions/1.0 (+https://github.com/wahyurama-creator/Ridecomp)"
+USER_AGENT = "build-regions/1.0"
 REPO = "wahyurama-creator/Ridecomp"
 
 # Zoom 0–14 like the online OpenFreeMap tiles; MapLibre overzooms above (owner's choice, D-129).

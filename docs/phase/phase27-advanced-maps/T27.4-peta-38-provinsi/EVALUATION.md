@@ -1,6 +1,6 @@
 ---
 Phase: phase27-advanced-maps
-Status: menunggu keputusan pemilik
+Status: diputuskan (D-258)
 Depends on: T27.3b (daftar provinsi dengan pencarian)
 Related: T11.12, T11.13, D-112, D-113, D-129
 ---
