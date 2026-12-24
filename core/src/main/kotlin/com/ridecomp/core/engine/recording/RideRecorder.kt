@@ -28,6 +28,8 @@ import com.ridecomp.core.engine.training.TargetStatus
 import com.ridecomp.core.engine.training.WorkoutCue
 import com.ridecomp.core.engine.training.WorkoutGuide
 import com.ridecomp.core.engine.training.WorkoutStatus
+import com.ridecomp.core.engine.weather.WeatherArea
+import com.ridecomp.core.engine.weather.WeatherForecast
 import com.ridecomp.core.model.BatteryMode
 import com.ridecomp.core.model.Lap
 import com.ridecomp.core.model.LocationFix
@@ -135,6 +137,8 @@ public data class RecorderOutput(
     val workoutCue: WorkoutCue? = null,
     /** A lap saved before whose moving time auto-pause changed: save it again, it is not a new lap. */
     val correctedLap: Lap? = null,
+    /** Set when a forecast is wanted (T26.2), see [RideRecorder.onForecast]. */
+    val forecastRequest: ForecastRequest? = null,
 )
 
 /**
@@ -179,7 +183,9 @@ public class RideRecorder(
         reminderDistanceBasesM(settings),
         settings.isLightReminderEnabled,
         settings.lightReminderMinutesBefore,
+        settings.isWeatherEnabled,
     )
+    private var forecastRequest: ForecastRequest? = null
     private val battery = BatteryModePolicy(settings.isBatterySaverEnabled)
     private val adaptiveGps = AdaptiveGpsPolicy(
         targetHours = settings.longRideHours.takeIf { context.isGpsEnabled },
@@ -231,12 +237,12 @@ public class RideRecorder(
         totals: RecoveredTotals,
         resumeAs: RideStatus,
         nowMs: Long,
-        hasLightReminderFired: Boolean = false,
+        logged: Set<RideEventType> = emptySet(),
     ) {
         this.startedAtMs = startedAtMs
         metrics.restore(totals)
         elevation.restore(totals.ascentM, totals.descentM)
-        reminders.restore(totals.movingMs, totals.distanceM, hasLightReminderFired)
+        reminders.restore(totals.movingMs, totals.distanceM, logged)
         laps.start(totals.lapStart ?: progress(nowMs), startIndex = totals.lapIndex)
         workout?.restore(totals.lapIndex)
         status = resumeAs
@@ -275,6 +281,9 @@ public class RideRecorder(
     }
 
     /** New barometric altitude (already converted from pressure). */
+    /** The forecast asked for with [RecorderOutput.forecastRequest]; the ride goes on without it. */
+    public fun onForecast(forecast: WeatherForecast, nowMs: Long): Unit = reminders.rain.onForecast(forecast, nowMs)
+
     public fun onAltitude(altitudeM: Double, timeMs: Long) {
         latestAltitudeM = altitudeM
         latestAltitudeTimeMs = timeMs
@@ -361,12 +370,18 @@ public class RideRecorder(
                 pendingEvents += RideEvent(nowMs, RideEventType.LAP)
             }
         }
-        if (RideStateMachine.isActive(status)) {
-            val fix = metrics.latestFix?.takeIf { metrics.isFixFresh(nowMs) }
-            val reminderEvent = reminders.onTick(nowMs, metrics.movingMs, metrics.distanceM, fix?.latDeg, fix?.lonDeg)
-            reminderEvent?.let { pendingEvents += RideEvent(nowMs, it) }
-        }
+        if (RideStateMachine.isActive(status)) updateReminders(nowMs)
         return tickOutput(nowMs, closed.toList(), buildSample(nowMs, elevationSnapshot))
+    }
+
+    private fun updateReminders(nowMs: Long) {
+        val fix = metrics.latestFix?.takeIf { metrics.isFixFresh(nowMs) }
+        val isRiding = status == RideStatus.RECORDING
+        // Before the reminders: a forecast that needs a newer one is not used until that was tried.
+        forecastRequest = fix?.takeIf { isRiding }
+            ?.let { reminders.rain.request(nowMs, WeatherArea.of(it.latDeg, it.lonDeg), phoneBatteryPercent) }
+        reminders.onTick(nowMs, metrics.movingMs, metrics.distanceM, fix?.latDeg, fix?.lonDeg, isRiding)
+            ?.let { pendingEvents += RideEvent(nowMs, it) }
     }
 
     /** Hands over everything this second produced, once. */
@@ -379,7 +394,9 @@ public class RideRecorder(
         batteryChange = pendingBatteryChange,
         workoutCue = workout?.takeCue(),
         correctedLap = correctedLap,
+        forecastRequest = forecastRequest,
     ).also {
+        forecastRequest = null
         pendingBatteryChange = null
         correctedLap = null
     }

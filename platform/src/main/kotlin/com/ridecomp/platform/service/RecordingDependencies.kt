@@ -19,6 +19,7 @@ import com.ridecomp.core.source.Logger
 import com.ridecomp.core.source.PressureSource
 import com.ridecomp.core.usecase.ExportFitUseCase
 import com.ridecomp.core.usecase.GetLiveSegmentsUseCase
+import com.ridecomp.core.usecase.GetRideForecastUseCase
 import com.ridecomp.core.usecase.GetRideProfileUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetSelectedBikeUseCase
@@ -91,6 +92,9 @@ interface RecordingDependencies {
     val loadGhost: LoadGhostUseCase
     val loadRouteTimeline: LoadRouteTimelineUseCase
     val loadSegmentPace: LoadSegmentPaceUseCase
+
+    /** Forecast on the way, for the rain alert (T26.2). */
+    val getRideForecast: GetRideForecastUseCase
 
     /** Notifies parts of the ridden bike that just crossed their service limit (T22.2). */
     suspend fun checkComponentServiceDue(activityId: Long)

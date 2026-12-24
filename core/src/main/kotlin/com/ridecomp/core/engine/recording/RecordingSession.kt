@@ -11,6 +11,7 @@ import com.ridecomp.core.engine.route.RoutePoint
 import com.ridecomp.core.engine.route.RouteTurn
 import com.ridecomp.core.engine.segments.LiveSegment
 import com.ridecomp.core.engine.sensors.SensorReading
+import com.ridecomp.core.engine.weather.WeatherForecast
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.LocationFix
@@ -124,7 +125,6 @@ public class RecordingSession(
             val isFinishLap = events.any { it.type == RideEventType.STOP && it.timeMs == lastEndMs }
             if (isFinishLap) all.dropLast(1) else all
         }
-        val hasLightReminderFired = events.any { it.type == RideEventType.REMINDER_LIGHT }
         // The running lap began where the saved laps end (their sums), or at the ride start. Laps are saved at
         // once but totals only every few seconds, so never ahead of the totals.
         val lapStart = RideProgress(
@@ -146,7 +146,7 @@ public class RecordingSession(
             ),
             resumeAs = resumeAs,
             nowMs = nowMs,
-            hasLightReminderFired = hasLightReminderFired,
+            logged = events.mapTo(mutableSetOf()) { it.type },
         )
         replayStoredSeconds(activity.id, restored, lapStart.timeMs)
         recorder = restored
@@ -185,6 +185,11 @@ public class RecordingSession(
     /** Sets the ghost once it is read; [own] is this ride before a recovery, null for a new one (T29.1a). */
     public fun attachGhost(ghost: Ghost, own: RouteTimeline?) {
         recorder?.attachGhost(ghost, own)
+    }
+
+    /** Newer forecast for the rain alert (T26.2). */
+    public fun onForecast(forecast: WeatherForecast, nowMs: Long) {
+        recorder?.onForecast(forecast, nowMs)
     }
 
     /** Sets how the record of a segment was ridden, once it is read (T29.3). */

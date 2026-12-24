@@ -59,6 +59,7 @@ import com.ridecomp.core.usecase.GetLiveSegmentsUseCase
 import com.ridecomp.core.usecase.GetLoadInputsUseCase
 import com.ridecomp.core.usecase.GetMapCacheInfoUseCase
 import com.ridecomp.core.usecase.GetRecoverableRideUseCase
+import com.ridecomp.core.usecase.GetRideForecastUseCase
 import com.ridecomp.core.usecase.GetRideProfileUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
@@ -241,6 +242,7 @@ val useCaseModule = module {
     factory { LoadRideChartUseCase(get()) }
     factory { LoadRoutePreviewUseCase(get()) }
     factory { GetWeatherUseCase(get(), get(), get(), get(), get()) }
+    factory { GetRideForecastUseCase(get(), get(), get(), get()) }
     factory { LoadRideHeatmapUseCase(get(), get()) }
     factory { LoadActivityAnalysisUseCase(get(), get(), get(), get(), get()) }
     factory { LoadWorkoutResultUseCase(get()) }

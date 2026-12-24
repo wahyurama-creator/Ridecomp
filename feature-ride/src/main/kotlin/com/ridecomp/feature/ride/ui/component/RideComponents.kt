@@ -22,7 +22,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.ridecomp.core.config.GpsConfig
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.recording.ActiveReminder
 import com.ridecomp.core.engine.recording.LiveRide
+import com.ridecomp.core.engine.recording.RainAlert
 import com.ridecomp.core.engine.recording.ReminderType
 import com.ridecomp.core.engine.recording.RideAction
 import com.ridecomp.core.engine.sensors.SensorAlert
@@ -51,6 +53,7 @@ import com.ridecomp.ui.component.StatusTone
 import com.ridecomp.ui.component.TagTone
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
+import com.ridecomp.ui.util.clockTime
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -243,31 +246,49 @@ fun RideBanners(live: LiveRide, formatter: UnitFormatter, onAction: (RideAction)
     } else if (live.status == RideStatus.AUTO_PAUSED) {
         AutoPauseBlock(stillFor = formatter.duration(live.pausedSinceMs?.let { live.nowMs - it }))
     }
-    live.reminder?.let { reminder ->
-        if (reminder.type == ReminderType.LIGHT) {
-            AlertBanner(
-                title = stringResource(R.string.ride_reminder_light),
-                message = stringResource(R.string.ride_reminder_light_detail),
-                iconRes = UiR.drawable.ic_bell,
-                actions = listOf(
-                    BannerAction(stringResource(R.string.ride_reminder_done)) { onAction(RideAction.ACK_REMINDER) },
-                ),
-            )
-            return@let
-        }
-        val isDrink = reminder.type == ReminderType.DRINK
-        AlertBanner(
-            title = stringResource(if (isDrink) R.string.ride_reminder_drink else R.string.ride_reminder_eat),
-            message = stringResource(
-                if (isDrink) R.string.ride_reminder_drink_detail else R.string.ride_reminder_eat_detail,
-            ),
-            iconRes = if (isDrink) UiR.drawable.ic_bottle else UiR.drawable.ic_bell,
-            actions = listOf(
-                BannerAction(stringResource(R.string.ride_reminder_done)) { onAction(RideAction.ACK_REMINDER) },
-                BannerAction(stringResource(R.string.ride_reminder_snooze)) { onAction(RideAction.SNOOZE_REMINDER) },
-            ),
+    live.reminder?.let { ReminderBanner(it, onAction) }
+}
+
+@Composable
+private fun ReminderBanner(reminder: ActiveReminder, onAction: (RideAction) -> Unit) {
+    val done = BannerAction(stringResource(R.string.ride_reminder_done)) { onAction(RideAction.ACK_REMINDER) }
+    val snooze = BannerAction(stringResource(R.string.ride_reminder_snooze)) { onAction(RideAction.SNOOZE_REMINDER) }
+    when (reminder.type) {
+        ReminderType.DRINK -> AlertBanner(
+            title = stringResource(R.string.ride_reminder_drink),
+            message = stringResource(R.string.ride_reminder_drink_detail),
+            iconRes = UiR.drawable.ic_bottle,
+            actions = listOf(done, snooze),
         )
+        ReminderType.EAT -> AlertBanner(
+            title = stringResource(R.string.ride_reminder_eat),
+            message = stringResource(R.string.ride_reminder_eat_detail),
+            iconRes = UiR.drawable.ic_bell,
+            actions = listOf(done, snooze),
+        )
+        ReminderType.LIGHT -> AlertBanner(
+            title = stringResource(R.string.ride_reminder_light),
+            message = stringResource(R.string.ride_reminder_light_detail),
+            iconRes = UiR.drawable.ic_bell,
+            actions = listOf(done),
+        )
+        ReminderType.RAIN -> reminder.rain?.let { RainBanner(it, onAction) }
     }
+}
+
+@Composable
+private fun RainBanner(rain: RainAlert, onAction: (RideAction) -> Unit) {
+    AlertBanner(
+        title = if (rain.isNow) {
+            stringResource(R.string.pre_ride_weather_rain_now)
+        } else {
+            stringResource(R.string.pre_ride_weather_rain_at, clockTime(rain.hour.startMs))
+        },
+        message = stringResource(R.string.ride_rain_detail, rain.hour.rainChancePct, clockTime(rain.fetchedAtMs)),
+        severity = AlertSeverity.WARN,
+        iconRes = UiR.drawable.ic_rain,
+        actions = listOf(BannerAction(stringResource(R.string.ride_rain_ok)) { onAction(RideAction.ACK_REMINDER) }),
+    )
 }
 
 /** Large yellow block while auto-paused (13-UI-SCREENS #14): cannot be closed, goes away when moving. */

@@ -2,6 +2,7 @@ package com.ridecomp.core.engine.recording
 
 import com.ridecomp.core.config.ReminderConfig
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.weather.WeatherArea
 import com.ridecomp.core.model.RideEventType
 
 public enum class ReminderType(public val event: RideEventType) {
@@ -10,6 +11,9 @@ public enum class ReminderType(public val event: RideEventType) {
 
     /** Shown once per ride near/after sunset (T21.3); not scheduled by [ReminderScheduler]. */
     LIGHT(RideEventType.REMINDER_LIGHT),
+
+    /** Shown once per ride when rain is likely soon (T26.2); not scheduled either. */
+    RAIN(RideEventType.REMINDER_RAIN),
 }
 
 /** One reminder's trigger basis: moving time, or distance ridden (12-FEATURE-SPECS §2, T21.1). */
@@ -19,8 +23,8 @@ public sealed interface ReminderBasis {
     public data class Distance(public val intervalM: Double) : ReminderBasis
 }
 
-/** The banner currently shown (12-FEATURE-SPECS §2). */
-public data class ActiveReminder(val type: ReminderType, val shownAtMs: Long)
+/** The banner currently shown (12-FEATURE-SPECS §2); [rain] only for [ReminderType.RAIN]. */
+public data class ActiveReminder(val type: ReminderType, val shownAtMs: Long, val rain: RainAlert? = null)
 
 /** Result of one tick: the banner to show (or null) and the reminder that just appeared, to log/vibrate. */
 public data class ReminderTick(val active: ActiveReminder?, val shown: ReminderType?)
@@ -141,31 +145,35 @@ public class ReminderScheduler(
 
 /**
  * The recorder side of [ReminderScheduler]: the reminder shown on the ride screen and the events to
- * log, plus the one-shot [LightReminderGate] (T21.3) sharing the same banner slot.
+ * log, plus the one-shot [LightReminderGate] (T21.3) and [RainWatch] (T26.2) sharing the same banner slot.
  */
 public class RideReminders(
     intervalsMin: Map<ReminderType, Int?>,
     distanceIntervalsM: Map<ReminderType, Double?> = emptyMap(),
     isLightReminderEnabled: Boolean = false,
     lightReminderMinutesBefore: Int = ReminderConfig.LIGHT_MINUTES_BEFORE_SUNSET_DEFAULT,
+    isRainAlertEnabled: Boolean = false,
 ) {
+    /** Also takes the forecasts and says when one is wanted. */
+    public val rain: RainWatch = RainWatch(isRainAlertEnabled)
     private val scheduler = ReminderScheduler(intervalsMin, distanceIntervalsM)
     private val light = LightReminderGate(isLightReminderEnabled, lightReminderMinutesBefore)
 
     public var active: ActiveReminder? = null
         private set
 
-    /** After a crash/kill recovery: [hasLightFired] comes from the ride's already-logged events. */
-    public fun restore(movingMs: Long, distanceM: Double = 0.0, hasLightFired: Boolean = false) {
+    /** After a crash/kill recovery: [logged] are the ride's events so far, for the alerts shown once. */
+    public fun restore(movingMs: Long, distanceM: Double = 0.0, logged: Set<RideEventType> = emptySet()) {
         scheduler.restore(movingMs, distanceM)
-        light.restore(hasLightFired)
+        light.restore(RideEventType.REMINDER_LIGHT in logged)
+        rain.restore(RideEventType.REMINDER_RAIN in logged)
     }
 
     /**
      * The event of a reminder shown this second, if any. A drink/eat reminder owns the one banner slot
      * while it is up (T21.1 behaviour unchanged) and the light alert is hidden for as long as that
      * lasts — including any already shown but not yet dismissed, so it cannot resurface unseen once
-     * the drink/eat banner clears. It is only evaluated the rest of the time.
+     * the drink/eat banner clears. It is only evaluated the rest of the time. Rain comes after both.
      */
     public fun onTick(
         nowMs: Long,
@@ -173,15 +181,26 @@ public class RideReminders(
         distanceM: Double = 0.0,
         latDeg: Double? = null,
         lonDeg: Double? = null,
+        isRiding: Boolean = true,
     ): RideEventType? {
         val tick = scheduler.onTick(nowMs, movingMs, distanceM)
         if (tick.active != null) {
             light.yieldSlot()
+            rain.yieldSlot()
             active = tick.active
             return tick.shown?.event
         }
         val shown = light.onTick(nowMs, latDeg, lonDeg)
         active = light.active
+        if (active != null) rain.yieldSlot()
+        return if (active != null) shown else onRainTick(nowMs, latDeg, lonDeg, isRiding)
+    }
+
+    private fun onRainTick(nowMs: Long, latDeg: Double?, lonDeg: Double?, isRiding: Boolean): RideEventType? {
+        val area = if (latDeg != null && lonDeg != null) WeatherArea.of(latDeg, lonDeg) else null
+        val shown = if (isRiding) rain.onTick(nowMs, area) else null
+        if (!isRiding) rain.hold(nowMs)
+        active = rain.active
         return shown
     }
 
@@ -189,13 +208,15 @@ public class RideReminders(
     public fun acknowledge(movingMs: Long, distanceM: Double = 0.0): Boolean {
         val acknowledgedScheduled = scheduler.acknowledge(movingMs, distanceM) != null
         val acknowledgedLight = !acknowledgedScheduled && light.acknowledge()
+        val acknowledgedRain = !acknowledgedScheduled && !acknowledgedLight && rain.acknowledge()
         active = null
-        return acknowledgedScheduled || acknowledgedLight
+        return acknowledgedScheduled || acknowledgedLight || acknowledgedRain
     }
 
     public fun snooze(movingMs: Long, distanceM: Double = 0.0) {
         scheduler.snooze(movingMs, distanceM)
         light.yieldSlot()
+        rain.yieldSlot()
         active = null
     }
 }

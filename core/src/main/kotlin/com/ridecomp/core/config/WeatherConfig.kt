@@ -1,6 +1,6 @@
 package com.ridecomp.core.config
 
-/** Weather forecast before a ride (T26.1, D-244): Open-Meteo, only when the rider switched it on. */
+/** Weather forecast before and during a ride (T26.1, T26.2, D-244): Open-Meteo, only when the rider switched it on. */
 public object WeatherConfig {
     public const val FORECAST_URL: String = "https://api.open-meteo.com/v1/forecast"
 
@@ -35,6 +35,19 @@ public object WeatherConfig {
     /** Wait after a failed request; doubles with every further one up to [MAX_RETRY_MS], to spare the battery. */
     public const val RETRY_MS: Long = 30_000
     public const val MAX_RETRY_MS: Long = 2L * 60 * 1_000
+
+    /** During a ride (D-248): rain within this time is told, looked for once a minute. */
+    public const val RIDE_AHEAD_MS: Long = 60L * 60 * 1_000
+    public const val RIDE_LOOK_MS: Long = 60_000
+
+    /** A rainy hour with less time left is not worth the one alert of a ride. */
+    public const val RIDE_RAIN_LEFT_MS: Long = 10L * 60 * 1_000
+
+    /** During a ride a forecast is asked for again after [FRESH_MS]; without a reply not before this. */
+    public const val RIDE_RETRY_MS: Long = 15L * 60 * 1_000
+
+    /** At this phone battery or less, the ride goes on without new forecasts. */
+    public const val RIDE_MIN_BATTERY_PCT: Int = 20
 
     public const val CONNECT_TIMEOUT_MS: Int = 10_000
     public const val READ_TIMEOUT_MS: Int = 10_000

@@ -100,7 +100,7 @@ class RideRemindersTest {
             isLightReminderEnabled = true,
             lightReminderMinutesBefore = 30,
         )
-        reminders.restore(movingMs = 0, hasLightFired = true)
+        reminders.restore(movingMs = 0, logged = setOf(RideEventType.REMINDER_LIGHT))
 
         assertNull(reminders.onTick(nowMs = lightDueMs, movingMs = 0, latDeg = lat, lonDeg = lon))
         assertNull(reminders.active)

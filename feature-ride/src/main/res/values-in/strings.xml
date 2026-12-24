@@ -47,6 +47,8 @@
     <string name="ride_reminder_drink">Waktunya minum</string>
     <string name="ride_reminder_eat">Waktunya makan</string>
     <string name="ride_reminder_light">Nyalakan lampu</string>
+    <string name="ride_rain_detail">Peluang %1$d%%. Ramalan Open-Meteo pukul %2$s.</string>
+    <string name="ride_rain_ok">OK</string>
     <string name="ride_reminder_done">Sudah</string>
     <string name="ride_reminder_snooze">Tunda 5 mnt</string>
     <string name="ride_battery_saver">Mode hemat aktif</string>
