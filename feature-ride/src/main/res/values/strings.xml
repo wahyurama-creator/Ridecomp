@@ -448,27 +448,18 @@
     <string name="pre_ride_profile_fill">Fill in now</string>
     <string name="pre_ride_profile_later">Hide</string>
     <!-- Region map offer (T11.12) -->
-    <string name="home_map_title">Offline map for %1$s</string>
-    <string name="home_map_body">%1$s · over Wi‑Fi. The map keeps showing when the signal drops.</string>
-    <string name="home_map_update_body">Newer map data · %1$s over Wi‑Fi.</string>
-    <string name="home_map_downloading">Downloading %1$s of %2$s</string>
-    <string name="home_map_paused">Paused at %1$d%%. It continues where it stopped.</string>
-    <string name="home_map_download">Download map</string>
-    <string name="home_map_update">Update map</string>
-    <string name="home_map_resume">Continue download</string>
-    <string name="home_map_retry">Try again</string>
-    <string name="home_map_cancel">Cancel</string>
-    <string name="home_map_error_network">No internet. Try again when connected.</string>
-    <string name="home_map_error_wifi">Connect to Wi‑Fi, or allow mobile data in Settings → Map.</string>
-    <string name="home_map_error_riding">Not during a ride. Download after you finish.</string>
-    <string name="home_map_error_download">The download stopped. It continues where it stopped.</string>
-    <string name="home_map_error_file">The map file was damaged and removed. Try again.</string>
-    <string name="home_map_error_space">Not enough free space on the phone.</string>
-    <string name="home_map_error_limit">The offline map limit is full. Delete a map or raise the limit in Settings → Map.</string>
+    <string name="home_map_title">Download an offline map</string>
+    <string name="home_map_body">So roads stay visible without a signal.</string>
+    <string name="home_map_update_title">Update your offline map</string>
+    <string name="home_map_update_body">Newer map data is available.</string>
+    <string name="home_map_open">Choose</string>
 
     <!-- Training card (T16.7, Fase 16 §4) -->
     <string name="home_training_label">Today\'s training</string>
-    <string name="home_training_cta">View details</string>
+    <string name="home_training_minutes">minutes</string>
+    <string name="home_training_minutes_left">min left</string>
+    <string name="home_training_progress">Minutes ridden: %1$d/%2$d.</string>
+    <string name="home_training_reached">Target reached. Minutes ridden: %1$d.</string>
     <string name="home_training_empty_body">Get a daily recommendation and reminders based on your objective.</string>
     <string name="home_training_empty_cta">Set your training goal</string>
     <string name="home_training_day_rest">Rest</string>

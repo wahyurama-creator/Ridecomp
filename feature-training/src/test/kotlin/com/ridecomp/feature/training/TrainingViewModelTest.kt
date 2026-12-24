@@ -113,7 +113,7 @@ class TrainingViewModelTest {
                 calendar,
             ),
             SetTrainingGoalUseCase(goals, clock),
-            GenerateDailyPlanUseCase(activityProfiles, goals, training, dailyPlans, calendar, dispatchers),
+            GenerateDailyPlanUseCase(activityProfiles, goals, training, dailyPlans, activities, calendar),
             ObserveTrainingReminderUseCase(settings),
             SetTrainingReminderUseCase(settings, scheduler),
             GetTrainingRainAdviceUseCase(

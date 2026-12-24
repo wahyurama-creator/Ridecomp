@@ -344,6 +344,7 @@ private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
             },
             onOpenSensors = { navController.navigate(AppRoutes.SENSORS) },
             onOpenTraining = { navController.navigateToTopLevel(TopLevelDestination.TRAINING) },
+            onOpenMaps = { navController.navigate(AppRoutes.OFFLINE_MAPS) },
         )
     }
     preRideDestination(navController)

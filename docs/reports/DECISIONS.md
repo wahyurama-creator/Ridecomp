@@ -23,7 +23,7 @@ Dipecah per fase (164 keputusan, D-01–D-164) agar tiap file tetap ringkas. **T
 | 13 — Tampilan responsif layar kecil | [decisions/phase13-small-screen.md](decisions/phase13-small-screen.md) | D-124–D-147 |
 | 14 — Akurasi perhitungan fisik | [decisions/phase14-physics-accuracy.md](decisions/phase14-physics-accuracy.md) | D-152–D-153 |
 | 15 — Strava webhook & deauthorization | [decisions/phase15-strava-webhook.md](decisions/phase15-strava-webhook.md) | D-154 |
-| 16 — Latihan: rekomendasi & pengingat (coach) | [decisions/phase16-training-coach.md](decisions/phase16-training-coach.md) | D-155–D-170 |
+| 16 — Latihan: rekomendasi & pengingat (coach) | [decisions/phase16-training-coach.md](decisions/phase16-training-coach.md) | D-155–D-171, D-262–D-263 |
 | 17 — Live Update Notification | [decisions/phase17-live-update-notification.md](decisions/phase17-live-update-notification.md) | D-172–D-174, D-176 |
 | 18 — Redesign UI (Riwayat, Latihan, Rute, Setelan) | [decisions/phase18-ui-redesign.md](decisions/phase18-ui-redesign.md) | D-175, D-181 |
 | 19 — Halaman peta detail interaktif | [decisions/phase19-map-detail.md](decisions/phase19-map-detail.md) | D-177–D-179 |

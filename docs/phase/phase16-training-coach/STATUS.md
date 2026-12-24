@@ -15,6 +15,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T16.10 Perbaikan konten ketutup FAB Ride + kapsul abu-abu di belakang FAB (ditemukan uji user awam) — [Report](T16.10-fix-fab-content-overlap/REPORT.md)
 - [x] T16.11 Redesign layar Latihan (hierarki visual + copy coach) — [Report](T16.11-redesign-latihan-screen/REPORT.md)
 - [x] T16.9 Penutup fase — docs (`12-FEATURE-SPECS.md` §10.4, `05-DATA-MODEL.md`) diperbarui, tanpa dependency baru di fase ini. Screenshot layar baru dilewati atas keputusan pemilik (D-171) — [Report](T16.9-penutup-fase/REPORT.md)
+- [x] T16.12 Kartu latihan dan peta di homepage (tambahan setelah fase ditutup, 2026-12-24). · Status: diterima pemilik 2026-12-24 — [Report](T16.12-kartu-homepage/REPORT.md), [Bugs](T16.12-kartu-homepage/BUGS.md)
 
 **Penutup fase**
 - [x] Semua task di atas selesai & Report terisi

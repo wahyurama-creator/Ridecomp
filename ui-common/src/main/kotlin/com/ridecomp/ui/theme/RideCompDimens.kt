@@ -127,6 +127,10 @@ object RideCompDimens {
     /** Thin progress bar, e.g. a bike part's wear (T7.3). */
     val progressBarHeight = 6.dp
 
+    /** Today's training on Home (T16.12). */
+    val progressRingSize = 96.dp
+    val progressRingStroke = 8.dp
+
     /** Workout step bars (T23.2b). */
     val workoutStripHeight = 28.dp
     val workoutStripGap = 2.dp
