@@ -59,9 +59,30 @@ fun WeatherCard(outlook: WeatherOutlook?, formatter: UnitFormatter, modifier: Mo
             )
             is WeatherOutlook.Rain -> WeatherRow(
                 UiR.drawable.ic_rain,
-                outlook.title(),
-                outlook.hour.rain(formatter) + "\n" + outlook.hour.wind(formatter),
-                isWarning = outlook.isLikely,
+                if (outlook.isNow) {
+                    stringResource(R.string.pre_ride_weather_rain_now)
+                } else {
+                    stringResource(R.string.pre_ride_weather_rain_at, outlook.hour.startTime())
+                },
+                stringResource(
+                    R.string.pre_ride_weather_rain_detail,
+                    outlook.hour.rainChancePct,
+                    formatter.rain(outlook.hour.rainMm),
+                ) + "\n" + outlook.hour.wind(formatter),
+                isWarning = true,
+            )
+            is WeatherOutlook.Possible -> WeatherRow(
+                UiR.drawable.ic_rain,
+                if (outlook.isNow) {
+                    stringResource(R.string.pre_ride_weather_possible_now)
+                } else {
+                    stringResource(R.string.pre_ride_weather_possible_from, outlook.from.startTime())
+                },
+                stringResource(
+                    R.string.pre_ride_weather_possible_detail,
+                    outlook.maxChancePct,
+                    formatter.rain(outlook.maxRainMm),
+                ) + "\n" + outlook.from.wind(formatter),
             )
         }
         val openLink = rememberLinkOpener()
@@ -72,17 +93,8 @@ fun WeatherCard(outlook: WeatherOutlook?, formatter: UnitFormatter, modifier: Mo
     }
 }
 
-@Composable
-private fun WeatherOutlook.Rain.title(): String = if (isNow) {
-    stringResource(if (isLikely) R.string.pre_ride_weather_rain_now else R.string.pre_ride_weather_possible_now)
-} else {
-    val time = Instant.ofEpochMilli(hour.startMs).atZone(ZoneId.systemDefault()).format(TIME_FORMAT)
-    stringResource(if (isLikely) R.string.pre_ride_weather_rain_at else R.string.pre_ride_weather_possible_at, time)
-}
-
-@Composable
-private fun WeatherHour.rain(formatter: UnitFormatter): String =
-    stringResource(R.string.pre_ride_weather_rain_detail, rainChancePct, formatter.rain(rainMm))
+private fun WeatherHour.startTime(): String =
+    Instant.ofEpochMilli(startMs).atZone(ZoneId.systemDefault()).format(TIME_FORMAT)
 
 @Composable
 private fun WeatherHour.wind(formatter: UnitFormatter): String = stringResource(
@@ -131,7 +143,7 @@ private fun WeatherCardPreview() {
     RideCompPreview {
         Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap)) {
             WeatherCard(WeatherOutlook.Rain(previewHour, isNow = false), formatter)
-            WeatherCard(WeatherOutlook.Rain(previewHour, isNow = true, isLikely = false), formatter)
+            WeatherCard(WeatherOutlook.Possible(previewHour, isNow = false, 40, 5.0), formatter)
             WeatherCard(WeatherOutlook.Dry(previewHour, hours = 6), formatter)
             WeatherCard(WeatherOutlook.Unavailable, formatter)
             WeatherCard(outlook = null, formatter)

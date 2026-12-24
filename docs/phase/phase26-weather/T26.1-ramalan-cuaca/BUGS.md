@@ -13,4 +13,4 @@
 | B9 | Tanpa sinyal, layar pra-ride meminta ramalan tiap 30 detik tanpa henti (boros baterai) | review ulang | fixed: jeda 30 detik, berlipat dua sampai 2 menit |
 | B10 | Balasan yang datang setelah fitur dimatikan bisa menyimpan lokasi lagi | review ulang | fixed: simpan dan hapus dalam satu langkah database |
 | B11 | Setelah lama offline, ramalan baru muncul sampai 15 menit setelah internet kembali (akibat B9) | review ketiga | fixed: jeda dihapus begitu jaringan tersambung lagi; jaringan yang tidak bisa dipastikan Android tetap dicoba |
-| B12 | Peluang kecil di jam awal menutupi hujan lebih deras di jam berikutnya (akibat B8) | review ketiga | fixed: hujan nyata pertama berpeluang ≥ 25% didahulukan, lalu perkiraan air (peluang × jumlah) |
+| B12 | Peluang kecil di jam awal menutupi hujan lebih deras di jam berikutnya (akibat B8) | review ketiga | fixed: kartu menyebut jam mulai serta peluang dan curah tertinggi selama 6 jam, bukan satu jam pilihan |

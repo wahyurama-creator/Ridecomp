@@ -248,7 +248,8 @@
     <string name="pre_ride_weather_rain_now">Rain is likely now</string>
     <string name="pre_ride_weather_rain_at">Rain is likely around %1$s</string>
     <string name="pre_ride_weather_possible_now">Some chance of rain now</string>
-    <string name="pre_ride_weather_possible_at">Some chance of rain around %1$s</string>
+    <string name="pre_ride_weather_possible_from">Some chance of rain from %1$s</string>
+    <string name="pre_ride_weather_possible_detail">Up to %1$d%% chance · up to %2$s mm an hour</string>
     <string name="pre_ride_weather_rain_detail">%1$d%% chance · %2$s mm</string>
     <string name="pre_ride_weather_wind">Wind %1$s %3$s, gusts %2$s %3$s</string>
     <string name="pre_ride_weather_source">Weather data by Open-Meteo.com (CC BY 4.0)</string>

@@ -7,8 +7,16 @@ public sealed interface WeatherOutlook {
     /** No forecast that covers the coming hour. */
     public data object Unavailable : WeatherOutlook
 
-    /** Rain is likely, or only possible, in [hour]; [isNow] when that hour has begun. */
-    public data class Rain(val hour: WeatherHour, val isNow: Boolean, val isLikely: Boolean = true) : WeatherOutlook
+    /** Rain is likely in [hour]; [isNow] when that hour has begun. */
+    public data class Rain(val hour: WeatherHour, val isNow: Boolean) : WeatherOutlook
+
+    /** No likely rain, but some chance from the hour [from] on, at most [maxChancePct] and [maxRainMm] in an hour. */
+    public data class Possible(
+        val from: WeatherHour,
+        val isNow: Boolean,
+        val maxChancePct: Int,
+        val maxRainMm: Double,
+    ) : WeatherOutlook
 
     /** Little chance of rain for [hours] hours; [now] is the current hour. */
     public data class Dry(val now: WeatherHour, val hours: Int) : WeatherOutlook
@@ -22,19 +30,18 @@ public sealed interface WeatherOutlook {
 
         private fun of(forecast: WeatherForecast, now: WeatherHour, nowMs: Long): WeatherOutlook {
             val withinMs = WeatherConfig.OUTLOOK_HOURS * HOUR_MS
-            val rain = forecast.nextRain(nowMs, withinMs)
-                ?: forecast.next(nowMs, withinMs).filter { it.isRainPossible }.firstThatMatters()
-            if (rain != null) return Rain(rain, isNow = rain.startMs <= nowMs, rain.isRainLikely)
-            val hours = ((forecast.coveredUntilMs(now) - nowMs) / HOUR_MS).toInt()
-            return if (hours >= 1) Dry(now, hours.coerceAtMost(WeatherConfig.OUTLOOK_HOURS)) else Unavailable
+            return forecast.nextRain(nowMs, withinMs)?.let { Rain(it, isNow = it.startMs <= nowMs) }
+                ?: forecast.next(nowMs, withinMs).filter { it.isRainPossible }.toPossible(nowMs)
+                ?: dry(forecast, now, nowMs)
         }
 
-        /** The first real rain at a fair chance; without any, the first with a good part of the most to expect. */
-        private fun List<WeatherHour>.firstThatMatters(): WeatherHour? {
-            firstOrNull { it.rainMm >= WeatherConfig.RAIN_MM && it.rainChancePct >= WeatherConfig.POSSIBLE_CHANCE_PCT }
-                ?.let { return it }
-            val most = maxOfOrNull { it.rainChancePct * it.rainMm } ?: return null
-            return first { it.rainChancePct * it.rainMm >= most * WeatherConfig.MATTERS_SHARE }
+        private fun List<WeatherHour>.toPossible(nowMs: Long): Possible? = firstOrNull()?.let { first ->
+            Possible(first, isNow = first.startMs <= nowMs, maxOf { it.rainChancePct }, maxOf { it.rainMm })
+        }
+
+        private fun dry(forecast: WeatherForecast, now: WeatherHour, nowMs: Long): WeatherOutlook {
+            val hours = ((forecast.coveredUntilMs(now) - nowMs) / HOUR_MS).toInt()
+            return if (hours >= 1) Dry(now, hours.coerceAtMost(WeatherConfig.OUTLOOK_HOURS)) else Unavailable
         }
 
         private fun WeatherForecast.coveredUntilMs(from: WeatherHour): Long =
