@@ -1,6 +1,6 @@
 ---
 Phase: phase16-training-coach
-Status: review
+Status: done
 Depends on: T16.7
 Related: T16.3, T27.4, D-262, D-263
 ---
@@ -9,7 +9,7 @@ Related: T16.3, T27.4, D-262, D-263
 
 **Tanggal:** 2026-12-24
 **Branch:** `feature/T16.12-kartu-latihan-homepage`
-**Status:** Menunggu diterima pemilik ([mockup](https://claude.ai/artifact/3JRLnEeNptqeQWmeAPTWWQ))
+**Status:** Diterima pemilik 2026-12-24 ([mockup](https://claude.ai/artifact/3JRLnEeNptqeQWmeAPTWWQ))
 
 ## 1. Ringkasan
 - **Latihan hari ini** jadi lingkaran yang terisi sesuai menit ride hari ini, lalu centang saat target tercapai. Warna dan ikon mengikuti
