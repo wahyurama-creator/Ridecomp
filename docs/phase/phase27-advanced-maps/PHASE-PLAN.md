@@ -25,7 +25,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
   - [x] T27.3a Paket ketinggian per provinsi (skrip) dan mesin hitung di `:core`. Tanpa perubahan di app.
   - [ ] T27.3b Unduh dan hapus paket di layar Peta offline, dengan teks sumber Copernicus. Mockup dulu. Unggah paket ke GitHub harus disetujui pemilik.
   - [ ] T27.3c Hitung ulang setelah ride disimpan dan tombol untuk ride lama; Room v17 menyimpan angka asli. Mockup dulu.
-- [ ] T27.4 Peta offline untuk 38 provinsi (permintaan pemilik 2026-12-24); sekarang baru DI Yogyakarta (T11.13). Setelah T27.3. Ukur dulu ukuran tiap provinsi, lalu pemilik memutuskan rencana; pencarian T27.3b dipakai juga untuk daftar peta. Unggah harus disetujui pemilik.
+- [ ] T27.4 Peta offline untuk 38 provinsi (permintaan pemilik 2026-12-24); sekarang baru DI Yogyakarta (T11.13). Setelah T27.3. Ukur dulu ukuran tiap provinsi, lalu pemilik memutuskan rencana; daftar peta memakai pencarian dan baris "lihat lebih banyak" seperti T27.3b, tidak menampilkan semua provinsi langsung (permintaan pemilik). Unggah harus disetujui pemilik.
 
 ## DoD
 (Disempurnakan per sub-fitur saat masing-masing dimulai.)
