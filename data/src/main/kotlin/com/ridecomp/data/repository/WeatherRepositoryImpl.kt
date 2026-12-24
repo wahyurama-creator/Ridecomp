@@ -3,7 +3,6 @@ package com.ridecomp.data.repository
 import com.ridecomp.core.engine.weather.WeatherForecast
 import com.ridecomp.core.repository.WeatherRepository
 import com.ridecomp.data.db.dao.SettingsDao
-import com.ridecomp.data.db.entity.SettingEntity
 import com.ridecomp.data.mapper.SettingsKeys
 import com.ridecomp.data.mapper.WeatherJson
 
@@ -12,6 +11,6 @@ class WeatherRepositoryImpl(private val dao: SettingsDao) : WeatherRepository {
     override suspend fun get(): WeatherForecast? = dao.get(SettingsKeys.WEATHER_LAST)?.let(WeatherJson::decode)
 
     override suspend fun set(forecast: WeatherForecast) {
-        dao.upsert(SettingEntity(SettingsKeys.WEATHER_LAST, WeatherJson.encode(forecast)))
+        dao.upsertIfOn(SettingsKeys.WEATHER_LAST, WeatherJson.encode(forecast), SettingsKeys.WEATHER_ENABLED)
     }
 }

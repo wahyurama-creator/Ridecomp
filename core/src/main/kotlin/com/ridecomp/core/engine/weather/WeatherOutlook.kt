@@ -23,7 +23,7 @@ public sealed interface WeatherOutlook {
         private fun of(forecast: WeatherForecast, now: WeatherHour, nowMs: Long): WeatherOutlook {
             val withinMs = WeatherConfig.OUTLOOK_HOURS * HOUR_MS
             val rain = forecast.nextRain(nowMs, withinMs)
-                ?: forecast.next(nowMs, withinMs).filter { it.isRainPossible }.maxByOrNull { it.rainChancePct }
+                ?: forecast.next(nowMs, withinMs).firstOrNull { it.isRainPossible }
             if (rain != null) return Rain(rain, isNow = rain.startMs <= nowMs, rain.isRainLikely)
             val hours = ((forecast.coveredUntilMs(now) - nowMs) / HOUR_MS).toInt()
             return if (hours >= 1) Dry(now, hours.coerceAtMost(WeatherConfig.OUTLOOK_HOURS)) else Unavailable

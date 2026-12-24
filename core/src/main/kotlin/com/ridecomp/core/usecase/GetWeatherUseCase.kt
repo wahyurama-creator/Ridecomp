@@ -1,5 +1,6 @@
 package com.ridecomp.core.usecase
 
+import com.ridecomp.core.config.WeatherConfig
 import com.ridecomp.core.engine.weather.WeatherArea
 import com.ridecomp.core.engine.weather.WeatherForecast
 import com.ridecomp.core.engine.weather.WeatherOutlook
@@ -12,6 +13,7 @@ import com.ridecomp.core.source.WeatherSource
  * Outlook for a ride that starts in an area (T26.1): the last one while it is fresh, else a new one, and without
  * network the last one if it still covers this hour nearby. Switched off, nothing is asked;
  * saving the settings then removes the last forecast.
+ * After a failed request it waits longer and longer before the next one. Not thread-safe: one per screen.
  */
 public class GetWeatherUseCase(
     private val settings: SettingsRepository,
@@ -19,6 +21,9 @@ public class GetWeatherUseCase(
     private val source: WeatherSource,
     private val clock: Clock,
 ) {
+    private var retryWaitMs = 0L
+    private var failedAtMs = 0L
+
     /** Null when switched off. */
     public suspend operator fun invoke(area: WeatherArea): WeatherOutlook? {
         if (!settings.getRideSettings().isWeatherEnabled) return null
@@ -29,7 +34,19 @@ public class GetWeatherUseCase(
         val last = repository.get()
         val now = clock.nowMs()
         return last?.takeIf { it.area == area && it.isFresh(now) }
-            ?: source.fetch(area)?.also { repository.set(it) }
+            ?: fetch(area)?.also { repository.set(it) }
             ?: last?.takeIf { it.area.isNear(area) && it.at(now) != null }
+    }
+
+    private suspend fun fetch(area: WeatherArea): WeatherForecast? {
+        if (retryWaitMs > 0 && clock.monotonicMs() - failedAtMs < retryWaitMs) return null
+        val forecast = source.fetch(area)
+        failedAtMs = clock.monotonicMs()
+        retryWaitMs = when {
+            forecast != null -> 0
+            retryWaitMs == 0L -> WeatherConfig.RETRY_MS
+            else -> (retryWaitMs * 2).coerceAtMost(WeatherConfig.MAX_RETRY_MS)
+        }
+        return forecast
     }
 }

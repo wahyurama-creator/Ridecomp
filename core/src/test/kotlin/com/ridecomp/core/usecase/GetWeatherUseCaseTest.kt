@@ -56,6 +56,27 @@ class GetWeatherUseCaseTest {
     }
 
     @Test
+    fun `after a failure it waits longer and longer, and starts over after a reply`() = runTest {
+        val getWeather = getWeather()
+        repeat(60) {
+            getWeather(home)
+            clock.advanceBy(WeatherConfig.OUTLOOK_REFRESH_MS)
+        }
+        // Minutes 0, 1, 2, 4, 8, 16, 31 and 46 of an hour without network.
+        assertEquals(8, source.asked.size)
+
+        clock.advanceBy(WeatherConfig.MAX_RETRY_MS)
+        source.answer = forecast()
+        assertIs<WeatherOutlook.Rain>(getWeather(home))
+        source.answer = null
+        clock.advanceBy(WeatherConfig.FRESH_MS)
+        getWeather(home)
+        clock.advanceBy(WeatherConfig.RETRY_MS)
+        getWeather(home)
+        assertEquals(11, source.asked.size)
+    }
+
+    @Test
     fun `without network the last forecast counts nearby while it covers this hour`() = runTest {
         repository.stored = forecast()
         clock.advanceBy(WeatherConfig.FRESH_MS)

@@ -80,6 +80,7 @@ class PreRideGhostTest {
     private val settings = FakeSettingsRepository()
     private val location = FakeLocationSource()
     private val weather = FakeWeatherSource()
+    private val clock = FakeClock()
     private val bikes = FakeBikeRepository(
         listOf(Bike(id = 1, profileId = 1), Bike(id = TRAINER_BIKE_ID, name = "Trainer", profileId = INDOOR_ID)),
     )
@@ -114,7 +115,7 @@ class PreRideGhostTest {
                     SaveRideSettingsUseCase(settings),
                     ObserveActivePlanUseCase(FakeTrainingPlanRepository(), TrainingCalendar(FakeClock())),
                     ObserveHasProfileUseCase(FakeProfileRepository()),
-                    GetWeatherUseCase(settings, FakeWeatherRepository(), weather, FakeClock()),
+                    GetWeatherUseCase(settings, FakeWeatherRepository(), weather, clock),
                 ),
                 PreRideWorkoutUseCases(ObserveWorkoutsUseCase(FakeWorkoutRepository()), SummarizeWorkoutUseCase()),
                 GetGhostCandidatesUseCase(routes, repository, LoadRouteTimelineUseCase(repository)),
@@ -153,6 +154,7 @@ class PreRideGhostTest {
         assertEquals(listOf(WeatherArea(-700, 11_000)), weather.asked)
         assertEquals(WeatherOutlook.Unavailable, viewModel.weather.value)
 
+        clock.advanceBy(WeatherConfig.RETRY_MS)
         advanceTimeBy(WeatherConfig.RETRY_MS + 1)
         assertEquals(2, weather.asked.size)
         watching.cancel()

@@ -196,5 +196,9 @@ class RideCompDatabaseTest {
 
         settings.saveRideSettings(RideSettings(isWeatherEnabled = false))
         assertNull(db.settingsDao().get(SettingsKeys.WEATHER_LAST))
+
+        // A reply that comes too late is not kept either.
+        weather.set(forecast)
+        assertNull(db.settingsDao().get(SettingsKeys.WEATHER_LAST))
     }
 }
