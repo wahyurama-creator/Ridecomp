@@ -1,7 +1,7 @@
 package com.ridecomp.platform.service
 
+import com.ridecomp.core.engine.recording.ForecastRequest
 import com.ridecomp.core.engine.recording.RecordingSession
-import com.ridecomp.core.engine.weather.WeatherArea
 import com.ridecomp.core.util.runCatchingCancellable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -17,11 +17,11 @@ internal class RideWeatherLoader(
 ) {
     private var job: Job? = null
 
-    fun load(scope: CoroutineScope, target: RecordingSession, area: WeatherArea) {
+    fun load(scope: CoroutineScope, target: RecordingSession, request: ForecastRequest) {
         if (job?.isActive == true) return
         job = scope.launch {
             runCatchingCancellable {
-                deps.getRideForecast(area)?.let { forecast ->
+                deps.getRideForecast(request)?.let { forecast ->
                     whileActive(target) { it.onForecast(forecast, deps.clock.nowMs()) }
                 }
             }.onFailure { error -> deps.logger.error(TAG, error) { "Forecast not loaded; riding without it" } }

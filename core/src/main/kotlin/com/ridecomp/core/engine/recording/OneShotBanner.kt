@@ -9,23 +9,28 @@ import com.ridecomp.core.config.ReminderConfig
 internal class OneShotBanner {
     var isPending: Boolean = false
         private set
+
+    /** Does not change while the banner stays on screen: a change wakes a dimmed screen. */
     var shownAtMs: Long? = null
         private set
+    private var countsFromMs = 0L
 
     fun show(nowMs: Long) {
         isPending = true
-        shownAtMs = nowMs
+        appear(nowMs)
     }
 
     /** Called while pending and nothing else owns the slot. */
     fun onTick(nowMs: Long) {
-        val since = shownAtMs ?: nowMs.also { shownAtMs = it }
-        if (nowMs - since >= ReminderConfig.AUTO_DISMISS_MS) dismiss()
+        if (shownAtMs == null) appear(nowMs)
+        if (nowMs - countsFromMs >= ReminderConfig.AUTO_DISMISS_MS) dismiss()
     }
 
     /** Stays on screen, its time starting again: called each second of a break. */
     fun hold(nowMs: Long) {
-        if (isPending) shownAtMs = nowMs
+        if (!isPending) return
+        if (shownAtMs == null) appear(nowMs)
+        countsFromMs = nowMs
     }
 
     fun yieldSlot() {
@@ -35,7 +40,12 @@ internal class OneShotBanner {
     /** True when it was on screen; one waiting behind another banner is not dismissed unseen. */
     fun acknowledge(): Boolean = (shownAtMs != null).also { isShown -> if (isShown) dismiss() }
 
-    private fun dismiss() {
+    private fun appear(nowMs: Long) {
+        shownAtMs = nowMs
+        countsFromMs = nowMs
+    }
+
+    fun dismiss() {
         isPending = false
         shownAtMs = null
     }

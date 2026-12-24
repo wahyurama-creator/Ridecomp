@@ -9,6 +9,9 @@ import com.ridecomp.core.model.RideEventType
 /** Likely rain in [hour], from a forecast asked for at [fetchedAtMs]; [isNow] when that hour has begun. */
 public data class RainAlert(val hour: WeatherHour, val isNow: Boolean, val fetchedAtMs: Long)
 
+/** A forecast wanted for [area]: a new one when [mayFetch], else only what the phone already has (low battery). */
+public data class ForecastRequest(val area: WeatherArea, val mayFetch: Boolean)
+
 /**
  * Warns once per ride that rain is likely within the hour, and says when a newer forecast is worth asking for
  * (T26.2, D-248). Runs on the recorder's own seconds: no timer, no extra GPS. Keeps one forecast, and none after the
@@ -20,7 +23,7 @@ public class RainWatch(private val isEnabled: Boolean) {
     private var alert: RainAlert? = null
     private var forecast: WeatherForecast? = null
 
-    /** The forecast is old, but there is no newer one: no reply, or none asked for on a low battery. */
+    /** The forecast was old when it was handed over: there is no newer one. */
     private var isNewestKnown = false
     private var nextLookAtMs = 0L
     private var nextRequestAtMs = 0L
@@ -42,15 +45,14 @@ public class RainWatch(private val isEnabled: Boolean) {
         nextLookAtMs = 0L
     }
 
-    /** Place to ask a forecast for now, else null. The next one comes after [WeatherConfig.RIDE_RETRY_MS] or later. */
-    public fun areaToAsk(nowMs: Long, area: WeatherArea, batteryPercent: Int?): WeatherArea? {
+    /** The forecast wanted now, else null. The next request comes after [WeatherConfig.RIDE_RETRY_MS] or later. */
+    public fun request(nowMs: Long, area: WeatherArea, batteryPercent: Int?): ForecastRequest? {
         val isWanted = isEnabled && !hasFired && forecast?.isFresh(nowMs) != true
-        val isBatteryLow = batteryPercent != null && batteryPercent <= WeatherConfig.RIDE_MIN_BATTERY_PCT
-        if (isWanted && isBatteryLow) isNewestKnown = true
-        if (!isWanted || isBatteryLow || isBefore(nextRequestAtMs, nowMs, WeatherConfig.RIDE_RETRY_MS)) return null
+        if (!isWanted || isBefore(nextRequestAtMs, nowMs, WeatherConfig.RIDE_RETRY_MS)) return null
         nextRequestAtMs = nowMs + WeatherConfig.RIDE_RETRY_MS
         isNewestKnown = false
-        return area
+        val isBatteryLow = batteryPercent != null && batteryPercent <= WeatherConfig.RIDE_MIN_BATTERY_PCT
+        return ForecastRequest(area, mayFetch = !isBatteryLow)
     }
 
     /**
@@ -58,6 +60,7 @@ public class RainWatch(private val isEnabled: Boolean) {
      * while riding: on a break the rider would miss it, see [hold].
      */
     public fun onTick(nowMs: Long, area: WeatherArea?): RideEventType? {
+        refreshAlert(nowMs)
         if (banner.isPending) banner.onTick(nowMs)
         val isDue = !hasFired && !isBefore(nextLookAtMs, nowMs, WeatherConfig.RIDE_LOOK_MS)
         val found = area?.takeIf { isDue }?.let { rainNear(it, nowMs) } ?: return null
@@ -69,11 +72,24 @@ public class RainWatch(private val isEnabled: Boolean) {
     }
 
     /** On a break: a banner already due waits for the rider instead of going away. */
-    public fun hold(nowMs: Long): Unit = banner.hold(nowMs)
+    public fun hold(nowMs: Long) {
+        refreshAlert(nowMs)
+        banner.hold(nowMs)
+    }
 
     public fun yieldSlot(): Unit = banner.yieldSlot()
 
     public fun acknowledge(): Boolean = banner.acknowledge()
+
+    /** A long break can outlast the hour told about: then the alert is dropped, and later rain may be told. */
+    private fun refreshAlert(nowMs: Long) {
+        val hour = alert?.hour?.takeIf { banner.isPending } ?: return
+        alert = alert?.copy(isNow = hour.startMs <= nowMs)
+        if (hour.endMs > nowMs) return
+        banner.dismiss()
+        alert = null
+        hasFired = false
+    }
 
     /** Still waiting for [untilMs]; not when it is further away than [waitMs]: then the clock was set back. */
     private fun isBefore(untilMs: Long, nowMs: Long, waitMs: Long): Boolean = untilMs - nowMs in 1..waitMs

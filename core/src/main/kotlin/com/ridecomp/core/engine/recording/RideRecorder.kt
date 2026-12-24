@@ -137,8 +137,8 @@ public data class RecorderOutput(
     val workoutCue: WorkoutCue? = null,
     /** A lap saved before whose moving time auto-pause changed: save it again, it is not a new lap. */
     val correctedLap: Lap? = null,
-    /** Set when a new forecast is wanted for this place (T26.2), see [RideRecorder.onForecast]. */
-    val forecastArea: WeatherArea? = null,
+    /** Set when a forecast is wanted (T26.2), see [RideRecorder.onForecast]. */
+    val forecastRequest: ForecastRequest? = null,
 )
 
 /**
@@ -185,7 +185,7 @@ public class RideRecorder(
         settings.lightReminderMinutesBefore,
         settings.isWeatherEnabled,
     )
-    private var forecastArea: WeatherArea? = null
+    private var forecastRequest: ForecastRequest? = null
     private val battery = BatteryModePolicy(settings.isBatterySaverEnabled)
     private val adaptiveGps = AdaptiveGpsPolicy(
         targetHours = settings.longRideHours.takeIf { context.isGpsEnabled },
@@ -281,7 +281,7 @@ public class RideRecorder(
     }
 
     /** New barometric altitude (already converted from pressure). */
-    /** The forecast asked for with [RecorderOutput.forecastArea]; the ride goes on without it. */
+    /** The forecast asked for with [RecorderOutput.forecastRequest]; the ride goes on without it. */
     public fun onForecast(forecast: WeatherForecast, nowMs: Long): Unit = reminders.rain.onForecast(forecast, nowMs)
 
     public fun onAltitude(altitudeM: Double, timeMs: Long) {
@@ -378,8 +378,8 @@ public class RideRecorder(
         val fix = metrics.latestFix?.takeIf { metrics.isFixFresh(nowMs) }
         val isRiding = status == RideStatus.RECORDING
         // Before the reminders: a forecast that needs a newer one is not used until that was tried.
-        forecastArea = fix?.takeIf { isRiding }
-            ?.let { reminders.rain.areaToAsk(nowMs, WeatherArea.of(it.latDeg, it.lonDeg), phoneBatteryPercent) }
+        forecastRequest = fix?.takeIf { isRiding }
+            ?.let { reminders.rain.request(nowMs, WeatherArea.of(it.latDeg, it.lonDeg), phoneBatteryPercent) }
         reminders.onTick(nowMs, metrics.movingMs, metrics.distanceM, fix?.latDeg, fix?.lonDeg, isRiding)
             ?.let { pendingEvents += RideEvent(nowMs, it) }
     }
@@ -394,9 +394,9 @@ public class RideRecorder(
         batteryChange = pendingBatteryChange,
         workoutCue = workout?.takeCue(),
         correctedLap = correctedLap,
-        forecastArea = forecastArea,
+        forecastRequest = forecastRequest,
     ).also {
-        forecastArea = null
+        forecastRequest = null
         pendingBatteryChange = null
         correctedLap = null
     }

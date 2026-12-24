@@ -235,7 +235,7 @@ class RecordingService : LifecycleService() {
                     publish(output)
                     serviceScope?.let { scope ->
                         incidents.onSecond(scope, output.live, active.activityId)
-                        output.forecastArea?.let { weather.load(scope, active, it) }
+                        output.forecastRequest?.let { weather.load(scope, active, it) }
                     }
                 }
                 gpsIntervalMs.value = active.desiredGpsIntervalMs(now, GpsConfig.INTERVAL_MS)

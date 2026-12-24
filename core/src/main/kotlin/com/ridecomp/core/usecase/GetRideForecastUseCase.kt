@@ -1,6 +1,6 @@
 package com.ridecomp.core.usecase
 
-import com.ridecomp.core.engine.weather.WeatherArea
+import com.ridecomp.core.engine.recording.ForecastRequest
 import com.ridecomp.core.engine.weather.WeatherForecast
 import com.ridecomp.core.repository.SettingsRepository
 import com.ridecomp.core.repository.WeatherRepository
@@ -18,12 +18,12 @@ public class GetRideForecastUseCase(
     private val clock: Clock,
 ) {
     /** Null when switched off, or without a reply and nothing usable stored. */
-    public suspend operator fun invoke(area: WeatherArea): WeatherForecast? {
+    public suspend operator fun invoke(request: ForecastRequest): WeatherForecast? {
         if (!settings.getRideSettings().isWeatherEnabled) return null
         val now = clock.nowMs()
-        val nearby = repository.get()?.takeIf { it.area.isNear(area) }
+        val nearby = repository.get()?.takeIf { it.area.isNear(request.area) }
         return nearby?.takeIf { it.isFresh(now) }
-            ?: source.fetch(area)?.also { repository.set(it) }
+            ?: request.takeIf { it.mayFetch }?.let { source.fetch(it.area) }?.also { repository.set(it) }
             ?: nearby?.takeIf { it.at(now) != null }
     }
 }
