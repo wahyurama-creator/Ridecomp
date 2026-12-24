@@ -300,11 +300,7 @@ internal fun RegionRow(
             size,
         )
         is MapDownload.Paused -> stringResource(R.string.maps_regions_paused, size)
-        is MapDownload.Failed -> if (download.error == MapPackError.TOTAL_LIMIT) {
-            stringResource(R.string.maps_regions_limit, size)
-        } else {
-            stringResource(R.string.maps_regions_failed, size)
-        }
+        is MapDownload.Failed -> stringResource(download.error.labelRes(), size)
         null -> stringResource(state.status.labelRes(), size)
     }
     ListCardRow(
@@ -365,6 +361,20 @@ private fun RegionActions(state: MapRegionState, canDownload: Boolean, onEvent: 
             )
         }
     }
+}
+
+/** What the rider can do about it; the rest is worth another try. */
+@StringRes
+private fun MapPackError.labelRes(): Int = when (this) {
+    MapPackError.TOTAL_LIMIT -> R.string.maps_regions_limit
+    MapPackError.NEEDS_WIFI -> R.string.maps_regions_needs_wifi
+    MapPackError.NO_NETWORK -> R.string.maps_regions_no_network
+    MapPackError.NO_SPACE -> R.string.maps_regions_no_space
+    MapPackError.RIDING,
+    MapPackError.DOWNLOAD_FAILED,
+    MapPackError.CHECKSUM,
+    MapPackError.NOT_PMTILES,
+    -> R.string.maps_regions_failed
 }
 
 @StringRes
