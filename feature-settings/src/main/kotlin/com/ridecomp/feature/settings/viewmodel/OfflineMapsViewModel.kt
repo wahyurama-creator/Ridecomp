@@ -66,7 +66,7 @@ data class OfflineMapsUiState(
     val elevation: ElevationUiState = ElevationUiState(),
 ) {
     /** Maps and climb data share one limit. */
-    val usedBytes: Long get() = maps.sumOf { it.sizeBytes } + elevation.stored.sumOf { it.region.sizeBytes }
+    val usedBytes: Long get() = maps.sumOf { it.sizeBytes } + elevation.regions.sumOf { it.storedBytes }
 
     /** One download at a time: the others wait until it is done or cancelled. */
     val isDownloading: Boolean get() = (regions + elevation.regions).any { it.download is MapDownload.Running }

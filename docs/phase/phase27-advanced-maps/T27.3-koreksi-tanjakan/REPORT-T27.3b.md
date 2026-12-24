@@ -38,13 +38,14 @@ peta offline. Paket provinsi yang tidak ada lagi di daftar dihapus saat layar Pe
 | Pemeriksaan | Hasil |
 |---|---|
 | `ktlintCheck detekt lint test koverVerify assembleDebug` | BUILD SUCCESSFUL (2026-12-24) |
-| Unit test baru | 6: pencarian (4), data tanjakan bersama peta dan batas ruang (1), ViewModel (1) |
+| Unit test baru | 7: pencarian (4), data tanjakan bersama peta dan batas ruang (1), ViewModel (1), jeda setelah batal (1) |
 | Isi 38 paket (611 MB) | Setiap titik sama dengan data mentah; 448 petak MD5-nya sama dengan server, 159 petak laut |
 | Unggahan `elevation-2026-12` | 38 file diunduh ulang, ukuran dan SHA-256 sama |
 | Emulator Android 17, build debug | Lolos: daftar, pencarian, unduh, jeda lalu lanjut, batal, hapus, buka ulang app, 320 dp dengan huruf 1,3×, tema terang; SHA-256 di HP sama; tidak ada crash atau temuan StrictMode/LeakCanary |
-| Review agent | 1 putaran: paket yatim dan urutan pencarian diperbaiki |
+| Review | Review agent dan `/code-review`; semua temuan ada di [BUGS.md](BUGS.md) |
 
 Emulatornya punya barometer, jadi daftar diuji dengan build sementara yang menganggap tidak ada barometer (tidak di-commit).
+Perbaikan setelah `/code-review` (BUGS #3–#5) hanya diuji dengan unit test, tidak diulang di emulator.
 Tidak diuji: HP fisik, build release, TalkBack.
 
 ## 6. Keamanan (checklist §D)

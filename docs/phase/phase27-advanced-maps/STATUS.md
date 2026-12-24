@@ -9,6 +9,6 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T27.2 Evaluasi sumber data DEM offline. · Status: disetujui pemilik 2026-12-24, Copernicus GLO-30 (D-247) ([Evaluasi](T27.2-evaluasi-data-ketinggian/EVALUATION.md))
 - [ ] T27.3 Koreksi tanjakan dengan DEM (D-148). · Status: rencana disetujui pemilik 2026-12-24 (D-252) ([Uji awal](T27.3-koreksi-tanjakan/EVALUATION.md))
   - [x] T27.3a Paket ketinggian dan mesin hitung. · Status: selesai 2026-12-24 ([Report](T27.3-koreksi-tanjakan/REPORT-T27.3a.md))
-  - [ ] T27.3b Unduh paket. · Status: menunggu review pemilik ([Report](T27.3-koreksi-tanjakan/REPORT-T27.3b.md))
+  - [ ] T27.3b Unduh paket. · Status: menunggu review pemilik ([Report](T27.3-koreksi-tanjakan/REPORT-T27.3b.md), [Bugs](T27.3-koreksi-tanjakan/BUGS.md))
   - [ ] T27.3c Hitung ulang tanjakan ride. · Status: pending
 - [ ] T27.4 Peta offline untuk 38 provinsi. · Status: pending, setelah T27.3

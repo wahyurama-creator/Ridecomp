@@ -68,7 +68,8 @@ public class MapPackDownloads(
 
     /** The app left or a ride started: stop, keeping what is downloaded. */
     public fun pause() {
-        val region = running ?: return
+        // The job tells, not the stopping download: a cancelled one can end after the next has started.
+        val region = running?.takeIf { job?.isActive == true } ?: return
         job?.cancel()
         scope.launch { markPaused(region) }
     }
@@ -120,7 +121,6 @@ public class MapPackDownloads(
             progress.update { it - region.id }
         } finally {
             watchRide.cancel()
-            running = null
         }
     }
 
@@ -207,16 +207,17 @@ public class ObserveMapRegionsUseCase(
             positions.observeLastPosition(),
             downloads.downloads,
         ) { index, stored, installed, position, running ->
-            val names = stored.map { it.name }.toSet()
+            val sizes = stored.associate { it.name to it.sizeBytes }
             val here = position?.let { MapRegion.at(index.regions, it.latDeg, it.lonDeg) }
             val states = index.regions.map { region ->
-                val hasFiles = region.files.all { it.mapName in names }
+                val hasFiles = region.files.all { it.mapName in sizes }
                 val status = when {
                     !hasFiles -> MapRegionStatus.NOT_INSTALLED
                     installed[region.id] == index.version -> MapRegionStatus.INSTALLED
                     else -> MapRegionStatus.UPDATE_AVAILABLE
                 }
-                MapRegionState(region, status, running[region.id], isHere = region.id == here?.id)
+                val storedBytes = region.files.sumOf { sizes[it.mapName] ?: 0L }
+                MapRegionState(region, status, running[region.id], isHere = region.id == here?.id, storedBytes)
             }
             MapRegions(index.version, states)
         }.distinctUntilChanged()

@@ -81,7 +81,7 @@ public enum class MapPackError {
     RIDING,
     DOWNLOAD_FAILED,
     CHECKSUM,
-    NOT_PMTILES,
+    INVALID_FILE,
     NO_SPACE,
 
     /** The offline maps would exceed the chosen total (T11.14). */
@@ -116,4 +116,6 @@ public data class MapRegionState(
     val status: MapRegionStatus,
     val download: MapDownload?,
     val isHere: Boolean,
+    /** Size of its files on this phone; differs from the index while an update is waiting. */
+    val storedBytes: Long = 0,
 )

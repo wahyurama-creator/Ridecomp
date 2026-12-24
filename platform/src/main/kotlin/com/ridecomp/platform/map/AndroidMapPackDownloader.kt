@@ -61,7 +61,7 @@ class AndroidMapPackDownloader(
             }
             !store.adopt(partial, file.mapName) -> {
                 partial.delete()
-                emit(MapFileTransfer.Failed(MapPackError.NOT_PMTILES))
+                emit(MapFileTransfer.Failed(MapPackError.INVALID_FILE))
             }
             else -> emit(MapFileTransfer.Done)
         }

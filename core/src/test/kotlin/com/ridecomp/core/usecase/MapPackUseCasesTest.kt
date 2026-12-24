@@ -103,9 +103,11 @@ class MapPackUseCasesTest {
         assertEquals(MapRegionStatus.INSTALLED, installed.status)
         assertNull(installed.download)
 
-        index.index = MapRegionIndex(1, "maps-2027-02", listOf(DIY))
+        index.index =
+            MapRegionIndex(1, "maps-2027-02", listOf(DIY.copy(files = listOf(DIY_FILE.copy(sizeBytes = 2 * SIZE)))))
         val outdated = regions(downloads)().first().regions.single()
         assertEquals(MapRegionStatus.UPDATE_AVAILABLE, outdated.status)
+        assertEquals(SIZE, outdated.storedBytes)
 
         DeleteMapRegionUseCase(maps, elevation, state)(DIY)
         assertEquals(MapRegionStatus.NOT_INSTALLED, regions(downloads)().first().regions.single().status)
@@ -147,6 +149,26 @@ class MapPackUseCasesTest {
         advanceUntilIdle()
 
         assertIs<MapDownload.Paused>(downloads.downloads.value["di-yogyakarta"])
+    }
+
+    @Test
+    fun `a ride pauses a download started while the cancelled one was still stopping`() = runTest {
+        downloader.gate = CompletableDeferred()
+        val stopped = CompletableDeferred<Unit>().also { downloader.stopGate = it }
+        val downloads = downloads()
+        downloads.start(DIY, VERSION)
+        advanceUntilIdle()
+        downloads.cancel(DIY)
+        advanceUntilIdle()
+        downloads.start(JATENG, VERSION)
+        advanceUntilIdle()
+        stopped.complete(Unit)
+        advanceUntilIdle()
+
+        rides.activityId.value = 7
+        advanceUntilIdle()
+
+        assertIs<MapDownload.Paused>(downloads.downloads.value["jawa-tengah"])
     }
 
     @Test

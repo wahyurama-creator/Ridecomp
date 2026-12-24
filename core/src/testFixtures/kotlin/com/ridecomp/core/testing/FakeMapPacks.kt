@@ -9,9 +9,11 @@ import com.ridecomp.core.repository.RidePositionRepository
 import com.ridecomp.core.source.MapPackDownloader
 import com.ridecomp.core.source.MapRegionIndexSource
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
 
 public class FakeRidePositionRepository : RidePositionRepository {
     public val lastPosition: MutableStateFlow<TrailPoint?> = MutableStateFlow(null)
@@ -49,8 +51,9 @@ public class FakeMapPackStateRepository : MapPackStateRepository {
 }
 
 /**
- * Downloads [MapPackFile]s into [maps] or [elevation] (named by [MapPackFile.mapName]) in two progress steps; [gate] holds a
- * download half-way so a test can pause it, [failure] makes it fail.
+ * Downloads [MapPackFile]s into [maps] or [elevation] (named by [MapPackFile.mapName]) in two progress steps;
+ * [gate] holds a download half-way so a test can pause it, [stopGate] holds a cancelled one until its blocked
+ * read returns, [failure] makes it fail.
  */
 public class FakeMapPackDownloader(
     private val maps: FakeOfflineMapRepository,
@@ -58,13 +61,18 @@ public class FakeMapPackDownloader(
 ) : MapPackDownloader {
     public val partial: MutableMap<String, Long> = mutableMapOf()
     public var gate: CompletableDeferred<Unit>? = null
+    public var stopGate: CompletableDeferred<Unit>? = null
     public var failure: MapFileTransfer.Failed? = null
 
     override fun download(file: MapPackFile): Flow<MapFileTransfer> = flow {
         val half = file.sizeBytes / 2
         partial[file.name] = half
         emit(MapFileTransfer.Progress(half))
-        gate?.await()
+        try {
+            gate?.await()
+        } finally {
+            withContext(NonCancellable) { stopGate?.await() }
+        }
         failure?.let {
             emit(it)
             return@flow

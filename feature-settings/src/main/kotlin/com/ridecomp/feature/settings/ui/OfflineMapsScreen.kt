@@ -373,7 +373,7 @@ private fun MapPackError.labelRes(): Int = when (this) {
     MapPackError.RIDING,
     MapPackError.DOWNLOAD_FAILED,
     MapPackError.CHECKSUM,
-    MapPackError.NOT_PMTILES,
+    MapPackError.INVALID_FILE,
     -> R.string.maps_regions_failed
 }
 
