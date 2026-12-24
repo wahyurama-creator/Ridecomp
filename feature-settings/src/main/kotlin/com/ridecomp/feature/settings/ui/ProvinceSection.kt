@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -193,6 +194,8 @@ private fun ProvinceFooter(province: Province, canDownload: Boolean, onEvent: (O
         LinkText(
             text = stringResource(label, fileSize(missing.region.sizeBytes)),
             onClick = { onEvent(ProvinceEvent.AddMissing(province)) },
+            // The touch target is taller than the text: closer to the line it belongs to.
+            modifier = Modifier.offset(y = -RideCompDimens.spacingS),
         )
     }
 }
@@ -222,7 +225,7 @@ private fun ProvinceActions(province: Province, canDownload: Boolean, onEvent: (
                 tint = colors.accent,
             )
         }
-        if (province.stored.isNotEmpty() || province.download != null) {
+        if (province.stored.isNotEmpty() || province.isCutShort) {
             IconSquareButton(
                 iconRes = UiR.drawable.ic_trash,
                 contentDescription = stringResource(R.string.province_delete_label, province.name),
@@ -279,7 +282,7 @@ private fun MapPackError.labelRes(): Int = when (this) {
     MapPackError.NEEDS_WIFI -> R.string.maps_regions_needs_wifi
     MapPackError.NO_NETWORK -> R.string.maps_regions_no_network
     MapPackError.NO_SPACE -> R.string.maps_regions_no_space
-    MapPackError.RIDING,
+    MapPackError.RIDING -> R.string.maps_regions_riding
     MapPackError.DOWNLOAD_FAILED,
     MapPackError.CHECKSUM,
     MapPackError.INVALID_FILE,

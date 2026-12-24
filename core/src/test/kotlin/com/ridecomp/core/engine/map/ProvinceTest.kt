@@ -2,7 +2,9 @@ package com.ridecomp.core.engine.map
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ProvinceTest {
     private val map = part("bali", MB * 16)
@@ -51,6 +53,15 @@ class ProvinceTest {
         val outdated = climbs.copy(status = MapRegionStatus.UPDATE_AVAILABLE)
         assertEquals(listOf(outdated), province(climbs = outdated).nextDownload)
         assertEquals(listOf(map), province(climbs = outdated).missing)
+    }
+
+    @Test
+    fun `only a download that had begun leaves something to delete`() {
+        fun after(download: MapDownload?) = province(map.copy(download = download)).isCutShort
+        assertTrue(after(MapDownload.Paused(MB, MB * 16)))
+        assertTrue(after(MapDownload.Failed(MapPackError.DOWNLOAD_FAILED)))
+        assertFalse(after(MapDownload.Failed(MapPackError.TOTAL_LIMIT)))
+        assertFalse(after(null))
     }
 
     @Test

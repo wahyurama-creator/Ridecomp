@@ -40,6 +40,14 @@ public data class Province(
     val unfinished: List<MapRegionState>
         get() = parts.filter { it.download != null || it.status == MapRegionStatus.UPDATE_AVAILABLE }
 
+    /** Stopped with a part of the file possibly kept, which can be deleted; a refused one kept nothing. */
+    val isCutShort: Boolean
+        get() = when (val stopped = download) {
+            is MapDownload.Paused -> true
+            is MapDownload.Failed -> stopped.error == MapPackError.DOWNLOAD_FAILED
+            is MapDownload.Running, null -> false
+        }
+
     /** What the download button fetches; null = the rider picks from [ProvinceDownload] first. */
     val nextDownload: List<MapRegionState>?
         get() {

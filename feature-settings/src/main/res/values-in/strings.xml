@@ -397,6 +397,7 @@
     <string name="offline_maps_limit_label">Batas peta offline</string>
     <string name="offline_maps_limit_hint">Peta impor, peta provinsi, dan data tanjakan bersama-sama. Yang tidak muat tidak disimpan.</string>
     <string name="maps_regions_needs_wifi">%1$s · butuh Wi‑Fi, atau nyalakan \"Unduh juga lewat data seluler\"</string>
+    <string name="maps_regions_riding">%1$s · tidak saat ride, unduh setelah selesai</string>
     <string name="maps_regions_no_network">%1$s · tidak ada internet</string>
     <string name="maps_regions_no_space">%1$s · ruang HP tidak cukup</string>
     <string name="maps_regions_limit">%1$s · tidak muat dalam batas peta offline</string>

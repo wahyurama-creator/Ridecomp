@@ -414,6 +414,7 @@
     <string name="offline_maps_limit_label">Offline maps limit</string>
     <string name="offline_maps_limit_hint">Imported maps, province maps and climb data together. What does not fit is not saved.</string>
     <string name="maps_regions_needs_wifi">%1$s · needs Wi‑Fi, or turn on \"Also download on mobile data\"</string>
+    <string name="maps_regions_riding">%1$s · not during a ride, download after you finish</string>
     <string name="maps_regions_no_network">%1$s · no internet</string>
     <string name="maps_regions_no_space">%1$s · not enough space on the phone</string>
     <string name="maps_regions_limit">%1$s · does not fit the offline map limit</string>
