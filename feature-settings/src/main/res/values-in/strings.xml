@@ -444,6 +444,7 @@
     <string name="display_theme_system_hint">Gelap atau terang mengikuti setelan HP-mu.</string>
 
     <!-- T27.3b -->
+    <string name="elevation_source_label">Sumber data tanjakan: Copernicus</string>
     <string name="elevation_search">Cari provinsi atau kota</string>
     <string name="elevation_search_clear">Hapus pencarian</string>
     <string name="elevation_search_none">Tidak ada provinsi atau kota dengan nama itu. Coba nama provinsinya.</string>

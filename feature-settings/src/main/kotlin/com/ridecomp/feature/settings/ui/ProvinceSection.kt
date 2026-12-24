@@ -2,23 +2,34 @@ package com.ridecomp.feature.settings.ui
 
 import android.text.format.Formatter
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import com.ridecomp.core.engine.map.MapDownload
 import com.ridecomp.core.engine.map.MapPackError
 import com.ridecomp.core.engine.map.MapRegionState
@@ -36,6 +47,7 @@ import com.ridecomp.ui.component.IconTile
 import com.ridecomp.ui.component.LinkText
 import com.ridecomp.ui.component.ListCard
 import com.ridecomp.ui.component.ListCardRow
+import com.ridecomp.ui.component.RideCompDialog
 import com.ridecomp.ui.component.SearchField
 import com.ridecomp.ui.component.SectionHeader
 import com.ridecomp.ui.component.SwitchRow
@@ -73,8 +85,7 @@ internal fun ProvinceSection(state: OfflineMapsUiState, onEvent: (OfflineMapsUiE
             }
         }
         if (provinces.hasBarometer) Caption(stringResource(R.string.elevation_barometer_hint))
-        // The licence asks for this text word for word (T27.2 EVALUATION.md §7).
-        if (provinces.all.any { it.climbs != null }) Caption(stringResource(R.string.elevation_source))
+        if (provinces.all.any { it.climbs != null }) ElevationSource()
     }
 }
 
@@ -287,6 +298,40 @@ private fun MapPackError.labelRes(): Int = when (this) {
     MapPackError.CHECKSUM,
     MapPackError.INVALID_FILE,
     -> R.string.maps_regions_failed
+}
+
+/** The data's source in one line; the licence's own text, word for word, on tap (T27.2 EVALUATION.md §7). */
+@Composable
+private fun ElevationSource() {
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    val label = stringResource(R.string.elevation_source_label)
+    Row(
+        modifier = Modifier
+            .heightIn(min = RideCompDimens.touchTargetMin)
+            .clickable(role = Role.Button) { isOpen = true },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
+    ) {
+        Caption(label)
+        Icon(
+            painterResource(UiR.drawable.ic_info),
+            contentDescription = null,
+            modifier = Modifier.size(RideCompDimens.spacingM),
+            tint = RideCompTheme.colors.textSecondary,
+        )
+    }
+    if (isOpen) {
+        RideCompDialog(
+            onDismissRequest = { isOpen = false },
+            title = label,
+            confirmLabel = stringResource(R.string.safety_ok),
+            onConfirm = { isOpen = false },
+        ) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Caption(stringResource(R.string.elevation_source))
+            }
+        }
+    }
 }
 
 @Composable
