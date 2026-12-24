@@ -1,6 +1,6 @@
 ---
 Phase: phase27-advanced-maps
-Status: in-progress
+Status: done
 Depends on: T27.4
 Related: D-46, D-261
 ---

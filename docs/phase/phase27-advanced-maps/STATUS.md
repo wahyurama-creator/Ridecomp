@@ -4,7 +4,7 @@ Rencana: [PHASE-PLAN.md](PHASE-PLAN.md) · Indeks: [../../MEMORY.md](../../MEMOR
 
 Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 
-- [ ] T27.0 Jalur balik otomatis ke rute. · Status: berjalan, uji awal layak, menunggu persetujuan mockup ([Uji awal](T27.0-jalur-balik/EVALUATION.md))
+- [ ] T27.0 Jalur balik otomatis ke rute. · Status: selesai dikerjakan, menunggu diterima pemilik ([Report](T27.0-jalur-balik/REPORT.md))
 - [x] T27.1 Heatmap pribadi. · Status: di-merge 2026-12-24 atas delegasi pemilik, belum dicek pemilik ([Report](T27.1-peta-semua-ride/REPORT.md), [Bugs](T27.1-peta-semua-ride/BUGS.md))
 - [x] T27.2 Evaluasi sumber data DEM offline. · Status: disetujui pemilik 2026-12-24, Copernicus GLO-30 (D-247) ([Evaluasi](T27.2-evaluasi-data-ketinggian/EVALUATION.md))
 - [x] T27.3 Koreksi tanjakan dengan DEM (D-148). · Status: selesai 2026-12-24 (D-252) ([Uji awal](T27.3-koreksi-tanjakan/EVALUATION.md))
