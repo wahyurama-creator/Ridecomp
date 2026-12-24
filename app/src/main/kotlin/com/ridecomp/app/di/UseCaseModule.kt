@@ -68,6 +68,7 @@ import com.ridecomp.core.usecase.GetShareTargetsUseCase
 import com.ridecomp.core.usecase.GetStravaAccessTokenUseCase
 import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
 import com.ridecomp.core.usecase.GetTrainingGoalUseCase
+import com.ridecomp.core.usecase.GetTrainingRainAdviceUseCase
 import com.ridecomp.core.usecase.GetTrainingReminderContentUseCase
 import com.ridecomp.core.usecase.GetWeatherUseCase
 import com.ridecomp.core.usecase.GetWorkoutUseCase
@@ -415,6 +416,7 @@ val useCaseModule = module {
     factory { GenerateDailyPlanUseCase(get(), get(), get(), get(), get(), get()) }
     factory { ReviewTrainingDayUseCase(get(), get(), get()) }
     factory { GetTrainingDashboardUseCase(get(), get(), get()) }
+    factory { GetTrainingRainAdviceUseCase(get(), get(), get()) }
     factory { ObserveTrainingReminderUseCase(get()) }
     factory { SetTrainingReminderUseCase(get(), get()) }
     factory { RearmTrainingReminderUseCase(get(), get()) }

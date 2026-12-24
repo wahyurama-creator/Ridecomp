@@ -126,6 +126,9 @@
     <string name="training_goal_save">Simpan</string>
     <string name="training_today">Hari ini</string>
     <string name="training_today_minutes_unit">mnt</string>
+    <string name="training_rain_leave_by">Berangkat paling lambat %1$s supaya selesai sebelum hujan.</string>
+    <string name="training_rain_too_late">Waktunya nggak cukup sebelum hujan. Pakai trainer atau tunggu reda.</string>
+    <string name="training_rain_now">Pakai trainer atau tunggu reda.</string>
     <string name="training_tomorrow">Besok</string>
     <string name="training_tomorrow_note">Bisa berubah sesuai hasil hari ini</string>
     <string name="training_day_rest">Istirahat</string>

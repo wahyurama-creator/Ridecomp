@@ -2,8 +2,11 @@ package com.ridecomp.feature.training.viewmodel
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
+import com.ridecomp.core.config.WeatherConfig
 import com.ridecomp.core.engine.training.DailyPlan
+import com.ridecomp.core.engine.training.RainAdvice
 import com.ridecomp.core.engine.training.TrainingDayReview
+import com.ridecomp.core.engine.training.plannedRideS
 import com.ridecomp.core.model.TrainingGoal
 import com.ridecomp.core.model.TrainingGoalType
 import com.ridecomp.core.model.TrainingReminderSettings
@@ -12,6 +15,7 @@ import com.ridecomp.core.usecase.ActivePlan
 import com.ridecomp.core.usecase.ExtendTrainingToTodayUseCase
 import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
 import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
+import com.ridecomp.core.usecase.GetTrainingRainAdviceUseCase
 import com.ridecomp.core.usecase.LoadWeekZonesUseCase
 import com.ridecomp.core.usecase.ObserveActivePlanUseCase
 import com.ridecomp.core.usecase.ObserveProfileChoiceUseCase
@@ -27,7 +31,15 @@ import com.ridecomp.ui.udf.UdfViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 
 @Immutable
@@ -66,12 +78,14 @@ data class TrainingCoachUseCases(
     val generateDailyPlan: GenerateDailyPlanUseCase,
     val observeReminder: ObserveTrainingReminderUseCase,
     val setReminder: SetTrainingReminderUseCase,
+    val getRainAdvice: GetTrainingRainAdviceUseCase,
 )
 
 /**
  * Training tab (T4.4/T16.6, 13-UI-SCREENS #20): today's/tomorrow's recommendation, review, objective,
  * fitness/fatigue/form, 8-week trend, this week, zones.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class TrainingViewModel(
     observeTraining: ObserveTrainingUseCase,
     loadZones: LoadWeekZonesUseCase,
@@ -80,6 +94,24 @@ class TrainingViewModel(
     observeActivePlan: ObserveActivePlanUseCase,
     private val coach: TrainingCoachUseCases,
 ) : UdfViewModel<TrainingUiState, TrainingUiEvent, NoEffect>(TrainingUiState()) {
+    /**
+     * Rain advice for today's ride (T26.3), null without one. Runs only while the screen is visible, the forecast is
+     * switched on and a ride is still to come; most rounds only move the advice along with the clock.
+     */
+    val rainAdvice: StateFlow<RainAdvice?> = combine(uiState, observeSettings()) { state, settings ->
+        if (settings.isWeatherEnabled) plannedRideS(state.todayPlan, state.review) else null
+    }
+        .distinctUntilChanged()
+        .transformLatest { rideS ->
+            emit(null)
+            while (rideS != null) {
+                emit(coach.getRainAdvice(rideS))
+                delay(WeatherConfig.OUTLOOK_REFRESH_MS)
+            }
+        }
+        // Not replayed after a longer absence: old advice must not pass for the present one.
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS, replayExpirationMillis = 0), null)
+
     init {
         viewModelScope.launch { observeActivePlan().collect { plan -> updateState { copy(activePlan = plan) } } }
         // Days without rides since the last one: fitness and fatigue decay up to today.
@@ -135,5 +167,9 @@ class TrainingViewModel(
                 coach.setReminder(event.isEnabled, event.hour, event.minute)
             }
         }
+    }
+
+    private companion object {
+        const val STOP_TIMEOUT_MS = 5_000L
     }
 }

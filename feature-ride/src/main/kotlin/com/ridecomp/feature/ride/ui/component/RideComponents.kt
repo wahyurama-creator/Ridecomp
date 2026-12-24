@@ -280,9 +280,9 @@ private fun ReminderBanner(reminder: ActiveReminder, onAction: (RideAction) -> U
 private fun RainBanner(rain: RainAlert, onAction: (RideAction) -> Unit) {
     AlertBanner(
         title = if (rain.isNow) {
-            stringResource(R.string.pre_ride_weather_rain_now)
+            stringResource(UiR.string.weather_rain_now)
         } else {
-            stringResource(R.string.pre_ride_weather_rain_at, clockTime(rain.hour.startMs))
+            stringResource(UiR.string.weather_rain_at, clockTime(rain.hour.startMs))
         },
         message = stringResource(R.string.ride_rain_detail, rain.hour.rainChancePct, clockTime(rain.fetchedAtMs)),
         severity = AlertSeverity.WARN,

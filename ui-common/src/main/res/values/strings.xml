@@ -25,4 +25,9 @@
     <string name="ride_pick_hr">HR %1$d</string>
     <string name="ride_pick_no_hr">no HR</string>
     <string name="link_no_app">No app on this phone can open links.</string>
+
+    <!-- Weather forecast (T26.1, T26.3) -->
+    <string name="weather_rain_now">Rain is likely now</string>
+    <string name="weather_rain_at">Rain is likely around %1$s</string>
+    <string name="weather_source">Weather data by Open-Meteo.com (CC BY 4.0)</string>
 </resources>

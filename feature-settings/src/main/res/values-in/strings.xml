@@ -53,7 +53,7 @@
     <string name="ride_settings_light_reminder_description">Sekali per ride, mendekati atau setelah matahari terbenam.</string>
     <string name="ride_settings_light_reminder_minutes">Menit sebelum matahari terbenam</string>
     <string name="ride_settings_weather">Ramalan cuaca</string>
-    <string name="ride_settings_weather_description">Tampil sebelum ride, dan satu peringatan saat ride bila mungkin hujan. Perkiraan lokasi (±1 km) dikirim ke Open-Meteo saat kamu menyiapkan ride dan sekitar sekali per jam selama ride.</string>
+    <string name="ride_settings_weather_description">Tampil sebelum ride dan di Latihan, dan satu peringatan saat ride bila mungkin hujan. Perkiraan lokasi (±1 km) dikirim ke Open-Meteo saat kamu menyiapkan ride atau membuka Latihan, dan sekitar sekali per jam selama ride.</string>
     <string name="ride_settings_minutes">%1$d mnt</string>
     <string name="ride_settings_reminder_by_time">Waktu</string>
     <string name="ride_settings_reminder_by_distance">Jarak</string>

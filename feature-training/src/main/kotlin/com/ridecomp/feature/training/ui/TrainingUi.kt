@@ -44,11 +44,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.config.WeatherConfig
 import com.ridecomp.core.engine.training.ComplianceStatus
 import com.ridecomp.core.engine.training.DailyPlan
 import com.ridecomp.core.engine.training.DailyTraining
 import com.ridecomp.core.engine.training.LoadMethod
 import com.ridecomp.core.engine.training.PlanReason
+import com.ridecomp.core.engine.training.RainAdvice
 import com.ridecomp.core.engine.training.ReviewInsight
 import com.ridecomp.core.engine.training.TrainingConfig
 import com.ridecomp.core.engine.training.TrainingDayReview
@@ -82,11 +84,14 @@ import com.ridecomp.ui.component.StatItem
 import com.ridecomp.ui.component.SwitchRow
 import com.ridecomp.ui.component.TrendChart
 import com.ridecomp.ui.component.ValueTone
+import com.ridecomp.ui.component.WeatherRow
+import com.ridecomp.ui.component.WeatherSourceLink
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompColors
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
+import com.ridecomp.ui.util.clockTime
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.math.roundToInt
@@ -104,8 +109,10 @@ fun TrainingRoute(
     viewModel: TrainingViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val rainAdvice by viewModel.rainAdvice.collectAsStateWithLifecycle()
     TrainingContent(
         state = state,
+        rainAdvice = rainAdvice,
         modifier = modifier,
         onOpenPlans = onOpenPlans,
         onOpenPlan = onOpenPlan,
@@ -122,6 +129,7 @@ fun TrainingRoute(
 fun TrainingContent(
     state: TrainingUiState,
     modifier: Modifier = Modifier,
+    rainAdvice: RainAdvice? = null,
     onOpenPlans: () -> Unit = {},
     onOpenPlan: (PlanRef) -> Unit = {},
     onOpenWorkouts: () -> Unit = {},
@@ -148,6 +156,7 @@ fun TrainingContent(
             )
         } else {
             TodayHeroCard(state.todayPlan)
+            rainAdvice?.let { RainAdviceCard(it) }
             if (state.tomorrowPlan != null || state.review != null) {
                 ListCard {
                     state.tomorrowPlan?.let { TomorrowRow(it, formatter, hasDivider = state.review != null) }
@@ -256,6 +265,31 @@ private fun TodayHeroCard(plan: DailyPlan?) {
         }
     }
 }
+
+/** Likely rain and what to do about today's ride (T26.3, mockup A1–A3). */
+@Composable
+private fun RainAdviceCard(advice: RainAdvice) {
+    Column {
+        when (advice) {
+            is RainAdvice.LeaveBy -> RainRow(
+                stringResource(UiR.string.weather_rain_at, clockTime(advice.rainAtMs)),
+                stringResource(R.string.training_rain_leave_by, clockTime(advice.leaveByMs)),
+            )
+            is RainAdvice.TooLate -> RainRow(
+                stringResource(UiR.string.weather_rain_at, clockTime(advice.rainAtMs)),
+                stringResource(R.string.training_rain_too_late),
+            )
+            RainAdvice.RainingNow -> RainRow(
+                stringResource(UiR.string.weather_rain_now),
+                stringResource(R.string.training_rain_now),
+            )
+        }
+        WeatherSourceLink(WeatherConfig.SOURCE_PAGE_URL)
+    }
+}
+
+@Composable
+private fun RainRow(title: String, detail: String) = WeatherRow(UiR.drawable.ic_rain, title, detail, isWarning = true)
 
 private const val TODAY_SEPARATOR = " · "
 
@@ -760,6 +794,7 @@ private fun TrainingContentPreview() {
                 ),
                 zonesS = persistentListOf(1_920L, 6_480L, 3_720L, 1_320L, 300L),
             ),
+            rainAdvice = RainAdvice.TooLate(rainAtMs = 0),
         )
     }
 }

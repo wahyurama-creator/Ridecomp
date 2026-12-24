@@ -129,6 +129,9 @@
     <string name="training_goal_save">Save</string>
     <string name="training_today">Today</string>
     <string name="training_today_minutes_unit">min</string>
+    <string name="training_rain_leave_by">Leave by %1$s to finish before the rain.</string>
+    <string name="training_rain_too_late">Not enough time before the rain. Use a trainer or wait for it to pass.</string>
+    <string name="training_rain_now">Use a trainer or wait for it to pass.</string>
     <string name="training_tomorrow">Tomorrow</string>
     <string name="training_tomorrow_note">Can still change depending on today\'s result</string>
     <string name="training_day_rest">Rest</string>
