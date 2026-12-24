@@ -85,6 +85,7 @@
     <string name="breadcrumb_description">Route line with your position, north up</string>
     <string name="breadcrumb_north" translatable="false">N ↑</string>
     <string name="ride_off_route">Off route · %1$s %2$s from the route</string>
+    <string name="ride_way_back">%1$s %2$s back, follow the dashed line</string>
     <string name="metric_lap_number">Lap</string>
     <string name="unit_bpm">bpm</string>
     <string name="unit_rpm">rpm</string>

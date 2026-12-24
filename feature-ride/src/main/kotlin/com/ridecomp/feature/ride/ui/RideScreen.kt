@@ -57,6 +57,7 @@ import com.ridecomp.core.engine.route.riddenUntil
 import com.ridecomp.core.engine.safety.IncidentAction
 import com.ridecomp.core.engine.safety.IncidentState
 import com.ridecomp.core.engine.sensors.TrainerState
+import com.ridecomp.core.engine.wayback.WayBack
 import com.ridecomp.core.model.BatteryMode
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.util.UnitFormatter
@@ -138,6 +139,7 @@ fun RideRoute(
     val map by viewModel.map.collectAsStateWithLifecycle()
     val isBackToStart by viewModel.isBackToStart.collectAsStateWithLifecycle()
     val backToStart by viewModel.backToStart.collectAsStateWithLifecycle()
+    val wayBack by viewModel.wayBack.collectAsStateWithLifecycle()
     val trainer by viewModel.trainer.collectAsStateWithLifecycle()
     val ergPresets by viewModel.ergPresets.collectAsStateWithLifecycle()
     val route by viewModel.route.collectAsStateWithLifecycle()
@@ -171,7 +173,12 @@ fun RideRoute(
         onIncident = viewModel::onIncident,
         isSosAvailable = isSosAvailable,
         contactNames = contactNames,
-        map = map.copy(isBackToStart = isBackToStart, backToStart = backToStart),
+        map = map.copy(
+            isBackToStart = isBackToStart,
+            backToStart = backToStart,
+            // "Back to start" hides the route, so there is nothing to lead back to.
+            wayBack = wayBack.takeUnless { isBackToStart },
+        ),
         onToggleBackToStart = viewModel::toggleBackToStart,
         trainer = trainer,
         ergPresets = ergPresets,
@@ -242,7 +249,7 @@ fun RideScreen(
         // On every page but its own, the running workout stays in sight as a strip (T23.3b).
         val hasStrip = isWorkoutRunning && isTallWindow()
         val isWorkoutInSight = hasStrip || screens.getOrNull(pagerState.currentPage) == RidePage.Workout
-        LiveBanners(live.value, formatter, labels, onAction, isWorkoutInSight)
+        LiveBanners(live.value, formatter, labels, onAction, isWorkoutInSight, map.wayBack)
         if (trainer.isConnected) TrainerBar(trainer, ergPresets, onTrainer)
         // Back from a pause that came in mid-swipe: straighten the page.
         LaunchedEffect(pagerState) { pagerState.scrollToPage(pagerState.currentPage) }
@@ -287,11 +294,12 @@ private fun LiveBanners(
     labels: MetricUnitLabels,
     onAction: (RideAction) -> Unit,
     isWorkoutInSight: Boolean,
+    wayBack: WayBack?,
 ) {
     RideBanners(live, formatter, onAction)
     LapDoneBanner(live, formatter, isWorkoutInSight)
     WorkoutStepBanner(live, formatter, labels)
-    GuidanceBanners(live, formatter)
+    GuidanceBanners(live, wayBack, formatter)
     live.target?.let { SessionTargetBar(it, formatter) }
 }
 
@@ -543,6 +551,9 @@ private fun RideMap(
             else -> map.trail.toMapPoints()
         }
     }
+    val wayBack = remember(map.wayBack) {
+        map.wayBack?.points.orEmpty().map { MapPoint(it.latDeg, it.lonDeg) }.toImmutableList()
+    }
     val start = map.backToStart?.start?.let { MapPoint(it.latDeg, it.lonDeg) }
     val lat = live.value.latDeg
     val lon = live.value.lonDeg
@@ -559,6 +570,7 @@ private fun RideMap(
             onUserMoved = { isFollowing = false },
             marker = start.takeIf { map.isBackToStart },
             ghost = ghost?.let { MapPoint(it.latDeg, it.lonDeg) },
+            wayBack = wayBack,
             description = stringResource(R.string.breadcrumb_description),
             modifier = Modifier.fillMaxSize(),
             // Side drags pan the map; the pages still turn with a swipe on the fields below it.
@@ -715,16 +727,21 @@ private const val LAP_BANNER_MS = 4_000L
 
 /** Off route, turn and climb (route) and live segment banners. */
 @Composable
-private fun GuidanceBanners(live: LiveRide, formatter: UnitFormatter) {
-    live.route?.takeIf { it.isOffRoute }?.let { OffRouteBanner(it.distanceFromRouteM, formatter) }
+private fun GuidanceBanners(live: LiveRide, wayBack: WayBack?, formatter: UnitFormatter) {
+    live.route?.takeIf { it.isOffRoute }?.let { OffRouteBanner(it.distanceFromRouteM, wayBack, formatter) }
     live.route?.let { RouteGuidanceBanners(it, formatter) }
     live.segment?.let { SegmentBanners(it, formatter) }
 }
 
 @Composable
-private fun OffRouteBanner(distanceM: Double, formatter: UnitFormatter) {
+private fun OffRouteBanner(distanceM: Double, wayBack: WayBack?, formatter: UnitFormatter) {
+    val offRoute = stringResource(R.string.ride_off_route, formatter.distance(distanceM), formatter.distanceUnit)
+    val followLine = wayBack?.let {
+        stringResource(R.string.ride_way_back, formatter.distance(it.distanceM), formatter.distanceUnit)
+    }
     AlertBanner(
-        message = stringResource(R.string.ride_off_route, formatter.distance(distanceM), formatter.distanceUnit),
+        message = followLine ?: offRoute,
+        title = offRoute.takeIf { followLine != null },
         severity = AlertSeverity.DANGER,
     )
 }

@@ -193,6 +193,16 @@ internal object OfflineMapStyle {
         "{\"id\":\"ridden\",\"type\":\"line\",\"source\":\"${MapSourceIds.RIDDEN}\"," +
             "\"layout\":{\"line-cap\":\"round\",\"line-join\":\"round\"}," +
             "\"paint\":{\"line-color\":${hex(colors.track)},\"line-width\":$ROUTE_WIDTH}}",
+        routeEdge(MapSourceIds.WAY_BACK, colors.bg),
+        "{\"id\":\"way_back\",\"type\":\"line\",\"source\":\"${MapSourceIds.WAY_BACK}\"," +
+            "\"layout\":{\"line-cap\":\"round\",\"line-join\":\"round\"}," +
+            "\"paint\":{\"line-color\":${hex(colors.textPrimary)},\"line-width\":$WAY_BACK_WIDTH," +
+            "\"line-dasharray\":[$WAY_BACK_DASH,$WAY_BACK_SPACE]}}",
+        // Only the end: a circle layer would draw every corner of the line too.
+        "{\"id\":\"way_back_end\",\"type\":\"circle\",\"source\":\"${MapSourceIds.WAY_BACK}\"," +
+            "\"filter\":[\"==\",[\"geometry-type\"],\"Point\"]," +
+            "\"paint\":{\"circle-radius\":$POSITION_RADIUS,\"circle-color\":${hex(colors.accent)}," +
+            "\"circle-stroke-width\":$POSITION_STROKE,\"circle-stroke-color\":${hex(colors.textPrimary)}}}",
         "{\"id\":\"marker\",\"type\":\"circle\",\"source\":\"${MapSourceIds.MARKER}\"," +
             "\"paint\":{\"circle-radius\":$POSITION_RADIUS,\"circle-color\":${hex(colors.ok)}," +
             "\"circle-stroke-width\":$POSITION_STROKE,\"circle-stroke-color\":${hex(colors.bg)}}}",
@@ -253,6 +263,11 @@ internal object OfflineMapStyle {
 
     /** Edge around the route and the ridden track: they cross light and dark roads. */
     private const val ROUTE_EDGE_WIDTH = 9f
+    private const val WAY_BACK_WIDTH = 5f
+
+    /** In line widths; round ends make dots of the short dashes. */
+    private const val WAY_BACK_DASH = 0.4f
+    private const val WAY_BACK_SPACE = 2f
     private const val POSITION_RADIUS = 8f
     private const val POSITION_STROKE = 3f
     private const val GHOST_RADIUS = 13f
@@ -279,7 +294,10 @@ internal object MapSourceIds {
 
     /** The ride being raced (T29.1b). */
     const val GHOST = "ghost"
-    val ALL = listOf(ROUTE, ROUTE_GAPS, RIDDEN, POSITION, MARKER, GHOST)
+
+    /** Over roads back to the route (T27.0). */
+    const val WAY_BACK = "way_back"
+    val ALL = listOf(ROUTE, ROUTE_GAPS, RIDDEN, WAY_BACK, POSITION, MARKER, GHOST)
 
     /** Detail page only (Fase 19): the route colored by speed (needs lineMetrics) and its start/finish points. */
     const val ROUTE_SPEED = "route_speed"

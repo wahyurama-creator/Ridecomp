@@ -83,6 +83,8 @@ fun RouteMap(
     marker: MapPoint? = null,
     /** The ride being raced: a blue ghost (T29.1b). */
     ghost: MapPoint? = null,
+    /** Over roads back to [route], dashed, with a dot where it ends (T27.0). */
+    wayBack: ImmutableList<MapPoint> = persistentListOf(),
     isCached: Boolean = false,
     /** Lines of [route] drawn without GPS (index i = point i to i + 1), dashed (D-149). */
     gaps: ImmutableList<Int> = persistentListOf(),
@@ -124,6 +126,7 @@ fun RouteMap(
         onUserMoved = onUserMoved,
         marker = marker,
         ghost = ghost,
+        wayBack = wayBack,
         gaps = gaps,
         isDragExclusive = isDragExclusive,
     )
@@ -147,6 +150,8 @@ private fun PreparedRouteMap(
     marker: MapPoint? = null,
     /** The ride being raced: a blue ghost (T29.1b). */
     ghost: MapPoint? = null,
+    /** Over roads back to [route], dashed, with a dot where it ends (T27.0). */
+    wayBack: ImmutableList<MapPoint> = persistentListOf(),
     gaps: ImmutableList<Int> = persistentListOf(),
     isDragExclusive: Boolean = false,
 ) {
@@ -199,6 +204,7 @@ private fun PreparedRouteMap(
     LaunchedEffect(style, ridden) { style?.geoJson(MapSourceIds.RIDDEN)?.setGeoJson(ridden.toLine()) }
     LaunchedEffect(style, marker) { style?.geoJson(MapSourceIds.MARKER)?.setGeoJson(marker.toPointCollection()) }
     LaunchedEffect(style, ghost) { style?.geoJson(MapSourceIds.GHOST)?.setGeoJson(ghost.toPointCollection()) }
+    LaunchedEffect(style, wayBack) { style?.geoJson(MapSourceIds.WAY_BACK)?.setGeoJson(wayBack.toWayBack()) }
     LaunchedEffect(style, position, isFollowing) {
         val ready = style ?: return@LaunchedEffect
         ready.geoJson(MapSourceIds.POSITION)?.setGeoJson(position.toPointCollection())
@@ -289,6 +295,11 @@ private fun List<MapPoint>.toLine(): FeatureCollection = if (size < 2) {
 } else {
     FeatureCollection.fromFeature(Feature.fromGeometry(LineString.fromLngLats(map { it.toPoint() })))
 }
+
+/** The line and the point where it ends. */
+private fun List<MapPoint>.toWayBack(): FeatureCollection = FeatureCollection.fromFeatures(
+    toLine().features().orEmpty() + lastOrNull().toPointCollection().features().orEmpty(),
+)
 
 internal fun List<List<MapPoint>>.toLines(): FeatureCollection = FeatureCollection.fromFeatures(
     filter { it.size >= 2 }.map { part -> Feature.fromGeometry(LineString.fromLngLats(part.map { it.toPoint() })) },

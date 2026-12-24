@@ -37,6 +37,7 @@ import com.ridecomp.core.source.PickedContactReader
 import com.ridecomp.core.source.PressureSource
 import com.ridecomp.core.source.RideController
 import com.ridecomp.core.source.RideNameProvider
+import com.ridecomp.core.source.RoadTileSource
 import com.ridecomp.core.source.SafetyMessages
 import com.ridecomp.core.source.SmsGateway
 import com.ridecomp.core.source.StravaAccountStore
@@ -81,6 +82,7 @@ import com.ridecomp.platform.map.AndroidMapPackDownloader
 import com.ridecomp.platform.map.AndroidMapRegionIndexSource
 import com.ridecomp.platform.map.AndroidNetworkStatusSource
 import com.ridecomp.platform.map.AndroidOfflineMapStore
+import com.ridecomp.platform.map.AndroidRoadTileSource
 import com.ridecomp.platform.reminder.AlarmManagerTrainingReminderScheduler
 import com.ridecomp.platform.reminder.ComponentServiceCheck
 import com.ridecomp.platform.route.AndroidGpxDocumentSource
@@ -137,6 +139,7 @@ val platformModule = module {
     single { AndroidElevationPackStore(androidContext(), get(), get()) }
     single<ElevationPackRepository> { get<AndroidElevationPackStore>() }
     single<TerrainSource> { get<AndroidElevationPackStore>() }
+    single<RoadTileSource> { AndroidRoadTileSource(get(), get(), get()) }
     single<MapRegionIndexSource> {
         AndroidMapRegionIndexSource(androidContext(), get(), get(), AndroidMapRegionIndexSource.MAPS_ASSET)
     }
