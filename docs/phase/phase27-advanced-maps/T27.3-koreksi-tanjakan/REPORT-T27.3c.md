@@ -1,6 +1,6 @@
 ---
 Phase: phase27-advanced-maps
-Status: in-progress
+Status: done
 Depends on: T27.3a (mesin hitung), T27.3b (unduhan data)
 Related: T27.5, D-148, D-252, D-253, D-256, D-257
 ---
@@ -9,7 +9,7 @@ Related: T27.5, D-148, D-252, D-253, D-256, D-257
 
 **Tanggal:** 2026-12-24
 **Branch:** `feature/T27.3c-hitung-ulang-tanjakan`
-**Status:** Menunggu diterima pemilik
+**Status:** Diterima pemilik 2026-12-24
 
 ## 1. Ringkasan
 Di HP tanpa barometer, tanjakan dan penurunan ride dihitung dari data ketinggian yang sudah diunduh. Ride yang baru disimpan dikoreksi otomatis.
