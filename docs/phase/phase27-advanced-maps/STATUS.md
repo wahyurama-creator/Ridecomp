@@ -11,3 +11,4 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
   - [x] T27.3a Paket ketinggian dan mesin hitung. · Status: selesai 2026-12-24 ([Report](T27.3-koreksi-tanjakan/REPORT-T27.3a.md))
   - [ ] T27.3b Unduh paket. · Status: in-progress, mockup disetujui 2026-12-24
   - [ ] T27.3c Hitung ulang tanjakan ride. · Status: pending
+- [ ] T27.4 Peta offline untuk 38 provinsi. · Status: pending, setelah T27.3
