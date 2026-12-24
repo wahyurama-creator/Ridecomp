@@ -41,6 +41,7 @@ import com.ridecomp.core.source.SmsGateway
 import com.ridecomp.core.source.StravaAccountStore
 import com.ridecomp.core.source.StravaApi
 import com.ridecomp.core.source.TrainingReminderScheduler
+import com.ridecomp.core.source.WeatherSource
 import com.ridecomp.core.usecase.AppInfoSource
 import com.ridecomp.core.usecase.BackupFiles
 import com.ridecomp.core.usecase.ExportFitUseCase
@@ -94,6 +95,7 @@ import com.ridecomp.platform.system.AndroidLogger
 import com.ridecomp.platform.system.StandardDispatcherProvider
 import com.ridecomp.platform.update.AndroidAppInfoSource
 import com.ridecomp.platform.update.GitHubReleaseSource
+import com.ridecomp.platform.weather.OpenMeteoSource
 import java.io.File
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.Koin
@@ -117,6 +119,7 @@ val platformModule = module {
     single { StravaSetup(BuildConfig.STRAVA_CLIENT_ID, BuildConfig.STRAVA_TOKEN_SERVER_URL) }
     single<StravaApi> { HttpStravaApi(get(), get(), get(), get()) }
     single<RideNameProvider> { AndroidRideNameProvider(androidContext()) }
+    single<WeatherSource> { OpenMeteoSource(get(), get(), get()) }
     single<ReleaseSource> { GitHubReleaseSource(get(), get()) }
     single<AppInfoSource> { AndroidAppInfoSource(androidContext()) }
     single { AlertPlayer(androidContext()) }

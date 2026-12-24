@@ -3,9 +3,12 @@ package com.ridecomp.feature.ride.viewmodel
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.ridecomp.core.config.WeatherConfig
 import com.ridecomp.core.engine.recording.BatteryStatus
 import com.ridecomp.core.engine.route.Route
 import com.ridecomp.core.engine.sensors.SavedSensor
+import com.ridecomp.core.engine.weather.WeatherArea
+import com.ridecomp.core.engine.weather.WeatherOutlook
 import com.ridecomp.core.model.ActivityProfile
 import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.ComponentWear
@@ -15,6 +18,7 @@ import com.ridecomp.core.model.ScreenMode
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.usecase.BikeChoice
 import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
+import com.ridecomp.core.usecase.GetWeatherUseCase
 import com.ridecomp.core.usecase.GpsStatus
 import com.ridecomp.core.usecase.ObserveActivePlanUseCase
 import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
@@ -39,16 +43,21 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -150,6 +159,7 @@ data class PreRideOptionUseCases(
     val saveSettings: SaveRideSettingsUseCase,
     val observeActivePlan: ObserveActivePlanUseCase,
     val observeHasProfile: ObserveHasProfileUseCase,
+    val getWeather: GetWeatherUseCase,
 )
 
 /** The picked bike with its activity profile. */
@@ -174,11 +184,39 @@ class PreRideViewModel(
 ) : UdfViewModel<PreRideUiState, PreRideUiEvent, PreRideEffect>(PreRideUiState(useCases.readBattery())) {
     private val choice = combine(useCases.bikes.observeBikes(), useCases.bikes.observeProfiles(), ::RideChoice)
 
+    /** Where the ride starts: the first good fix, or a later one far from it. */
+    private val startArea = MutableStateFlow<WeatherArea?>(null)
+
     val gpsStatus: StateFlow<GpsStatus> = choice
         .map { it.profile?.isGpsEnabled != false }
         .distinctUntilChanged()
         .flatMapLatest { isGpsUsed -> if (isGpsUsed) useCases.observeGps() else flowOf(GpsStatus.NotUsed) }
+        .onEach { gps ->
+            val area = (gps as? GpsStatus.Ready)?.area
+            if (area != null) startArea.update { known -> known?.takeIf(area::isNear) ?: area }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), GpsStatus.Searching())
+
+    /**
+     * The next hours (T26.1), null while unknown or switched off. Runs only while the screen is visible, and listens
+     * to the area, not to [gpsStatus]: that would keep the GPS on. A fresh forecast is not asked for again, so
+     * most rounds only move the outlook along with the clock.
+     */
+    val weather: StateFlow<WeatherOutlook?> = useCases.options.observeSettings()
+        .map { it.isWeatherEnabled }
+        .distinctUntilChanged()
+        .flatMapLatest { isOn -> if (isOn) startArea.filterNotNull() else flowOf(null) }
+        .transformLatest { area ->
+            emit(null)
+            while (area != null) {
+                val outlook = useCases.options.getWeather(area)
+                emit(outlook)
+                val isMissing = outlook == WeatherOutlook.Unavailable
+                delay(if (isMissing) WeatherConfig.RETRY_MS else WeatherConfig.OUTLOOK_REFRESH_MS)
+            }
+        }
+        // Not replayed after a longer absence: an old outlook must not pass for the present one.
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS, replayExpirationMillis = 0), null)
 
     /** Saved, also as "none": a check restored after its process was killed keeps the rider's choice. */
     val workoutId: StateFlow<Long?> = savedState.getStateFlow(KEY_WORKOUT, args.workoutId)

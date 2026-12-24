@@ -20,7 +20,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
     tidak ditampilkan dan jumlahnya disebutkan.
   - Peta dibuka di sekitar ride terbaru (radius 30 km), bukan seluruh dunia.
   - Tidak ada tabel, dependency, izin, atau pengiriman data baru.
-- [ ] T27.2 Evaluasi sumber data DEM offline per provinsi (ukuran, lisensi, format) → persetujuan pemilik.
+- [x] T27.2 Evaluasi sumber data DEM offline per provinsi (ukuran, lisensi, format) → persetujuan pemilik.
 - [ ] T27.3 Koreksi perhitungan tanjakan memakai DEM (D-148).
 
 ## DoD

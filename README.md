@@ -69,7 +69,7 @@ Tip: some phones (Xiaomi, Oppo, Vivo, Samsung) stop apps in the background. If r
 
 ## Privacy
 
-All data stays on your phone. There is no account, no analytics and no ads. The app goes online only for map tiles (when the online map is on), when you upload to Strava, and for a once-a-day update check on GitHub (can be turned off). See [docs/releases/PRIVACY.md](docs/releases/PRIVACY.md).
+All data stays on your phone. There is no account, no analytics and no ads. The app goes online only for map tiles (when the online map is on), when you upload to Strava, for the weather forecast (off by default, sends your location rounded to ±1 km to Open-Meteo), and for a once-a-day update check on GitHub (can be turned off). See [docs/releases/PRIVACY.md](docs/releases/PRIVACY.md).
 
 ## Building from source
 

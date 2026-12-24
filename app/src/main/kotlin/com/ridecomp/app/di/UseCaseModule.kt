@@ -68,6 +68,7 @@ import com.ridecomp.core.usecase.GetStravaAccessTokenUseCase
 import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
 import com.ridecomp.core.usecase.GetTrainingGoalUseCase
 import com.ridecomp.core.usecase.GetTrainingReminderContentUseCase
+import com.ridecomp.core.usecase.GetWeatherUseCase
 import com.ridecomp.core.usecase.GetWorkoutUseCase
 import com.ridecomp.core.usecase.GetYearSummaryUseCase
 import com.ridecomp.core.usecase.HandleRecoveredRideUseCase
@@ -239,6 +240,7 @@ val useCaseModule = module {
     factory { DeleteActivityUseCase(get(), get(), get()) }
     factory { LoadRideChartUseCase(get()) }
     factory { LoadRoutePreviewUseCase(get()) }
+    factory { GetWeatherUseCase(get(), get(), get(), get(), get()) }
     factory { LoadRideHeatmapUseCase(get(), get()) }
     factory { LoadActivityAnalysisUseCase(get(), get(), get(), get(), get()) }
     factory { LoadWorkoutResultUseCase(get()) }

@@ -151,6 +151,12 @@ private fun ReminderChoices(settings: RideSettings, onEvent: (RideSettingsUiEven
             onSelect = { onEvent(RideSettingsUiEvent.LightReminderMinutes(it)) },
         )
     }
+    SwitchRow(
+        label = stringResource(R.string.ride_settings_weather),
+        description = stringResource(R.string.ride_settings_weather_description),
+        isChecked = settings.isWeatherEnabled,
+        onCheckedChange = { onEvent(RideSettingsUiEvent.WeatherEnabled(it)) },
+    )
 }
 
 /**

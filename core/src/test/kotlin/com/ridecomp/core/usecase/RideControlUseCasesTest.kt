@@ -3,6 +3,7 @@ package com.ridecomp.core.usecase
 import app.cash.turbine.test
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.RideAction
+import com.ridecomp.core.engine.weather.WeatherArea
 import com.ridecomp.core.model.LocationFix
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.repository.NewActivity
@@ -101,7 +102,7 @@ class RideControlUseCasesTest {
             source.fixesFlow.emit(LocationFix(0, -7.0, 110.0, null, 80.0, null))
             assertEquals(GpsStatus.Searching(80.0), awaitItem())
             source.fixesFlow.emit(LocationFix(1, -7.0, 110.0, null, 6.0, null))
-            assertEquals(GpsStatus.Ready(6.0), awaitItem())
+            assertEquals(GpsStatus.Ready(6.0, WeatherArea(-700, 11_000)), awaitItem())
             assertEquals(1, source.activeCollectors)
             cancelAndIgnoreRemainingEvents()
         }

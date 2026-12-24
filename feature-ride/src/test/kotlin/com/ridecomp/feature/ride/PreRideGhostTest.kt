@@ -1,10 +1,16 @@
 package com.ridecomp.feature.ride
 
 import androidx.lifecycle.SavedStateHandle
+import app.cash.turbine.test
+import com.ridecomp.core.config.WeatherConfig
 import com.ridecomp.core.engine.route.NewRoute
 import com.ridecomp.core.engine.route.RoutePoint
+import com.ridecomp.core.engine.weather.WeatherArea
+import com.ridecomp.core.engine.weather.WeatherOutlook
 import com.ridecomp.core.model.Bike
+import com.ridecomp.core.model.LocationFix
 import com.ridecomp.core.model.RideSample
+import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.testing.FakeActivityProfileRepository
@@ -14,15 +20,19 @@ import com.ridecomp.core.testing.FakeBikeComponentRepository
 import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeLocationSource
+import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeProfileRepository
 import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeRouteRepository
 import com.ridecomp.core.testing.FakeSensorRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeTrainingPlanRepository
+import com.ridecomp.core.testing.FakeWeatherRepository
+import com.ridecomp.core.testing.FakeWeatherSource
 import com.ridecomp.core.testing.FakeWorkoutRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
+import com.ridecomp.core.usecase.GetWeatherUseCase
 import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
 import com.ridecomp.core.usecase.ObserveActivePlanUseCase
 import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
@@ -56,7 +66,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -67,6 +79,9 @@ class PreRideGhostTest {
     private val repository = FakeActivityRepository()
     private val routes = FakeRouteRepository()
     private val settings = FakeSettingsRepository()
+    private val location = FakeLocationSource()
+    private val weather = FakeWeatherSource()
+    private val clock = FakeClock()
     private val bikes = FakeBikeRepository(
         listOf(Bike(id = 1, profileId = 1), Bike(id = TRAINER_BIKE_ID, name = "Trainer", profileId = INDOOR_ID)),
     )
@@ -85,7 +100,7 @@ class PreRideGhostTest {
         PreRideViewModel(
             args,
             PreRideUseCases(
-                ObserveGpsStatusUseCase(FakeLocationSource()),
+                ObserveGpsStatusUseCase(location),
                 ReadBatteryUseCase(FakeBatteryLevelSource()),
                 PreRideBikeUseCases(
                     ObserveBikeChoiceUseCase(bikes),
@@ -101,6 +116,7 @@ class PreRideGhostTest {
                     SaveRideSettingsUseCase(settings),
                     ObserveActivePlanUseCase(FakeTrainingPlanRepository(), TrainingCalendar(FakeClock())),
                     ObserveHasProfileUseCase(FakeProfileRepository()),
+                    GetWeatherUseCase(settings, FakeWeatherRepository(), weather, FakeNetworkStatusSource(), clock),
                 ),
                 PreRideWorkoutUseCases(ObserveWorkoutsUseCase(FakeWorkoutRepository()), SummarizeWorkoutUseCase()),
                 GetGhostCandidatesUseCase(routes, repository, LoadRouteTimelineUseCase(repository)),
@@ -121,6 +137,47 @@ class PreRideGhostTest {
     private suspend fun saveRoute() = routes.save(
         NewRoute("Loop", null, listOf(RoutePoint(0.0, 0.0, null, 0.0)), distanceM = ROUTE_M, ascentM = 0.0, 0L),
     )
+
+    @Test
+    fun `the forecast starts at the first good fix, tries again and does not keep the gps on`() = runTest {
+        settings.saveRideSettings(RideSettings(isWeatherEnabled = true))
+        val viewModel = preRideViewModel(PreRideArgs())
+        val watching = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.weather.collect {} }
+        assertEquals(0, location.activeCollectors)
+
+        viewModel.gpsStatus.test {
+            location.fixesFlow.emit(LocationFix(0, -7.0, 110.0, null, 80.0, null))
+            assertEquals(emptyList(), weather.asked)
+            location.fixesFlow.emit(LocationFix(1, -7.0, 110.0, null, 6.0, null))
+            location.fixesFlow.emit(LocationFix(2, -7.02, 110.0, null, 6.0, null))
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(listOf(WeatherArea(-700, 11_000)), weather.asked)
+        assertEquals(WeatherOutlook.Unavailable, viewModel.weather.value)
+
+        clock.advanceBy(WeatherConfig.RETRY_MS)
+        advanceTimeBy(WeatherConfig.RETRY_MS + 1)
+        assertEquals(2, weather.asked.size)
+        watching.cancel()
+        advanceTimeBy(10 * WeatherConfig.RETRY_MS)
+        assertEquals(2, weather.asked.size)
+        assertNull(viewModel.weather.value)
+    }
+
+    @Test
+    fun `the forecast follows the setting while the check is open`() = runTest {
+        val viewModel = preRideViewModel(PreRideArgs())
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.weather.collect {} }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.gpsStatus.collect {} }
+        location.fixesFlow.emit(LocationFix(1, -7.0, 110.0, null, 6.0, null))
+        assertEquals(emptyList(), weather.asked)
+
+        settings.saveRideSettings(RideSettings(isWeatherEnabled = true))
+        assertEquals(1, weather.asked.size)
+
+        settings.saveRideSettings(RideSettings(isWeatherEnabled = false))
+        assertNull(viewModel.weather.value)
+    }
 
     @Test
     fun `the fastest ride on the route is the ghost until another one is picked or it is turned off`() = runTest {
