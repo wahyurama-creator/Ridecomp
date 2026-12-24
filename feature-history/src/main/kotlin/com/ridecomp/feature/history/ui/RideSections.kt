@@ -142,7 +142,8 @@ private fun ElevationCard(section: DetailSection, format: UnitFormatter, footer:
         val low = section.value(AnalysisStatKind.MIN)
         val high = section.value(AnalysisStatKind.MAX)
         if (low != null && high != null) {
-            val difference = withUnit(number(high - low, 0), unit)
+            // Kept on one line with its unit when the text wraps on a small screen.
+            val difference = withUnit(number(high - low, 0), unit).replace(' ', NO_BREAK_SPACE)
             LowHighLine(
                 number(low, 0),
                 number(high, 0),
@@ -463,4 +464,5 @@ private fun AnalysisSectionKind.decimals(): Int = if (this == AnalysisSectionKin
 
 private const val NO_DECIMAL = "%.0f"
 private const val NO_VALUE = "--"
+private const val NO_BREAK_SPACE = '\u00A0'
 private const val SEPARATOR = " · "
