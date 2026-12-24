@@ -71,6 +71,7 @@ class GetYearSummaryUseCaseTest {
         val summary = useCase(2026)
 
         assertEquals(MonthTotals(month = 3, distanceM = 25_000.0, movingS = 2_400, ascentM = 120.0), summary.bestMonth)
+        assertEquals(mapOf(1 to 10_000.0, 3 to 25_000.0), summary.months.associate { it.month to it.distanceM })
     }
 
     @Test

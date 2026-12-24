@@ -143,6 +143,8 @@ public data class YearSummary(
     val totalDistanceM: Double = 0.0,
     val totalMovingS: Long = 0,
     val totalAscentM: Double = 0.0,
+    /** The months that have rides, for the bar chart (T22.5). */
+    val months: List<MonthTotals> = emptyList(),
     val bestMonth: MonthTotals? = null,
     val longestRide: RideHighlight? = null,
     val prCount: Int = 0,

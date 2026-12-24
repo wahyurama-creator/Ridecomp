@@ -23,7 +23,7 @@ public class GetYearSummaryUseCase(
         val endMs = LocalDate.of(year + 1, 1, 1).atStartOfDay(zoneId).toInstant().toEpochMilli()
         val rides = activities.finishedBetween(startMs, endMs)
 
-        val bestMonth = rides.groupBy { Instant.ofEpochMilli(it.startedAtMs).atZone(zoneId).monthValue }
+        val months = rides.groupBy { Instant.ofEpochMilli(it.startedAtMs).atZone(zoneId).monthValue }
             .map { (month, monthRides) ->
                 MonthTotals(
                     month = month,
@@ -32,7 +32,6 @@ public class GetYearSummaryUseCase(
                     ascentM = monthRides.sumOf { it.totals.ascentM },
                 )
             }
-            .maxByOrNull { it.distanceM }
 
         val longestRide = rides.maxByOrNull { it.totals.distanceM }?.let {
             RideHighlight(it.id, it.name, it.startedAtMs, it.totals.distanceM)
@@ -44,7 +43,8 @@ public class GetYearSummaryUseCase(
             totalDistanceM = rides.sumOf { it.totals.distanceM },
             totalMovingS = rides.sumOf { it.totals.movingS },
             totalAscentM = rides.sumOf { it.totals.ascentM },
-            bestMonth = bestMonth,
+            months = months,
+            bestMonth = months.maxByOrNull { it.distanceM },
             longestRide = longestRide,
             prCount = bestEfforts.countRecordsBetween(startMs, endMs),
         )

@@ -79,4 +79,13 @@ class UnitFormatterTest {
     fun `integers are printed as is`() {
         assertEquals("145", metric.integer(145))
     }
+
+    @Test
+    fun `totals over many rides are whole and grouped from 100`() {
+        val metric = UnitFormatter(UnitSystem.METRIC, Locale.US)
+        assertEquals("1,284", metric.totalDistance(1_284_300.0))
+        assertEquals("4.2", metric.totalDistance(4_200.0))
+        assertEquals("9,840", metric.totalElevation(9_840.0))
+        assertEquals("62.1", UnitFormatter(UnitSystem.IMPERIAL, Locale.US).totalDistance(100_000.0))
+    }
 }

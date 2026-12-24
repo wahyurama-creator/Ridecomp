@@ -106,10 +106,12 @@ class YearInRideViewModelTest {
 
         assertEquals(2025, viewModel.uiState.value.summary.year)
         assertEquals(5_000.0, viewModel.uiState.value.summary.totalDistanceM)
+        assertEquals(true, viewModel.uiState.value.hasNextYear)
 
         viewModel.onEvent(YearInRideUiEvent.NextYear)
 
         assertEquals(2026, viewModel.uiState.value.summary.year)
+        assertEquals(false, viewModel.uiState.value.hasNextYear)
     }
 
     @Test
