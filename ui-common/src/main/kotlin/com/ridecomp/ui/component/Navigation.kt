@@ -264,12 +264,18 @@ fun OnboardingProgress(step: Int, total: Int, label: String, modifier: Modifier 
 
 /** Clickable text in the accent color (e.g. "Ganti", "Buka pengaturan baterai"), ≥ 56 dp tall (UI-07). */
 @Composable
-fun LinkText(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun LinkText(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** `TopStart` puts it close to the line above; the touch target keeps its height. */
+    contentAlignment: Alignment = Alignment.CenterStart,
+) {
     Box(
         modifier = modifier
             .heightIn(min = RideCompDimens.touchTargetMin)
             .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.CenterStart,
+        contentAlignment = contentAlignment,
     ) {
         Text(text = text, style = RideCompTheme.typography.bodyStrong, color = RideCompTheme.colors.accent)
     }

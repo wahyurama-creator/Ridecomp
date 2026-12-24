@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.ridecomp.core.engine.map.MapDownload
 import com.ridecomp.core.engine.map.MapPackError
+import com.ridecomp.core.engine.map.MapRegionMatch
 import com.ridecomp.core.engine.map.MapRegionState
 import com.ridecomp.core.engine.map.MapRegionStatus
 import com.ridecomp.core.engine.map.Province
@@ -71,18 +71,21 @@ internal fun ProvinceSection(state: OfflineMapsUiState, onEvent: (OfflineMapsUiE
             hint = stringResource(R.string.elevation_search),
             clearLabel = stringResource(R.string.elevation_search_clear),
         )
-        if (provinces.isSearching) {
-            Matches(provinces, onEvent)
-        } else {
-            ListCard {
+        val matches = remember(provinces.query, provinces.all) { provinces.matches }
+        if (provinces.isSearching && matches.isEmpty()) Caption(stringResource(R.string.elevation_search_none))
+        ListCard {
+            if (provinces.isSearching) {
+                Matches(matches, !provinces.isDownloading, onEvent)
+            } else {
                 Provinces(provinces, onEvent)
-                SwitchRow(
-                    label = stringResource(R.string.maps_regions_mobile_data),
-                    description = stringResource(R.string.maps_regions_mobile_data_hint),
-                    isChecked = state.isMobileDataAllowed,
-                    onCheckedChange = { onEvent(ProvinceEvent.MobileData(it)) },
-                )
             }
+            // Also while searching: a refused download points to it.
+            SwitchRow(
+                label = stringResource(R.string.maps_regions_mobile_data),
+                description = stringResource(R.string.maps_regions_mobile_data_hint),
+                isChecked = state.isMobileDataAllowed,
+                onCheckedChange = { onEvent(ProvinceEvent.MobileData(it)) },
+            )
         }
         if (provinces.hasBarometer) Caption(stringResource(R.string.elevation_barometer_hint))
         if (provinces.all.any { it.climbs != null }) ElevationSource()
@@ -112,22 +115,9 @@ internal fun ProvinceDialogs(state: ProvincesUiState, onEvent: (OfflineMapsUiEve
 }
 
 @Composable
-private fun Matches(state: ProvincesUiState, onEvent: (OfflineMapsUiEvent) -> Unit) {
-    val matches = remember(state.query, state.all) { state.matches }
-    if (matches.isEmpty()) {
-        Caption(stringResource(R.string.elevation_search_none))
-        return
-    }
-    ListCard {
-        matches.forEachIndexed { index, match ->
-            ProvinceRow(
-                province = match.province,
-                hasDivider = index < matches.lastIndex,
-                canDownload = !state.isDownloading,
-                onEvent = onEvent,
-                places = match.places.joinToString().ifEmpty { null },
-            )
-        }
+private fun Matches(matches: List<MapRegionMatch>, canDownload: Boolean, onEvent: (OfflineMapsUiEvent) -> Unit) {
+    matches.forEach { match ->
+        ProvinceRow(match.province, canDownload, onEvent, places = match.places.joinToString().ifEmpty { null })
     }
 }
 
@@ -135,7 +125,7 @@ private fun Matches(state: ProvincesUiState, onEvent: (OfflineMapsUiEvent) -> Un
 private fun Provinces(state: ProvincesUiState, onEvent: (OfflineMapsUiEvent) -> Unit) {
     val others = state.others
     val canDownload = !state.isDownloading
-    state.top.forEach { ProvinceRow(it, hasDivider = true, canDownload, onEvent) }
+    state.top.forEach { ProvinceRow(it, canDownload, onEvent) }
     if (others.isEmpty()) return
     ListCardRow(
         title = if (state.isExpanded) {
@@ -158,13 +148,12 @@ private fun Provinces(state: ProvincesUiState, onEvent: (OfflineMapsUiEvent) -> 
             )
         },
     )
-    if (state.isExpanded) others.forEach { ProvinceRow(it, hasDivider = true, canDownload, onEvent) }
+    if (state.isExpanded) others.forEach { ProvinceRow(it, canDownload, onEvent) }
 }
 
 @Composable
 private fun ProvinceRow(
     province: Province,
-    hasDivider: Boolean,
     canDownload: Boolean,
     onEvent: (OfflineMapsUiEvent) -> Unit,
     /** Cities found in the province. */
@@ -178,7 +167,6 @@ private fun ProvinceRow(
             places,
             if (province.isHere) stringResource(R.string.maps_regions_here, detail) else detail,
         ).joinToString("\n"),
-        hasDivider = hasDivider,
         hasChevron = false,
         leading = {
             IconTile(UiR.drawable.ic_map, tint = if (province.stored.isEmpty()) colors.textSecondary else colors.ok)
@@ -205,8 +193,8 @@ private fun ProvinceFooter(province: Province, canDownload: Boolean, onEvent: (O
         LinkText(
             text = stringResource(label, fileSize(missing.region.sizeBytes)),
             onClick = { onEvent(ProvinceEvent.AddMissing(province)) },
-            // The touch target is taller than the text: closer to the line it belongs to.
-            modifier = Modifier.offset(y = -RideCompDimens.spacingS),
+            modifier = Modifier.padding(top = RideCompDimens.spacingXs),
+            contentAlignment = Alignment.TopStart,
         )
     }
 }
