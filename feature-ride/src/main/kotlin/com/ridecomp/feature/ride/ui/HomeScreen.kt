@@ -690,7 +690,7 @@ private fun MapPackError.messageRes(): Int = when (this) {
     MapPackError.NEEDS_WIFI -> R.string.home_map_error_wifi
     MapPackError.RIDING -> R.string.home_map_error_riding
     MapPackError.DOWNLOAD_FAILED -> R.string.home_map_error_download
-    MapPackError.CHECKSUM, MapPackError.NOT_PMTILES -> R.string.home_map_error_file
+    MapPackError.CHECKSUM, MapPackError.INVALID_FILE -> R.string.home_map_error_file
     MapPackError.NO_SPACE -> R.string.home_map_error_space
     MapPackError.TOTAL_LIMIT -> R.string.home_map_error_limit
 }

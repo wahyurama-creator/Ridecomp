@@ -1,9 +1,13 @@
 package com.ridecomp.core.engine.elevation
 
+import com.ridecomp.core.engine.map.StoredPack
 import java.nio.ByteBuffer
 import java.util.zip.DataFormatException
 import java.util.zip.Inflater
 import kotlin.math.floor
+
+/** A downloaded pack on this phone. */
+public data class StoredElevationPack(override val name: String, override val sizeBytes: Long) : StoredPack
 
 /** Random access to the bytes of a pack. */
 public fun interface ElevationBytes {
@@ -103,6 +107,7 @@ public class ElevationPack private constructor(
     }
 
     public companion object {
+        public const val FILE_EXTENSION: String = ".rcel"
         private const val VERSION = 1
         private const val HEADER_BYTES = 24
         private const val INDEX_ENTRY_BYTES = 8

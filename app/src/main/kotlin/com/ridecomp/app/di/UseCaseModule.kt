@@ -1,5 +1,7 @@
 package com.ridecomp.app.di
 
+import com.ridecomp.core.repository.ElevationPackRepository
+import com.ridecomp.core.repository.OfflineMapRepository
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.usecase.AddEmergencyContactUseCase
 import com.ridecomp.core.usecase.AddPickedContactUseCase
@@ -107,6 +109,7 @@ import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
 import com.ridecomp.core.usecase.ObserveBikeDistanceUseCase
 import com.ridecomp.core.usecase.ObserveComponentWearUseCase
 import com.ridecomp.core.usecase.ObserveDataPagesUseCase
+import com.ridecomp.core.usecase.ObserveElevationRegionsUseCase
 import com.ridecomp.core.usecase.ObserveGpsStatusUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
 import com.ridecomp.core.usecase.ObserveHasProfileUseCase
@@ -222,7 +225,11 @@ import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
+
+/** The index of climb data next to the one of province maps (T27.3b). */
+internal val ELEVATION_INDEX = named("elevation")
 
 /** Use cases are stateless (ARCH-04): a new instance per injection is fine. */
 val useCaseModule = module {
@@ -288,7 +295,7 @@ val useCaseModule = module {
     factory { SetMapCacheLimitUseCase(get()) }
     factory { ClearMapCacheUseCase(get(), get()) }
     // One owner of pack downloads for the whole app, with its own scope (paused when the app leaves, T11.12).
-    factory { MapLimitCheck(get(), get()) }
+    factory { MapLimitCheck(get(), get(), get()) }
     single {
         MapPackDownloads(
             get(),
@@ -302,14 +309,25 @@ val useCaseModule = module {
         )
     }
     factory { LoadMapRegionIndexUseCase(get()) }
-    factory { ObserveMapRegionsUseCase(get(), get(), get(), get(), get()) }
+    factory { ObserveMapRegionsUseCase(get(), get<OfflineMapRepository>(), get(), get(), get()) }
+    factory {
+        ObserveElevationRegionsUseCase(
+            ObserveMapRegionsUseCase(
+                LoadMapRegionIndexUseCase(get(ELEVATION_INDEX)),
+                get<ElevationPackRepository>(),
+                get(),
+                get(),
+                get(),
+            ),
+        )
+    }
     factory { ObserveMapRegionOfferUseCase(get(), get(), get()) }
     factory { DismissMapRegionOfferUseCase(get()) }
-    factory { DeleteMapRegionUseCase(get(), get()) }
+    factory { DeleteMapRegionUseCase(get(), get(), get()) }
     factory { ObserveMapMobileDataUseCase(get()) }
     factory { SetMapMobileDataUseCase(get()) }
     factory { LoadRideTrailUseCase(get()) }
-    factory { ImportOfflineMapUseCase(get(), get()) }
+    factory { ImportOfflineMapUseCase(get(), get(), get()) }
     factory { DeleteOfflineMapUseCase(get()) }
     factory { GetFreeStorageUseCase(get()) }
     factory { RenameRouteUseCase(get()) }

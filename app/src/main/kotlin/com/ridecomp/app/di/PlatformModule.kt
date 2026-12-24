@@ -14,6 +14,7 @@ import com.ridecomp.core.engine.sensors.SensorRepository
 import com.ridecomp.core.engine.sensors.TrainerControl
 import com.ridecomp.core.model.StravaSetup
 import com.ridecomp.core.repository.ActivityRepository
+import com.ridecomp.core.repository.ElevationPackRepository
 import com.ridecomp.core.repository.OfflineMapRepository
 import com.ridecomp.core.repository.ProfileRepository
 import com.ridecomp.core.repository.RouteRepository
@@ -74,6 +75,7 @@ import com.ridecomp.platform.device.UuidIdGenerator
 import com.ridecomp.platform.locale.AndroidAppLanguageStore
 import com.ridecomp.platform.location.AndroidLocationSource
 import com.ridecomp.platform.location.AndroidPressureSource
+import com.ridecomp.platform.map.AndroidElevationPackStore
 import com.ridecomp.platform.map.AndroidMapPackDownloader
 import com.ridecomp.platform.map.AndroidMapRegionIndexSource
 import com.ridecomp.platform.map.AndroidNetworkStatusSource
@@ -130,8 +132,15 @@ val platformModule = module {
     single { TrainerControl() }
     single { AndroidOfflineMapStore(androidContext(), get(), get()) }
     single<OfflineMapRepository> { get<AndroidOfflineMapStore>() }
-    single<MapPackDownloader> { AndroidMapPackDownloader(get(), get(), get(), get()) }
-    single<MapRegionIndexSource> { AndroidMapRegionIndexSource(androidContext(), get(), get()) }
+    single<MapPackDownloader> { AndroidMapPackDownloader(get(), get(), get(), get(), get()) }
+    single { AndroidElevationPackStore(androidContext(), get(), get()) }
+    single<ElevationPackRepository> { get<AndroidElevationPackStore>() }
+    single<MapRegionIndexSource> {
+        AndroidMapRegionIndexSource(androidContext(), get(), get(), AndroidMapRegionIndexSource.MAPS_ASSET)
+    }
+    single<MapRegionIndexSource>(ELEVATION_INDEX) {
+        AndroidMapRegionIndexSource(androidContext(), get(), get(), AndroidMapRegionIndexSource.ELEVATION_ASSET)
+    }
     single<NetworkStatusSource> { AndroidNetworkStatusSource(androidContext()) }
     single<MapCacheSource> { AndroidMapCacheSource(androidContext(), get()) }
     single<SensorConnector> { AndroidSensorConnector(androidContext(), get(), get(), get()) }

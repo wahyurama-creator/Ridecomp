@@ -393,11 +393,14 @@
     <string name="maps_regions_download">Unduh peta %1$s</string>
     <string name="maps_regions_cancel">Batalkan unduhan %1$s</string>
     <string name="maps_regions_mobile_data">Unduh juga lewat data seluler</string>
-    <string name="maps_regions_mobile_data_hint">Bila tidak dinyalakan, peta provinsi hanya diunduh lewat Wi‑Fi.</string>
+    <string name="maps_regions_mobile_data_hint">Bila tidak dinyalakan, peta provinsi dan data tanjakan hanya diunduh lewat Wi‑Fi.</string>
     <string name="offline_maps_error_limit">Batas peta offline penuh. Hapus peta lain atau naikkan batas.</string>
     <string name="offline_maps_low_space">Sisa ruang HP kurang dari 500 MB: rekaman ride juga butuh ruang.</string>
     <string name="offline_maps_limit_label">Batas peta offline</string>
-    <string name="offline_maps_limit_hint">Peta impor dan peta provinsi bersama-sama. Peta yang tidak muat tidak disimpan.</string>
+    <string name="offline_maps_limit_hint">Peta impor, peta provinsi, dan data tanjakan bersama-sama. Yang tidak muat tidak disimpan.</string>
+    <string name="maps_regions_needs_wifi">%1$s · butuh Wi‑Fi, atau nyalakan \"Unduh juga lewat data seluler\"</string>
+    <string name="maps_regions_no_network">%1$s · tidak ada internet</string>
+    <string name="maps_regions_no_space">%1$s · ruang HP tidak cukup</string>
     <string name="maps_regions_limit">%1$s · tidak muat dalam batas peta offline</string>
     <string name="maps_offline_header">Peta offline (opsional)</string>
     <string name="settings_maps_online_value">Online: %1$s</string>
@@ -440,4 +443,24 @@
     <string name="display_theme_light_hint">Sering lebih mudah dibaca di bawah terik matahari.</string>
     <string name="display_theme_system">Ikuti HP</string>
     <string name="display_theme_system_hint">Gelap atau terang mengikuti setelan HP-mu.</string>
+
+    <!-- T27.3b -->
+    <string name="elevation_header">Data tanjakan per provinsi</string>
+    <string name="elevation_hint">Untuk HP tanpa barometer. Tanjakan ride dihitung ulang dari data ini setelah ride disimpan, karena ketinggian GPS sering meleset.</string>
+    <string name="elevation_search">Cari provinsi atau kota</string>
+    <string name="elevation_search_clear">Hapus pencarian</string>
+    <string name="elevation_search_none">Tidak ada provinsi atau kota dengan nama itu. Coba nama provinsinya.</string>
+    <string name="elevation_less">Tampilkan lebih sedikit</string>
+    <string name="elevation_barometer_title">Tidak perlu diunduh</string>
+    <string name="elevation_barometer_hint">HP ini punya barometer. Tanjakannya sudah dihitung dari tekanan udara.</string>
+    <string name="elevation_download">Unduh data tanjakan %1$s</string>
+    <string name="elevation_delete_label">Hapus data tanjakan %1$s</string>
+    <string name="elevation_delete_title">Hapus data tanjakan %1$s?</string>
+    <string name="elevation_delete_message">File data dihapus dari HP. Ride yang sudah tersimpan tidak berubah.</string>
+    <plurals name="elevation_more">
+        <item quantity="other">Lihat %1$d provinsi lain</item>
+    </plurals>
+    <plurals name="elevation_all">
+        <item quantity="other">Lihat %1$d provinsi</item>
+    </plurals>
 </resources>

@@ -1,5 +1,7 @@
 package com.ridecomp.core.engine.map
 
+import com.ridecomp.core.engine.elevation.ElevationPack
+
 /** Province map packs offered for download (T11.12, D-129, D-130). */
 public object MapPackConfig {
     /** The index format this app reads (`assets/maps/regions.json`). */
@@ -11,15 +13,22 @@ public object MapPackConfig {
     public const val SHA256_HEX_LENGTH: Int = 64
 }
 
-/** One PMTiles file of a region pack; [name] is the file name with its `.pmtiles` extension. */
+/**
+ * One file of a region pack; [name] is the file name with its extension: a map (`.pmtiles`) or terrain
+ * heights (`.rcel`).
+ */
 public data class MapPackFile(val name: String, val url: String, val sizeBytes: Long, val sha256: String) {
-    /** The offline map name it is stored under (file name without extension). */
-    val mapName: String get() = name.removeSuffix(OfflineMapConfig.FILE_EXTENSION)
+    /** Terrain heights for climbs instead of a map (T27.3b). */
+    val isElevation: Boolean get() = name.endsWith(ElevationPack.FILE_EXTENSION)
+
+    /** The name it is stored under (file name without extension). */
+    val mapName: String
+        get() = name.removeSuffix(if (isElevation) ElevationPack.FILE_EXTENSION else OfflineMapConfig.FILE_EXTENSION)
 
     /** Only well-formed entries are offered: our release URL, a plain file name, a sane size and checksum. */
     val isValid: Boolean
         get() = url.startsWith(MapPackConfig.ALLOWED_URL_PREFIX) &&
-            name.endsWith(OfflineMapConfig.FILE_EXTENSION) &&
+            (isElevation || name.endsWith(OfflineMapConfig.FILE_EXTENSION)) &&
             mapName.isNotEmpty() &&
             mapName.all { it.isLetterOrDigit() || it == '-' } &&
             sizeBytes in 1..OfflineMapConfig.MAX_FILE_BYTES &&
@@ -27,9 +36,18 @@ public data class MapPackFile(val name: String, val url: String, val sizeBytes: 
             sha256.all { it in '0'..'9' || it in 'a'..'f' }
 }
 
-/** A province (or part of one) with its bounding box and files. */
-public data class MapRegion(val id: String, val name: String, val bounds: MapBounds, val files: List<MapPackFile>) {
+/** A province (or part of one) with its bounding box and files; [places] are its cities and regencies, to search. */
+public data class MapRegion(
+    val id: String,
+    val name: String,
+    val bounds: MapBounds,
+    val files: List<MapPackFile>,
+    val places: List<String> = emptyList(),
+) {
     val sizeBytes: Long get() = files.sumOf { it.sizeBytes }
+
+    /** Climb data instead of a map (T27.3b). */
+    val isElevation: Boolean get() = files.any { it.isElevation }
 
     private val areaDeg2: Double get() = (bounds.maxLon - bounds.minLon) * (bounds.maxLat - bounds.minLat)
 
@@ -63,7 +81,7 @@ public enum class MapPackError {
     RIDING,
     DOWNLOAD_FAILED,
     CHECKSUM,
-    NOT_PMTILES,
+    INVALID_FILE,
     NO_SPACE,
 
     /** The offline maps would exceed the chosen total (T11.14). */
@@ -98,4 +116,6 @@ public data class MapRegionState(
     val status: MapRegionStatus,
     val download: MapDownload?,
     val isHere: Boolean,
+    /** Size of its files on this phone; differs from the index while an update is waiting. */
+    val storedBytes: Long = 0,
 )

@@ -18,6 +18,7 @@ import com.ridecomp.core.repository.BestEffortRepository
 import com.ridecomp.core.repository.BikeComponentRepository
 import com.ridecomp.core.repository.BikeRepository
 import com.ridecomp.core.repository.DailyPlanRepository
+import com.ridecomp.core.repository.ElevationPackRepository
 import com.ridecomp.core.repository.GuideRepository
 import com.ridecomp.core.repository.IncidentRepository
 import com.ridecomp.core.repository.MapPackStateRepository
@@ -74,6 +75,7 @@ import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeBleScanner
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
+import com.ridecomp.core.testing.FakeElevationPackRepository
 import com.ridecomp.core.testing.FakeExportFileStore
 import com.ridecomp.core.testing.FakeExportedFileHandler
 import com.ridecomp.core.testing.FakeGpxDocumentSource
@@ -239,6 +241,8 @@ class AppModulesTest {
         single<OfflineMapRepository> { get<FakeOfflineMapRepository>() }
         single<MapPackDownloader> { FakeMapPackDownloader(get()) }
         single<MapRegionIndexSource> { FakeMapRegionIndexSource() }
+        single<MapRegionIndexSource>(ELEVATION_INDEX) { FakeMapRegionIndexSource() }
+        single<ElevationPackRepository> { FakeElevationPackRepository() }
         single<MapPackStateRepository> { FakeMapPackStateRepository() }
         single<RidePositionRepository> { FakeRidePositionRepository() }
         single<BestEffortRepository> { FakeBestEffortRepository(get()) }

@@ -7,9 +7,11 @@ import com.ridecomp.core.engine.map.MapPackError
 import com.ridecomp.core.engine.map.MapPackFile
 import com.ridecomp.core.engine.map.MapRegion
 import com.ridecomp.core.engine.map.MapRegionIndex
+import com.ridecomp.core.engine.map.MapRegionState
 import com.ridecomp.core.engine.map.MapRegionStatus
 import com.ridecomp.core.engine.map.NetworkStatus
 import com.ridecomp.core.engine.map.TrailPoint
+import com.ridecomp.core.testing.FakeElevationPackRepository
 import com.ridecomp.core.testing.FakeMapPackDownloader
 import com.ridecomp.core.testing.FakeMapPackStateRepository
 import com.ridecomp.core.testing.FakeMapRegionIndexSource
@@ -39,11 +41,12 @@ class MapPackUseCasesTest {
     private val network = FakeNetworkStatusSource(NetworkStatus(isConnected = true, isUnmetered = true))
     private val rides = FakeRideController()
     private val positions = FakeRidePositionRepository()
-    private val downloader = FakeMapPackDownloader(maps)
+    private val elevation = FakeElevationPackRepository()
+    private val downloader = FakeMapPackDownloader(maps, elevation)
     private val index = FakeMapRegionIndexSource(MapRegionIndex(1, VERSION, listOf(JATENG, DIY)))
 
     private fun TestScope.downloads() =
-        MapPackDownloads(downloader, state, network, rides, MapLimitCheck(maps, settings), this)
+        MapPackDownloads(downloader, state, network, rides, MapLimitCheck(maps, elevation, settings), this)
 
     private fun TestScope.regions(downloads: MapPackDownloads = downloads()) =
         ObserveMapRegionsUseCase(LoadMapRegionIndexUseCase(index), maps, state, positions, downloads)
@@ -100,11 +103,13 @@ class MapPackUseCasesTest {
         assertEquals(MapRegionStatus.INSTALLED, installed.status)
         assertNull(installed.download)
 
-        index.index = MapRegionIndex(1, "maps-2027-02", listOf(DIY))
+        index.index =
+            MapRegionIndex(1, "maps-2027-02", listOf(DIY.copy(files = listOf(DIY_FILE.copy(sizeBytes = 2 * SIZE)))))
         val outdated = regions(downloads)().first().regions.single()
         assertEquals(MapRegionStatus.UPDATE_AVAILABLE, outdated.status)
+        assertEquals(SIZE, outdated.storedBytes)
 
-        DeleteMapRegionUseCase(maps, state)(DIY)
+        DeleteMapRegionUseCase(maps, elevation, state)(DIY)
         assertEquals(MapRegionStatus.NOT_INSTALLED, regions(downloads)().first().regions.single().status)
         assertTrue(state.installed.value.isEmpty())
     }
@@ -144,6 +149,26 @@ class MapPackUseCasesTest {
         advanceUntilIdle()
 
         assertIs<MapDownload.Paused>(downloads.downloads.value["di-yogyakarta"])
+    }
+
+    @Test
+    fun `a ride pauses a download started while the cancelled one was still stopping`() = runTest {
+        downloader.gate = CompletableDeferred()
+        val stopped = CompletableDeferred<Unit>().also { downloader.stopGate = it }
+        val downloads = downloads()
+        downloads.start(DIY, VERSION)
+        advanceUntilIdle()
+        downloads.cancel(DIY)
+        advanceUntilIdle()
+        downloads.start(JATENG, VERSION)
+        advanceUntilIdle()
+        stopped.complete(Unit)
+        advanceUntilIdle()
+
+        rides.activityId.value = 7
+        advanceUntilIdle()
+
+        assertIs<MapDownload.Paused>(downloads.downloads.value["jawa-tengah"])
     }
 
     @Test
@@ -187,6 +212,39 @@ class MapPackUseCasesTest {
         assertEquals(setOf("jawa-tengah", "di-yogyakarta"), maps.cleanedKeep)
     }
 
+    @Test
+    fun `climb data installs next to the map of the same province and shares the limit`() = runTest {
+        val downloads = downloads()
+        val climbs = ObserveMapRegionsUseCase(
+            LoadMapRegionIndexUseCase(
+                FakeMapRegionIndexSource(MapRegionIndex(1, "elevation-2026-12", listOf(DIY_CLIMBS))),
+            ),
+            elevation,
+            state,
+            positions,
+            downloads,
+        )
+        downloads.start(DIY, VERSION)
+        advanceUntilIdle()
+        assertEquals(MapRegionStatus.NOT_INSTALLED, climbs().first().regions.single().status)
+
+        downloads.start(DIY_CLIMBS, "elevation-2026-12")
+        advanceUntilIdle()
+        assertEquals(MapRegionStatus.INSTALLED, climbs().first().regions.single().status)
+        assertEquals(listOf("di-yogyakarta"), maps.observeAll().first().map { it.name })
+
+        DeleteMapRegionUseCase(maps, elevation, state)(DIY_CLIMBS)
+        assertEquals(MapRegionStatus.NOT_INSTALLED, climbs().first().regions.single().status)
+        assertEquals(MapRegionStatus.INSTALLED, regions(downloads)().first().regions.first { it.isMapOf(DIY) }.status)
+
+        elevation.add("elevation-papua", 999_000_000L)
+        downloads.start(DIY, VERSION)
+        advanceUntilIdle()
+        assertEquals(MapDownload.Failed(MapPackError.TOTAL_LIMIT), downloads.downloads.value["di-yogyakarta"])
+    }
+
+    private fun MapRegionState.isMapOf(region: MapRegion) = this.region.id == region.id
+
     private companion object {
         const val VERSION = "maps-2026-11"
         const val SIZE = 21_295_529L
@@ -196,6 +254,12 @@ class MapPackUseCasesTest {
 
         val DIY_FILE = MapPackFile("di-yogyakarta.pmtiles", URL + "di-yogyakarta.pmtiles", SIZE, HASH)
         val DIY = MapRegion("di-yogyakarta", "DI Yogyakarta", MapBounds(109.9, -8.42, 110.84, -7.54), listOf(DIY_FILE))
+        val DIY_CLIMBS = DIY.copy(
+            id = "elevation-di-yogyakarta",
+            files = listOf(
+                MapPackFile("elevation-di-yogyakarta.rcel", URL + "elevation-di-yogyakarta.rcel", 1_040_453L, HASH),
+            ),
+        )
         val JATENG = MapRegion(
             "jawa-tengah",
             "Jawa Tengah",

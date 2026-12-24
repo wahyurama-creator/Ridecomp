@@ -23,3 +23,13 @@ node <repo>/scripts/dem/pack.js di-yogyakarta jawa-tengah   # hasil: packs/<id>.
 
 Batas provinsinya dari `scripts/maps/provinces.json`. Petak diunduh otomatis ke `data/` dan dipakai lagi; bila unduhan gagal, jalankan ulang.
 Ukuran: DI Yogyakarta 1,04 MB, Jawa Tengah 8,75 MB. Hasilnya tidak di-commit. Formatnya dijelaskan di `ElevationPack.kt`.
+
+Sebelum `data/` dihapus dan sebelum diunggah:
+
+```sh
+node <repo>/scripts/dem/check.js                    # setiap titik paket dicocokkan dengan data mentah, petak dengan server
+node <repo>/scripts/dem/index.js elevation-2026-12  # daftar untuk app: app/src/main/assets/elevation/regions.json
+```
+
+File rilis bernama `elevation-<id>.rcel`, di rilis GitHub yang tidak ditandai "latest". Semua 38 provinsi 611 MB; data mentahnya 8,4 GB.
+Nama kota dan kabupaten untuk pencarian ada di `places.json`.

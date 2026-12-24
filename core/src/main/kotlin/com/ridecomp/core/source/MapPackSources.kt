@@ -11,8 +11,8 @@ public interface MapRegionIndexSource {
 }
 
 /**
- * Downloads one pack file over HTTPS into the offline maps (T11.12, D-130): resumes a partial file, checks
- * the SHA-256 and the PMTiles header, and only then adds it as an offline map. Runs while collected.
+ * Downloads one pack file over HTTPS (T11.12, D-130): resumes a partial file, checks the SHA-256 and the file's
+ * header, and only then adds it to the offline maps or the climb data. Runs while collected.
  */
 public interface MapPackDownloader {
     public fun download(file: MapPackFile): Flow<MapFileTransfer>
