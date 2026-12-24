@@ -1,9 +1,19 @@
 # MEMORY — status proyek (mulai di sini)
 
-**Diperbarui:** 2026-12-22 (**Fase 22 — Setelah ride SELESAI TOTAL (5/5), di `main`.** T22.0–T22.4 semua
-diterima pemilik; T22.4 "Tantangan & badge" terakhir, [REPORT](phase/phase22-post-ride/T22.4-tantangan-badge/REPORT.md)) ·
-Perbarui file ini setiap task selesai
-([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+**Diperbarui:** 2026-12-24 · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
+
+## Lanjut dari sini
+- **Branch kerja:** `development` (`main` khusus rilis, masih berisi versi lama). Belum ada rilis yang memuat Fase 23 ke atas.
+- **Sedang dikerjakan:** T27.3 koreksi tanjakan, belum ada kode app. Uji awalnya selesai: data kecil (±0,9 MB untuk DI Yogyakarta), tepat di jalan
+  menanjak, lemah di jembatan ([Uji awal](phase/phase27-advanced-maps/T27.3-koreksi-tanjakan/EVALUATION.md), skrip di [`scripts/dem`](../scripts/dem/README.md)).
+- **Menunggu pemilik:** file FIT/GPX ride D-148 (sekitar 2026-11-22, 9,5 km, Strava 17 m) dari HP realme. Hasilnya menentukan T27.3 dilanjutkan atau dibatalkan.
+  File hanya dipakai lokal, jangan di-commit (repo publik).
+- **Bisa dikerjakan tanpa menunggu:** T26.3 saran latihan berdasar cuaca. Desain UI dulu, disetujui pemilik, baru kode.
+- **Perlu HP fisik:** T28.2 uji baterai ride panjang, termasuk panas dan baterai pembaruan ramalan (T26.2).
+- **Wajib sebelum rilis:** Phase Gate Fase 23, 28, dan 29 (update tooling, MobSF, threat model, uji HP fisik).
+- **Belum dicek pemilik:** T26.1, T26.2, T27.1, T28.0, T28.1, T29.3 (di-merge atas delegasi).
+- **Kesepakatan kerja:** review agent wajib sebelum setiap merge ke `development`; uji di emulator; keputusan praktis didelegasikan ke agent dan dicatat di
+  [DECISIONS](reports/DECISIONS.md); push, akun baru, layanan berbayar, dependency baru, dan unggah paket data ke GitHub harus ditanyakan dulu.
 
 ## Cara baca docs ini
 1. Baca file ini dulu.
@@ -15,7 +25,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 ## Posisi saat ini
 - **Strategi branch (D-200, 2026-12-22):** kerja harian di **`development`**; `main` khusus rilis stabil, diperbarui dari `development` hanya saat merilis. Task baru dicabang dari `development`, MR/PR ke `development`. Detail: `CLAUDE.md` §"Strategi branch".
 - **Rilis terakhir:** **0.11.0** (beta), 2026-12-11 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases) · [Release notes](releases/RELEASE-NOTES-0.11.0.md). Skema DB rilis **v11**; `development` sekarang **v15** (T23.3a, belum dirilis ke `main`).
-- **Fase selesai:** 0–5, 7, 9, 10 (rilis beta & masukan pengguna, termasuk Fase 8), 11, 12 (5/7, sisanya ditunda), 13, 14 (device verification dilewati, D-153), 15, **16** (coach latihan — ditutup tanpa screenshot layar baru, D-171), **17** (Live Update Notification, 3/4, T17.3 di-skip total D-176), **18** (redesign UI, 4/4 + revisi lanjutan, lihat di bawah), **19** (peta detail interaktif), **20** (redesign layar ride), **21** (bantuan saat ride), dan **22** (setelah ride — ride jadi rute, garasi sepeda, rekap tahunan, tantangan & badge). Ringkasan: [core/06-ROADMAP.md](core/06-ROADMAP.md).
+- **Fase selesai:** 0–5, 7, 9, 10 (rilis beta & masukan pengguna, termasuk Fase 8), 11, 12 (5/7, sisanya ditunda), 13, 14 (device verification dilewati, D-153), 15, **16** (coach latihan — ditutup tanpa screenshot layar baru, D-171), **17** (Live Update Notification, 3/4, T17.3 di-skip total D-176), **18** (redesign UI, 4/4 + revisi lanjutan, lihat di bawah), **19** (peta detail interaktif), **20** (redesign layar ride), **21** (bantuan saat ride), **22** (setelah ride — ride jadi rute, garasi sepeda, rekap tahunan, tantangan & badge), **23** (workout terstruktur), dan **29** (ghost, bandingkan ride, laju segmen). Ringkasan: [core/06-ROADMAP.md](core/06-ROADMAP.md).
 - **Fase 18 — Redesign UI (Riwayat, Latihan, Rute, Setelan) SELESAI TOTAL, di-merge ke `main` 2026-12-11.** Dikerjakan 2026-12-10—11 mendahului Fase 17 atas permintaan pemilik. Palet warna tidak berubah
   (`RideCompColors` tetap), murni restyle komponen & layout. Komponen baru reusable: `Badge`,
   `RideCompDialog`/`RideCompBottomSheet` (ui-common). Ringkasan tiap task:
@@ -225,17 +235,10 @@ Peta lengkap: [INDEX.md](INDEX.md).
   minum" terbukti muncul tepat di 3,05 km, sesuai setelan. **T21.1 selesai** (pemilik pilih simulasi
   sebagai pengganti rekam ride beneran di jalan). Detail:
   [REPORT T21.1](phase/phase21-ride-assist/T21.1-alert-makan-minum/REPORT.md).
-- **Fase aktif:** Tidak ada — **Fase 22 — Setelah ride SELESAI TOTAL (5/5)**, di `main`
-  ([PLAN](phase/phase22-post-ride/PHASE-PLAN.md) · [STATUS](phase/phase22-post-ride/STATUS.md)).
-  Fase 21 — Bantuan saat ride SELESAI TOTAL (5/5) di `main`
-  ([PLAN](phase/phase21-ride-assist/PHASE-PLAN.md) · [STATUS](phase/phase21-ride-assist/STATUS.md)).
-  Fase 19 dan 20 belum diuji langsung oleh pemilik.
-- **Task terakhir (Fase 23):** T23.0 — Mockup 5 layar workout terstruktur di canvas "RideComp — Alur Desain
-  Aplikasi" baris 8 (D-191–D-194), disetujui pemilik 2026-12-22.
-- **Task terakhir:** T23.1 — Model data workout (`:core`), diterima pemilik 2026-12-22, di `main`
-  ([REPORT](phase/phase23-structured-workout/T23.1-model-workout/REPORT.md)). T23.2a Room `workouts` v14 diterima 2026-12-22 ([Report](phase/phase23-structured-workout/T23.2a-room-workout/REPORT.md)). T23.2b UI daftar & editor workout diterima 2026-12-22, di `development` ([Report](phase/phase23-structured-workout/T23.2b-editor-workout/REPORT.md)). T23.3a mesin workout live (DB v15) diterima 2026-12-23, di `development` ([Report](phase/phase23-structured-workout/T23.3a-mesin-workout/REPORT.md)). T23.3b panduan live di layar ride diterima 2026-12-23, di `development` ([Report](phase/phase23-structured-workout/T23.3b-panduan-live/REPORT.md)). T23.4 hasil vs rencana diterima 2026-12-23, di `development` ([Report](phase/phase23-structured-workout/T23.4-hasil-workout/REPORT.md)). **Fase 24 (intervals.icu) dibatalkan pemilik 2026-12-23** setelah riset T24.0 ([D-219](reports/decisions/phase24-intervals-icu.md)). T29.3 selisih live di segmen memakai laju rekor sebenarnya di-merge 2026-12-24 atas delegasi pemilik, belum dicek pemilik ([Report](phase/phase29-advanced-analysis/T29.3-laju-rekor-segmen/REPORT.md)); Fase 29 selesai 5/5. T28.0 mesin jeda GPS adaptif di-merge 2026-12-24 atas delegasi pemilik, belum dicek pemilik ([Report](phase/phase28-adaptive-battery/T28.0-gps-adaptif/REPORT.md)). T28.1 setelan ride panjang di-merge 2026-12-24 atas delegasi pemilik, belum dicek pemilik ([Report](phase/phase28-adaptive-battery/T28.1-setelan-ride-panjang/REPORT.md)). T27.1 peta semua ride di-merge 2026-12-24 atas delegasi pemilik, belum dicek pemilik ([Report](phase/phase27-advanced-maps/T27.1-peta-semua-ride/REPORT.md)). Pemilik menyetujui 2026-12-24: T27.2 data ketinggian ([evaluasi](phase/phase27-advanced-maps/T27.2-evaluasi-data-ketinggian/EVALUATION.md), Copernicus GLO-30) dan T26.0 cuaca ([evaluasi](phase/phase26-weather/T26.0-evaluasi-cuaca/EVALUATION.md), Open-Meteo). T26.1 ramalan cuaca di pra-ride di-merge 2026-12-24, belum dicek pemilik ([Report](phase/phase26-weather/T26.1-ramalan-cuaca/REPORT.md)). T26.2 peringatan hujan saat ride di-merge 2026-12-24, belum dicek pemilik ([Report](phase/phase26-weather/T26.2-peringatan-hujan/REPORT.md)). **Task berikutnya:** T27.3, uji awal selesai ([Uji awal](phase/phase27-advanced-maps/T27.3-koreksi-tanjakan/EVALUATION.md)), menunggu file ride D-148 dari pemilik sebelum ada kode; lalu T26.3. T28.2 uji baterai nyata menunggu pemilik (HP fisik). Sebelumnya: (T29.2 bandingkan dua ride diterima 2026-12-23, [Report](phase/phase29-advanced-analysis/T29.2-bandingkan-ride/REPORT.md); T29.1b UI ghost diterima 2026-12-23, [Report](phase/phase29-advanced-analysis/T29.1b-ui-ghost/REPORT.md)) ([PLAN Fase 29](phase/phase29-advanced-analysis/PHASE-PLAN.md)). Phase Gate Fase 23 masih terbuka (update tooling, MobSF, threat model, uji HP fisik), wajib sebelum rilis. Fase aktif: **28**; Fase 23
-  ([PLAN](phase/phase23-structured-workout/PHASE-PLAN.md) · [STATUS](phase/phase23-structured-workout/STATUS.md)).
-  Fase 25–30 sudah berupa kerangka, urutan bukan wajib.
+- **Fase aktif:** 26 (cuaca), 27 (peta lanjutan), 28 (baterai adaptif). Fase 23 dan 29 selesai di `development`, Phase Gate belum. Fase 24 dibatalkan pemilik ([D-219](reports/decisions/phase24-intervals-icu.md)).
+  Fase 19 dan 20 belum diuji langsung oleh pemilik. Fase 25 dan 30 baru berupa kerangka; urutannya bukan wajib.
+- **Task terakhir:** T26.2 peringatan hujan saat ride, di-merge 2026-12-24 ([Report](phase/phase26-weather/T26.2-peringatan-hujan/REPORT.md)). Laporan task lain ada di STATUS tiap fase (tabel di bawah).
+- **Task berikutnya:** T27.3, lalu T26.3 (lihat "Lanjut dari sini").
 - **Alur kerja baru (2026-12-22):** setiap task sekarang mengikuti ① Rencana → ①b **Desain UI** (wajib
   bila task menyentuh tampilan, direview pemilik sebelum lanjut) → ② Implementasi + test → ③ Code
   review → ④ Uji device fisik/simulasi → ⑤ **Create MR** → ⑥ Feature Report. Detail lengkap:
@@ -279,14 +282,14 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 30 | Backup otomatis Google Drive | Dijadwalkan, belum mulai (kerangka awal) | [PHASE-PLAN](phase/phase30-gdrive-backup/PHASE-PLAN.md) · [STATUS](phase/phase30-gdrive-backup/STATUS.md) |
 
 ## Setup di device baru
-1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`).
+1. `git clone https://github.com/wahyurama-creator/Ridecomp.git` (atau `git pull`), lalu `git switch development`.
 2. JDK **21** + Android SDK (API 37). `./gradlew assembleDebug` harus berhasil.
 3. `git config core.hooksPath scripts/git-hooks` (cek secret sebelum commit).
 4. Baca berurutan: [`../CLAUDE.md`](../CLAUDE.md) → file ini → [`core/`](core) (aturan wajib) → folder fase aktif.
 5. Dengan Claude Code: *"Baca CLAUDE.md dan docs/MEMORY.md, lalu kerjakan task berikutnya. Tampilkan rencananya dulu."*
 
 ## Alur setiap task (ringkas)
-Branch `feature/<TaskID>-<slug>` → rencana disetujui pemilik → kode + test → `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug` → uji perangkat (HP low-end, build rilis untuk performa) → `T<id>/REPORT.md` di folder fasenya → keputusan baru di `reports/DECISIONS.md` → perbarui `phaseXX/STATUS.md` dan file ini → `scripts/check-docs-links.sh` + `scripts/check-status-sync.py` → merge `--no-ff` ke `main`.
+Branch `feature/<TaskID>-<slug>` → rencana disetujui pemilik → kode + test → `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug` → uji perangkat (HP low-end, build rilis untuk performa) → `T<id>/REPORT.md` di folder fasenya → keputusan baru di `reports/DECISIONS.md` → perbarui `phaseXX/STATUS.md` dan file ini → `scripts/check-docs-links.sh` + `scripts/check-status-sync.py` → review agent → merge `--no-ff` ke `development`.
 
 ## Hanya di laptop pemilik (tidak ada di repo)
 - **Kunci rilis** `~/.ridecomp/ridecomp-release.jks` + `keystore.properties`: hanya pemegangnya yang bisa membuat APK rilis yang menimpa versi pengguna. Simpan cadangan di dua tempat; jangan pernah di-commit. Kolaborator cukup build debug.
