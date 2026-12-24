@@ -32,10 +32,8 @@ import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
+import com.ridecomp.ui.util.clockTime
 import com.ridecomp.ui.util.rememberLinkOpener
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /**
  * The next hours before a ride (T26.1, mockup 6.1–6.3); null = still being asked for. The link to the source must
@@ -99,8 +97,7 @@ private fun WeatherOutlook.Possible.detail(formatter: UnitFormatter): String {
     return if (from == peak) rain else stringResource(R.string.pre_ride_weather_possible_peak, peak.startTime(), rain)
 }
 
-private fun WeatherHour.startTime(): String =
-    Instant.ofEpochMilli(startMs).atZone(ZoneId.systemDefault()).format(TIME_FORMAT)
+private fun WeatherHour.startTime(): String = clockTime(startMs)
 
 @Composable
 private fun WeatherHour.wind(formatter: UnitFormatter): String = stringResource(
@@ -137,8 +134,6 @@ private fun WeatherRow(@DrawableRes iconRes: Int, title: String, detail: String,
 
 /** Two empty lines, as high as the rain text: what is below hardly moves when the forecast comes. */
 private const val LOADING_DETAIL = "\n"
-
-private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 private val previewHour = WeatherHour(0, 3_600_000, 73, 1.2, 3.0, 8.0)
 

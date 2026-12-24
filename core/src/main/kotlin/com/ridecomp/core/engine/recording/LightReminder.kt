@@ -1,6 +1,5 @@
 package com.ridecomp.core.engine.recording
 
-import com.ridecomp.core.config.ReminderConfig
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.sun.SunCalculator
 import com.ridecomp.core.model.RideEventType
@@ -48,45 +47,29 @@ public class LightReminder(private val isEnabled: Boolean, private val minutesBe
  */
 public class LightReminderGate(isEnabled: Boolean, minutesBefore: Int) {
     private val reminder = LightReminder(isEnabled, minutesBefore)
-    private var isPending: Boolean = false
-    private var shownAtMs: Long? = null
+    private val banner = OneShotBanner()
 
     public val active: ActiveReminder?
-        get() = shownAtMs?.let { ActiveReminder(ReminderType.LIGHT, it) }
+        get() = banner.shownAtMs?.let { ActiveReminder(ReminderType.LIGHT, it) }
 
     /** Returns the event to log, the one time the alert first appears. Call only while nothing else owns the slot. */
-    @Suppress("ReturnCount") // Early-out: still pending (and maybe just auto-dismissed), then not yet due.
     public fun onTick(nowMs: Long, latDeg: Double?, lonDeg: Double?): RideEventType? {
-        if (isPending) {
-            if (shownAtMs == null) shownAtMs = nowMs
-            if (nowMs - requireNotNull(shownAtMs) >= ReminderConfig.AUTO_DISMISS_MS) dismiss()
+        if (banner.isPending) {
+            banner.onTick(nowMs)
             return null
         }
-        if (!reminder.onTick(nowMs, latDeg, lonDeg)) return null
-        isPending = true
-        shownAtMs = nowMs
-        return RideEventType.REMINDER_LIGHT
+        return RideEventType.REMINDER_LIGHT.takeIf { reminder.onTick(nowMs, latDeg, lonDeg) }
+            ?.also { banner.show(nowMs) }
     }
 
     /** A scheduled reminder took the slot: hide the banner, but keep the alert pending for its turn later. */
-    public fun yieldSlot() {
-        shownAtMs = null
-    }
+    public fun yieldSlot(): Unit = banner.yieldSlot()
 
     /** True when dismissed by the user (vs. already gone or never shown). */
-    public fun acknowledge(): Boolean {
-        val wasPending = isPending
-        dismiss()
-        return wasPending
-    }
+    public fun acknowledge(): Boolean = banner.acknowledge()
 
     /** After a crash/kill recovery: not shown again this ride if it already was (03-ARCH §4.5). */
     public fun restore(hasAlreadyFired: Boolean) {
         reminder.restore(hasAlreadyFired)
-    }
-
-    private fun dismiss() {
-        isPending = false
-        shownAtMs = null
     }
 }

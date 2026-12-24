@@ -47,6 +47,8 @@
     <string name="ride_reminder_drink">Time to drink</string>
     <string name="ride_reminder_eat">Time to eat</string>
     <string name="ride_reminder_light">Turn your lights on</string>
+    <string name="ride_rain_detail">%1$d%% chance. Open-Meteo forecast from %2$s.</string>
+    <string name="ride_rain_ok">OK</string>
     <string name="ride_reminder_done">Done</string>
     <string name="ride_reminder_snooze">Snooze 5 min</string>
     <string name="ride_battery_saver">Battery saver on</string>

@@ -88,11 +88,8 @@ class RecordingService : LifecycleService() {
         }
     }
 
-    private val references by lazy {
-        RideReferenceLoader(deps) { target, attach ->
-            sessionLock.withLock { if (session === target) attach(target) }
-        }
-    }
+    private val references by lazy { RideReferenceLoader(deps, ::whileActive) }
+    private val weather by lazy { RideWeatherLoader(deps, ::whileActive) }
 
     override fun onCreate() {
         super.onCreate()
@@ -210,6 +207,9 @@ class RecordingService : LifecycleService() {
         }
     }
 
+    private suspend fun whileActive(target: RecordingSession, block: (RecordingSession) -> Unit) =
+        sessionLock.withLock { if (session === target) block(target) }
+
     private fun startPipeline() {
         val scope = serviceScope ?: return
         wakeLock.acquireOrRenew(deps.clock.nowMs())
@@ -233,7 +233,10 @@ class RecordingService : LifecycleService() {
                 active.tick(now)?.let { output ->
                     handleOutput(active, output, now)
                     publish(output)
-                    serviceScope?.let { incidents.onSecond(it, output.live, active.activityId) }
+                    serviceScope?.let { scope ->
+                        incidents.onSecond(scope, output.live, active.activityId)
+                        output.forecastArea?.let { weather.load(scope, active, it) }
+                    }
                 }
                 gpsIntervalMs.value = active.desiredGpsIntervalMs(now, GpsConfig.INTERVAL_MS)
             }
@@ -345,6 +348,7 @@ class RecordingService : LifecycleService() {
         deps.trainerControl.setTarget(null)
         pipelineJobs.forEach { it.cancel() }
         pipelineJobs.clear()
+        weather.cancel()
         pressureJob?.cancel()
         pressureJob = null
         wakeLock.release()

@@ -47,6 +47,7 @@ import com.ridecomp.core.usecase.BackupFiles
 import com.ridecomp.core.usecase.ExportFitUseCase
 import com.ridecomp.core.usecase.FindDueComponentsUseCase
 import com.ridecomp.core.usecase.GetLiveSegmentsUseCase
+import com.ridecomp.core.usecase.GetRideForecastUseCase
 import com.ridecomp.core.usecase.GetRideProfileUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetSelectedBikeUseCase
@@ -177,6 +178,7 @@ class KoinRecordingDependencies(private val koin: Koin) : RecordingDependencies 
     override val loadGhost get() = koin.get<LoadGhostUseCase>()
     override val loadRouteTimeline get() = koin.get<LoadRouteTimelineUseCase>()
     override val loadSegmentPace get() = koin.get<LoadSegmentPaceUseCase>()
+    override val getRideForecast get() = koin.get<GetRideForecastUseCase>()
     override val sensorRepository get() = koin.get<SensorRepository>()
     override val sensorConnector get() = koin.get<SensorConnector>()
 
