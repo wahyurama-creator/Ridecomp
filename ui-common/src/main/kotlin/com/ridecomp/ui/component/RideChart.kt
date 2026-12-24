@@ -77,7 +77,7 @@ fun RideChart(
     val measurer = rememberTextMeasurer()
     val chart = remember(values, bands, top, locale) { values.layoutOf(bands, top, locale) }
     var inspected by remember(values) { mutableStateOf<ChartValue?>(null) }
-    val bubble = remember(inspected, labelStyle) {
+    val bubble = remember(inspected, bands, labelStyle) {
         inspected?.let { point ->
             measurer.measure("${formatX(point.x)} · ${point.y?.let(formatY) ?: NO_VALUE}", labelStyle)
         }
@@ -232,14 +232,10 @@ private fun DrawScope.drawXLabels(
     lineColor: Color,
 ) {
     // Narrow charts name every second (third...) line; the last label, moved inside, may still not fit.
-    val spacing = if (chart.xTicks.size <
-        2
-    ) {
-        plot.width
-    } else {
-        (chart.xTicks[1] - chart.xTicks[0]) / chart.width * plot.width
-    }
-    val every = ceil((labels.maxOfOrNull { it.size.width } ?: 0).plus(gap) / spacing.toFloat()).toInt().coerceAtLeast(1)
+    val (first, second) = chart.xTicks.firstOrNull() to chart.xTicks.getOrNull(1)
+    val share = if (first == null || second == null) 1.0 else (second - first) / chart.width
+    val widest = labels.maxOfOrNull { it.size.width } ?: 0
+    val every = ceil((widest + gap) / (share * plot.width)).toInt().coerceAtLeast(1)
     var free = plot.left
     chart.xTicks.forEachIndexed { index, tick ->
         val center = plot.x(tick, chart.minX, chart.width)

@@ -12,3 +12,8 @@
 | 8 | Batang terakhir menyebut jarak melewati akhir ride ("1,4–1,6" untuk ride 1,5 km). | Tes emulator | fixed | Dibatasi sampai jarak ride. |
 | 9 | Tanggal di bawah judul tetap memakai bahasa lama setelah bahasa app diganti. Formatnya sudah begitu sebelum T27.5. | Tes emulator | open | Di luar lingkup T27.5. |
 | 10 | Di daftar Riwayat, angka tanjakan patah ke bawah pada lebar 320 dp dengan huruf 1,3×. Tidak disentuh T27.5. | Tes emulator | open | Di luar lingkup T27.5. |
+| 11 | Gelembung nilai detak jantung yang sedang tampil tidak menyebut zona saat zona baru muncul setelah profil diisi. | Pengecekan hasil `/code-review` | fixed | Teksnya dihitung ulang saat zona berubah. |
+| 12 | Detik yang melewati batas km masuk seluruhnya ke km sebelumnya. | `/code-review` | wontfix | Jarak dan waktunya pindah bersama, data 1 kali per detik; pengaruhnya tidak terlihat. |
+| 13 | "Z3", "<50", "100+" tidak ada di `strings.xml`. | `/code-review` | wontfix | Simbol dan angka, sama di semua bahasa. |
+| 14 | Mengubah profil memuat ulang analisis ride yang sedang terbuka. | `/code-review` | wontfix | Disengaja (#6). Profil hanya disimpan oleh pengguna. |
+| 15 | Cadence saat berhenti ikut dihitung. | `/code-review` | wontfix | Sama dengan rata-rata cadence, dan perlu untuk trainer tanpa sensor kecepatan. |
