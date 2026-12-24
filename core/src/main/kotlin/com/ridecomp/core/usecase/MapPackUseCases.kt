@@ -312,7 +312,7 @@ public class ObserveProvincesUseCase(
     }.distinctUntilChanged()
 }
 
-/** What the home card offers (T11.12): the region here when not installed or outdated and not declined. */
+/** What the home strip offers (T11.12): the region here if missing or outdated, not downloading and not declined. */
 public data class MapRegionOffer(val state: MapRegionState, val version: String)
 
 public class ObserveMapRegionOfferUseCase(
@@ -324,8 +324,8 @@ public class ObserveMapRegionOfferUseCase(
         combine(regions(), state.observeDismissed(), rides.activeActivityId) { all, dismissed, ride ->
             all.here
                 ?.takeIf { ride == null }
-                ?.takeIf { it.status != MapRegionStatus.INSTALLED || it.download != null }
-                ?.takeIf { offerKey(it.region, all.version) !in dismissed || it.download != null }
+                ?.takeIf { it.status != MapRegionStatus.INSTALLED && it.download !is MapDownload.Running }
+                ?.takeIf { offerKey(it.region, all.version) !in dismissed }
                 ?.let { MapRegionOffer(it, all.version) }
         }.distinctUntilChanged()
 }

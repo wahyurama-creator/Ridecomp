@@ -139,7 +139,7 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 - **State Tes GPS:** mencari (kuning) / OK (hijau) / izin ditolak (merah + aksi).
 
 #### #3 Home (`Home.dc.html`)
-- **Isi:** header logo "Ride**Comp**" + "Baterai HP 86%" → **kartu recovery** (bila ada ride belum tersimpan): judul `warn`, info waktu · jarak · durasi · alasan, tombol **Lanjutkan** (kuning), **Simpan** (outline kuning), **Buang** (teks merah) → **4 tile status**: GPS (±akurasi), HR (% baterai sensor), Cadence (%), Power ("Estimasi" bila tidak ada power meter, abu-abu) → **MULAI RIDE** (88, ikon play) → **kartu Rute aktif** (nama, jarak · tanjakan, tombol hapus 44) → **kartu Ride terakhir** (jarak, bergerak, rata-rata) → **BottomNav** (Ride aktif).
+- **Isi:** header logo "Ride**Comp**" + "Baterai HP 86%" → **strip Unduh peta offline** (membuka Setelan → Peta, T16.12) → **kartu recovery** (bila ada ride belum tersimpan): judul `warn`, info waktu · jarak · durasi · alasan, tombol **Lanjutkan** (kuning), **Simpan** (outline kuning), **Buang** (teks merah) → **4 tile status**: GPS (±akurasi), HR (% baterai sensor), Cadence (%), Power ("Estimasi" bila tidak ada power meter, abu-abu) → **kartu Latihan hari ini** (lingkaran target, T16.12) → **MULAI RIDE** (88, ikon play) → **kartu Rute aktif** (nama, jarak · tanjakan, tombol hapus 44) → **kartu Ride terakhir** (jarak, bergerak, rata-rata) → **BottomNav** (Ride aktif).
 - **State:** tanpa recovery → kartu hilang; tanpa rute aktif → kartu hilang (opsional: ajakan pilih rute); tanpa ride → kartu ride terakhir hilang. Kartu pengingat backup (#27, 12 §12.4) muncul di posisi yang sama dengan kartu recovery bila relevan (recovery lebih prioritas).
 
 #### #4 Sensor (`Sensors.dc.html`)

@@ -92,6 +92,7 @@ Urutan task mengikuti dependency (schema → logic → UI → integrasi). Tiap t
 - [x] T16.10 Perbaikan konten ketutup FAB Ride + kapsul abu-abu di belakang FAB (ditemukan uji user awam, di luar breakdown awal) — [Report](T16.10-fix-fab-content-overlap/REPORT.md)
 - [x] T16.11 Redesign layar Latihan (hierarki visual + copy coach, di luar breakdown awal) — [Report](T16.11-redesign-latihan-screen/REPORT.md)
 - [x] T16.9 Penutup fase: `12-FEATURE-SPECS.md` §10, `05-DATA-MODEL.md`, `09-RELIABILITY-RULES.md` §1 (tabel resource notifikasi terjadwal — sudah dari T16.8) diperbarui; tanpa dependency baru di fase ini. Screenshot semua layar baru dilewati atas keputusan pemilik (D-171). [Report](T16.9-penutup-fase/REPORT.md).
+- [ ] T16.12 Kartu latihan dan peta di homepage (di luar breakdown awal, 2026-12-24) — [Report](T16.12-kartu-homepage/REPORT.md)
 
 **Penutup fase**
 - [x] Semua task di atas selesai & Report terisi

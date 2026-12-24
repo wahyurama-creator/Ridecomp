@@ -17,7 +17,6 @@ import com.ridecomp.core.usecase.GetRecoverableRideUseCase
 import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
 import com.ridecomp.core.usecase.GpsAvailability
 import com.ridecomp.core.usecase.HandleRecoveredRideUseCase
-import com.ridecomp.core.usecase.MapPackDownloads
 import com.ridecomp.core.usecase.MapRegionOffer
 import com.ridecomp.core.usecase.ObserveAvailableUpdateUseCase
 import com.ridecomp.core.usecase.ObserveBackupReminderUseCase
@@ -89,11 +88,6 @@ sealed interface HomeUiEvent {
     /** "Nanti": hide this version's card. */
     data object DismissUpdate : HomeUiEvent
 
-    /** Download, update or resume the offered region map (T11.12). */
-    data object DownloadMap : HomeUiEvent
-
-    data object CancelMap : HomeUiEvent
-
     /** "Nanti": not offered again for this region and map version. */
     data object DismissMap : HomeUiEvent
 }
@@ -132,11 +126,7 @@ data class HomeTrainingUseCases(
 )
 
 /** The region map offer (T11.12). */
-data class HomeMapUseCases(
-    val observeOffer: ObserveMapRegionOfferUseCase,
-    val downloads: MapPackDownloads,
-    val dismiss: DismissMapRegionOfferUseCase,
-)
+data class HomeMapUseCases(val observeOffer: ObserveMapRegionOfferUseCase, val dismiss: DismissMapRegionOfferUseCase)
 
 /** The in-app update check (T10.9). */
 data class HomeUpdateUseCases(
@@ -213,18 +203,9 @@ class HomeViewModel(private val useCases: HomeUseCases) :
             HomeUiEvent.DismissUpdate -> currentState.update?.let { release ->
                 viewModelScope.launch { useCases.updates.dismiss(release.version) }
             }
-            HomeUiEvent.DownloadMap, HomeUiEvent.CancelMap, HomeUiEvent.DismissMap -> onMapEvent(event)
-        }
-    }
-
-    /** The region map offer (T11.12). */
-    private fun onMapEvent(event: HomeUiEvent) {
-        val offer = currentState.mapOffer ?: return
-        when (event) {
-            HomeUiEvent.DownloadMap -> useCases.maps.downloads.start(offer.state.region, offer.version)
-            HomeUiEvent.CancelMap -> useCases.maps.downloads.cancel(offer.state.region)
-            HomeUiEvent.DismissMap -> viewModelScope.launch { useCases.maps.dismiss(offer) }
-            else -> Unit
+            HomeUiEvent.DismissMap -> currentState.mapOffer?.let { offer ->
+                viewModelScope.launch { useCases.maps.dismiss(offer) }
+            }
         }
     }
 

@@ -1,6 +1,5 @@
 package com.ridecomp.feature.ride.ui
 
-import android.text.format.Formatter
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,7 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -45,8 +43,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.map.MapBounds
-import com.ridecomp.core.engine.map.MapDownload
-import com.ridecomp.core.engine.map.MapPackError
 import com.ridecomp.core.engine.map.MapRegion
 import com.ridecomp.core.engine.map.MapRegionState
 import com.ridecomp.core.engine.map.MapRegionStatus
@@ -107,6 +103,8 @@ fun HomeRoute(
     onOpenSensors: () -> Unit = {},
     /** The training card opens the Training tab (T16.7, Fase 16 §4). */
     onOpenTraining: () -> Unit = {},
+    /** The map strip opens Settings → Map (T16.12). */
+    onOpenMaps: () -> Unit = {},
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -130,6 +128,7 @@ fun HomeRoute(
         tipContent = tipContent,
         onOpenSensors = onOpenSensors,
         onOpenTraining = onOpenTraining,
+        onOpenMaps = onOpenMaps,
     )
 }
 
@@ -142,6 +141,7 @@ fun HomeScreen(
     tipContent: (@Composable () -> Unit)? = null,
     onOpenSensors: () -> Unit = {},
     onOpenTraining: () -> Unit = {},
+    onOpenMaps: () -> Unit = {},
 ) {
     var isDiscardDialogShown by remember { mutableStateOf(false) }
     val format = remember(state.unitSystem) { UnitFormatter(state.unitSystem) }
@@ -167,7 +167,7 @@ fun HomeScreen(
             state.backupReminder?.let { BackupReminderCard(it, onEvent) }
         }
         state.update?.let { UpdateCard(it, onEvent) }
-        state.mapOffer?.let { MapOfferCard(it, onEvent) }
+        state.mapOffer?.let { MapStrip(it, onOpenMaps, onDismiss = { onEvent(HomeUiEvent.DismissMap) }) }
         StatusTiles(state, onOpenSensors)
         if (state.isRideInProgress) {
             Text(
@@ -510,145 +510,69 @@ private fun UpdateCard(release: AppRelease, onEvent: (HomeUiEvent) -> Unit) {
 }
 
 /**
- * "Peta offline untuk DI Yogyakarta" (T11.12): the region of the last ride, its size, and download, resume or
- * update; progress while downloading with "Batal"; ✕ = later. Like the update card: a link, not a button.
+ * A thin full-width strip that leads to Settings → Map, where the rider picks the province (T16.12); ✕ = later.
+ * The download and its progress live there.
  */
 @Composable
-private fun MapOfferCard(offer: MapRegionOffer, onEvent: (HomeUiEvent) -> Unit) {
+private fun MapStrip(offer: MapRegionOffer, onOpenMaps: () -> Unit, onDismiss: () -> Unit) {
     val colors = RideCompTheme.colors
-    val context = LocalContext.current
-    val region = offer.state.region
-    val download = offer.state.download
-    val size = Formatter.formatShortFileSize(context, region.sizeBytes)
-    RideCompCard {
-        Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
-            Box(
-                modifier = Modifier
-                    .size(RideCompDimens.iconTileSize)
-                    .clip(CircleShape)
-                    .background(colors.okTint),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(UiR.drawable.ic_map),
-                    contentDescription = null,
-                    tint = colors.ok,
-                    modifier = Modifier.size(RideCompDimens.iconSize),
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
-            ) {
+    val isUpdate = offer.state.status == MapRegionStatus.UPDATE_AVAILABLE
+    val closeLabel = stringResource(R.string.home_backup_later)
+    Row(
+        modifier = Modifier.fillBleedWidth().background(colors.surface),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .clickable(role = Role.Button, onClick = onOpenMaps)
+                .padding(start = RideCompDimens.screenPaddingHorizontal)
+                .padding(vertical = RideCompDimens.spacingSm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.home_map_title, region.name),
+                    text = stringResource(if (isUpdate) R.string.home_map_update_title else R.string.home_map_title),
                     style = RideCompTheme.typography.cardTitle,
                     color = colors.textPrimary,
                 )
                 Text(
-                    text = mapOfferBody(offer, size),
-                    style = RideCompTheme.typography.caption,
-                    color = if (download is MapDownload.Failed) colors.warnText else colors.textSecondary,
-                )
-                if (download is MapDownload.Running) DownloadBar(download.downloadedBytes, download.totalBytes)
-                LinkText(
-                    text = stringResource(mapOfferAction(offer)),
-                    onClick = {
-                        onEvent(if (download is MapDownload.Running) HomeUiEvent.CancelMap else HomeUiEvent.DownloadMap)
-                    },
+                    text = stringResource(if (isUpdate) R.string.home_map_update_body else R.string.home_map_body),
+                    style = RideCompTheme.typography.body,
+                    color = colors.textTertiary,
                 )
             }
-            if (download !is MapDownload.Running) {
-                val closeLabel = stringResource(R.string.home_backup_later)
-                Box(
-                    modifier = Modifier
-                        .size(RideCompDimens.touchTargetMin)
-                        .clickable(role = Role.Button) { onEvent(HomeUiEvent.DismissMap) }
-                        .semantics { contentDescription = closeLabel },
-                    contentAlignment = Alignment.TopEnd,
-                ) {
-                    Icon(
-                        painter = painterResource(UiR.drawable.ic_close),
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(RideCompDimens.iconSize),
-                    )
-                }
-            }
+            Text(
+                text = stringResource(R.string.home_map_open),
+                style = RideCompTheme.typography.buttonSmall,
+                color = colors.accent,
+            )
         }
-    }
-}
-
-@Composable
-private fun mapOfferBody(offer: MapRegionOffer, size: String): String {
-    val context = LocalContext.current
-    return when (val download = offer.state.download) {
-        is MapDownload.Running -> stringResource(
-            R.string.home_map_downloading,
-            Formatter.formatShortFileSize(context, download.downloadedBytes),
-            Formatter.formatShortFileSize(context, download.totalBytes),
-        )
-        is MapDownload.Paused -> stringResource(
-            R.string.home_map_paused,
-            percent(download.downloadedBytes, download.totalBytes),
-        )
-        is MapDownload.Failed -> stringResource(download.error.messageRes())
-        null -> if (offer.state.status == MapRegionStatus.UPDATE_AVAILABLE) {
-            stringResource(R.string.home_map_update_body, size)
-        } else {
-            stringResource(R.string.home_map_body, size)
-        }
-    }
-}
-
-@StringRes
-private fun mapOfferAction(offer: MapRegionOffer): Int = when (offer.state.download) {
-    is MapDownload.Running -> R.string.home_map_cancel
-    is MapDownload.Paused -> R.string.home_map_resume
-    is MapDownload.Failed -> R.string.home_map_retry
-    null -> if (offer.state.status ==
-        MapRegionStatus.UPDATE_AVAILABLE
-    ) {
-        R.string.home_map_update
-    } else {
-        R.string.home_map_download
-    }
-}
-
-@StringRes
-private fun MapPackError.messageRes(): Int = when (this) {
-    MapPackError.NO_NETWORK -> R.string.home_map_error_network
-    MapPackError.NEEDS_WIFI -> R.string.home_map_error_wifi
-    MapPackError.RIDING -> R.string.home_map_error_riding
-    MapPackError.DOWNLOAD_FAILED -> R.string.home_map_error_download
-    MapPackError.CHECKSUM, MapPackError.INVALID_FILE -> R.string.home_map_error_file
-    MapPackError.NO_SPACE -> R.string.home_map_error_space
-    MapPackError.TOTAL_LIMIT -> R.string.home_map_error_limit
-}
-
-private fun percent(done: Long, total: Long): Int = (done * PERCENT / total.coerceAtLeast(1)).toInt()
-
-/** A thin progress bar like the storage bar of Settings → Map. */
-@Composable
-private fun DownloadBar(done: Long, total: Long) {
-    val colors = RideCompTheme.colors
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(RideCompDimens.storageBarHeight)
-            .clip(RoundedCornerShape(RideCompDimens.storageBarHeight))
-            .background(colors.divider),
-    ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth((done.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f))
-                .fillMaxHeight()
-                .background(colors.ok),
-        )
+                .size(RideCompDimens.touchTargetMin)
+                .clickable(role = Role.Button, onClick = onDismiss)
+                .semantics { contentDescription = closeLabel },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(UiR.drawable.ic_close),
+                contentDescription = null,
+                tint = colors.textSecondary,
+                modifier = Modifier.size(RideCompDimens.iconSize),
+            )
+        }
     }
 }
 
-private const val PERCENT = 100
+/** Reaches over the screen's side padding, edge to edge. */
+private fun Modifier.fillBleedWidth(): Modifier = layout { measurable, constraints ->
+    val side = RideCompDimens.screenPaddingHorizontal.roundToPx()
+    val width = constraints.maxWidth + 2 * side
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-side, 0) }
+}
 
 @ThemePreviews
 @Composable
@@ -662,7 +586,7 @@ private fun HomeScreenPreview() {
                     MapRegionState(
                         MapRegion("di-yogyakarta", "DI Yogyakarta", MapBounds(109.9, -8.4, 110.8, -7.5), emptyList()),
                         MapRegionStatus.NOT_INSTALLED,
-                        MapDownload.Running(downloadedBytes = 12_000_000, totalBytes = 21_300_000),
+                        download = null,
                         isHere = true,
                     ),
                     "maps-2026-11",

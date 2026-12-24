@@ -56,6 +56,12 @@ class MapPackUseCasesTest : MapPackTestBase() {
         assertNull(offers().first())
         rides.activityId.value = null
 
+        // Its progress shows in Settings → Map.
+        val downloads = downloads()
+        downloads.start(DIY, VERSION)
+        assertNull(ObserveMapRegionOfferUseCase(regions(downloads), state, rides)().first())
+        downloads.cancel(DIY)
+
         DismissMapRegionOfferUseCase(state)(requireNotNull(offer))
         assertNull(offers().first())
         // Riding elsewhere offers that region.

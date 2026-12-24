@@ -40,7 +40,6 @@ internal fun emptyHomeMapUseCases(controller: RideController): HomeMapUseCases {
     )
     return HomeMapUseCases(
         ObserveMapRegionOfferUseCase(regions, state, controller),
-        downloads,
         DismissMapRegionOfferUseCase(state),
     )
 }

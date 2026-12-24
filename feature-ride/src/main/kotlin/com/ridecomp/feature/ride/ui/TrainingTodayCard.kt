@@ -63,7 +63,7 @@ private fun TargetCard(plan: DailyPlan, target: TrainingTarget, onOpenTraining: 
     RideCompCard(onClick = onOpenTraining) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingM),
+            horizontalArrangement = Arrangement.spacedBy(RideCompTheme.dimens.cardPaddingHorizontal),
         ) {
             ProgressRing(progress = target.fraction, color = color) { RingContent(plan.dayType, target, color) }
             Column(
@@ -100,7 +100,8 @@ private fun DayTypeTitle(dayType: TrainingDayType, color: Color) {
         if (dayType != TrainingDayType.REST) RingIcon(dayTypeIconRes(dayType), color, RideCompDimens.iconSize)
         Text(
             text = stringResource(dayTypeRes(dayType)),
-            style = RideCompTheme.typography.title,
+            // The smaller size of narrow screens, or "Tempo" breaks in the middle.
+            style = RideCompTheme.typography.title.copy(fontSize = RideCompTheme.dimens.messageTitleSize),
             color = RideCompTheme.colors.textPrimary,
         )
     }
