@@ -9,7 +9,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.engine.update.AppRelease
@@ -32,6 +31,7 @@ import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import com.ridecomp.ui.udf.ObserveEffects
+import com.ridecomp.ui.util.rememberLinkOpener
 import org.koin.androidx.compose.koinViewModel
 
 /** Setelan → Pembaruan aplikasi (T10.9). */
@@ -42,10 +42,10 @@ fun AppUpdateRoute(
     viewModel: AppUpdateViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val uriHandler = LocalUriHandler.current
+    val openLink = rememberLinkOpener()
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
-            is AppUpdateEffect.OpenUrl -> uriHandler.openUri(effect.url)
+            is AppUpdateEffect.OpenUrl -> openLink(effect.url)
         }
     }
     AppUpdateScreen(state = state, onEvent = viewModel::onEvent, onBack = onBack, modifier = modifier)

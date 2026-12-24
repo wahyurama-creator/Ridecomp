@@ -24,4 +24,5 @@
     <string name="ride_pick_fastest">FASTEST</string>
     <string name="ride_pick_hr">HR %1$d</string>
     <string name="ride_pick_no_hr">no HR</string>
+    <string name="link_no_app">No app on this phone can open links.</string>
 </resources>

@@ -26,6 +26,13 @@ public object WeatherConfig {
     public const val RAIN_CHANCE_PCT: Int = 50
     public const val RAIN_MM: Double = 0.3
 
+    /** From this chance on, or from [RAIN_MM] at any chance, the rider is not told that it stays dry. */
+    public const val POSSIBLE_CHANCE_PCT: Int = 25
+
+    /** While the check before a ride is open: the outlook follows the clock, a missing forecast is asked for again. */
+    public const val OUTLOOK_REFRESH_MS: Long = 60_000
+    public const val RETRY_MS: Long = 30_000
+
     public const val CONNECT_TIMEOUT_MS: Int = 10_000
     public const val READ_TIMEOUT_MS: Int = 10_000
 

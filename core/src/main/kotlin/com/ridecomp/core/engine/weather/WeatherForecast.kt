@@ -35,6 +35,10 @@ public data class WeatherHour(
 ) {
     val isRainLikely: Boolean
         get() = rainChancePct >= WeatherConfig.RAIN_CHANCE_PCT && rainMm >= WeatherConfig.RAIN_MM
+
+    /** Not likely, but too much to promise a dry ride. */
+    val isRainPossible: Boolean
+        get() = rainChancePct >= WeatherConfig.POSSIBLE_CHANCE_PCT || rainMm >= WeatherConfig.RAIN_MM
 }
 
 /** Forecast of one [area]; [hours] in order of time. */
@@ -42,9 +46,13 @@ public data class WeatherForecast(val area: WeatherArea, val fetchedAtMs: Long, 
     /** The hour that [nowMs] falls in, null when the forecast does not cover it. */
     public fun at(nowMs: Long): WeatherHour? = hours.firstOrNull { nowMs >= it.startMs && nowMs < it.endMs }
 
-    /** The first rainy hour that is not over and starts within [withinMs]. */
+    /** Hours that are not over and start within [withinMs]. */
+    public fun next(nowMs: Long, withinMs: Long): List<WeatherHour> =
+        hours.filter { it.endMs > nowMs && it.startMs <= nowMs + withinMs }
+
+    /** The first likely rain within [withinMs]. */
     public fun nextRain(nowMs: Long, withinMs: Long): WeatherHour? =
-        hours.firstOrNull { it.endMs > nowMs && it.startMs <= nowMs + withinMs && it.isRainLikely }
+        next(nowMs, withinMs).firstOrNull { it.isRainLikely }
 
     /** False too when the phone's clock was set back since. */
     public fun isFresh(nowMs: Long): Boolean = nowMs - fetchedAtMs in 0 until WeatherConfig.FRESH_MS

@@ -10,7 +10,8 @@ import com.ridecomp.core.source.WeatherSource
 
 /**
  * Outlook for a ride that starts in an area (T26.1): the last one while it is fresh, else a new one, and without
- * network the last one if it still covers this hour nearby. Switched off, nothing is asked and nothing is kept.
+ * network the last one if it still covers this hour nearby. Switched off, nothing is asked;
+ * saving the settings then removes the last forecast.
  */
 public class GetWeatherUseCase(
     private val settings: SettingsRepository,
@@ -20,10 +21,7 @@ public class GetWeatherUseCase(
 ) {
     /** Null when switched off. */
     public suspend operator fun invoke(area: WeatherArea): WeatherOutlook? {
-        if (!settings.getRideSettings().isWeatherEnabled) {
-            repository.set(null)
-            return null
-        }
+        if (!settings.getRideSettings().isWeatherEnabled) return null
         return WeatherOutlook.of(forecast(area), clock.nowMs())
     }
 

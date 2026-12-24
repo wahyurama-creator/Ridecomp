@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -33,6 +32,7 @@ import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
+import com.ridecomp.ui.util.rememberLinkOpener
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -61,23 +61,23 @@ fun WeatherCard(outlook: WeatherOutlook?, formatter: UnitFormatter, modifier: Mo
                 UiR.drawable.ic_rain,
                 outlook.title(),
                 outlook.hour.rain(formatter) + "\n" + outlook.hour.wind(formatter),
-                isWarning = true,
+                isWarning = outlook.isLikely,
             )
         }
-        val uriHandler = LocalUriHandler.current
+        val openLink = rememberLinkOpener()
         LinkText(
             stringResource(R.string.pre_ride_weather_source),
-            onClick = { uriHandler.openUri(WeatherConfig.SOURCE_PAGE_URL) },
+            onClick = { openLink(WeatherConfig.SOURCE_PAGE_URL) },
         )
     }
 }
 
 @Composable
 private fun WeatherOutlook.Rain.title(): String = if (isNow) {
-    stringResource(R.string.pre_ride_weather_rain_now)
+    stringResource(if (isLikely) R.string.pre_ride_weather_rain_now else R.string.pre_ride_weather_possible_now)
 } else {
     val time = Instant.ofEpochMilli(hour.startMs).atZone(ZoneId.systemDefault()).format(TIME_FORMAT)
-    stringResource(R.string.pre_ride_weather_rain_at, time)
+    stringResource(if (isLikely) R.string.pre_ride_weather_rain_at else R.string.pre_ride_weather_possible_at, time)
 }
 
 @Composable
@@ -131,6 +131,7 @@ private fun WeatherCardPreview() {
     RideCompPreview {
         Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap)) {
             WeatherCard(WeatherOutlook.Rain(previewHour, isNow = false), formatter)
+            WeatherCard(WeatherOutlook.Rain(previewHour, isNow = true, isLikely = false), formatter)
             WeatherCard(WeatherOutlook.Dry(previewHour, hours = 6), formatter)
             WeatherCard(WeatherOutlook.Unavailable, formatter)
             WeatherCard(outlook = null, formatter)

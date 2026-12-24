@@ -36,6 +36,7 @@ import com.ridecomp.core.config.GpsConfig
 import com.ridecomp.core.engine.recording.BatteryStatus
 import com.ridecomp.core.engine.sensors.SavedSensor
 import com.ridecomp.core.engine.sensors.SensorKind
+import com.ridecomp.core.engine.weather.WeatherOutlook
 import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.BuiltInProfiles
 import com.ridecomp.core.model.ScreenMode
@@ -102,6 +103,7 @@ fun PreRideRoute(
     val gps by viewModel.gpsStatus.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val workoutId by viewModel.workoutId.collectAsStateWithLifecycle()
+    val weather by viewModel.weather.collectAsStateWithLifecycle()
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             PreRideEffect.OpenRide -> onStarted()
@@ -125,6 +127,7 @@ fun PreRideRoute(
         modifier = modifier,
         onOpenProfile = onOpenProfile,
         onOpenSensors = onOpenSensors,
+        weather = weather,
     )
 }
 
@@ -140,6 +143,7 @@ fun PreRideScreen(
     onOpenProfile: () -> Unit = {},
     onOpenSensors: () -> Unit = {},
     onChooseWorkout: () -> Unit = {},
+    weather: WeatherOutlook? = null,
 ) {
     var isProfileHintClosed by rememberSaveable { mutableStateOf(false) }
     // While GPS searches, the waiting state is shown first (#29); "Pilihan ride" opens the check list.
@@ -149,6 +153,12 @@ fun PreRideScreen(
     var isGhostSheetOpen by rememberSaveable { mutableStateOf(false) }
     val ghost = @Composable { ghostModifier: Modifier ->
         GhostSection(state, onEvent, onChange = { isGhostSheetOpen = true }, ghostModifier)
+    }
+    val weatherCard = @Composable {
+        // Its place is taken while the forecast is asked for, so little moves under the rider's finger.
+        if (state.settings.isWeatherEnabled && (gps is GpsStatus.Ready || weather != null)) {
+            WeatherCard(weather, UnitFormatter(state.settings.unitSystem))
+        }
     }
     val onStart = { onEvent(PreRideUiEvent.Start) }
     ScreenScaffold(
@@ -177,7 +187,17 @@ fun PreRideScreen(
                 ghost(Modifier.padding(bottom = RideCompDimens.blockGap))
                 GpsWaiting(gps, onShowOptions = { isChecklistShown = true })
             } else {
-                Checklist(gps, state, onEvent, onChooseRoute, onChooseWorkout, onManageBikes, onOpenSensors, ghost)
+                Checklist(
+                    gps,
+                    state,
+                    onEvent,
+                    onChooseRoute,
+                    onChooseWorkout,
+                    onManageBikes,
+                    onOpenSensors,
+                    ghost,
+                    weatherCard,
+                )
             }
         }
         Box(
@@ -289,6 +309,7 @@ private fun Checklist(
     onManageBikes: () -> Unit,
     onOpenSensors: () -> Unit,
     ghost: @Composable (Modifier) -> Unit,
+    weatherCard: @Composable () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap)) {
         ListCard {
@@ -297,10 +318,7 @@ private fun Checklist(
             state.battery?.let { CheckRow(batteryCheck(it), hasDivider = false) }
         }
         LinkText(stringResource(R.string.pre_ride_manage_sensors), onClick = onOpenSensors)
-        // Its place is taken while the forecast is asked for, so little moves under the rider's finger.
-        if (state.settings.isWeatherEnabled && (gps is GpsStatus.Ready || state.weather != null)) {
-            WeatherCard(state.weather, UnitFormatter(state.settings.unitSystem))
-        }
+        weatherCard()
         BikePicker(state, onEvent, onManageBikes)
         state.session?.takeIf { state.workout == null }?.let { session ->
             SwitchRow(

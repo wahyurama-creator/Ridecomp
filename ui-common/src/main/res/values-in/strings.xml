@@ -18,4 +18,5 @@
     <string name="ride_pick_fastest">TERCEPAT</string>
     <string name="ride_pick_hr">HR %1$d</string>
     <string name="ride_pick_no_hr">tanpa HR</string>
+    <string name="link_no_app">Tidak ada app di HP ini yang bisa membuka tautan.</string>
 </resources>

@@ -9,7 +9,7 @@ import com.ridecomp.core.source.WeatherSource
 public class FakeWeatherRepository(public var stored: WeatherForecast? = null) : WeatherRepository {
     override suspend fun get(): WeatherForecast? = stored
 
-    override suspend fun set(forecast: WeatherForecast?) {
+    override suspend fun set(forecast: WeatherForecast) {
         stored = forecast
     }
 }

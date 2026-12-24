@@ -7,6 +7,6 @@ public interface WeatherRepository {
     /** Null when there is none, or it cannot be read. */
     public suspend fun get(): WeatherForecast?
 
-    /** Replaces the last forecast; null removes it. */
-    public suspend fun set(forecast: WeatherForecast?)
+    /** Replaces the last forecast. Switching the forecast off removes it. */
+    public suspend fun set(forecast: WeatherForecast)
 }

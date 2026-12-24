@@ -3,6 +3,10 @@ package com.ridecomp.data.db
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ridecomp.core.engine.weather.WeatherArea
+import com.ridecomp.core.engine.weather.WeatherForecast
+import com.ridecomp.core.engine.weather.WeatherHour
+import com.ridecomp.core.model.RideSettings
 import com.ridecomp.data.db.dao.PeriodTotalsRow
 import com.ridecomp.data.db.entity.ActivityEntity
 import com.ridecomp.data.db.entity.EventEntity
@@ -10,6 +14,9 @@ import com.ridecomp.data.db.entity.LapEntity
 import com.ridecomp.data.db.entity.ProfileEntity
 import com.ridecomp.data.db.entity.SettingEntity
 import com.ridecomp.data.db.entity.TrackPointEntity
+import com.ridecomp.data.mapper.SettingsKeys
+import com.ridecomp.data.repository.SettingsRepositoryImpl
+import com.ridecomp.data.repository.WeatherRepositoryImpl
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.flow.first
@@ -175,5 +182,19 @@ class RideCompDatabaseTest {
 
         dao.delete("units")
         assertNull(dao.get("units"))
+    }
+
+    @Test
+    fun switching_the_forecast_off_removes_where_the_last_ride_started() = runTest {
+        val settings = SettingsRepositoryImpl(db.settingsDao())
+        val weather = WeatherRepositoryImpl(db.settingsDao())
+        val hour = WeatherHour(0, 3_600_000, rainChancePct = 60, rainMm = 1.0, windMps = 3.0, gustMps = 8.0)
+        val forecast = WeatherForecast(WeatherArea(-700, 11_000), fetchedAtMs = 0, listOf(hour))
+        settings.saveRideSettings(RideSettings(isWeatherEnabled = true))
+        weather.set(forecast)
+        assertEquals(forecast, weather.get())
+
+        settings.saveRideSettings(RideSettings(isWeatherEnabled = false))
+        assertNull(db.settingsDao().get(SettingsKeys.WEATHER_LAST))
     }
 }

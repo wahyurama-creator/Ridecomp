@@ -7,10 +7,10 @@ public sealed interface WeatherOutlook {
     /** No forecast that covers the coming hour. */
     public data object Unavailable : WeatherOutlook
 
-    /** Rain is likely in [hour]; [isNow] when that hour has begun. */
-    public data class Rain(val hour: WeatherHour, val isNow: Boolean) : WeatherOutlook
+    /** Rain is likely, or only possible, in [hour]; [isNow] when that hour has begun. */
+    public data class Rain(val hour: WeatherHour, val isNow: Boolean, val isLikely: Boolean = true) : WeatherOutlook
 
-    /** No likely rain for [hours] hours; [now] is the current hour. */
+    /** Little chance of rain for [hours] hours; [now] is the current hour. */
     public data class Dry(val now: WeatherHour, val hours: Int) : WeatherOutlook
 
     public companion object {
@@ -21,8 +21,10 @@ public sealed interface WeatherOutlook {
             forecast?.at(nowMs)?.let { now -> of(forecast, now, nowMs) } ?: Unavailable
 
         private fun of(forecast: WeatherForecast, now: WeatherHour, nowMs: Long): WeatherOutlook {
-            val rain = forecast.nextRain(nowMs, withinMs = WeatherConfig.OUTLOOK_HOURS * HOUR_MS)
-            if (rain != null) return Rain(rain, isNow = rain.startMs <= nowMs)
+            val withinMs = WeatherConfig.OUTLOOK_HOURS * HOUR_MS
+            val rain = forecast.nextRain(nowMs, withinMs)
+                ?: forecast.next(nowMs, withinMs).filter { it.isRainPossible }.maxByOrNull { it.rainChancePct }
+            if (rain != null) return Rain(rain, isNow = rain.startMs <= nowMs, rain.isRainLikely)
             val hours = ((forecast.coveredUntilMs(now) - nowMs) / HOUR_MS).toInt()
             return if (hours >= 1) Dry(now, hours.coerceAtMost(WeatherConfig.OUTLOOK_HOURS)) else Unavailable
         }

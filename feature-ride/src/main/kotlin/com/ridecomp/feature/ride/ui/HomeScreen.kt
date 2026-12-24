@@ -30,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -88,6 +87,7 @@ import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import com.ridecomp.ui.udf.ObserveEffects
+import com.ridecomp.ui.util.rememberLinkOpener
 import com.ridecomp.ui.util.thenIf
 import java.time.Instant
 import java.time.LocalDate
@@ -111,7 +111,7 @@ fun HomeRoute(
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val uriHandler = LocalUriHandler.current
+    val openLink = rememberLinkOpener()
     LifecycleResumeEffect(Unit) {
         viewModel.onEvent(HomeUiEvent.Refresh)
         onPauseOrDispose {}
@@ -121,7 +121,7 @@ fun HomeRoute(
             HomeEffect.OpenPreRide -> onOpenPreRide()
             HomeEffect.OpenRide -> onOpenRide()
             HomeEffect.OpenBackup -> onOpenBackup()
-            is HomeEffect.OpenUrl -> uriHandler.openUri(effect.url)
+            is HomeEffect.OpenUrl -> openLink(effect.url)
         }
     }
     HomeScreen(

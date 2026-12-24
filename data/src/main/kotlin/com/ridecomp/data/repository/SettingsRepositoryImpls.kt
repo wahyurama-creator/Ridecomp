@@ -47,6 +47,8 @@ class SettingsRepositoryImpl(private val dao: SettingsDao) : SettingsRepository 
 
     override suspend fun saveRideSettings(settings: RideSettings) {
         dao.upsertAll(settings.toEntities())
+        // The forecast holds where the last ride started: gone at once when the rider switches it off (T26.1).
+        if (!settings.isWeatherEnabled) dao.delete(SettingsKeys.WEATHER_LAST)
     }
 
     override fun observeOnboardingDone(): Flow<Boolean> =

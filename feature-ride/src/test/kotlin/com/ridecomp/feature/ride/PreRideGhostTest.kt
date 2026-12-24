@@ -2,6 +2,7 @@ package com.ridecomp.feature.ride
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import com.ridecomp.core.config.WeatherConfig
 import com.ridecomp.core.engine.route.NewRoute
 import com.ridecomp.core.engine.route.RoutePoint
 import com.ridecomp.core.engine.weather.WeatherArea
@@ -64,7 +65,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -134,21 +137,43 @@ class PreRideGhostTest {
     )
 
     @Test
-    fun `the forecast is asked for once, at the first good fix, and does not keep the gps on`() = runTest {
+    fun `the forecast starts at the first good fix, tries again and does not keep the gps on`() = runTest {
         settings.saveRideSettings(RideSettings(isWeatherEnabled = true))
         val viewModel = preRideViewModel(PreRideArgs())
+        val watching = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.weather.collect {} }
         assertEquals(0, location.activeCollectors)
 
         viewModel.gpsStatus.test {
             location.fixesFlow.emit(LocationFix(0, -7.0, 110.0, null, 80.0, null))
             assertEquals(emptyList(), weather.asked)
             location.fixesFlow.emit(LocationFix(1, -7.0, 110.0, null, 6.0, null))
-            location.fixesFlow.emit(LocationFix(2, -7.1, 110.0, null, 6.0, null))
+            location.fixesFlow.emit(LocationFix(2, -7.02, 110.0, null, 6.0, null))
             cancelAndIgnoreRemainingEvents()
         }
-
         assertEquals(listOf(WeatherArea(-700, 11_000)), weather.asked)
-        assertEquals(WeatherOutlook.Unavailable, viewModel.uiState.value.weather)
+        assertEquals(WeatherOutlook.Unavailable, viewModel.weather.value)
+
+        advanceTimeBy(WeatherConfig.RETRY_MS + 1)
+        assertEquals(2, weather.asked.size)
+        watching.cancel()
+        advanceTimeBy(10 * WeatherConfig.RETRY_MS)
+        assertEquals(2, weather.asked.size)
+        assertNull(viewModel.weather.value)
+    }
+
+    @Test
+    fun `the forecast follows the setting while the check is open`() = runTest {
+        val viewModel = preRideViewModel(PreRideArgs())
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.weather.collect {} }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.gpsStatus.collect {} }
+        location.fixesFlow.emit(LocationFix(1, -7.0, 110.0, null, 6.0, null))
+        assertEquals(emptyList(), weather.asked)
+
+        settings.saveRideSettings(RideSettings(isWeatherEnabled = true))
+        assertEquals(1, weather.asked.size)
+
+        settings.saveRideSettings(RideSettings(isWeatherEnabled = false))
+        assertNull(viewModel.weather.value)
     }
 
     @Test

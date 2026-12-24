@@ -243,11 +243,13 @@
     <string name="pre_ride_weather_unavailable_hint">Butuh internet. Ride tetap bisa dimulai.</string>
     <string name="pre_ride_weather_rain_now">Mungkin hujan sekarang</string>
     <string name="pre_ride_weather_rain_at">Mungkin hujan sekitar %1$s</string>
+    <string name="pre_ride_weather_possible_now">Ada peluang hujan sekarang</string>
+    <string name="pre_ride_weather_possible_at">Ada peluang hujan sekitar %1$s</string>
     <string name="pre_ride_weather_rain_detail">Peluang %1$d%% · %2$s mm</string>
     <string name="pre_ride_weather_wind">Angin %1$s %3$s, hembusan %2$s %3$s</string>
     <string name="pre_ride_weather_source">Data cuaca: Open-Meteo.com (CC BY 4.0)</string>
     <plurals name="pre_ride_weather_dry">
-        <item quantity="other">Tidak ada hujan %1$d jam ke depan</item>
+        <item quantity="other">Kecil peluang hujan %1$d jam ke depan</item>
     </plurals>
     <string name="pre_ride_sensor_saved_battery">Tersimpan · %1$d%%</string>
     <string name="pre_ride_sensor_saved">Tersimpan</string>

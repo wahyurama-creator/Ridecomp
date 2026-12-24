@@ -32,12 +32,9 @@ class GetWeatherUseCaseTest {
     )
 
     @Test
-    fun `switched off nothing is asked and nothing is kept`() = runTest {
-        repository.stored = forecast()
-
+    fun `switched off nothing is asked`() = runTest {
         assertNull(getWeather(isOn = false)(home))
         assertEquals(emptyList(), source.asked)
-        assertNull(repository.stored)
     }
 
     @Test
