@@ -32,6 +32,7 @@ import com.ridecomp.core.usecase.ObserveActivityUseCase
 import com.ridecomp.core.usecase.ObserveClimbDataUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
+import com.ridecomp.core.usecase.ObserveProfileUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveStravaStatusUseCase
 import com.ridecomp.core.usecase.ObserveStravaUploadUseCase
@@ -92,6 +93,10 @@ data class ActivityDetailUiState(
     val heartRateZones: DetailHeartRateZones? = null,
     /** Time in power zones (T11.6): power meter, else estimated power; null without either. */
     val powerZones: DetailPowerZones? = null,
+    /** Speed by kilometer or mile in display units (T27.5); null when nothing moved. */
+    val speedSplits: DetailSpeedSplits? = null,
+    /** Time in each cadence range; empty without a cadence sensor. */
+    val cadence: ImmutableList<ZoneTimeSlice> = persistentListOf(),
     /** True once the sections are loaded, so a missing heart rate is not mistaken for "still loading". */
     val isAnalysisLoaded: Boolean = false,
     /** The rider closed the "Pasang sensor detak jantung" card for good (T11.5); hidden until known. */
@@ -114,6 +119,10 @@ data class ActivityDetailUiState(
     /** A ride without heart rate invites to pair a sensor, until the card is closed (T11.5). */
     val isHeartRateTipShown: Boolean get() = isAnalysisLoaded && !hasHeartRate && !isHeartRateTipDismissed
 }
+
+/** Average speed of each [step] km or mi in display units; null = no movement; [fastest] = index to highlight. */
+@Immutable
+data class DetailSpeedSplits(val step: Double, val speeds: ImmutableList<Double?>, val fastest: Int?)
 
 /**
  * Time in power zones Z1..Z7 for the page: [ftp] with where it comes from, [isEstimatedPower] when the ride
@@ -172,6 +181,7 @@ data class ActivityDetailUseCases(
     val getLaps: GetLapsUseCase,
     val loadAnalysis: LoadActivityAnalysisUseCase,
     val observeSettings: ObserveRideSettingsUseCase,
+    val observeProfile: ObserveProfileUseCase,
     val share: ShareActivityFileUseCase,
     val save: SaveActivityFileUseCase,
     val suggestName: SuggestExportFileNameUseCase,
@@ -246,12 +256,13 @@ class ActivityDetailViewModel(
             strava.observeUpload(activityId).collect { upload -> updateState { copy(stravaUpload = upload) } }
         }
         viewModelScope.launch {
-            // The totals change when the climb is worked out again, also right after the ride is saved.
+            // The totals change when the climb is worked out again, also right after the ride is saved; the
+            // profile when the rider fills in the HR max this page asks for.
             combine(
                 useCases.observeSettings().map { it.unitSystem }.distinctUntilChanged(),
                 observeActivity(activityId).mapNotNull { it?.totals }.distinctUntilChanged(),
-                ::Pair,
-            ).collect { (unitSystem, totals) ->
+                useCases.observeProfile().distinctUntilChanged(),
+            ) { unitSystem, totals, _ -> unitSystem to totals }.collect { (unitSystem, totals) ->
                 updateState { copy(unitSystem = unitSystem) }
                 loadDetails(unitSystem, totals)
             }
@@ -312,7 +323,7 @@ class ActivityDetailViewModel(
         // Downsampling, section numbers and conversion are CPU work: off the main thread (02-DESIGN §6).
         // The ride's own totals (moving average, max) feed the sections, so both show the same numbers.
         val (analysis, sections, route) = withContext(dispatchers.default) {
-            val analysis = loadAnalysis(activityId, totals)
+            val analysis = loadAnalysis(activityId, totals, unitSystem.distanceUnitM)
             Triple(analysis, analysis.toSections(unitSystem), analysis.points.toRoute())
         }
         val gaps = analysis.points.routeGaps().toImmutableList()
@@ -330,6 +341,11 @@ class ActivityDetailViewModel(
                 routeGaps = gaps,
                 heartRateZones = zones,
                 powerZones = power,
+                speedSplits = analysis.speedSplits?.let { splits ->
+                    val speeds = splits.speedsMps.map { it?.times(unitSystem.speedFactor) }
+                    DetailSpeedSplits(splits.step, speeds.toImmutableList(), splits.fastest)
+                },
+                cadence = analysis.cadence.toImmutableList(),
                 isAnalysisLoaded = true,
             )
         }
@@ -363,22 +379,26 @@ data class DetailSection(
     val stats: ImmutableList<SectionStat> = persistentListOf(),
 )
 
+private val UnitSystem.distanceUnitM: Double
+    get() = if (this == UnitSystem.METRIC) Units.METERS_PER_KM else Units.METERS_PER_MILE
+
+private val UnitSystem.speedFactor: Double
+    get() = if (this == UnitSystem.METRIC) Units.KMH_PER_MPS else Units.MPH_PER_MPS
+
 /** Converts the analysis to display units: km or mi along, km/h or mph, m or ft. */
 internal fun ActivityAnalysis.toSections(unitSystem: UnitSystem): ImmutableList<DetailSection> {
     val isMetric = unitSystem == UnitSystem.METRIC
-    val distanceDivisor = if (isMetric) Units.METERS_PER_KM else Units.METERS_PER_MILE
-    val speedFactor = if (isMetric) Units.KMH_PER_MPS else Units.MPH_PER_MPS
     val altitudeFactor = if (isMetric) 1.0 else 1.0 / Units.METERS_PER_FOOT
     return sections.map { section ->
         val factor = when (section.kind) {
-            AnalysisSectionKind.SPEED -> speedFactor
+            AnalysisSectionKind.SPEED -> unitSystem.speedFactor
             AnalysisSectionKind.ELEVATION -> altitudeFactor
             AnalysisSectionKind.HEART_RATE, AnalysisSectionKind.POWER, AnalysisSectionKind.CADENCE -> 1.0
         }
         DetailSection(
             kind = section.kind,
             values = points.map { point ->
-                ChartValue(point.distanceM / distanceDivisor, section.kind.valueOf(point)?.times(factor))
+                ChartValue(point.distanceM / unitSystem.distanceUnitM, section.kind.valueOf(point)?.times(factor))
             }.toImmutableList(),
             stats = section.stats.map {
                 SectionStat(it.kind, if (it.kind.isDuration) it.value else it.value * factor)

@@ -1,29 +1,21 @@
 package com.ridecomp.ui.component
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -36,28 +28,32 @@ import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import java.util.Locale
+import kotlin.math.ceil
 import kotlin.math.sin
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
-/** Labels and readout of a [RideChart]: units are shown once, at the axes. */
+/** Units and spoken summary of a [RideChart]: units are shown once, at the axes. */
 @Immutable
 data class RideChartLabels(
-    /** Unit of the vertical axis, printed above it ("km/h", "m", "bpm"). */
+    /** Unit of the vertical axis, printed above it ("m", "bpm"). */
     val yUnit: String,
     /** Unit of the distance axis ("km", "mi"), printed after each distance label. */
     val xUnit: String,
-    /** Hint shown above the chart until it is touched. */
-    val hint: String,
-    /** Spoken summary for accessibility ("Speed, average 20.9 km/h, max 50.4"). */
+    /** Spoken summary for accessibility ("Heart rate, average 141 bpm, max 171 bpm"). */
     val description: String,
 )
 
+/** A coloured strip behind the line of a [RideChart]: values from [from] up to the next band's, e.g. a zone. */
+@Immutable
+data class ChartBand(val from: Double, val label: String, val color: Color)
+
 /**
- * Ride chart of the activity detail (T11.1, 14-PHASE11-PLAN; layout after the owner's references): an area
- * over distance with **round axis numbers** (1-2-5 steps, [ChartScale]), light grid lines, the units at the
- * axes, an optional grey [background] series on its own scale (elevation behind speed), an optional dashed
- * [averageY] line, and touch or drag to read a value. Gaps (null) are drawn as breaks, never as zero.
+ * A value over the ride's distance (T11.1, T27.5): a line around its data with **round axis numbers** (1-2-5
+ * steps, [ChartScale]), light grid lines, the units at the axes, and touch or slide to read a value. [isFilled]
+ * draws it as a hill (elevation); with [bands] the axis shows their bounds, up to [top] (heart-rate zones). Gaps
+ * (null) are drawn as breaks, never as zero.
  *
  * Canvas only, no chart library; callers pass reduced data (≤ 300 points, `LoadRideChartUseCase`). Colours
  * come from the theme tokens, so the same chart works in the dark and the light theme.
@@ -71,92 +67,59 @@ fun RideChart(
     formatY: (Double) -> String,
     modifier: Modifier = Modifier,
     color: Color = RideCompTheme.colors.accent,
-    yScale: ChartYScale = ChartYScale.FROM_ZERO,
-    background: ImmutableList<ChartValue>? = null,
-    averageY: Double? = null,
+    isFilled: Boolean = false,
+    bands: ImmutableList<ChartBand> = persistentListOf(),
+    top: Double? = null,
 ) {
     val colors = RideCompTheme.colors
     val locale: Locale = LocalConfiguration.current.locales[0]
     val labelStyle = RideCompTheme.typography.navLabel.copy(color = colors.textSecondary)
     val measurer = rememberTextMeasurer()
-    val layout = remember(values, yScale, locale) { values.layoutOf(yScale, locale) }
-    val backgroundRange = remember(background) { background?.yRange() }
+    val chart = remember(values, bands, top, locale) { values.layoutOf(bands, top, locale) }
     var inspected by remember(values) { mutableStateOf<ChartValue?>(null) }
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
-        Readout(inspected, formatX, formatY, labels.hint, color)
-        val chart = layout ?: return@Column
-        val gapPx = with(LocalDensity.current) { RideCompDimens.chartLabelGap.toPx() }
-        val yLayouts = remember(chart, labelStyle) { chart.yLabels.map { measurer.measure(it, labelStyle) } }
-        val unitLayout = remember(labels.yUnit, labelStyle) { measurer.measure(labels.yUnit, labelStyle) }
-        val xLayouts = remember(chart, labels.xUnit, labelStyle) {
-            chart.xTicks.indices.map { measurer.measure(chart.xLabel(it, labels.xUnit), labelStyle) }
-        }
-        // Same left edge on every tab: room for at least a 4-digit label, whatever this chart's numbers are.
-        val minGutter = remember(labelStyle) { measurer.measure(GUTTER_SAMPLE, labelStyle).size.width }
-        val gutterPx = maxOf(yLayouts.maxOfOrNull { it.size.width } ?: 0, unitLayout.size.width, minGutter) + gapPx
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(RideCompDimens.chartHeightLarge)
-                .semantics { contentDescription = labels.description }
-                .pointerInput(values) {
-                    detectTapGestures { inspected = values.nearest(chart, plotFraction(it.x, gutterPx, size.width)) }
-                }
-                .pointerInput(values) {
-                    detectHorizontalDragGestures { change, _ ->
-                        inspected = values.nearest(chart, plotFraction(change.position.x, gutterPx, size.width))
-                    }
-                },
-        ) {
-            val textHeight = (xLayouts.firstOrNull() ?: unitLayout).size.height.toFloat()
-            val plot = Plot(
-                left = gutterPx,
-                top = unitLayout.size.height + gapPx,
-                right = size.width,
-                bottom = size.height - textHeight - gapPx,
-            )
-            drawText(unitLayout, topLeft = Offset(0f, 0f))
-            // Clearer than a divider, which almost disappears on the dark theme.
-            val gridColor = colors.textTertiary.copy(alpha = GRID_ALPHA)
-            drawGrid(plot, chart, yLayouts, gridColor)
-            drawXLabels(plot, chart, xLayouts, gapPx, gridColor)
-            if (background != null && backgroundRange != null) {
-                val shade = colors.textTertiary.copy(alpha = BACKGROUND_ALPHA)
-                drawArea(background, plot, chart.minX, chart.width, backgroundRange, shade, null)
-            }
-            // Over a background the main area is more opaque, so it reads first (as in the reference).
-            val fillAlpha = if (background != null) FILL_OVER_BACKGROUND_ALPHA else FILL_ALPHA
-            val range = chart.axis.min..chart.axis.max
-            drawArea(values, plot, chart.minX, chart.width, range, color.copy(alpha = fillAlpha), color)
-            averageY?.let { drawAverage(plot, chart, it, colors.textPrimary) }
-            inspected?.let { drawMarker(it, plot, chart, color, colors.textPrimary) }
+    val bubble = remember(inspected, bands, labelStyle) {
+        inspected?.let { point ->
+            measurer.measure("${formatX(point.x)} · ${point.y?.let(formatY) ?: NO_VALUE}", labelStyle)
         }
     }
-}
 
-/** "2,4 km · 28,4 km/h" while inspecting, otherwise the hint. */
-@Composable
-private fun Readout(
-    inspected: ChartValue?,
-    formatX: (Double) -> String,
-    formatY: (Double) -> String,
-    hint: String,
-    color: Color,
-) {
-    val colors = RideCompTheme.colors
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS),
+    if (chart == null) return
+    val gapPx = with(LocalDensity.current) { RideCompDimens.chartLabelGap.toPx() }
+    val yLayouts = remember(chart, labelStyle) { chart.yTicks.map { measurer.measure(it.second, labelStyle) } }
+    val unitLayout = remember(labels.yUnit, labelStyle) { measurer.measure(labels.yUnit, labelStyle) }
+    val xLayouts = remember(chart, labels.xUnit, labelStyle) {
+        chart.xTicks.indices.map { measurer.measure(chart.xLabel(it, labels.xUnit), labelStyle) }
+    }
+    val bandLayouts = remember(bands, labelStyle) { bands.map { measurer.measure(it.label, labelStyle) } }
+    val leftPx = maxOf(yLayouts.maxOfOrNull { it.size.width } ?: 0, unitLayout.size.width) + gapPx
+    val rightPx = bandLayouts.maxOfOrNull { it.size.width + gapPx } ?: 0f
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(RideCompDimens.chartHeightLarge)
+            .semantics { contentDescription = labels.description }
+            .chartTouch { x, width ->
+                val fraction = ((x - leftPx) / (width - leftPx - rightPx)).toDouble().coerceIn(0.0, 1.0)
+                inspected = values.nearest(chart, fraction)
+            },
     ) {
-        if (inspected == null) {
-            Text(text = hint, style = RideCompTheme.typography.caption, color = colors.textTertiary)
-        } else {
-            Text(text = formatX(inspected.x), style = RideCompTheme.typography.caption, color = colors.textSecondary)
-            Text(
-                text = inspected.y?.let(formatY) ?: NO_VALUE,
-                style = RideCompTheme.typography.bodyStrong,
-                color = color,
-            )
+        val textHeight = unitLayout.size.height.toFloat()
+        val plot = Plot(
+            left = leftPx,
+            top = textHeight + gapPx,
+            right = size.width - rightPx,
+            bottom = size.height - textHeight - gapPx,
+        )
+        drawText(unitLayout)
+        // Clearer than a divider, which almost disappears on the dark theme.
+        val gridColor = colors.textTertiary.copy(alpha = GRID_ALPHA)
+        drawBands(plot, chart, bands, bandLayouts, colors.textPrimary)
+        drawGrid(plot, chart, yLayouts, gridColor)
+        drawXLabels(plot, chart, xLayouts, gapPx, gridColor)
+        drawValues(values, plot, chart, color, isFilled)
+        inspected?.let { drawMarker(it, plot, chart, color, colors.textPrimary) }
+        bubble?.let {
+            drawBubble(it, plot.x(inspected?.x ?: 0.0, chart.minX, chart.width), colors.textPrimary, colors.bg)
         }
     }
 }
@@ -166,9 +129,9 @@ private fun Readout(
 private class ChartLayout(
     val minX: Double,
     val width: Double,
-    val axis: ChartAxis,
-    /** Tick numbers of the vertical axis, top to bottom, as drawn. */
-    val yLabels: List<String>,
+    val range: ClosedFloatingPointRange<Double>,
+    /** Lines across the plot with their numbers. */
+    val yTicks: List<Pair<Double, String>>,
     val xTicks: List<Double>,
     /** Tick numbers of the distance axis, without the unit. */
     private val xNumbers: List<String>,
@@ -176,22 +139,36 @@ private class ChartLayout(
     fun xLabel(index: Int, unit: String): String = "${xNumbers[index]} $unit"
 }
 
-private fun List<ChartValue>.layoutOf(scale: ChartYScale, locale: Locale): ChartLayout? {
-    val range = yRange()
+private fun List<ChartValue>.layoutOf(bands: List<ChartBand>, top: Double?, locale: Locale): ChartLayout? {
+    val data = yRange()
     val minX = firstOrNull()?.x ?: 0.0
     val width = (lastOrNull()?.x ?: 0.0) - minX
-    if (range == null || size < 2 || width <= 0) return null
-    val axis = ChartScale.yAxis(range.start, range.endInclusive, scale)
+    if (data == null || size < 2 || width <= 0) return null
+    val axis = ChartScale.yAxis(data.start, data.endInclusive, ChartYScale.DATA_RANGE)
+    val range = if (bands.size < 2) axis.min..axis.max else bandRange(data, bands, top)
+    val bounds = bands.map { it.from } + listOfNotNull(top)
+    val yTicks = if (bands.size < 2) axis.ticks else bounds.filter { it > range.start && it <= range.endInclusive }
     val xTicks = ChartScale.xTicks(minX, minX + width)
     val xDecimals = ChartScale.decimalsFor(if (xTicks.size >= 2) xTicks[1] - xTicks[0] else width)
     return ChartLayout(
         minX = minX,
         width = width,
-        axis = axis,
-        yLabels = axis.ticks.reversed().map { format(it, axis.decimals, locale) },
+        range = range,
+        yTicks = yTicks.map { it to format(it, if (bands.size < 2) axis.decimals else 0, locale) },
         xTicks = xTicks,
         xNumbers = xTicks.map { format(it, xDecimals, locale) },
     )
+}
+
+/** All bands in view: the lowest one as high as the next, unless the data goes further down. */
+private fun bandRange(
+    data: ClosedFloatingPointRange<Double>,
+    bands: List<ChartBand>,
+    top: Double?,
+): ClosedFloatingPointRange<Double> {
+    val second = bands[1].from
+    val third = bands.getOrNull(2)?.from ?: data.endInclusive
+    return minOf(data.start, second - (third - second))..maxOf(data.endInclusive, top ?: bands.last().from)
 }
 
 private fun List<ChartValue>.yRange(): ClosedFloatingPointRange<Double>? {
@@ -214,13 +191,35 @@ private data class Plot(val left: Float, val top: Float, val right: Float, val b
 
 /** Horizontal grid lines at the round ticks, their numbers on the left. */
 private fun DrawScope.drawGrid(plot: Plot, chart: ChartLayout, labels: List<TextLayoutResult>, lineColor: Color) {
-    val ticks = chart.axis.ticks.reversed()
-    val range = chart.axis.min..chart.axis.max
-    ticks.forEachIndexed { index, tick ->
-        val y = plot.y(tick, range)
+    chart.yTicks.forEachIndexed { index, (tick, _) ->
+        val y = plot.y(tick, chart.range)
         drawLine(lineColor, Offset(plot.left, y), Offset(plot.right, y), strokeWidth = RideCompDimens.borderThin.toPx())
         val label = labels[index]
         drawText(label, topLeft = Offset(0f, y - label.size.height / 2f))
+    }
+}
+
+/** The bands across the plot, their names on the right. */
+private fun DrawScope.drawBands(
+    plot: Plot,
+    chart: ChartLayout,
+    bands: List<ChartBand>,
+    labels: List<TextLayoutResult>,
+    textColor: Color,
+) {
+    bands.forEachIndexed { index, band ->
+        val low = plot.y(band.from.coerceIn(chart.range), chart.range)
+        val high = plot.y(
+            (bands.getOrNull(index + 1)?.from ?: chart.range.endInclusive).coerceIn(chart.range),
+            chart.range,
+        )
+        drawRect(
+            band.color.copy(alpha = BAND_ALPHA),
+            Offset(plot.left, high),
+            Size(plot.width, low - high),
+        )
+        val label = labels[index]
+        drawText(label, textColor, Offset(size.width - label.size.width, (low + high - label.size.height) / 2))
     }
 }
 
@@ -232,6 +231,12 @@ private fun DrawScope.drawXLabels(
     gap: Float,
     lineColor: Color,
 ) {
+    // Narrow charts name every second (third...) line; the last label, moved inside, may still not fit.
+    val (first, second) = chart.xTicks.firstOrNull() to chart.xTicks.getOrNull(1)
+    val share = if (first == null || second == null) 1.0 else (second - first) / chart.width
+    val widest = labels.maxOfOrNull { it.size.width } ?: 0
+    val every = ceil((widest + gap) / (share * plot.width)).toInt().coerceAtLeast(1)
+    var free = plot.left
     chart.xTicks.forEachIndexed { index, tick ->
         val center = plot.x(tick, chart.minX, chart.width)
         if (center > plot.right + 1f) return@forEachIndexed
@@ -243,21 +248,20 @@ private fun DrawScope.drawXLabels(
         )
         val label = labels[index]
         // Keep the last label inside the chart.
-        val left = (center - label.size.width / 2f).coerceIn(plot.left, size.width - label.size.width)
+        val left = (center - label.size.width / 2f).coerceIn(plot.left, plot.right - label.size.width)
+        if ((index + 1) % every != 0 || left < free) return@forEachIndexed
         drawText(label, topLeft = Offset(left, plot.bottom + gap))
+        free = left + label.size.width + gap
     }
 }
 
-/** A filled area for each run of values (gaps break it); [line] adds the outline on top. */
-@Suppress("LongParameterList") // One draw call: data, frame, x range, y range and the two colours.
-private fun DrawScope.drawArea(
+/** The line for each run of values (gaps break it), over a filled area when [isFilled]. */
+private fun DrawScope.drawValues(
     values: List<ChartValue>,
     plot: Plot,
-    minX: Double,
-    rangeX: Double,
-    range: ClosedFloatingPointRange<Double>,
-    fill: Color,
-    line: Color?,
+    chart: ChartLayout,
+    color: Color,
+    isFilled: Boolean,
 ) {
     val outline = Path()
     val area = Path()
@@ -276,8 +280,8 @@ private fun DrawScope.drawArea(
         if (y == null) {
             closeRun()
         } else {
-            val x = plot.x(point.x, minX, rangeX)
-            val py = plot.y(y.coerceIn(range.start, range.endInclusive), range)
+            val x = plot.x(point.x, chart.minX, chart.width)
+            val py = plot.y(y, chart.range)
             if (runStartX == null) {
                 outline.moveTo(x, py)
                 area.moveTo(x, py)
@@ -290,34 +294,17 @@ private fun DrawScope.drawArea(
         }
     }
     closeRun()
-    drawPath(area, color = fill)
-    line?.let { drawPath(outline, color = it, style = Stroke(width = RideCompDimens.chartStroke.toPx())) }
-}
-
-/** Dashed line at the average value. */
-private fun DrawScope.drawAverage(plot: Plot, chart: ChartLayout, average: Double, color: Color) {
-    val y = plot.y(average.coerceIn(chart.axis.min, chart.axis.max), chart.axis.min..chart.axis.max)
-    val dash = RideCompDimens.chartStroke.toPx() * DASH_SCALE
-    drawLine(
-        color = color.copy(alpha = AVERAGE_ALPHA),
-        start = Offset(plot.left, y),
-        end = Offset(plot.right, y),
-        strokeWidth = RideCompDimens.borderThin.toPx(),
-        pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
-    )
+    if (isFilled) drawPath(area, color = color.copy(alpha = FILL_ALPHA))
+    drawPath(outline, color = color, style = Stroke(width = RideCompDimens.chartStroke.toPx()))
 }
 
 private fun DrawScope.drawMarker(point: ChartValue, plot: Plot, chart: ChartLayout, color: Color, lineColor: Color) {
     val x = plot.x(point.x, chart.minX, chart.width)
     drawLine(lineColor, Offset(x, plot.top), Offset(x, plot.bottom), strokeWidth = RideCompDimens.borderThin.toPx())
     point.y?.let { y ->
-        drawCircle(color, RideCompDimens.markerDotRadius.toPx(), Offset(x, plot.y(y, chart.axis.min..chart.axis.max)))
+        drawCircle(color, RideCompDimens.markerDotRadius.toPx(), Offset(x, plot.y(y, chart.range)))
     }
 }
-
-/** Where a touch falls along the plotted x range, 0..1 (left of the plot counts as its start). */
-private fun plotFraction(touchX: Float, plotLeft: Float, width: Int): Double =
-    ((touchX - plotLeft) / (width - plotLeft)).toDouble().coerceIn(0.0, 1.0)
 
 /** The point closest to [fraction] of the x range (values are sorted by x). */
 private fun List<ChartValue>.nearest(chart: ChartLayout, fraction: Double): ChartValue? {
@@ -331,35 +318,26 @@ private fun List<ChartValue>.nearest(chart: ChartLayout, fraction: Double): Char
 private fun format(value: Double, decimals: Int, locale: Locale): String =
     String.format(locale, "%.${decimals}f", value)
 
-private const val GRID_ALPHA = 0.25f
+internal const val GRID_ALPHA = 0.25f
 private const val FILL_ALPHA = 0.28f
-private const val FILL_OVER_BACKGROUND_ALPHA = 0.55f
-private const val BACKGROUND_ALPHA = 0.16f
-
-/** Widest axis label every chart leaves room for, so the plot does not shift between tabs. */
-private const val GUTTER_SAMPLE = "8888"
-private const val AVERAGE_ALPHA = 0.6f
-private const val DASH_SCALE = 2f
+private const val BAND_ALPHA = 0.2f
 private const val NO_VALUE = "--"
 
 @ThemePreviews
 @Composable
 private fun RideChartPreview() {
+    val zones = RideCompTheme.colors.zones
     RideCompPreview {
-        val distances = (0..120).map { it * 0.09 }
         RideChart(
-            values = distances.map { ChartValue(it, 21.0 + 9 * sin(it * 1.7) + if (it > 7.5) 8 else 0) }
-                .toImmutableList(),
-            background = distances.map { ChartValue(it, 9.0 + 3 * sin(it * 0.6)) }.toImmutableList(),
-            labels = RideChartLabels(
-                yUnit = "km/h",
-                xUnit = "km",
-                hint = "Touch the chart to read a value",
-                description = "Speed",
-            ),
+            values = (0..120).map { ChartValue(it * 0.09, 140.0 + 25 * sin(it * 0.12)) }.toImmutableList(),
+            labels = RideChartLabels(yUnit = "bpm", xUnit = "km", description = "Heart rate"),
             formatX = { String.format(Locale.ROOT, "%.1f km", it) },
-            formatY = { String.format(Locale.ROOT, "%.1f km/h", it) },
-            averageY = 24.0,
+            formatY = { String.format(Locale.ROOT, "%.0f bpm", it) },
+            color = RideCompTheme.colors.textPrimary,
+            bands = listOf(0.0, 111.0, 130.0, 148.0, 167.0)
+                .mapIndexed { index, from -> ChartBand(from, "Z${index + 1}", zones[index]) }
+                .toImmutableList(),
+            top = 185.0,
         )
     }
 }
