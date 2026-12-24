@@ -21,6 +21,7 @@ import com.ridecomp.core.source.MapPackDownloader
 import com.ridecomp.core.source.MapRegionIndexSource
 import com.ridecomp.core.source.NetworkStatusSource
 import com.ridecomp.core.source.RideController
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -58,6 +59,9 @@ public class MapPackDownloads(
 
     /** The last work on files; the next one waits for it, as a cancelled transfer may take a while to stop. */
     private var job: Job? = null
+
+    /** Cancelled regions whose partial files are still being deleted: not to be found again as paused. */
+    private val discarding = mutableSetOf<String>()
 
     /** What a started download still has to fetch. */
     private class Run(var pending: List<MapPack>) {
@@ -104,14 +108,19 @@ public class MapPackDownloads(
             job?.cancel()
         }
         progress.update { it - region.id }
-        val discard: suspend () -> Unit = { region.files.forEach { downloader.discardPartial(it) } }
+        discarding += region.id
+        val discard: suspend () -> Unit = {
+            region.files.forEach { downloader.discardPartial(it) }
+            synchronized(lock) { discarding -= region.id }
+        }
         // Another region may be downloading: its job stays the one to stop.
         if (running == null) job = afterPrevious(discard) else scope.launch { discard() }
     }
 
     /** After a restart: regions with partial files show as paused, ready to resume. */
     public suspend fun restorePaused(regions: List<MapRegion>) {
-        regions.filter { it.id !in progress.value }.forEach { region ->
+        val known = synchronized(lock) { progress.value.keys + discarding }
+        regions.filter { it.id !in known }.forEach { region ->
             val done = region.files.sumOf { downloader.partialBytes(it) }
             synchronized(lock) {
                 if (done > 0 && region.id !in progress.value && running?.has(region.id) != true) {
@@ -144,13 +153,18 @@ public class MapPackDownloads(
                     watchRide = scope.launch { rides.activeActivityId.filter { it != null }.first().let { pause() } }
                     transferAll(run)
                 }
-            if (error != null) {
-                report(run) { all -> all + run.pending.associate { it.region.id to MapDownload.Failed(error) } }
-            }
+            if (error != null) fail(run, error)
+        } catch (_: IOException) {
+            // The settings or the installed list could not be read or written: another try may work.
+            fail(run, MapPackError.DOWNLOAD_FAILED)
         } finally {
             watchRide?.cancel()
             synchronized(lock) { if (running === run) running = null }
         }
+    }
+
+    private fun fail(run: Run, error: MapPackError) {
+        report(run) { all -> all + run.pending.associate { it.region.id to MapDownload.Failed(error) } }
     }
 
     /** Returns the error that stopped it; packs finished before that stay installed. */
