@@ -12,4 +12,5 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
   - [x] T27.3b Unduh paket. · Status: diterima pemilik 2026-12-24 ([Report](T27.3-koreksi-tanjakan/REPORT-T27.3b.md), [Bugs](T27.3-koreksi-tanjakan/BUGS.md))
   - [x] T27.3c Hitung ulang tanjakan ride. · Status: diterima pemilik 2026-12-24 ([Report](T27.3-koreksi-tanjakan/REPORT-T27.3c.md), [Bugs](T27.3-koreksi-tanjakan/BUGS.md))
 - [x] T27.5 Redesain halaman detail ride. · Status: diterima pemilik 2026-12-24 ([mockup](https://claude.ai/artifact/45sP929AqKYUhFE6XeznaN) disetujui 2026-12-24, [Report](T27.5-redesain-detail-ride/REPORT.md), [Bugs](T27.5-redesain-detail-ride/BUGS.md))
-- [ ] T27.4 Peta offline untuk 38 provinsi. · Status: in-progress, [mockup](https://claude.ai/artifact/FfLig5vkXog3CAJWwm3g4d) menunggu persetujuan pemilik ([Evaluasi](T27.4-peta-38-provinsi/EVALUATION.md))
+- [ ] T27.4 Peta offline untuk 38 provinsi. · Status: in-progress, [mockup](https://claude.ai/artifact/FfLig5vkXog3CAJWwm3g4d) disetujui pemilik 2026-12-24 ([Evaluasi](T27.4-peta-38-provinsi/EVALUATION.md))
+- [ ] T27.6 Jalan kecil dan bangunan di peta lebih jelas. · Status: pending, setelah T27.4 ([Rencana](T27.6-peta-lebih-jelas/PLAN.md))
