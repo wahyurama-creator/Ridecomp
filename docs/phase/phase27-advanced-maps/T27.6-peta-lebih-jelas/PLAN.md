@@ -1,6 +1,6 @@
 ---
 Phase: phase27-advanced-maps
-Status: pending
+Status: done
 Depends on: T27.4
 Related: D-64, D-90, D-259
 ---
@@ -29,8 +29,8 @@ Data gang dan bangunan ada di peta, tetapi warnanya hampir sama dengan latar dan
 - Paket peta tidak perlu diunduh ulang.
 
 ## Yang harus dicek
-- [ ] Rute, garis ride, jejak semua ride, dan garis warna kecepatan tetap menonjol, terutama di atas jalan kuning.
-- [ ] Bangunan 3D di peta detail tetap terbaca.
+- [x] Rute, garis ride, jejak semua ride, dan garis warna kecepatan tetap menonjol, terutama di atas jalan kuning.
+- [x] Bangunan 3D di peta detail tetap terbaca.
 - [ ] Gambar peta di Riwayat dan kartu bagikan.
-- [ ] Kelancaran di HP lemah: garis tepi menambah lapisan gambar.
-- [ ] Zoom jauh (5–12) tidak penuh garis.
+- [ ] Kelancaran di HP lemah: garis tepi menambah lapisan gambar. Emulator lancar, HP fisik belum.
+- [x] Zoom jauh (5–12) tidak penuh garis.

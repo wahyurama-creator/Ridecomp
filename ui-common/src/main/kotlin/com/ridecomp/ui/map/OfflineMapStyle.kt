@@ -3,6 +3,7 @@ package com.ridecomp.ui.map
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
+import com.ridecomp.ui.theme.MapColors
 import com.ridecomp.ui.theme.RideCompColors
 
 /**
@@ -73,10 +74,8 @@ internal object OfflineMapStyle {
             fill("${source}_earth", source, "earth", map.land),
             fill("${source}_park", source, "landuse", map.park, inFilter(KIND, GREEN_LANDUSE)),
             fill("${source}_water", source, "water", map.water),
-            fill("${source}_buildings", source, "buildings", map.building, minZoom = BUILDINGS_MIN_ZOOM),
-            line("${source}_minor", source, "roads", map.roadMinor, MINOR_ROAD_WIDTH, inFilter(KIND, MINOR_ROADS)),
-            line("${source}_major", source, "roads", map.roadMajor, MAJOR_ROAD_WIDTH, inFilter(KIND, MAJOR_ROADS)),
-        )
+            buildings(source, "buildings", BUILDINGS_MIN_ZOOM, map),
+        ) + roadLayers(source, "roads", inFilter(KIND, MINOR_ROADS), inFilter(KIND, MAJOR_ROADS), map)
     }
 
     /** OpenFreeMap layers (OpenMapTiles schema, maxzoom 14, overzoomed above). */
@@ -87,25 +86,32 @@ internal object OfflineMapStyle {
             fill("${source}_green", source, "landcover", map.park, inFilter(CLASS, ONLINE_GREEN)),
             fill("${source}_park", source, "park", map.park),
             fill("${source}_water", source, "water", map.water),
-            fill("${source}_buildings", source, "building", map.building, minZoom = ONLINE_BUILDINGS_MIN_ZOOM),
-            line(
-                "${source}_minor",
-                source,
-                "transportation",
-                map.roadMinor,
-                MINOR_ROAD_WIDTH,
-                inFilter(CLASS, ONLINE_MINOR_ROADS),
-            ),
-            line(
-                "${source}_major",
-                source,
-                "transportation",
-                map.roadMajor,
-                MAJOR_ROAD_WIDTH,
-                inFilter(CLASS, ONLINE_MAJOR_ROADS),
-            ),
+            buildings(source, "building", ONLINE_BUILDINGS_MIN_ZOOM, map),
+        ) + roadLayers(
+            source,
+            "transportation",
+            inFilter(CLASS, ONLINE_MINOR_ROADS),
+            inFilter(CLASS, ONLINE_MAJOR_ROADS),
+            map,
         )
     }
+
+    /** Roads widen with the zoom; all edges lie under all roads, so crossings stay open (T27.6, D-259). */
+    private fun roadLayers(source: String, layer: String, minor: String, major: String, map: MapColors): List<String> {
+        fun road(name: String, color: Color, width: String, filter: String) =
+            line("${source}_$name", source, layer, color, width, filter)
+        return listOfNotNull(
+            map.roadMinorEdge?.let { road("minor_edge", it, byZoom(MINOR_ROAD_WIDTHS, ROAD_EDGE), minor) },
+            map.roadMajorEdge?.let { road("major_edge", it, byZoom(MAJOR_ROAD_WIDTHS, ROAD_EDGE), major) },
+            road("minor", map.roadMinor, byZoom(MINOR_ROAD_WIDTHS), minor),
+            road("major", map.roadMajor, byZoom(MAJOR_ROAD_WIDTHS), major),
+        )
+    }
+
+    private fun byZoom(widths: Map<Int, Float>, extra: Float = 0f): String =
+        widths.entries.joinToString(",", "[\"interpolate\",[\"exponential\",$ROAD_GROWTH],[\"zoom\"],", "]") {
+            "${it.key},${it.value + extra}"
+        }
 
     private fun geoJsonSources(isDetail: Boolean): List<String> {
         val ids = if (isDetail) MapSourceIds.ALL + MapSourceIds.DETAIL else MapSourceIds.ALL
@@ -161,6 +167,8 @@ internal object OfflineMapStyle {
             "\"layout\":{\"line-cap\":\"round\",\"line-join\":\"round\"}," +
             "\"paint\":{\"line-color\":${hex(colors.accent)},\"line-width\":$HEAT_WIDTH," +
             "\"line-opacity\":$HEAT_OPACITY}}",
+        // The speed colors include the yellow of light-theme roads: a dark edge there.
+        routeEdge(MapSourceIds.ROUTE_SPEED, if (colors.isDark) colors.bg else colors.textPrimary),
         "{\"id\":\"${MapLayerIds.ROUTE_SPEED}\",\"type\":\"line\",\"source\":\"${MapSourceIds.ROUTE_SPEED}\"," +
             "\"layout\":{\"line-cap\":\"round\",\"line-join\":\"round\",\"visibility\":\"none\"}," +
             "\"paint\":{\"line-width\":$ROUTE_WIDTH," +
@@ -174,6 +182,8 @@ internal object OfflineMapStyle {
     )
 
     private fun rideLayers(colors: RideCompColors): List<String> = listOf(
+        routeEdge(MapSourceIds.ROUTE, colors.bg),
+        routeEdge(MapSourceIds.RIDDEN, colors.bg),
         "{\"id\":\"route\",\"type\":\"line\",\"source\":\"${MapSourceIds.ROUTE}\"," +
             "\"layout\":{\"line-cap\":\"round\",\"line-join\":\"round\"}," +
             "\"paint\":{\"line-color\":${hex(colors.accent)},\"line-width\":$ROUTE_WIDTH}}",
@@ -198,18 +208,21 @@ internal object OfflineMapStyle {
             "\"circle-stroke-width\":$POSITION_STROKE,\"circle-stroke-color\":${hex(colors.bg)}}}",
     )
 
-    private fun fill(
-        id: String,
-        source: String,
-        layer: String,
-        color: Color,
-        filter: String? = null,
-        minZoom: Int? = null,
-    ) = "{\"id\":\"$id\",\"type\":\"fill\",\"source\":\"$source\",\"source-layer\":\"$layer\"" +
-        (filter?.let { ",\"filter\":$it" } ?: "") + (minZoom?.let { ",\"minzoom\":$it" } ?: "") +
-        ",\"paint\":{\"fill-color\":${hex(color)}}}"
+    private fun routeEdge(source: String, color: Color) =
+        "{\"id\":\"${source}_edge\",\"type\":\"line\",\"source\":\"$source\"," +
+            "\"layout\":{\"line-cap\":\"round\",\"line-join\":\"round\"}," +
+            "\"paint\":{\"line-color\":${hex(color)},\"line-width\":$ROUTE_EDGE_WIDTH}}"
 
-    private fun line(id: String, source: String, layer: String, color: Color, width: Float, filter: String) =
+    private fun fill(id: String, source: String, layer: String, color: Color, filter: String? = null) =
+        "{\"id\":\"$id\",\"type\":\"fill\",\"source\":\"$source\",\"source-layer\":\"$layer\"" +
+            (filter?.let { ",\"filter\":$it" } ?: "") + ",\"paint\":{\"fill-color\":${hex(color)}}}"
+
+    private fun buildings(source: String, layer: String, minZoom: Int, map: MapColors) =
+        "{\"id\":\"$source${MapLayerIds.BUILDINGS_FLAT_SUFFIX}\",\"type\":\"fill\",\"source\":\"$source\"," +
+            "\"source-layer\":\"$layer\",\"minzoom\":$minZoom,\"paint\":{\"fill-color\":${hex(map.building)}," +
+            "\"fill-outline-color\":${hex(map.buildingEdge)}}}"
+
+    private fun line(id: String, source: String, layer: String, color: Color, width: String, filter: String) =
         "{\"id\":\"$id\",\"type\":\"line\",\"source\":\"$source\",\"source-layer\":\"$layer\",\"filter\":$filter," +
             "\"layout\":{\"line-cap\":\"round\",\"line-join\":\"round\"}," +
             "\"paint\":{\"line-color\":${hex(color)},\"line-width\":$width}}"
@@ -225,14 +238,21 @@ internal object OfflineMapStyle {
 
     private const val RGB_MASK = 0xFFFFFF
     private const val ROUTE_WIDTH = 6f
-    private const val HEAT_WIDTH = 3f
-    private const val HEAT_OPACITY = 0.35f
+    private const val HEAT_WIDTH = 5f
+    private const val HEAT_OPACITY = 0.6f
 
     /** Dash and space of a line without GPS, in line widths. */
     private const val GAP_DASH = 1f
     private const val GAP_SPACE = 1.5f
-    private const val MINOR_ROAD_WIDTH = 2f
-    private const val MAJOR_ROAD_WIDTH = 4f
+
+    /** Road widths by zoom; the map follows the rider at 15.5. */
+    private val MINOR_ROAD_WIDTHS = mapOf(10 to 0.5f, 13 to 1f, 16 to 5f, 18 to 12f)
+    private val MAJOR_ROAD_WIDTHS = mapOf(10 to 1.5f, 13 to 2.5f, 16 to 9f, 18 to 20f)
+    private const val ROAD_GROWTH = 1.6f
+    private const val ROAD_EDGE = 1.5f
+
+    /** Edge around the route and the ridden track: they cross light and dark roads. */
+    private const val ROUTE_EDGE_WIDTH = 9f
     private const val POSITION_RADIUS = 8f
     private const val POSITION_STROKE = 3f
     private const val GHOST_RADIUS = 13f
@@ -242,7 +262,7 @@ internal object OfflineMapStyle {
     private const val ENDPOINT_RADIUS = 8f
     private const val DEFAULT_BUILDING_HEIGHT_M = 8
     private const val EXTRUSION_OPACITY = 0.9f
-    private const val EXTRUSION_LIGHTEN = 0.22f
+    private const val EXTRUSION_LIGHTEN = 0.12f
 }
 
 /** GeoJSON sources the map composable updates while riding. */

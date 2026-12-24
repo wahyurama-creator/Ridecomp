@@ -227,7 +227,8 @@ private fun RouteCardMap(routeId: Long, mapSource: MapSource, onOpenMap: () -> U
         Box(modifier = modifier.background(RideCompTheme.colors.surfaceAlt))
         return
     }
-    if (!mapSource.hasTiles) {
+    // The picture is only made online; cached tiles alone would leave it empty.
+    if (!mapSource.isOnline) {
         TrackSketch(points = trail, description = "", hasEndpoints = true, modifier = modifier)
         return
     }

@@ -76,6 +76,17 @@ class ThemeContrastTest {
             .filterNot { (name, _) -> colors.isDark && name in DARK_KNOWN }
     }
 
+    @Test
+    fun `alleys and buildings are visible on the map`() = check(MAP_DETAIL) { colors ->
+        val map = colors.map
+        listOf(
+            "building edge on land" to (map.buildingEdge to map.land),
+            "small road on land" to ((map.roadMinorEdge ?: map.roadMinor) to map.land),
+            "small road on building" to (map.roadMinor to map.building),
+            "large road on land" to ((map.roadMajorEdge ?: map.roadMajor) to map.land),
+        )
+    }
+
     private fun check(minimum: Double, pairs: (RideCompColors) -> List<Pair<String, Pair<Color, Color>>>) {
         val failures = themes.flatMap { (theme, colors) ->
             pairs(colors).mapNotNull { (name, pair) ->
@@ -102,6 +113,9 @@ class ThemeContrastTest {
     }
 
     private companion object {
+        /** Quiet map details under the route: visible, not loud (T27.6; the old alleys and buildings had 1.1). */
+        const val MAP_DETAIL = 1.5
+
         /**
          * The dark theme is kept as it is (D-110): its deepest grade band sits next to the lighter bands and
          * the profile line, not alone on a card (2.8:1 on `surface`).

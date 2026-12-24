@@ -67,8 +67,12 @@ data class MapColors(
     val water: Color,
     val park: Color,
     val building: Color,
+    val buildingEdge: Color,
     val roadMinor: Color,
     val roadMajor: Color,
+    /** Edges of the roads; null where the road itself stands out from the land. */
+    val roadMinorEdge: Color? = null,
+    val roadMajorEdge: Color? = null,
 )
 
 /** Raw palette values, kept in one place. */
@@ -112,15 +116,19 @@ private object Palette {
     val MapLand = Color(0xFF0E0E10)
     val MapWater = Color(0xFF0B1A2A)
     val MapPark = Color(0xFF14201A)
-    val MapBuilding = Color(0xFF17171C)
-    val MapRoadMinor = Color(0xFF3A3A42)
-    val MapRoadMajor = Color(0xFF5A5A63)
-    val MapLandLight = Color(0xFFF2F2F2)
+    val MapBuilding = Color(0xFF26262E)
+    val MapBuildingEdge = Color(0xFF3A3A45)
+    val MapRoadMinor = Color(0xFF6A6A76)
+    val MapRoadMajor = Color(0xFFA0A0AC)
+    val MapLandLight = Color(0xFFECECEC)
     val MapWaterLight = Color(0xFFB9D3EA)
     val MapParkLight = Color(0xFFD4E8D0)
-    val MapBuildingLight = Color(0xFFE0E0E0)
+    val MapBuildingLight = Color(0xFFD3CFC8)
+    val MapBuildingEdgeLight = Color(0xFFB5B0A8)
     val MapRoadMinorLight = Color(0xFFFFFFFF)
-    val MapRoadMajorLight = Color(0xFFBDBDBD)
+    val MapRoadMajorLight = Color(0xFFFFD98A)
+    val MapRoadMinorEdgeLight = Color(0xFFA8A8A8)
+    val MapRoadMajorEdgeLight = Color(0xFFC79A3A)
     val GradeEasy = Color(0xFFFFF0C2)
     val GradeModerate = Color(0xFFFFE08A)
     val GradeHard = Color(0xFFFFB020)
@@ -163,6 +171,7 @@ private val DarkMapColors = MapColors(
     water = Palette.MapWater,
     park = Palette.MapPark,
     building = Palette.MapBuilding,
+    buildingEdge = Palette.MapBuildingEdge,
     roadMinor = Palette.MapRoadMinor,
     roadMajor = Palette.MapRoadMajor,
 )
@@ -172,8 +181,11 @@ private val LightMapColors = MapColors(
     water = Palette.MapWaterLight,
     park = Palette.MapParkLight,
     building = Palette.MapBuildingLight,
+    buildingEdge = Palette.MapBuildingEdgeLight,
     roadMinor = Palette.MapRoadMinorLight,
     roadMajor = Palette.MapRoadMajorLight,
+    roadMinorEdge = Palette.MapRoadMinorEdgeLight,
+    roadMajorEdge = Palette.MapRoadMajorEdgeLight,
 )
 
 private val ZoneColors = persistentListOf(
