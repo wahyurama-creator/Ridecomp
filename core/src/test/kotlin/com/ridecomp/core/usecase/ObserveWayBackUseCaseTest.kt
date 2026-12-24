@@ -88,15 +88,15 @@ class ObserveWayBackUseCaseTest {
     }
 
     @Test
-    fun `leaving the way looks for a new one, not more often than every ten seconds`() = runTest {
+    fun `leaving the way looks for a new one, not more often than every three seconds`() = runTest {
         val id = saveRoute()
         observe().test {
             controller.live.value = ride(id, 700.0, 1000.0, nowMs = 0)
             assertNotNull(expectMostRecentItem())
             // Past the turn at 1300 m.
-            controller.live.value = ride(id, 700.0, 1370.0, nowMs = 5_000)
+            controller.live.value = ride(id, 700.0, 1370.0, nowMs = 2_000)
             assertNull(expectMostRecentItem())
-            controller.live.value = ride(id, 700.0, 1380.0, nowMs = 10_000)
+            controller.live.value = ride(id, 700.0, 1380.0, nowMs = 3_000)
             assertEquals(380.0, assertNotNull(expectMostRecentItem()).distanceM, 5.0)
         }
         // The roads read first are used again.

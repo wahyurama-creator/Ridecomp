@@ -32,8 +32,8 @@ public object WayBackConfig {
     /** This far from the way back it no longer fits and a new one is looked for. */
     internal const val OFF_WAY_M = 40.0
 
-    /** Least time between two searches. */
-    internal const val SEARCH_INTERVAL_MS = 10L * Units.MS_PER_SECOND
+    /** Least time between two searches; shorter than riding [OFF_WAY_M] takes, or the line would blink. */
+    internal const val SEARCH_INTERVAL_MS = 3L * Units.MS_PER_SECOND
 
     /** Nothing left to show. */
     internal const val ARRIVED_M = 5.0
