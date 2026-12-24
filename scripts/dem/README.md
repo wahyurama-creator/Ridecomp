@@ -10,3 +10,6 @@ Jalankan dari folder kosong di luar repo yang berisi folder `data/`:
 - `data/ew.json`: Overpass, `[out:json];way["highway"~"^(trunk|primary|secondary)$"]["name"~"^Jalan (Jenderal Sudirman|Jendral Sudirman|Urip Sumoharjo|Laksda Adisucipto|Raya Solo.*|Solo.*|Pangeran Diponegoro|Kyai Mojo)$"](-7.80,110.34,-7.76,110.45);out geom;`
 
 `size.js` mengukur ukuran paket, `roads.js` jalan menanjak, `bridges.js` jembatan dan GPS yang meleset.
+
+`ride.js` membandingkan tanjakan satu ride (FIT) dengan data ketinggian: `node ride.js ride.fit [km awal] [km akhir]`. Petaknya bernama `data/S07.tif`,
+`data/S08.tif`, dst. (bujur 110). File ride tidak di-commit.
