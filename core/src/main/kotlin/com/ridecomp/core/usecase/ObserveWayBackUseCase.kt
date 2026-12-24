@@ -10,9 +10,11 @@ import com.ridecomp.core.engine.wayback.WayPath
 import com.ridecomp.core.model.BatteryMode
 import com.ridecomp.core.repository.RouteRepository
 import com.ridecomp.core.source.DispatcherProvider
+import com.ridecomp.core.source.Logger
 import com.ridecomp.core.source.RideController
 import com.ridecomp.core.source.RoadTileSource
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -27,6 +29,7 @@ public class ObserveWayBackUseCase(
     private val routes: RouteRepository,
     private val roads: RoadTileSource,
     private val dispatchers: DispatcherProvider,
+    private val logger: Logger,
 ) {
     public operator fun invoke(): Flow<WayBack?> = flow {
         var guide: Guide? = null
@@ -44,6 +47,10 @@ public class ObserveWayBackUseCase(
                 emit(current.wayFor(live))
             }
         }
+    }.catch { error ->
+        // Only an extra: whatever goes wrong here must not end the ride screen.
+        logger.warn(TAG, error) { "Way back failed" }
+        emit(null)
     }.distinctUntilChanged().flowOn(dispatchers.default)
 
     /** One stretch off the route. */
@@ -51,6 +58,7 @@ public class ObserveWayBackUseCase(
         private var finder: WayBackFinder? = null
         private var path: WayPath? = null
         private var searchedAtMs: Long? = null
+        private var shown: WayBack? = null
 
         suspend fun wayFor(live: LiveRide): WayBack? {
             val latDeg = live.latDeg
@@ -59,12 +67,17 @@ public class ObserveWayBackUseCase(
         }
 
         private suspend fun wayFrom(latDeg: Double, lonDeg: Double, live: LiveRide): WayBack? {
-            val rest = path?.rest(latDeg, lonDeg)
-            if (rest != null) return rest.way
             val isDue = searchedAtMs?.let { live.nowMs - it >= WayBackConfig.SEARCH_INTERVAL_MS } ?: true
-            if (isDue) searchedAtMs = live.nowMs
-            path = if (isDue) search(latDeg, lonDeg, live) else null
-            return path?.rest(latDeg, lonDeg)?.way
+            var rest = path?.rest(latDeg, lonDeg)
+            if (rest == null && isDue) {
+                searchedAtMs = live.nowMs
+                path = search(latDeg, lonDeg, live)
+                rest = path?.rest(latDeg, lonDeg)
+                shown = null
+            }
+            // Off the way and too early for a new search: the old one stays, or the line would blink.
+            if (rest != null) shown = rest.way
+            return shown
         }
 
         private suspend fun search(latDeg: Double, lonDeg: Double, live: LiveRide): WayPath? {
@@ -74,5 +87,9 @@ public class ObserveWayBackUseCase(
             finder = ready
             return ready?.find(latDeg, lonDeg, route, progress.distanceAlongM)
         }
+    }
+
+    private companion object {
+        const val TAG = "WayBack"
     }
 }

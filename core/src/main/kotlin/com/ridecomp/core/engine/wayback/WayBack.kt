@@ -44,10 +44,20 @@ internal class WayBackFinder private constructor(
         private val xs = DoubleArray(points.size) { plane.x(points[it].lonDeg) }
         private val ys = DoubleArray(points.size) { plane.y(points[it].latDeg) }
 
+        private val columns = around(xs)
+        private val rows = around(ys)
+
         val isEmpty: Boolean get() = points.size < 2
+
+        private fun around(values: DoubleArray): ClosedFloatingPointRange<Double> {
+            val from = (values.minOrNull() ?: 0.0) - WayBackConfig.ON_ROUTE_M
+            val to = (values.maxOrNull() ?: 0.0) + WayBackConfig.ON_ROUTE_M
+            return from..to
+        }
 
         /** How far ahead on the route this place is; null when it is not on it. */
         fun metersAheadAt(x: Double, y: Double): Double? {
+            if (x !in columns || y !in rows) return null
             var ahead: Double? = null
             for (i in 1..points.lastIndex) {
                 val part = partNearest(x, y, xs[i - 1], ys[i - 1], xs[i], ys[i])
@@ -76,7 +86,7 @@ internal class WayBackFinder private constructor(
             val pieces = plane.tilesAround(x, y, radiusM).flatMap { (tileX, tileY) ->
                 tiles.tile(tileX, tileY)?.let { plane.pieces(tileX, tileY, RoadTile.roads(it)) }.orEmpty()
             }
-            return WayBackFinder(plane, RoadJoiner(pieces).join(), x, y, radiusM)
+            return WayBackFinder(plane, RoadJoiner(pieces.take(WayBackConfig.MAX_PIECES)).join(), x, y, radiusM)
         }
     }
 }

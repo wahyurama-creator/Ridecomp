@@ -156,7 +156,9 @@ private class PieceGrid(private val pieces: List<RoadPiece>) {
             }
         }
         cells.forEach { (cell, inside) ->
-            forEachPairOf(inside) { i, j -> if (firstShared(i, j, width) == cell) action(i, j) }
+            if (inside.size <= WayBackConfig.MAX_PIECES_PER_SQUARE) {
+                forEachPairOf(inside) { i, j -> if (firstShared(i, j, width) == cell) action(i, j) }
+            }
         }
     }
 

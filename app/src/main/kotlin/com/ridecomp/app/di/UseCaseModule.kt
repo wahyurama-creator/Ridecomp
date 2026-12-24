@@ -296,7 +296,7 @@ val useCaseModule = module {
     factory { GetRouteGuidanceUseCase(get(), get()) }
     factory { ObserveOfflineMapsUseCase(get()) }
     factory { ObserveMapTilesUseCase(get(), get(), get()) }
-    factory { ObserveWayBackUseCase(get(), get(), get(), get()) }
+    factory { ObserveWayBackUseCase(get(), get(), get(), get(), get()) }
     factory { GetMapCacheInfoUseCase(get(), get()) }
     factory { SetMapCacheLimitUseCase(get()) }
     factory { ClearMapCacheUseCase(get(), get()) }

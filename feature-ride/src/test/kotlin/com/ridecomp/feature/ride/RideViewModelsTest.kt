@@ -51,6 +51,7 @@ import com.ridecomp.core.testing.FakeTrainingPlanRepository
 import com.ridecomp.core.testing.FakeWeatherRepository
 import com.ridecomp.core.testing.FakeWeatherSource
 import com.ridecomp.core.testing.FakeWorkoutRepository
+import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
@@ -487,4 +488,5 @@ private fun noWayBack(controller: FakeRideController) = ObserveWayBackUseCase(
     FakeRouteRepository(),
     FakeRoadTileSource(),
     TestDispatcherProvider(UnconfinedTestDispatcher()),
+    RecordingLogger(),
 )

@@ -32,8 +32,13 @@ public object WayBackConfig {
     /** This far from the way back it no longer fits and a new one is looked for. */
     internal const val OFF_WAY_M = 40.0
 
-    /** Least time between two searches; shorter than riding [OFF_WAY_M] takes, or the line would blink. */
+    /** Least time between two searches. */
     internal const val SEARCH_INTERVAL_MS = 3L * Units.MS_PER_SECOND
+
+    /** Caps for damaged or hostile map files (SEC-IN-01); the densest city stays far below them. */
+    internal const val MAX_NUMBERS_PER_TILE = 400_000
+    internal const val MAX_PIECES = 200_000
+    internal const val MAX_PIECES_PER_SQUARE = 1_000
 
     /** Nothing left to show. */
     internal const val ARRIVED_M = 5.0

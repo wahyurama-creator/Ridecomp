@@ -69,7 +69,9 @@ internal object RoadTile {
                 else -> reader.skip()
             }
         }
-        return if (name == ROADS && extent > 0) {
+        // Every corner takes at least two bytes.
+        val isPlausible = extent > 0 && features.sumOf { it.remaining } <= WayBackConfig.MAX_NUMBERS_PER_TILE
+        return if (name == ROADS && isPlausible) {
             features.flatMap { feature(it, keys, values, extent.toDouble()) }
         } else {
             emptyList()

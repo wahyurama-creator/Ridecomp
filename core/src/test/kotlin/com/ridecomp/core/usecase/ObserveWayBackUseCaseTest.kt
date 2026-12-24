@@ -5,6 +5,7 @@ import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.route.NewRoute
 import com.ridecomp.core.engine.route.RoutePoint
 import com.ridecomp.core.engine.route.RouteProgress
+import com.ridecomp.core.engine.wayback.RoadTiles
 import com.ridecomp.core.engine.wayback.TestRoad
 import com.ridecomp.core.engine.wayback.Town
 import com.ridecomp.core.model.BatteryMode
@@ -12,6 +13,7 @@ import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeRoadTileSource
 import com.ridecomp.core.testing.FakeRouteRepository
+import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,8 +37,9 @@ class ObserveWayBackUseCaseTest {
             TestRoad(700 to 1300, 1000 to 1300),
         ),
     )
+    private val logger = RecordingLogger()
     private val observe =
-        ObserveWayBackUseCase(controller, routes, roads, TestDispatcherProvider(UnconfinedTestDispatcher()))
+        ObserveWayBackUseCase(controller, routes, roads, TestDispatcherProvider(UnconfinedTestDispatcher()), logger)
 
     private suspend fun saveRoute(): Long = routes.save(
         NewRoute(
@@ -93,9 +96,9 @@ class ObserveWayBackUseCaseTest {
         observe().test {
             controller.live.value = ride(id, 700.0, 1000.0, nowMs = 0)
             assertNotNull(expectMostRecentItem())
-            // Past the turn at 1300 m.
+            // Past the turn at 1300 m: the old way stays until the next search.
             controller.live.value = ride(id, 700.0, 1370.0, nowMs = 2_000)
-            assertNull(expectMostRecentItem())
+            expectNoEvents()
             controller.live.value = ride(id, 700.0, 1380.0, nowMs = 3_000)
             assertEquals(380.0, assertNotNull(expectMostRecentItem()).distanceM, 5.0)
         }
@@ -113,6 +116,28 @@ class ObserveWayBackUseCaseTest {
             roads.tiles = null
             controller.live.value = ride(id, 700.0, 1000.0, nowMs = 1_000)
             controller.live.value = ride(id, 700.0, 1010.0, nowMs = 2_000)
+            expectNoEvents()
+        }
+        assertEquals(1, roads.reads)
+    }
+
+    @Test
+    fun `a failure while reading the roads ends the way, not the ride`() = runTest {
+        val id = saveRoute()
+        roads.tiles = RoadTiles { _, _ -> error("Damaged") }
+        observe().test {
+            assertNull(awaitItem())
+            controller.live.value = ride(id, 700.0, 1000.0, nowMs = 0)
+            awaitComplete()
+        }
+        assertEquals(1, logger.entries.size)
+    }
+
+    @Test
+    fun `a route without points has no way back`() = runTest {
+        observe().test {
+            assertNull(awaitItem())
+            controller.live.value = ride(routeId = 99, 700.0, 1000.0, nowMs = 0)
             expectNoEvents()
         }
         assertEquals(1, roads.reads)

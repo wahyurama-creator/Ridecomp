@@ -80,7 +80,7 @@ public class PmTilesReader private constructor(private val bytes: FileBytes, pri
     /** Entries sorted by tile id; a run of 0 points to another directory. */
     private class Directory(reader: ProtoReader) {
         private val size = reader.varint().toInt().also {
-            if (it !in 0..reader.remaining) throw TileFormatException("Bad directory")
+            if (it !in 0..reader.remaining / NUMBERS_PER_ENTRY) throw TileFormatException("Bad directory")
         }
         val ids = LongArray(size)
         val runs = LongArray(size)
@@ -121,6 +121,9 @@ public class PmTilesReader private constructor(private val bytes: FileBytes, pri
         private const val COMPRESSION_NONE = 1
         private const val COMPRESSION_GZIP = 2
         private const val MAX_DEPTH = 3
+
+        /** Each takes at least one byte. */
+        private const val NUMBERS_PER_ENTRY = 4
         private const val MAX_PACKED_BYTES = 4L * 1024 * 1024
         private const val MAX_UNPACKED_BYTES = 16 * 1024 * 1024
         private const val BUFFER_BYTES = 16 * 1024
