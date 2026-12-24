@@ -408,7 +408,7 @@ val useCaseModule = module {
     factory { EvaluateBestEffortsUseCase(get(), get(), get()) }
     factory { BestEffortsStep(get(), get(), get()) }
     factory { CorrectRideClimbUseCase(get(), get(), get()) }
-    factory { RecalculateRideClimbUseCase(get(), get(), get(), get()) }
+    factory { RecalculateRideClimbUseCase(get(), get(), get(), get(), get()) }
     factory { ObserveClimbDataUseCase(get()) }
     // Singles: one request channel and one mutex keep a single analysis running at a time.
     single { AnalysisRequests() }

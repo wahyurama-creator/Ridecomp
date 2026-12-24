@@ -15,11 +15,10 @@ import com.ridecomp.core.testing.FakePressureSource
 import com.ridecomp.core.testing.FakeTerrainSource
 import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 
@@ -47,7 +46,7 @@ class ClimbUseCasesTest {
         correct(hasBarometer),
     )
 
-    private val recalculate = RecalculateRideClimbUseCase(activities, readTrack, correct(), records)
+    private val recalculate = RecalculateRideClimbUseCase(activities, readTrack, correct(), records, RecordingLogger())
 
     /** 4 km north with a climb of 312 m by GPS. */
     private fun ride() {
@@ -95,8 +94,8 @@ class ClimbUseCasesTest {
         assertEquals(GPS.ascentM, stored().totals.ascentM)
         assertNull(stored().gpsClimb)
 
-        assertTrue(recalculate(ID))
-        assertTrue(recalculate(ID))
+        assertEquals(ClimbRecalculation.DONE, recalculate(ID))
+        assertEquals(ClimbRecalculation.DONE, recalculate(ID))
         assertEquals(95.0, stored().totals.ascentM, 0.5)
         assertEquals(GPS, stored().gpsClimb)
         assertEquals(stored().totals.ascentM, climbRecord())
@@ -109,13 +108,25 @@ class ClimbUseCasesTest {
         analyze(hasBarometer = true)()
         assertEquals(GPS.ascentM, climbRecord())
         terrain.heights = null
-        assertFalse(recalculate(ID))
+        assertEquals(ClimbRecalculation.OUTSIDE_DATA, recalculate(ID))
         terrain.heights = TerrainHeights { latDeg, _ -> if (latDeg > START_LAT + 0.01) null else 10.0 }
-        assertFalse(recalculate(ID))
+        assertEquals(ClimbRecalculation.OUTSIDE_DATA, recalculate(ID))
 
         assertEquals(GPS.ascentM, stored().totals.ascentM)
         assertNull(stored().gpsClimb)
-        assertFalse(recalculate(ID + 1))
+        assertEquals(ClimbRecalculation.FAILED, recalculate(ID + 1))
+    }
+
+    @Test
+    fun `unreadable climb data costs a new ride nothing but the correction`() = runTest(dispatcher) {
+        ride()
+        terrain.heights = TerrainHeights { _, _ -> throw IOException("disk") }
+
+        analyze()()
+
+        assertEquals(GPS.ascentM, climbRecord())
+        assertNull(stored().gpsClimb)
+        assertEquals(ClimbRecalculation.FAILED, recalculate(ID))
     }
 
     private companion object {

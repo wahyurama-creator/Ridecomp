@@ -20,6 +20,7 @@ import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeRidePositionRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeTerrainSource
+import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.BestEffortsStep
 import com.ridecomp.core.usecase.CorrectRideClimbUseCase
@@ -87,5 +88,6 @@ internal fun recalculateClimb(
         ReadRideTrackUseCase(repository, dispatchers),
         CorrectRideClimbUseCase(terrain, FakeActivityAnalysisRepository(repository), FakePressureSource()),
         BestEffortsStep(efforts, EvaluateBestEffortsUseCase(efforts, kindOf, dispatchers), kindOf),
+        RecordingLogger(),
     )
 }

@@ -37,6 +37,7 @@ import com.ridecomp.core.testing.FakeTrainingRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.AnalysisSectionKind
 import com.ridecomp.core.usecase.AnalysisStatKind
+import com.ridecomp.core.usecase.ClimbRecalculation
 import com.ridecomp.core.usecase.DeleteActivityUseCase
 import com.ridecomp.core.usecase.DismissTipUseCase
 import com.ridecomp.core.usecase.EstimateFtpUseCase
@@ -173,12 +174,13 @@ class HistoryViewModelsTest {
         elevation.add("elevation-jawa-tengah", 1_000)
         assertEquals(true, state.value.climbData?.isStored)
         viewModel.onEvent(ActivityDetailUiEvent.RecalculateClimb)
-        assertTrue(state.value.isClimbDataShort)
+        assertEquals(ClimbRecalculation.OUTSIDE_DATA, state.value.climbResult)
         assertEquals(312.0, state.value.ascent())
 
         terrain.heights = TerrainHeights { _, _ -> 50.0 }
         viewModel.onEvent(ActivityDetailUiEvent.RecalculateClimb)
-        assertFalse(state.value.isClimbDataShort || state.value.isClimbCalculating)
+        assertFalse(state.value.isClimbCalculating)
+        assertEquals(ClimbRecalculation.DONE, state.value.climbResult)
         assertEquals(0.0, state.value.ascent())
         assertEquals(312.0, state.value.activity?.gpsClimb?.ascentM)
     }

@@ -12,8 +12,28 @@ import kotlinx.coroutines.flow.Flow
 /** Row of [ActivityDao.observeTotalsSince]. */
 data class PeriodTotalsRow(val rides: Int, val distanceM: Double, val ascentM: Double)
 
+/**
+ * Changes to a saved ride, column by column: writing the whole row back would undo what another change (the
+ * climb correction, a rename, an export) wrote meanwhile.
+ */
+interface SavedRideEdits {
+    @Query("UPDATE ${DbNames.TABLE_ACTIVITIES} SET name = :name WHERE id = :id")
+    suspend fun setName(id: Long, name: String)
+
+    @Query("UPDATE ${DbNames.TABLE_ACTIVITIES} SET fit_path = :fitPath, fit_exported_at = :atMs WHERE id = :id")
+    suspend fun setFitExported(id: Long, fitPath: String, atMs: Long)
+
+    /** The terrain's climb becomes the ride's; a second run keeps the first GPS numbers (T27.3c). */
+    @Query(
+        "UPDATE ${DbNames.TABLE_ACTIVITIES} SET gps_ascent_m = COALESCE(gps_ascent_m, ascent_m), " +
+            "gps_descent_m = COALESCE(gps_descent_m, descent_m), ascent_m = :ascentM, descent_m = :descentM " +
+            "WHERE id = :id",
+    )
+    suspend fun setTerrainClimb(id: Long, ascentM: Double, descentM: Double)
+}
+
 @Dao
-interface ActivityDao {
+interface ActivityDao : SavedRideEdits {
     @Insert
     suspend fun insert(activity: ActivityEntity): Long
 
@@ -99,14 +119,6 @@ interface ActivityDao {
 
     @Query("UPDATE ${DbNames.TABLE_ACTIVITIES} SET analysis_version = :version WHERE analysis_version > :version")
     suspend fun lowerAnalysisVersion(version: Int)
-
-    /** In one statement, so a rename meanwhile is not lost; a second run keeps the first GPS numbers (T27.3c). */
-    @Query(
-        "UPDATE ${DbNames.TABLE_ACTIVITIES} SET gps_ascent_m = COALESCE(gps_ascent_m, ascent_m), " +
-            "gps_descent_m = COALESCE(gps_descent_m, descent_m), ascent_m = :ascentM, descent_m = :descentM " +
-            "WHERE id = :id",
-    )
-    suspend fun setTerrainClimb(id: Long, ascentM: Double, descentM: Double)
 
     /** Deletes the ride; track points, events and laps follow through `ON DELETE CASCADE`. */
     @Query("DELETE FROM ${DbNames.TABLE_ACTIVITIES} WHERE id = :id")

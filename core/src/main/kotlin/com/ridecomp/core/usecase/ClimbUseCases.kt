@@ -7,11 +7,15 @@ import com.ridecomp.core.engine.track.RideTrack
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.repository.ActivityAnalysisRepository
 import com.ridecomp.core.repository.ActivityRepository
+import com.ridecomp.core.source.Logger
 import com.ridecomp.core.source.PressureSource
 import com.ridecomp.core.source.TerrainSource
+import com.ridecomp.core.util.runCatchingCancellable
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /**
  * Replaces a ride's climb and descent from GPS with those of the terrain under it (T27.3c, D-252), keeping the
@@ -38,19 +42,44 @@ public fun Activity.withTerrainClimb(climb: TerrainClimb): Activity = copy(
     gpsClimb = gpsClimb ?: TerrainClimb(totals.ascentM, totals.descentM),
 )
 
-/** "Hitung ulang tanjakan" on a saved ride: corrects it and its climb record. False when that was not possible. */
+/** How "Hitung ulang tanjakan" ended; the ride is changed only by [DONE]. */
+public enum class ClimbRecalculation {
+    DONE,
+
+    /** Part of the ride has no stored heights: more climb data helps. */
+    OUTSIDE_DATA,
+
+    /** The files or the ride could not be read, or the track is too long: more climb data does not help. */
+    FAILED,
+}
+
+/** "Hitung ulang tanjakan" on a saved ride: corrects it and its climb record. */
 public class RecalculateRideClimbUseCase(
     private val activities: ActivityRepository,
     private val readTrack: ReadRideTrackUseCase,
     private val correct: CorrectRideClimbUseCase,
     private val records: BestEffortsStep,
+    private val logger: Logger,
 ) {
-    public suspend operator fun invoke(activityId: Long): Boolean {
-        val activity = activities.get(activityId) ?: return false
+    /** Goes on when the rider leaves the screen: the record must not stay behind the ride. */
+    public suspend operator fun invoke(activityId: Long): ClimbRecalculation = withContext(NonCancellable) {
+        runCatchingCancellable { recalculate(activityId) }.getOrElse { error ->
+            logger.error(TAG, error) { "Climb of ride $activityId not worked out" }
+            ClimbRecalculation.FAILED
+        }
+    }
+
+    private suspend fun recalculate(activityId: Long): ClimbRecalculation {
+        val activity = activities.get(activityId)
         val track = readTrack(activityId)
+        if (activity == null || track.isFull) return ClimbRecalculation.FAILED
         val corrected = correct(activity, track)
         corrected?.let { records.analyze(it, track) }
-        return corrected != null
+        return if (corrected == null) ClimbRecalculation.OUTSIDE_DATA else ClimbRecalculation.DONE
+    }
+
+    private companion object {
+        const val TAG = "RideClimb"
     }
 }
 

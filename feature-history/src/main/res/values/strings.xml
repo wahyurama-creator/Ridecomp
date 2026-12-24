@@ -117,6 +117,7 @@
     <string name="detail_climb_download_here">%1$s · %2$s, then work it out here</string>
     <string name="detail_climb_download_more">Choose a province on the Maps screen</string>
     <string name="detail_climb_outside">Could not be worked out: part of the ride is outside the climb data on this phone. Also download the other provinces you rode through. The ride is unchanged.</string>
+    <string name="detail_climb_failed">Could not be worked out this time. The ride is unchanged.</string>
     <string name="detail_info_heart_rate">From the heart rate sensor connected during the ride. A gap in the chart means the sensor dropped out for a while.</string>
     <string name="detail_info_power">From a power meter or smart trainer. NP (normalized power) weighs the hard efforts more, so it is closer to how hard the ride felt than the plain average.</string>
     <string name="detail_info_cadence">Pedal turns per minute. The average counts only while pedaling; coasting is left out.</string>

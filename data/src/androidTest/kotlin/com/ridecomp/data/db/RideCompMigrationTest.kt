@@ -346,8 +346,7 @@ class RideCompMigrationTest {
                 assertEquals(5, cursor.getInt(0))
             }
 
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val db = Room.databaseBuilder(context, RideCompDatabase::class.java, TEST_DB_16).build()
+        val db = openLatest(TEST_DB_16)
         val rides = RouteRideRepositoryImpl(db.activityDao())
         val unmeasured = rides.finishedOnRoute(routeId = 7, minDistanceM = 9500.0).single()
         rides.saveRouteTime(1, 42_000)
@@ -372,18 +371,26 @@ class RideCompMigrationTest {
         }
         helper.runMigrationsAndValidate(TEST_DB_17, 17, true, RideCompMigrations.MIGRATION_16_17).close()
 
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val db = Room.databaseBuilder(context, RideCompDatabase::class.java, TEST_DB_17).build()
+        val db = openLatest(TEST_DB_17)
         val before = db.activityDao().getById(1)
         db.activityDao().setTerrainClimb(1, ascentM = 119.0, descentM = 118.0)
         db.activityDao().setTerrainClimb(1, ascentM = 120.0, descentM = 121.0)
+        db.activityDao().setName(1, "Renamed")
+        db.activityDao().setFitExported(1, "ride.fit", atMs = 9)
         val after = db.activityDao().getById(1)
         db.close()
         assertEquals(listOf(312.0, 305.0, null), listOf(before?.ascentM, before?.descentM, before?.gpsAscentM))
         assertEquals(listOf(120.0, 121.0), listOf(after?.ascentM, after?.descentM))
         assertEquals(listOf(312.0, 305.0), listOf(after?.gpsAscentM, after?.gpsDescentM))
-        assertEquals("Ride", after?.name)
+        assertEquals(listOf("Renamed", "ride.fit", 9L), listOf(after?.name, after?.fitPath, after?.fitExportedAt))
     }
+
+    /** Opens a migrated database with the DAOs of the newest version, whatever version the test went to. */
+    private fun openLatest(name: String): RideCompDatabase = Room.databaseBuilder(
+        InstrumentationRegistry.getInstrumentation().targetContext,
+        RideCompDatabase::class.java,
+        name,
+    ).apply { RideCompMigrations.ALL.forEach { addMigrations(it) } }.build()
 
     /** Road (id 1) and MTB (id 3), as seeded on a real install. */
     private fun SupportSQLiteDatabase.insertProfiles() {
@@ -399,11 +406,7 @@ class RideCompMigrationTest {
     fun all_migrations_open_on_latest_schema() {
         helper.createDatabase(TEST_DB_ALL, 1).close()
 
-        Room.databaseBuilder(
-            InstrumentationRegistry.getInstrumentation().targetContext,
-            RideCompDatabase::class.java,
-            TEST_DB_ALL,
-        ).apply { RideCompMigrations.ALL.forEach { addMigrations(it) } }.build().apply {
+        openLatest(TEST_DB_ALL).apply {
             openHelper.writableDatabase.close()
             close()
         }

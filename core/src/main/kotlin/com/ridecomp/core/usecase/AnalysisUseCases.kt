@@ -152,7 +152,7 @@ public class AnalyzeActivitiesUseCase(
             val track = readTrack(activity.id)
             // Only a ride just saved: older ones change when the rider asks for it (D-252). First, as the
             // records count the climb.
-            val ride = if (doneVersion == 0) correctClimb(activity, track) ?: activity else activity
+            val ride = if (doneVersion == 0) corrected(activity, track) else activity
             steps.filter { it.version > doneVersion }.forEach { it.analyze(ride, track) }
         }.onFailure { error -> logger.error(TAG, error) { "Analysis failed for ride ${activity.id}; skipped" } }
         // A segment created meanwhile: stop before the asked step so the ride is picked up again. The
@@ -161,6 +161,12 @@ public class AnalyzeActivitiesUseCase(
             ?: AnalysisConfig.VERSION
         analysis.markAnalyzed(activity.id, reached, expectedVersion = doneVersion)
     }
+
+    /** Unreadable climb data must not cost the ride its records. */
+    private suspend fun corrected(activity: Activity, track: RideTrack): Activity =
+        runCatchingCancellable { correctClimb(activity, track) }
+            .onFailure { error -> logger.error(TAG, error) { "Climb of ride ${activity.id} not corrected" } }
+            .getOrNull() ?: activity
 
     private companion object {
         const val TAG = "Analysis"

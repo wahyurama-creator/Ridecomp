@@ -16,6 +16,7 @@ import com.ridecomp.core.usecase.AnalysisSectionKind
 import com.ridecomp.core.usecase.AnalysisStatKind
 import com.ridecomp.core.usecase.ChartPoint
 import com.ridecomp.core.usecase.ClimbData
+import com.ridecomp.core.usecase.ClimbRecalculation
 import com.ridecomp.core.usecase.ComparableRides
 import com.ridecomp.core.usecase.DeleteActivityUseCase
 import com.ridecomp.core.usecase.DismissTipUseCase
@@ -102,8 +103,8 @@ data class ActivityDetailUiState(
     /** Climb data where the ride started (T27.3c); null without GPS, outside the provinces or not needed. */
     val climbData: ClimbData? = null,
     val isClimbCalculating: Boolean = false,
-    /** Part of the ride lies outside the stored climb data; until other data is stored. */
-    val isClimbDataShort: Boolean = false,
+    /** How the last recalculation ended; null before it and once other climb data is stored. */
+    val climbResult: ClimbRecalculation? = null,
 ) {
     val hasHeartRate: Boolean get() = sections.any { it.kind == AnalysisSectionKind.HEART_RATE }
 
@@ -259,7 +260,7 @@ class ActivityDetailViewModel(
             viewModelScope.launch {
                 val start = uiState.mapNotNull { it.route.firstOrNull() }.first()
                 useCases.observeClimbData(start.latDeg, start.lonDeg).collect { data ->
-                    updateState { copy(climbData = data, isClimbDataShort = false) }
+                    updateState { copy(climbData = data, climbResult = null) }
                 }
             }
         }
@@ -301,8 +302,8 @@ class ActivityDetailViewModel(
         if (uiState.value.isClimbCalculating) return
         updateState { copy(isClimbCalculating = true) }
         viewModelScope.launch {
-            val isCorrected = recalculateClimb(activityId)
-            updateState { copy(isClimbCalculating = false, isClimbDataShort = !isCorrected) }
+            val result = recalculateClimb(activityId)
+            updateState { copy(isClimbCalculating = false, climbResult = result) }
         }
     }
 

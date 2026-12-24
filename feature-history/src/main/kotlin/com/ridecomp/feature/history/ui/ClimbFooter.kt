@@ -20,10 +20,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import com.ridecomp.core.engine.map.MapBounds
 import com.ridecomp.core.engine.map.MapPackFile
 import com.ridecomp.core.engine.map.MapRegion
 import com.ridecomp.core.usecase.ClimbData
+import com.ridecomp.core.usecase.ClimbRecalculation
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.history.R
 import com.ridecomp.feature.history.viewmodel.ActivityDetailUiState
@@ -43,6 +47,7 @@ internal fun ClimbFooter(
 ) {
     val gps = state.activity?.gpsClimb
     val data = state.climbData
+    val isDataShort = state.climbResult == ClimbRecalculation.OUTSIDE_DATA
     val text = when {
         gps != null -> stringResource(
             R.string.detail_ascent_terrain,
@@ -50,7 +55,8 @@ internal fun ClimbFooter(
             "${format.elevation(gps.descentM)} ${format.elevationUnit}",
         )
         !state.isAscentEstimated -> return
-        state.isClimbDataShort -> stringResource(R.string.detail_climb_outside)
+        isDataShort -> stringResource(R.string.detail_climb_outside)
+        state.climbResult == ClimbRecalculation.FAILED -> stringResource(R.string.detail_climb_failed)
         else -> stringResource(R.string.detail_ascent_estimated)
     }
     Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
@@ -59,7 +65,7 @@ internal fun ClimbFooter(
             gps != null || data == null -> Unit
             state.isClimbCalculating ->
                 ClimbAction(stringResource(R.string.detail_climb_calculating), UiR.drawable.ic_mountain, null)
-            state.isClimbDataShort -> ClimbAction(
+            isDataShort -> ClimbAction(
                 stringResource(R.string.detail_climb_download),
                 UiR.drawable.ic_download,
                 onOpenMaps,
@@ -89,7 +95,10 @@ private fun ClimbAction(title: String, iconRes: Int, onClick: (() -> Unit)?, sub
     Surface(
         onClick = onClick ?: {},
         enabled = isEnabled,
-        modifier = Modifier.fillMaxWidth().heightIn(min = RideCompDimens.touchTargetMin),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = RideCompDimens.touchTargetMin)
+            .semantics { role = Role.Button },
         shape = RoundedCornerShape(RideCompDimens.cornerRadiusSmall),
         color = Color.Transparent,
         border = BorderStroke(RideCompDimens.borderThin, if (isEnabled) colors.accent else colors.divider),
@@ -131,7 +140,7 @@ private fun ClimbFooterPreview() {
                 state,
                 state.copy(climbData = ClimbData(region, true, emptySet())),
                 state.copy(isClimbCalculating = true),
-                state.copy(isClimbDataShort = true),
+                state.copy(climbResult = ClimbRecalculation.OUTSIDE_DATA),
             ).forEach { ClimbFooter(it, UnitFormatter(it.unitSystem), onRecalculate = {}, onOpenMaps = {}) }
         }
     }

@@ -116,6 +116,7 @@
     <string name="detail_climb_download_here">%1$s · %2$s, lalu hitung ulang di sini</string>
     <string name="detail_climb_download_more">Pilih provinsi di layar Peta</string>
     <string name="detail_climb_outside">Belum bisa dihitung ulang: sebagian jalur di luar data yang tersimpan. Unduh juga data provinsi yang dilewati. Angka ride tidak berubah.</string>
+    <string name="detail_climb_failed">Kali ini gagal dihitung ulang. Angka ride tidak berubah.</string>
     <string name="detail_info_heart_rate">Dari sensor detak jantung yang tersambung saat ride. Celah pada grafik berarti sensor sempat terputus.</string>
     <string name="detail_info_power">Dari power meter atau smart trainer. NP (normalized power) memberi bobot lebih pada usaha berat, sehingga lebih mendekati beratnya ride yang terasa daripada rata-rata biasa.</string>
     <string name="detail_info_cadence">Putaran pedal per menit. Rata-rata dihitung hanya saat mengayuh; saat meluncur tidak ikut.</string>

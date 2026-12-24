@@ -75,9 +75,6 @@ class AndroidElevationPackStore(
             } else {
                 use { latDeg, lonDeg -> packs.firstNotNullOfOrNull { it.heightM(latDeg, lonDeg) } }
             }
-        } catch (error: IOException) {
-            logger.warn(TAG, error) { "Elevation packs unreadable" }
-            null
         } finally {
             files.forEach { it.close() }
         }
