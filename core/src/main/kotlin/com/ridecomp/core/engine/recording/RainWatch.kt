@@ -20,7 +20,7 @@ public class RainWatch(private val isEnabled: Boolean) {
     private var alert: RainAlert? = null
     private var forecast: WeatherForecast? = null
 
-    /** The forecast was old when it was handed over: there is no newer one. */
+    /** The forecast is old, but there is no newer one: no reply, or none asked for on a low battery. */
     private var isNewestKnown = false
     private var nextLookAtMs = 0L
     private var nextRequestAtMs = 0L
@@ -37,6 +37,8 @@ public class RainWatch(private val isEnabled: Boolean) {
         if (hasFired) return
         this.forecast = forecast
         isNewestKnown = !forecast.isFresh(nowMs)
+        // One from before the ride may be nearly an hour old: ask again as soon as it is.
+        if (!isNewestKnown) nextRequestAtMs = minOf(nextRequestAtMs, forecast.fetchedAtMs + WeatherConfig.FRESH_MS)
         nextLookAtMs = 0L
     }
 
@@ -44,6 +46,7 @@ public class RainWatch(private val isEnabled: Boolean) {
     public fun areaToAsk(nowMs: Long, area: WeatherArea, batteryPercent: Int?): WeatherArea? {
         val isWanted = isEnabled && !hasFired && forecast?.isFresh(nowMs) != true
         val isBatteryLow = batteryPercent != null && batteryPercent <= WeatherConfig.RIDE_MIN_BATTERY_PCT
+        if (isWanted && isBatteryLow) isNewestKnown = true
         if (!isWanted || isBatteryLow || isBefore(nextRequestAtMs, nowMs, WeatherConfig.RIDE_RETRY_MS)) return null
         nextRequestAtMs = nowMs + WeatherConfig.RIDE_RETRY_MS
         isNewestKnown = false

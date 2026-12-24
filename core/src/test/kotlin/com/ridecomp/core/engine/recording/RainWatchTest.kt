@@ -92,6 +92,28 @@ class RainWatchTest {
     }
 
     @Test
+    fun `on a low battery the forecast in hand still counts after an hour`() {
+        val watch = RainWatch(isEnabled = true)
+        watch.onForecast(forecast(0, rainHour = 3), nowMs = 0)
+        val shown = (0 until 4 * HOUR_MS step 1_000).filter { nowMs ->
+            assertNull(watch.areaToAsk(nowMs, home, batteryPercent = 20))
+            watch.onTick(nowMs, home) == RideEventType.REMINDER_RAIN
+        }
+        assertEquals(listOf(2 * HOUR_MS), shown)
+    }
+
+    @Test
+    fun `a forecast from before the ride is replaced as soon as it is an hour old`() {
+        val watch = RainWatch(isEnabled = true)
+        val start = HOUR_MS - MINUTE_MS
+        assertNotNull(watch.areaToAsk(start, home, batteryPercent = 80))
+        watch.onForecast(forecast(0, rainHour = null), nowMs = start)
+        assertNull(watch.areaToAsk(HOUR_MS - 1_000, home, batteryPercent = 80))
+        assertNotNull(watch.areaToAsk(HOUR_MS, home, batteryPercent = 80))
+        assertNull(watch.areaToAsk(HOUR_MS + 1_000, home, batteryPercent = 80))
+    }
+
+    @Test
     fun `an hour of rain that is almost over does not take the alert`() {
         val watch = RainWatch(isEnabled = true)
         watch.onForecast(forecast(0, rainHour = 0), nowMs = 0)
