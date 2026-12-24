@@ -1,6 +1,6 @@
 ---
 Phase: phase26-weather
-Status: in-progress
+Status: done
 Depends on: T26.1 (ramalan cuaca), T16.6 (layar Latihan)
 Related: D-251
 ---
@@ -9,7 +9,7 @@ Related: D-251
 
 **Tanggal:** 2026-12-24
 **Branch:** `feature/T26.3-saran-cuaca`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-24
 
 ## 1. Ringkasan
 Bila mungkin hujan dalam 6 jam, layar Latihan menampilkan kartu di bawah "Hari ini": jam berangkat paling lambat (jam hujan dikurangi durasi

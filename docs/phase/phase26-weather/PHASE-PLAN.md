@@ -13,7 +13,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 - [x] T26.0 Evaluasi & pilih provider data cuaca (tabel SUP-07) → persetujuan pemilik.
 - [x] T26.1 Cache prakiraan cuaca saat ada koneksi (sebelum ride dimulai), fallback tanpa alert bila tidak ada cache.
 - [x] T26.2 Alert cuaca saat ride (mis. hujan diperkirakan, perubahan signifikan) di layar ride, berbagi slot banner dengan alert lain (pola `LightReminderGate` T21.3). Ramalan diperbarui saat ride dengan batas D-248; ukur jumlah permintaan, memori, dan CPU pada ride panjang di emulator.
-- [ ] T26.3 Saran di Latihan berdasar ramalan hujan (D-251; semula "cuaca ride terakhir", yang tidak disimpan app). Mockup disetujui pemilik 2026-12-24: [Saran cuaca di Latihan](https://claude.ai/artifact/RVbG9ULyG4AkUS7gasiWxs).
+- [x] T26.3 Saran di Latihan berdasar ramalan hujan (D-251; semula "cuaca ride terakhir", yang tidak disimpan app). Mockup disetujui pemilik 2026-12-24: [Saran cuaca di Latihan](https://claude.ai/artifact/RVbG9ULyG4AkUS7gasiWxs).
 
 ## DoD
 (Disempurnakan setelah T26.0 — bergantung provider yang dipilih.)
