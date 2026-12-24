@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -224,7 +222,7 @@ private fun HeartRateCard(
     }
 }
 
-/** Power: time in each zone; over the distance only when nothing was counted (a trainer without speed). */
+/** Power: time in each zone; over the distance when no time in zones was counted. */
 @Composable
 private fun PowerCard(
     state: ActivityDetailUiState,

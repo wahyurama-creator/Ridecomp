@@ -104,7 +104,7 @@
     <string name="detail_section_power">Power</string>
     <string name="detail_section_cadence">Cadence</string>
     <string name="detail_section_info_label">About %1$s</string>
-    <string name="detail_info_speed">The average counts only the time you were moving; stops are left out (total time includes them). The maximum is filtered so GPS jumps do not count. Touch a bar to read it.</string>
+    <string name="detail_info_speed">The average counts only the time you were moving; stops are left out (total time includes them). The maximum is filtered so GPS jumps do not count. “Fastest” is the highest speed at any moment; the bright bar has the highest average. Touch a bar to read it.</string>
     <string name="detail_info_elevation">Elevation gain and descent add up every climb and drop of the ride. The chart covers just the range of the ride, with a little room above and below, so the shape of the climbs shows.</string>
     <string name="detail_ascent_estimated">Estimated from GPS: this phone has no barometer, so climbing can be much higher than it really was.</string>
     <string name="detail_ascent_terrain">Climb and descent worked out from terrain data. By GPS: up %1$s, down %2$s.</string>

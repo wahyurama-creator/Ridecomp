@@ -1,5 +1,6 @@
 package com.ridecomp.core.usecase
 
+import com.ridecomp.core.config.GpsConfig
 import com.ridecomp.core.model.RideSample
 
 /** The charts of the ride detail that count over the whole ride (T27.5, D-256). */
@@ -38,9 +39,13 @@ internal class SplitCounter(private val distanceM: Double, private val unitM: Do
         last = sample
         if (from == null || (sample.speedMps ?: 0.0) <= 0.0) return
         val interval = sample.timeMs - from.timeMs
-        if (interval !in 1..SplitConfig.MAX_INTERVAL_MS) return
+        val meter = sample.distanceM - from.distanceM
+        // Distance caught up at once after a lost signal is not a speed.
+        val isMeasured = interval in 1..SplitConfig.MAX_INTERVAL_MS &&
+            meter * MS_PER_S / interval in 0.0..GpsConfig.MAX_PLAUSIBLE_SPEED_MPS
+        if (!isMeasured) return
         val index = (from.distanceM / stepM).toInt().coerceIn(meters.indices)
-        meters[index] += sample.distanceM - from.distanceM
+        meters[index] += meter
         millis[index] += interval
     }
 

@@ -47,6 +47,19 @@ class SplitUseCasesTest {
     }
 
     @Test
+    fun `distance that jumps or goes back is not a speed`() {
+        val start = ride(2_500 to 5.0)
+        val end = start.last()
+        val jumped = (1..500).map {
+            end.copy(timeMs = end.timeMs + it * 1_000, distanceM = end.distanceM + 500 + (it - 1) * 5.0)
+        }
+        val back = jumped.last().let { it.copy(timeMs = it.timeMs + 1_000, distanceM = it.distanceM - 20) }
+        val after = back.copy(timeMs = back.timeMs + 1_000, distanceM = back.distanceM + 5)
+
+        assertEquals(setOf<Double?>(5.0), splits(start + jumped + back + after)?.speedsMps?.toSet())
+    }
+
+    @Test
     fun `the bars get longer with the ride, and follow miles`() {
         assertEquals(0.2, splits(ride(1_000 to 5.0))?.step)
         val long = assertNotNull(splits(ride(120_000 to 10.0)))

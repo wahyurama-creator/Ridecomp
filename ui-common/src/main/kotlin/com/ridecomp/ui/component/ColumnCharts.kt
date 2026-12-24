@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
@@ -85,7 +86,7 @@ fun ColumnChart(
             val center = (index + HALF) * slot
             val y = bottom - (column.value / largest * (bottom - top)).toFloat()
             val isBright = if (touched != null) index == touched else !hasHighlight || index == tallest
-            drawBar(center, slot, y, bottom, column.color.copy(alpha = if (isBright) 1f else DIMMED_ALPHA))
+            drawBar(center, slot, y, bottom, column.color.dimmedUnless(isBright))
             if (isRoomy || index == tallest) {
                 val color = if (isBright) colors.textPrimary else colors.textSecondary
                 drawText(
@@ -147,20 +148,19 @@ fun SplitChart(
     }
     var touched by remember(values) { mutableStateOf<Int?>(null) }
     val bubble = remember(touched, values, style) { touched?.let { measurer.measure(detail(it), style) } }
-    val gutter = maxOf(ticks.maxOf { it.second.size.width }, yUnit.size.width)
+    val gapPx = with(LocalDensity.current) { RideCompDimens.chartLabelGap.toPx() }
+    val left = maxOf(ticks.maxOf { it.second.size.width }, yUnit.size.width) + gapPx
     Canvas(
         modifier = modifier
             .fillMaxWidth()
             .height(RideCompDimens.chartHeightLarge)
             .semantics { contentDescription = labels.description }
             .chartTouch { x, width ->
-                touched = ((x - gutter) / (width - gutter) * values.size).toInt().coerceIn(values.indices)
+                touched = ((x - left) / (width - left) * values.size).toInt().coerceIn(values.indices)
             },
     ) {
-        val gap = RideCompDimens.chartLabelGap.toPx()
-        val left = gutter + gap
-        val top = yUnit.size.height + gap
-        val bottom = size.height - xUnit.size.height - gap
+        val top = yUnit.size.height + gapPx
+        val bottom = size.height - xUnit.size.height - gapPx
         val slot = (size.width - left) / values.size
         val line = RideCompDimens.borderThin.toPx()
         fun y(value: Double) = bottom - (value / axis.max * (bottom - top)).toFloat()
@@ -177,24 +177,25 @@ fun SplitChart(
         val bright = touched ?: highlighted
         values.forEachIndexed { index, value ->
             if (value == null) return@forEachIndexed
-            val alpha = if (index == bright) 1f else DIMMED_ALPHA
-            drawBar(left + (index + HALF) * slot, slot, y(value), bottom, color.copy(alpha = alpha))
+            drawBar(left + (index + HALF) * slot, slot, y(value), bottom, color.dimmedUnless(index == bright))
         }
         val unitLeft = size.width - xUnit.size.width
         drawText(xUnit, colors.textSecondary, Offset(unitLeft, size.height - xUnit.size.height))
         xLabels.forEach { (index, text) ->
             val x = left + (index + HALF) * slot - text.size.width / 2f
-            if (x + text.size.width + gap <= unitLeft) {
+            if (x + text.size.width + gapPx <= unitLeft) {
                 drawText(text, colors.textSecondary, Offset(x, size.height - text.size.height))
             }
         }
         average?.let {
-            val dash = PathEffect.dashPathEffect(floatArrayOf(gap, gap))
+            val dash = PathEffect.dashPathEffect(floatArrayOf(gapPx, gapPx))
             drawLine(colors.textPrimary, Offset(left, y(it)), Offset(size.width, y(it)), line, pathEffect = dash)
         }
         bubble?.let { drawBubble(it, left + ((touched ?: 0) + HALF) * slot, colors.textPrimary, colors.bg) }
     }
 }
+
+private fun Color.dimmedUnless(isBright: Boolean): Color = if (isBright) this else copy(alpha = DIMMED_ALPHA)
 
 /** A bar with a rounded top, a little narrower than its [slot]. */
 private fun DrawScope.drawBar(center: Float, slot: Float, top: Float, bottom: Float, color: Color) {
