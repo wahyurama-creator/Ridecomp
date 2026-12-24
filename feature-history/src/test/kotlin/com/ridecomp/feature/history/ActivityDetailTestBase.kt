@@ -44,6 +44,7 @@ import com.ridecomp.core.usecase.LoadWorkoutResultUseCase
 import com.ridecomp.core.usecase.ObserveActivityUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
+import com.ridecomp.core.usecase.ObserveProfileUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveStravaStatusUseCase
 import com.ridecomp.core.usecase.ObserveStravaUploadUseCase
@@ -146,6 +147,7 @@ abstract class ActivityDetailTestBase {
                 FakeClock(),
             ),
             observeSettings = ObserveRideSettingsUseCase(settings),
+            observeProfile = ObserveProfileUseCase(profiles),
             share = ShareActivityFileUseCase(export, handler),
             save = SaveActivityFileUseCase(export, handler),
             suggestName = SuggestExportFileNameUseCase(repository, ZoneOffset.UTC),

@@ -28,6 +28,7 @@ import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import java.util.Locale
+import kotlin.math.ceil
 import kotlin.math.sin
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -230,6 +231,16 @@ private fun DrawScope.drawXLabels(
     gap: Float,
     lineColor: Color,
 ) {
+    // Narrow charts name every second (third...) line; the last label, moved inside, may still not fit.
+    val spacing = if (chart.xTicks.size <
+        2
+    ) {
+        plot.width
+    } else {
+        (chart.xTicks[1] - chart.xTicks[0]) / chart.width * plot.width
+    }
+    val every = ceil((labels.maxOfOrNull { it.size.width } ?: 0).plus(gap) / spacing.toFloat()).toInt().coerceAtLeast(1)
+    var free = plot.left
     chart.xTicks.forEachIndexed { index, tick ->
         val center = plot.x(tick, chart.minX, chart.width)
         if (center > plot.right + 1f) return@forEachIndexed
@@ -242,7 +253,9 @@ private fun DrawScope.drawXLabels(
         val label = labels[index]
         // Keep the last label inside the chart.
         val left = (center - label.size.width / 2f).coerceIn(plot.left, plot.right - label.size.width)
+        if ((index + 1) % every != 0 || left < free) return@forEachIndexed
         drawText(label, topLeft = Offset(left, plot.bottom + gap))
+        free = left + label.size.width + gap
     }
 }
 

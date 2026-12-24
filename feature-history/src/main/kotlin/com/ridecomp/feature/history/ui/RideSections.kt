@@ -172,7 +172,7 @@ private fun SpeedCard(section: DetailSection, splits: DetailSpeedSplits?, format
                 labels = SplitChartLabels(format.speedUnit, unit, spoken(section.kind, numbers)),
                 detail = { index ->
                     val speed = splits.speeds[index]?.let { withUnit(number(it, 1), format.speedUnit) } ?: NO_VALUE
-                    "$unit ${splitRange(index, splits.step)}$SEPARATOR$speed"
+                    "$unit ${splitRange(index, splits.step, section.values.lastOrNull()?.x)}$SEPARATOR$speed"
                 },
                 color = color,
                 highlighted = splits.fastest,
@@ -383,9 +383,11 @@ private fun Caption(text: String) {
 
 private fun DetailSection.value(kind: AnalysisStatKind): Double? = stats.firstOrNull { it.kind == kind }?.value
 
-/** "9" for the ninth kilometer, "40–45" for a longer or shorter stretch. */
-private fun splitRange(index: Int, step: Double): String =
-    if (step == 1.0) "${index + 1}" else "${splitNumber(index * step)}–${splitNumber((index + 1) * step)}"
+/** "9" for the ninth kilometer, "40–45" for a longer or shorter stretch, the last one up to the ride's [end]. */
+private fun splitRange(index: Int, step: Double, end: Double?): String {
+    val to = (index + 1) * step
+    return if (step == 1.0) "${index + 1}" else "${splitNumber(index * step)}–${splitNumber(minOf(to, end ?: to))}"
+}
 
 private fun splitNumber(value: Double): String = number(value, if (value % 1.0 == 0.0) 0 else 1)
 

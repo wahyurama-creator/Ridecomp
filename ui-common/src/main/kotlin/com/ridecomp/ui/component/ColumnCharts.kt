@@ -75,7 +75,7 @@ fun ColumnChart(
         val top = values.maxOf { it.size.height } + gap
         val bottom = size.height - labels.maxOf { it.size.height } - gap
         val largest = columns[tallest].value.takeIf { it > 0 } ?: 1.0
-        val isRoomy = values.all { it.size.width <= slot }
+        val isRoomy = values.all { it.size.width + gap <= slot }
         drawLine(
             colors.textTertiary.copy(alpha = GRID_ALPHA),
             Offset(0f, bottom),

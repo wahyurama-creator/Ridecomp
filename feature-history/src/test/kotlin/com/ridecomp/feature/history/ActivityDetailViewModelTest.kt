@@ -167,12 +167,14 @@ class ActivityDetailViewModelTest : ActivityDetailTestBase() {
         val id = savedRide(FakeClock.DEFAULT_START_MS)
         repository.appendSamples(id, (1..5).map { RideSample(it * 1_000L, distanceM = it * 10.0, heartRateBpm = 150) })
 
-        val missing = detailViewModel(id).uiState.value
+        val viewModel = detailViewModel(id)
+        val missing = viewModel.uiState.value
         assertTrue(missing.isHrMaxMissing)
         assertFalse(missing.isHeartRateTipShown)
 
+        // Filled in from this page: the zones appear without opening the ride again.
         profiles.save(RiderProfile(hrMaxBpm = 200))
-        val zones = assertNotNull(detailViewModel(id).uiState.value.heartRateZones)
+        val zones = assertNotNull(viewModel.uiState.value.heartRateZones)
         assertEquals(200, zones.hrMaxBpm)
         assertFalse(zones.isEstimated)
         assertEquals(5L, zones.zones[2].seconds)

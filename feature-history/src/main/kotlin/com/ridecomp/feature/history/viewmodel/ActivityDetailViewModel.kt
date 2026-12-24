@@ -32,6 +32,7 @@ import com.ridecomp.core.usecase.ObserveActivityUseCase
 import com.ridecomp.core.usecase.ObserveClimbDataUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
+import com.ridecomp.core.usecase.ObserveProfileUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveStravaStatusUseCase
 import com.ridecomp.core.usecase.ObserveStravaUploadUseCase
@@ -180,6 +181,7 @@ data class ActivityDetailUseCases(
     val getLaps: GetLapsUseCase,
     val loadAnalysis: LoadActivityAnalysisUseCase,
     val observeSettings: ObserveRideSettingsUseCase,
+    val observeProfile: ObserveProfileUseCase,
     val share: ShareActivityFileUseCase,
     val save: SaveActivityFileUseCase,
     val suggestName: SuggestExportFileNameUseCase,
@@ -254,12 +256,13 @@ class ActivityDetailViewModel(
             strava.observeUpload(activityId).collect { upload -> updateState { copy(stravaUpload = upload) } }
         }
         viewModelScope.launch {
-            // The totals change when the climb is worked out again, also right after the ride is saved.
+            // The totals change when the climb is worked out again, also right after the ride is saved; the
+            // profile when the rider fills in the HR max this page asks for.
             combine(
                 useCases.observeSettings().map { it.unitSystem }.distinctUntilChanged(),
                 observeActivity(activityId).mapNotNull { it?.totals }.distinctUntilChanged(),
-                ::Pair,
-            ).collect { (unitSystem, totals) ->
+                useCases.observeProfile().distinctUntilChanged(),
+            ) { unitSystem, totals, _ -> unitSystem to totals }.collect { (unitSystem, totals) ->
                 updateState { copy(unitSystem = unitSystem) }
                 loadDetails(unitSystem, totals)
             }

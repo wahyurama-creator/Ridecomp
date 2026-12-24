@@ -119,15 +119,21 @@ internal fun LowHighLine(low: String, high: String, unit: String, difference: St
         val style = RideCompTheme.typography.bodyStrong
         NumberWithLabel(low, unit, stringResource(R.string.detail_stat_lowest), style)
         Dot(color)
-        Line(color)
-        Text(
-            text = difference,
-            style = RideCompTheme.typography.caption,
-            color = RideCompTheme.colors.textSecondary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(DIFFERENCE_WEIGHT),
-        )
-        Line(color)
+        // One weighted block, so the numbers and dots get their width first on a small screen.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
+            modifier = Modifier.weight(1f),
+        ) {
+            Line(color)
+            Text(
+                text = difference,
+                style = RideCompTheme.typography.caption,
+                color = RideCompTheme.colors.textSecondary,
+                textAlign = TextAlign.Center,
+            )
+            Line(color)
+        }
         Dot(color)
         NumberWithLabel(high, unit, stringResource(R.string.detail_stat_highest), style, textAlign = TextAlign.End)
     }
@@ -224,5 +230,3 @@ private fun SectionDivider() {
 }
 
 internal fun zoneLabel(zone: Int): String = "Z$zone"
-
-private const val DIFFERENCE_WEIGHT = 2f
