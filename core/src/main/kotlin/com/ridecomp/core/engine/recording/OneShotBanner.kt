@@ -23,12 +23,17 @@ internal class OneShotBanner {
         if (nowMs - since >= ReminderConfig.AUTO_DISMISS_MS) dismiss()
     }
 
+    /** Stays on screen, its time starting again: called each second of a break. */
+    fun hold(nowMs: Long) {
+        if (isPending) shownAtMs = nowMs
+    }
+
     fun yieldSlot() {
         shownAtMs = null
     }
 
-    /** True when it was still waiting for the rider. */
-    fun acknowledge(): Boolean = isPending.also { dismiss() }
+    /** True when it was on screen; one waiting behind another banner is not dismissed unseen. */
+    fun acknowledge(): Boolean = (shownAtMs != null).also { isShown -> if (isShown) dismiss() }
 
     private fun dismiss() {
         isPending = false

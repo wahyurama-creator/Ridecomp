@@ -54,8 +54,8 @@ public class RainWatch(private val isEnabled: Boolean) {
     }
 
     /**
-     * Returns the event to log, the one time the alert appears. Call only while nothing else owns the slot, and with
-     * the [area] only while riding: on a break the rider would miss it.
+     * Returns the event to log, the one time the alert appears. Call only while nothing else owns the slot, and only
+     * while riding: on a break the rider would miss it, see [hold].
      */
     public fun onTick(nowMs: Long, area: WeatherArea?): RideEventType? {
         if (banner.isPending) banner.onTick(nowMs)
@@ -67,6 +67,9 @@ public class RainWatch(private val isEnabled: Boolean) {
         banner.show(nowMs)
         return RideEventType.REMINDER_RAIN
     }
+
+    /** On a break: a banner already due waits for the rider instead of going away. */
+    public fun hold(nowMs: Long): Unit = banner.hold(nowMs)
 
     public fun yieldSlot(): Unit = banner.yieldSlot()
 

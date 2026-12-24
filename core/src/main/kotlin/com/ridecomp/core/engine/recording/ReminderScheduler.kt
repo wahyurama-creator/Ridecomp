@@ -197,8 +197,11 @@ public class RideReminders(
     }
 
     private fun onRainTick(nowMs: Long, latDeg: Double?, lonDeg: Double?, isRiding: Boolean): RideEventType? {
-        val area = if (isRiding && latDeg != null && lonDeg != null) WeatherArea.of(latDeg, lonDeg) else null
-        return rain.onTick(nowMs, area).also { active = rain.active }
+        val area = if (latDeg != null && lonDeg != null) WeatherArea.of(latDeg, lonDeg) else null
+        val shown = if (isRiding) rain.onTick(nowMs, area) else null
+        if (!isRiding) rain.hold(nowMs)
+        active = rain.active
+        return shown
     }
 
     /** True when a shown reminder was acknowledged (logged as REMINDER_ACK). */

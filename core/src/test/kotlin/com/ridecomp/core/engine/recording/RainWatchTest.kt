@@ -172,6 +172,38 @@ class RainWatchTest {
     }
 
     @Test
+    fun `a stop keeps the alert on screen until the rider has gone on for a while`() {
+        val sim = RideSimulator(RideSettings(drinkIntervalMin = null, eatIntervalMin = null, isWeatherEnabled = true))
+        sim.action(RideAction.START)
+        sim.ride(2, kmh = 20.0)
+        sim.recorder.onForecast(forecast(sim.nowMs, rainHour = 0), sim.nowMs)
+        sim.ride(1, kmh = 20.0)
+        sim.action(RideAction.PAUSE)
+        sim.ride(60, kmh = 0.0)
+        assertEquals(ReminderType.RAIN, sim.live().reminder?.type)
+
+        sim.action(RideAction.RESUME)
+        sim.ride(5, kmh = 20.0)
+        assertEquals(ReminderType.RAIN, sim.live().reminder?.type)
+        sim.ride(10, kmh = 20.0)
+        assertNull(sim.live().reminder)
+        assertEquals(1, sim.events.count { it == RideEventType.REMINDER_RAIN })
+    }
+
+    @Test
+    fun `a second tap on another banner does not dismiss the alert behind it`() {
+        val watch = RainWatch(isEnabled = true)
+        watch.onForecast(forecast(0, rainHour = 0), nowMs = 0)
+        watch.onTick(0, home)
+        watch.yieldSlot()
+        assertEquals(false, watch.acknowledge())
+        watch.onTick(1_000, home)
+        assertNotNull(watch.active)
+        assertEquals(true, watch.acknowledge())
+        assertNull(watch.active)
+    }
+
+    @Test
     fun `the recorder asks for the rounded place only while recording, and OK ends the alert`() {
         val sim = RideSimulator(RideSettings(drinkIntervalMin = null, eatIntervalMin = null, isWeatherEnabled = true))
         sim.action(RideAction.START)
