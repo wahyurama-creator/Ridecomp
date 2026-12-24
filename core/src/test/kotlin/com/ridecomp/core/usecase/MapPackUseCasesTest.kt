@@ -3,6 +3,7 @@ package com.ridecomp.core.usecase
 import com.ridecomp.core.engine.map.MapBounds
 import com.ridecomp.core.engine.map.MapDownload
 import com.ridecomp.core.engine.map.MapFileTransfer
+import com.ridecomp.core.engine.map.MapPack
 import com.ridecomp.core.engine.map.MapPackError
 import com.ridecomp.core.engine.map.MapPackFile
 import com.ridecomp.core.engine.map.MapRegion
@@ -259,6 +260,52 @@ class MapPackUseCasesTest {
         downloads.start(DIY, VERSION)
         advanceUntilIdle()
         assertEquals(MapDownload.Failed(MapPackError.TOTAL_LIMIT), downloads.downloads.value["di-yogyakarta"])
+    }
+
+    @Test
+    fun `map and climb data download as one, a pause between keeps the finished part and resumes the rest`() = runTest {
+        val both = listOf(MapPack(DIY_CLIMBS, "elevation-2026-12"), MapPack(DIY, VERSION))
+        val total = DIY_CLIMBS.sizeBytes + SIZE
+        val downloads = downloads()
+        downloader.gate = CompletableDeferred()
+        downloads.start(both)
+        advanceUntilIdle()
+        assertEquals(
+            mapOf<String, MapDownload>(DIY_CLIMBS.id to MapDownload.Running(DIY_CLIMBS.sizeBytes / 2, total)),
+            downloads.downloads.value,
+        )
+
+        // Paused during the first: the second waits with it.
+        downloads.pause()
+        advanceUntilIdle()
+        assertEquals(MapDownload.Paused(0, SIZE), downloads.downloads.value[DIY.id])
+
+        downloads.start(both)
+        advanceUntilIdle()
+        downloader.gate?.complete(Unit)
+        downloader.gate = CompletableDeferred()
+        advanceUntilIdle()
+        assertEquals("elevation-2026-12", state.installed.value[DIY_CLIMBS.id])
+        assertEquals(
+            mapOf<String, MapDownload>(DIY.id to MapDownload.Running(DIY_CLIMBS.sizeBytes + HALF, total)),
+            downloads.downloads.value,
+        )
+
+        downloads.pause()
+        advanceUntilIdle()
+        assertEquals(mapOf<String, MapDownload>(DIY.id to MapDownload.Paused(HALF, SIZE)), downloads.downloads.value)
+    }
+
+    @Test
+    fun `both parts together must fit the limit, and both fail`() = runTest {
+        val limit = settings.getRideSettings().offlineMapLimit.bytes
+        elevation.add("elevation-papua", limit - SIZE)
+        val downloads = downloads()
+        downloads.start(listOf(MapPack(DIY_CLIMBS, "elevation-2026-12"), MapPack(DIY, VERSION)))
+        advanceUntilIdle()
+
+        val failed = MapDownload.Failed(MapPackError.TOTAL_LIMIT)
+        assertEquals(mapOf<String, MapDownload>(DIY_CLIMBS.id to failed, DIY.id to failed), downloads.downloads.value)
     }
 
     private fun MapRegionState.isMapOf(region: MapRegion) = this.region.id == region.id

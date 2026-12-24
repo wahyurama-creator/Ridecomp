@@ -1,0 +1,292 @@
+package com.ridecomp.feature.settings.ui
+
+import android.text.format.Formatter
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.ridecomp.core.engine.map.MapDownload
+import com.ridecomp.core.engine.map.MapPackError
+import com.ridecomp.core.engine.map.MapRegionState
+import com.ridecomp.core.engine.map.MapRegionStatus
+import com.ridecomp.core.engine.map.Province
+import com.ridecomp.feature.settings.R
+import com.ridecomp.feature.settings.viewmodel.OfflineMapsUiEvent
+import com.ridecomp.feature.settings.viewmodel.OfflineMapsUiState
+import com.ridecomp.feature.settings.viewmodel.ProvinceEvent
+import com.ridecomp.feature.settings.viewmodel.ProvincesUiState
+import com.ridecomp.ui.R as UiR
+import com.ridecomp.ui.component.ConfirmDialog
+import com.ridecomp.ui.component.IconSquareButton
+import com.ridecomp.ui.component.IconTile
+import com.ridecomp.ui.component.LinkText
+import com.ridecomp.ui.component.ListCard
+import com.ridecomp.ui.component.ListCardRow
+import com.ridecomp.ui.component.SearchField
+import com.ridecomp.ui.component.SectionHeader
+import com.ridecomp.ui.component.SwitchRow
+import com.ridecomp.ui.theme.RideCompDimens
+import com.ridecomp.ui.theme.RideCompTheme
+
+private const val HALF_TURN = 180f
+
+/**
+ * Map and climb data per province (T27.4, D-258): search by province or city, the rider's province and stored
+ * ones, the others behind a row; Wi‑Fi only unless mobile data is allowed.
+ */
+@Composable
+internal fun ProvinceSection(state: OfflineMapsUiState, onEvent: (OfflineMapsUiEvent) -> Unit) {
+    val provinces = state.provinces
+    Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
+        SectionHeader(stringResource(R.string.maps_regions_header), horizontalPadding = RideCompDimens.none)
+        SearchField(
+            query = provinces.query,
+            onQueryChange = { onEvent(ProvinceEvent.Search(it)) },
+            hint = stringResource(R.string.elevation_search),
+            clearLabel = stringResource(R.string.elevation_search_clear),
+        )
+        if (provinces.isSearching) {
+            Matches(provinces, onEvent)
+        } else {
+            ListCard {
+                Provinces(provinces, onEvent)
+                SwitchRow(
+                    label = stringResource(R.string.maps_regions_mobile_data),
+                    description = stringResource(R.string.maps_regions_mobile_data_hint),
+                    isChecked = state.isMobileDataAllowed,
+                    onCheckedChange = { onEvent(ProvinceEvent.MobileData(it)) },
+                )
+            }
+        }
+        if (provinces.hasBarometer) Caption(stringResource(R.string.elevation_barometer_hint))
+        // The licence asks for this text word for word (T27.2 EVALUATION.md §7).
+        if (provinces.all.any { it.climbs != null }) Caption(stringResource(R.string.elevation_source))
+    }
+}
+
+/** The download choice and the delete question. */
+@Composable
+internal fun ProvinceDialogs(state: ProvincesUiState, onEvent: (OfflineMapsUiEvent) -> Unit) {
+    state.choice?.let { province ->
+        ProvinceDownloadSheet(
+            province = province,
+            onDownload = { onEvent(ProvinceEvent.Choose(it)) },
+            onDismiss = { onEvent(ProvinceEvent.DismissChoice) },
+        )
+    }
+    state.deleteCandidate?.let { province ->
+        ConfirmDialog(
+            title = stringResource(R.string.province_delete_title, province.name),
+            message = stringResource(R.string.province_delete_message),
+            confirmLabel = stringResource(R.string.offline_maps_delete),
+            dismissLabel = stringResource(R.string.backup_cancel),
+            onConfirm = { onEvent(ProvinceEvent.ConfirmDelete) },
+            onDismiss = { onEvent(ProvinceEvent.DismissDelete) },
+        )
+    }
+}
+
+@Composable
+private fun Matches(state: ProvincesUiState, onEvent: (OfflineMapsUiEvent) -> Unit) {
+    val matches = remember(state.query, state.all) { state.matches }
+    if (matches.isEmpty()) {
+        Caption(stringResource(R.string.elevation_search_none))
+        return
+    }
+    ListCard {
+        matches.forEachIndexed { index, match ->
+            ProvinceRow(
+                province = match.province,
+                hasDivider = index < matches.lastIndex,
+                canDownload = !state.isDownloading,
+                onEvent = onEvent,
+                places = match.places.joinToString().ifEmpty { null },
+            )
+        }
+    }
+}
+
+@Composable
+private fun Provinces(state: ProvincesUiState, onEvent: (OfflineMapsUiEvent) -> Unit) {
+    val others = state.others
+    val canDownload = !state.isDownloading
+    state.top.forEach { ProvinceRow(it, hasDivider = true, canDownload, onEvent) }
+    if (others.isEmpty()) return
+    ListCardRow(
+        title = if (state.isExpanded) {
+            stringResource(R.string.elevation_less)
+        } else {
+            pluralStringResource(
+                if (state.top.isEmpty()) R.plurals.elevation_all else R.plurals.elevation_more,
+                others.size,
+                others.size,
+            )
+        },
+        onClick = { onEvent(ProvinceEvent.ToggleList) },
+        hasChevron = false,
+        trailing = {
+            Icon(
+                painterResource(UiR.drawable.ic_chevron_down),
+                contentDescription = null,
+                modifier = Modifier.rotate(if (state.isExpanded) HALF_TURN else 0f),
+                tint = RideCompTheme.colors.textSecondary,
+            )
+        },
+    )
+    if (state.isExpanded) others.forEach { ProvinceRow(it, hasDivider = true, canDownload, onEvent) }
+}
+
+@Composable
+private fun ProvinceRow(
+    province: Province,
+    hasDivider: Boolean,
+    canDownload: Boolean,
+    onEvent: (OfflineMapsUiEvent) -> Unit,
+    /** Cities found in the province. */
+    places: String? = null,
+) {
+    val colors = RideCompTheme.colors
+    val detail = provinceDetail(province)
+    ListCardRow(
+        title = province.name,
+        subtitle = listOfNotNull(
+            places,
+            if (province.isHere) stringResource(R.string.maps_regions_here, detail) else detail,
+        ).joinToString("\n"),
+        hasDivider = hasDivider,
+        hasChevron = false,
+        leading = {
+            IconTile(UiR.drawable.ic_map, tint = if (province.stored.isEmpty()) colors.textSecondary else colors.ok)
+        },
+        trailing = { ProvinceActions(province, canDownload, onEvent) },
+        footer = { ProvinceFooter(province, canDownload, onEvent) },
+    )
+}
+
+/** The progress, or a link to the part that is not here yet. */
+@Composable
+private fun ProvinceFooter(province: Province, canDownload: Boolean, onEvent: (OfflineMapsUiEvent) -> Unit) {
+    val download = province.download
+    val missing = province.missing.singleOrNull()?.takeIf { province.stored.isNotEmpty() }
+    if (download is MapDownload.Running) {
+        LinearProgressIndicator(
+            progress = { download.downloadedBytes.toFloat() / download.totalBytes },
+            modifier = Modifier.fillMaxWidth().padding(top = RideCompDimens.spacingS),
+            color = RideCompTheme.colors.accent,
+            trackColor = RideCompTheme.colors.divider,
+        )
+    } else if (missing != null && canDownload) {
+        val label = if (missing.region.isElevation) R.string.province_add_climbs else R.string.province_add_map
+        LinkText(
+            text = stringResource(label, fileSize(missing.region.sizeBytes)),
+            onClick = { onEvent(ProvinceEvent.AddMissing(province)) },
+        )
+    }
+}
+
+/**
+ * Cancel while downloading; otherwise download when something is missing, stopped or outdated, and delete
+ * whenever files are on the phone.
+ */
+@Composable
+private fun ProvinceActions(province: Province, canDownload: Boolean, onEvent: (OfflineMapsUiEvent) -> Unit) {
+    val colors = RideCompTheme.colors
+    if (province.download is MapDownload.Running) {
+        IconSquareButton(
+            iconRes = UiR.drawable.ic_close,
+            contentDescription = stringResource(R.string.maps_regions_cancel, province.name),
+            onClick = { onEvent(ProvinceEvent.Cancel(province)) },
+        )
+        return
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs)) {
+        if (province.stored.isEmpty() || province.unfinished.isNotEmpty()) {
+            IconSquareButton(
+                iconRes = UiR.drawable.ic_download,
+                contentDescription = stringResource(R.string.maps_regions_download, province.name),
+                isEnabled = canDownload,
+                onClick = { onEvent(ProvinceEvent.Download(province)) },
+                tint = colors.accent,
+            )
+        }
+        if (province.stored.isNotEmpty()) {
+            IconSquareButton(
+                iconRes = UiR.drawable.ic_trash,
+                contentDescription = stringResource(R.string.province_delete_label, province.name),
+                onClick = { onEvent(ProvinceEvent.AskDelete(province)) },
+                tint = colors.danger,
+            )
+        }
+    }
+}
+
+@Composable
+private fun provinceDetail(province: Province): String {
+    val download = province.download
+    val unfinishedSize = fileSize(province.unfinished.sumOf { it.region.sizeBytes })
+    return when (download) {
+        is MapDownload.Running -> stringResource(
+            R.string.maps_regions_downloading,
+            fileSize(download.downloadedBytes),
+            fileSize(download.totalBytes),
+        )
+        is MapDownload.Paused -> stringResource(R.string.maps_regions_paused, unfinishedSize)
+        is MapDownload.Failed -> stringResource(download.error.labelRes(), unfinishedSize)
+        null -> if (province.unfinished.isNotEmpty()) {
+            stringResource(R.string.province_update, unfinishedSize)
+        } else {
+            storedDetail(province)
+        }
+    }
+}
+
+@Composable
+private fun storedDetail(province: Province): String {
+    val isMapStored = province.map.isStored
+    return when {
+        isMapStored && province.climbs.isStored -> stringResource(R.string.province_both_stored)
+        isMapStored -> stringResource(R.string.province_map_stored)
+        province.climbs.isStored -> stringResource(R.string.province_climbs_stored)
+        else -> stringResource(
+            if (province.map == null) R.string.province_climbs_only else R.string.maps_regions_not_installed,
+            fileSize((province.map ?: province.climbs)?.region?.sizeBytes ?: 0L),
+        )
+    }
+}
+
+private val MapRegionState?.isStored: Boolean get() = this != null && status != MapRegionStatus.NOT_INSTALLED
+
+@Composable
+internal fun fileSize(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
+
+/** What the rider can do about it; the rest is worth another try. */
+@StringRes
+private fun MapPackError.labelRes(): Int = when (this) {
+    MapPackError.TOTAL_LIMIT -> R.string.maps_regions_limit
+    MapPackError.NEEDS_WIFI -> R.string.maps_regions_needs_wifi
+    MapPackError.NO_NETWORK -> R.string.maps_regions_no_network
+    MapPackError.NO_SPACE -> R.string.maps_regions_no_space
+    MapPackError.RIDING,
+    MapPackError.DOWNLOAD_FAILED,
+    MapPackError.CHECKSUM,
+    MapPackError.INVALID_FILE,
+    -> R.string.maps_regions_failed
+}
+
+@Composable
+private fun Caption(text: String) {
+    Text(text = text, style = RideCompTheme.typography.caption, color = RideCompTheme.colors.textSecondary)
+}

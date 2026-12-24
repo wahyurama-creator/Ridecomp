@@ -16,7 +16,7 @@ class MapRegionSearchTest {
         region("Kalimantan Timur", "Kota Balikpapan"),
     )
 
-    private fun find(query: String) = MapRegionSearch.find(query, regions).map { it.state.region.name to it.places }
+    private fun find(query: String) = MapRegionSearch.find(query, regions).map { it.province.name to it.places }
 
     @Test
     fun `a city finds its province`() {
@@ -44,10 +44,6 @@ class MapRegionSearchTest {
         assertTrue(find(" - ").isEmpty())
     }
 
-    private fun region(name: String, vararg places: String) = MapRegionState(
-        MapRegion(name, name, MapBounds(0.0, 0.0, 1.0, 1.0), emptyList(), places.toList()),
-        MapRegionStatus.NOT_INSTALLED,
-        download = null,
-        isHere = false,
-    )
+    private fun region(name: String, vararg places: String) =
+        Province(name, name, places.toList(), isHere = false, map = null, climbs = null)
 }

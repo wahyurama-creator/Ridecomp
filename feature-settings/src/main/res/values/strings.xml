@@ -399,15 +399,13 @@
     <string name="maps_cache_clear">Clear map cache</string>
     <string name="maps_cache_clear_title">Clear the map cache?</string>
     <string name="maps_cache_clear_message">Maps seen before no longer show without internet until you view them online again. Rides, routes and offline map files stay.</string>
-    <string name="maps_regions_header">Province maps</string>
+    <string name="maps_regions_header">Maps per province</string>
     <string name="maps_regions_here">Your region · %1$s</string>
-    <string name="maps_regions_not_installed">%1$s · not downloaded</string>
-    <string name="maps_regions_installed">%1$s · on this phone</string>
-    <string name="maps_regions_update">%1$s · newer map data</string>
+    <string name="maps_regions_not_installed">map %1$s</string>
     <string name="maps_regions_downloading">Downloading %1$s of %2$s</string>
     <string name="maps_regions_paused">%1$s · paused, tap to continue</string>
     <string name="maps_regions_failed">%1$s · stopped, tap to try again</string>
-    <string name="maps_regions_download">Download map %1$s</string>
+    <string name="maps_regions_download">Download %1$s</string>
     <string name="maps_regions_cancel">Cancel download %1$s</string>
     <string name="maps_regions_mobile_data">Also download on mobile data</string>
     <string name="maps_regions_mobile_data_hint">When off, province maps and climb data download over Wi‑Fi only.</string>
@@ -464,19 +462,33 @@
     <string name="display_theme_system_hint">Dark or light as your phone is set.</string>
 
     <!-- T27.3b -->
-    <string name="elevation_header">Climb data per province</string>
-    <string name="elevation_hint">For phones without a barometer. The climbing of a ride is worked out again from this data after the ride is saved, because GPS altitude is often off.</string>
     <string name="elevation_source" translatable="false">Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</string>
     <string name="elevation_search">Search province or city</string>
     <string name="elevation_search_clear">Clear search</string>
     <string name="elevation_search_none">No province or city with that name. Try the name of the province.</string>
     <string name="elevation_less">Show fewer</string>
-    <string name="elevation_barometer_title">No download needed</string>
-    <string name="elevation_barometer_hint">This phone has a barometer. Climbing is already measured from air pressure.</string>
-    <string name="elevation_download">Download climb data %1$s</string>
-    <string name="elevation_delete_label">Delete climb data %1$s</string>
-    <string name="elevation_delete_title">Delete climb data %1$s?</string>
-    <string name="elevation_delete_message">The data file is removed from this phone. Saved rides do not change.</string>
+    <string name="elevation_barometer_hint">This phone has a barometer, so climb data is not needed.</string>
+
+    <!-- T27.4 -->
+    <string name="province_climbs_only">climb data %1$s</string>
+    <string name="province_both_stored">Map and climb data on this phone</string>
+    <string name="province_map_stored">Map on this phone</string>
+    <string name="province_climbs_stored">Climb data on this phone</string>
+    <string name="province_update">%1$s · newer data available</string>
+    <string name="province_delete_label">Delete %1$s</string>
+    <string name="province_delete_title">Delete data of %1$s?</string>
+    <string name="province_delete_message">The map and climb data of this province are removed from this phone. Rides, routes and history stay.</string>
+    <string name="province_add_map">+ Map (%1$s)</string>
+    <string name="province_add_climbs">+ Climb data (%1$s)</string>
+    <string name="province_choice_title">Download %1$s</string>
+    <string name="province_choice_text">Pick what to download.</string>
+    <string name="province_choice_both">Map and climb data</string>
+    <string name="province_choice_both_hint">The climbing of a ride is more accurate than from GPS.</string>
+    <string name="province_choice_map">Map only</string>
+    <string name="province_choice_map_hint">The climbing of a ride comes from GPS, which is often off.</string>
+    <string name="province_choice_climbs">Climb data only</string>
+    <string name="province_choice_climbs_hint">If the online map is enough for you.</string>
+    <string name="province_choice_download">Download %1$s</string>
     <plurals name="elevation_more">
         <item quantity="one">Show %1$d other province</item>
         <item quantity="other">Show %1$d other provinces</item>

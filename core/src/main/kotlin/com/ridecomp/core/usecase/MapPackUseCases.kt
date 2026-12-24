@@ -2,6 +2,7 @@ package com.ridecomp.core.usecase
 
 import com.ridecomp.core.engine.map.MapDownload
 import com.ridecomp.core.engine.map.MapFileTransfer
+import com.ridecomp.core.engine.map.MapPack
 import com.ridecomp.core.engine.map.MapPackError
 import com.ridecomp.core.engine.map.MapPackFile
 import com.ridecomp.core.engine.map.MapRegion
@@ -9,6 +10,7 @@ import com.ridecomp.core.engine.map.MapRegionIndex
 import com.ridecomp.core.engine.map.MapRegionState
 import com.ridecomp.core.engine.map.MapRegionStatus
 import com.ridecomp.core.engine.map.NetworkStatus
+import com.ridecomp.core.engine.map.Province
 import com.ridecomp.core.repository.ElevationPackRepository
 import com.ridecomp.core.repository.MapPackStateRepository
 import com.ridecomp.core.repository.OfflineMapRepository
@@ -36,9 +38,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Region pack downloads (T11.12, D-130), one region at a time, owned by the app (single instance): only while
+ * Region pack downloads (T11.12, D-130), one after the other, owned by the app (single instance): only while
  * the app is open (the app pauses them when it leaves, BAT-05) and never during a ride. Wi‑Fi only unless the
  * rider allows mobile data. A pause keeps the partial files; the next start resumes them.
+ * A province's map and climb data go as one download with one progress (T27.4, D-258).
  */
 public class MapPackDownloads(
     private val downloader: MapPackDownloader,
@@ -51,17 +54,27 @@ public class MapPackDownloads(
     private val progress = MutableStateFlow<Map<String, MapDownload>>(emptyMap())
     private val mutex = Mutex()
     private var job: Job? = null
-    private var running: MapRegion? = null
+    private var running: Run? = null
+
+    /** What a started download still has to fetch. */
+    private class Run(@Volatile var pending: List<MapPack>) {
+        val totalBytes: Long = pending.sumOf { it.region.sizeBytes }
+    }
 
     /** Region id → its download, for regions started or paused in this process. */
     public val downloads: StateFlow<Map<String, MapDownload>> = progress.asStateFlow()
 
     public fun start(region: MapRegion, version: String) {
+        start(listOf(MapPack(region, version)))
+    }
+
+    public fun start(packs: List<MapPack>) {
         scope.launch {
             mutex.withLock {
-                if (job?.isActive == true) return@withLock
-                job = scope.launch { download(region, version) }
-                running = region
+                if (packs.isEmpty() || job?.isActive == true) return@withLock
+                val run = Run(packs)
+                job = scope.launch { download(run) }
+                running = run
             }
         }
     }
@@ -69,14 +82,14 @@ public class MapPackDownloads(
     /** The app left or a ride started: stop, keeping what is downloaded. */
     public fun pause() {
         // The job tells, not the stopping download: a cancelled one can end after the next has started.
-        val region = running?.takeIf { job?.isActive == true } ?: return
+        val pending = running?.takeIf { job?.isActive == true }?.pending ?: return
         job?.cancel()
-        scope.launch { markPaused(region) }
+        scope.launch { pending.forEach { markPaused(it.region, isStarted = true) } }
     }
 
     /** "Cancel": stop and delete the partial files. */
     public fun cancel(region: MapRegion) {
-        if (running?.id == region.id) job?.cancel()
+        if (running?.pending.orEmpty().any { it.region.id == region.id }) job?.cancel()
         scope.launch {
             region.files.forEach { downloader.discardPartial(it) }
             progress.update { it - region.id }
@@ -85,13 +98,14 @@ public class MapPackDownloads(
 
     /** After a restart: regions with partial files show as paused, ready to resume. */
     public suspend fun restorePaused(regions: List<MapRegion>) {
-        regions.filter { it.id !in progress.value }.forEach { markPaused(it) }
+        regions.filter { it.id !in progress.value }.forEach { markPaused(it, isStarted = false) }
     }
 
-    private suspend fun markPaused(region: MapRegion) {
+    /** [isStarted]: shown as paused even before its first byte, so a resume fetches it too. */
+    private suspend fun markPaused(region: MapRegion, isStarted: Boolean) {
         val done = region.files.sumOf { downloader.partialBytes(it) }
         progress.update { current ->
-            if (done == 0L && current[region.id] !is MapDownload.Running) {
+            if (done == 0L && !isStarted) {
                 current
             } else {
                 current + (region.id to MapDownload.Paused(done, region.sizeBytes))
@@ -99,38 +113,51 @@ public class MapPackDownloads(
         }
     }
 
-    private suspend fun download(region: MapRegion, version: String) {
-        val blocked = blockReason() ?: MapPackError.TOTAL_LIMIT.takeUnless { limits.fits(region) }
+    private suspend fun download(run: Run) {
+        val blocked = blockReason()
+            ?: MapPackError.TOTAL_LIMIT.takeUnless { limits.fits(run.pending.map { it.region }) }
         if (blocked != null) {
-            progress.update { it + (region.id to MapDownload.Failed(blocked)) }
+            markFailed(run, blocked)
             return
         }
         // A ride starting meanwhile pauses the download (never during a ride).
         val watchRide = scope.launch { rides.activeActivityId.filter { it != null }.first().let { pause() } }
         try {
-            var finishedBytes = 0L
-            for (file in region.files) {
-                val error = transfer(region, file, finishedBytes)
-                if (error != null) {
-                    progress.update { it + (region.id to MapDownload.Failed(error)) }
-                    return
-                }
-                finishedBytes += file.sizeBytes
-            }
-            state.setInstalled(region.id, version)
-            progress.update { it - region.id }
+            transferAll(run)?.let { markFailed(run, it) }
         } finally {
             watchRide.cancel()
         }
     }
 
+    private fun markFailed(run: Run, error: MapPackError) {
+        progress.update { current -> current + run.pending.associate { it.region.id to MapDownload.Failed(error) } }
+    }
+
+    /** Returns the error that stopped it; packs finished before that stay installed. */
+    private suspend fun transferAll(run: Run): MapPackError? {
+        var finishedBytes = 0L
+        for (pack in run.pending) {
+            for (file in pack.region.files) {
+                transfer(pack.region, file, finishedBytes, run.totalBytes)?.let { return it }
+                finishedBytes += file.sizeBytes
+            }
+            state.setInstalled(pack.region.id, pack.version)
+            run.pending = run.pending.drop(1)
+            val next = run.pending.firstOrNull()?.let {
+                it.region.id to MapDownload.Running(finishedBytes, run.totalBytes)
+            }
+            progress.update { it - pack.region.id + listOfNotNull(next) }
+        }
+        return null
+    }
+
     /** Copies one file; returns the error that stopped it, null when it was added as an offline map. */
-    private suspend fun transfer(region: MapRegion, file: MapPackFile, before: Long): MapPackError? {
+    private suspend fun transfer(region: MapRegion, file: MapPackFile, before: Long, total: Long): MapPackError? {
         var error: MapPackError? = null
         downloader.download(file).collect { step ->
             when (step) {
                 is MapFileTransfer.Progress -> progress.update {
-                    it + (region.id to MapDownload.Running(before + step.downloadedBytes, region.sizeBytes))
+                    it + (region.id to MapDownload.Running(before + step.downloadedBytes, total))
                 }
                 MapFileTransfer.Done -> Unit
                 is MapFileTransfer.Failed -> error = step.error
@@ -151,7 +178,7 @@ public class MapPackDownloads(
 }
 
 /**
- * Whether a region fits the total offline map limit, counting its own files as replaced (T11.14). Climb data
+ * Whether regions fit the total offline map limit, counting their own files as replaced (T11.14). Climb data
  * counts too (T27.3b).
  */
 public class MapLimitCheck(
@@ -159,12 +186,12 @@ public class MapLimitCheck(
     private val elevation: ElevationPackRepository,
     private val settings: SettingsRepository,
 ) {
-    public suspend fun fits(region: MapRegion): Boolean {
+    public suspend fun fits(regions: List<MapRegion>): Boolean {
         val limit = settings.getRideSettings().offlineMapLimit
         val stored = maps.observeAll().first() + elevation.observeAll().first()
-        val own = region.files.map { it.mapName }.toSet()
+        val own = regions.flatMap { it.files }.map { it.mapName }.toSet()
         val others = stored.filterNot { it.name in own }.sumOf { it.sizeBytes }
-        return others + region.sizeBytes <= limit.bytes
+        return others + regions.sumOf { it.sizeBytes } <= limit.bytes
     }
 }
 
@@ -217,7 +244,7 @@ public class ObserveMapRegionsUseCase(
                     else -> MapRegionStatus.UPDATE_AVAILABLE
                 }
                 val storedBytes = region.files.sumOf { sizes[it.mapName] ?: 0L }
-                MapRegionState(region, status, running[region.id], isHere = region.id == here?.id, storedBytes)
+                MapRegionState(region, status, running[region.id], region.id == here?.id, storedBytes, index.version)
             }
             MapRegions(index.version, states)
         }.distinctUntilChanged()
@@ -227,6 +254,17 @@ public class ObserveMapRegionsUseCase(
 /** The provinces with climb data (T27.3b), like [ObserveMapRegionsUseCase] for province maps. */
 public class ObserveElevationRegionsUseCase(private val regions: ObserveMapRegionsUseCase) {
     public operator fun invoke(): Flow<MapRegions> = regions()
+}
+
+/** Every province with its map and climb data as one item (T27.4, D-258). */
+public class ObserveProvincesUseCase(
+    private val maps: ObserveMapRegionsUseCase,
+    private val climbs: ObserveElevationRegionsUseCase,
+    private val hasBarometer: HasBarometerUseCase,
+) {
+    public operator fun invoke(): Flow<List<Province>> = combine(maps(), climbs()) { maps, climbs ->
+        Province.pair(maps.regions, climbs.regions, hasBarometer())
+    }.distinctUntilChanged()
 }
 
 /** What the home card offers (T11.12): the region here when not installed or outdated and not declined. */
