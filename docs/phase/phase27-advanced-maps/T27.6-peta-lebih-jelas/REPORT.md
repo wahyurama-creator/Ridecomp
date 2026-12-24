@@ -1,6 +1,6 @@
 ---
 Phase: phase27-advanced-maps
-Status: in-progress
+Status: done
 Depends on: T27.4
 Related: D-64, D-90, D-259
 ---
@@ -9,7 +9,7 @@ Related: D-64, D-90, D-259
 
 **Tanggal:** 2026-12-24
 **Branch:** `feature/T27.6-peta-lebih-jelas`
-**Status:** Menunggu diterima pemilik
+**Status:** Diterima pemilik 2026-12-24
 
 ## 1. Ringkasan
 Gang dan bangunan sekarang terlihat di tema gelap dan terang. Jalan melebar saat peta diperbesar. Berlaku untuk peta online dan offline
