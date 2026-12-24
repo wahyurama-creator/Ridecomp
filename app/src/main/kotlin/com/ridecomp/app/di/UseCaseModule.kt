@@ -18,6 +18,7 @@ import com.ridecomp.core.usecase.ClearShareCardsUseCase
 import com.ridecomp.core.usecase.CompareRidesUseCase
 import com.ridecomp.core.usecase.CompleteOnboardingUseCase
 import com.ridecomp.core.usecase.CompleteStravaAuthUseCase
+import com.ridecomp.core.usecase.CorrectRideClimbUseCase
 import com.ridecomp.core.usecase.CreateBackupUseCase
 import com.ridecomp.core.usecase.CreateSegmentFromActivityUseCase
 import com.ridecomp.core.usecase.CreateSegmentFromClimbUseCase
@@ -107,6 +108,7 @@ import com.ridecomp.core.usecase.ObserveAvailableUpdateUseCase
 import com.ridecomp.core.usecase.ObserveBackupReminderUseCase
 import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
 import com.ridecomp.core.usecase.ObserveBikeDistanceUseCase
+import com.ridecomp.core.usecase.ObserveClimbDataUseCase
 import com.ridecomp.core.usecase.ObserveComponentWearUseCase
 import com.ridecomp.core.usecase.ObserveDataPagesUseCase
 import com.ridecomp.core.usecase.ObserveElevationRegionsUseCase
@@ -160,6 +162,7 @@ import com.ridecomp.core.usecase.ReadBackupSummaryUseCase
 import com.ridecomp.core.usecase.ReadBatteryUseCase
 import com.ridecomp.core.usecase.ReadRideTrackUseCase
 import com.ridecomp.core.usecase.RearmTrainingReminderUseCase
+import com.ridecomp.core.usecase.RecalculateRideClimbUseCase
 import com.ridecomp.core.usecase.RecomputeTrainingUseCase
 import com.ridecomp.core.usecase.RemoveEmergencyContactUseCase
 import com.ridecomp.core.usecase.RenameActivityUseCase
@@ -403,6 +406,10 @@ val useCaseModule = module {
     factory { GetActivityKindUseCase(get()) }
     factory { ReadRideTrackUseCase(get(), get()) }
     factory { EvaluateBestEffortsUseCase(get(), get(), get()) }
+    factory { BestEffortsStep(get(), get(), get()) }
+    factory { CorrectRideClimbUseCase(get(), get(), get()) }
+    factory { RecalculateRideClimbUseCase(get(), get(), get(), get()) }
+    factory { ObserveClimbDataUseCase(get()) }
     // Singles: one request channel and one mutex keep a single analysis running at a time.
     single { AnalysisRequests() }
     factory { RequestReanalysisUseCase(get(), get()) }
@@ -411,12 +418,13 @@ val useCaseModule = module {
             analysis = get(),
             readTrack = get(),
             steps = listOf(
-                BestEffortsStep(get(), get(), get()),
+                get<BestEffortsStep>(),
                 SegmentsStep(get(), get()),
                 TrainingLoadStep(get(), get(), get(), get(), get(), get()),
             ),
             requests = get(),
             logger = get(),
+            correctClimb = get(),
         )
     }
     factory { PreviewNewRecordsUseCase(get(), get(), get()) }

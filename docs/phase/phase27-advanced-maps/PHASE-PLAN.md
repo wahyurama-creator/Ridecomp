@@ -25,6 +25,9 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
   - [x] T27.3a Paket ketinggian per provinsi (skrip) dan mesin hitung di `:core`. Tanpa perubahan di app.
   - [x] T27.3b Unduh dan hapus paket di layar Peta offline, dengan teks sumber Copernicus. Mockup dulu. Unggah paket ke GitHub harus disetujui pemilik.
   - [ ] T27.3c Hitung ulang setelah ride disimpan dan tombol untuk ride lama; Room v17 menyimpan angka asli. Mockup dulu.
+- [ ] T27.5 Redesain halaman detail ride (permintaan pemilik 2026-12-24). Setelah T27.3c, sebelum T27.4. Mockup dulu.
+  - Angka di bawah grafik memakai gaya C1 ([mockup](https://claude.ai/artifact/Lv4n4z9Ce9jfMNmuZb4dX1)): angka utama besar, lalu garis atau batang.
+  - Tiap kategori (elevasi, kecepatan, detak jantung, power, cadence) punya bentuk grafik sendiri sesuai fungsinya, tidak semuanya grafik area.
 - [ ] T27.4 Peta offline untuk 38 provinsi (permintaan pemilik 2026-12-24); sekarang baru DI Yogyakarta (T11.13). Setelah T27.3. Ukur dulu ukuran tiap provinsi, lalu pemilik memutuskan rencana; daftar peta memakai pencarian dan baris "lihat lebih banyak" seperti T27.3b, tidak menampilkan semua provinsi langsung (permintaan pemilik). Unggah harus disetujui pemilik.
 
 ## DoD

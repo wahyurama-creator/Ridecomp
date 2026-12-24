@@ -461,6 +461,7 @@ private fun ActivityDetail(id: Long, navController: NavHostController) {
         onOpenStravaSettings = { navController.navigate(AppRoutes.STRAVA) },
         onOpenWorkoutResult = { navController.navigate(AppRoutes.workoutResult(id)) },
         onCompare = { otherId -> navController.navigate(AppRoutes.compareRides(id, otherId)) },
+        onOpenMaps = { navController.navigate(AppRoutes.OFFLINE_MAPS) },
         resultsContent = {
             RideResultsCard(
                 id,

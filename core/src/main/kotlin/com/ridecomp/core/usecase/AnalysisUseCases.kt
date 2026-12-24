@@ -121,6 +121,7 @@ public class AnalyzeActivitiesUseCase(
     steps: List<AnalysisStep>,
     private val requests: AnalysisRequests,
     private val logger: Logger,
+    private val correctClimb: CorrectRideClimbUseCase,
 ) {
     private val steps = steps.sortedBy { it.version }
     private val mutex = Mutex()
@@ -149,7 +150,10 @@ public class AnalyzeActivitiesUseCase(
         val generation = requests.generation()
         runCatchingCancellable {
             val track = readTrack(activity.id)
-            steps.filter { it.version > doneVersion }.forEach { it.analyze(activity, track) }
+            // Only a ride just saved: older ones change when the rider asks for it (D-252). First, as the
+            // records count the climb.
+            val ride = if (doneVersion == 0) correctClimb(activity, track) ?: activity else activity
+            steps.filter { it.version > doneVersion }.forEach { it.analyze(ride, track) }
         }.onFailure { error -> logger.error(TAG, error) { "Analysis failed for ride ${activity.id}; skipped" } }
         // A segment created meanwhile: stop before the asked step so the ride is picked up again. The
         // expected version guards against a reset of rides already above it.

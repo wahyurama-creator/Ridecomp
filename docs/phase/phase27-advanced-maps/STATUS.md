@@ -10,5 +10,6 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [ ] T27.3 Koreksi tanjakan dengan DEM (D-148). · Status: rencana disetujui pemilik 2026-12-24 (D-252) ([Uji awal](T27.3-koreksi-tanjakan/EVALUATION.md))
   - [x] T27.3a Paket ketinggian dan mesin hitung. · Status: selesai 2026-12-24 ([Report](T27.3-koreksi-tanjakan/REPORT-T27.3a.md))
   - [x] T27.3b Unduh paket. · Status: diterima pemilik 2026-12-24 ([Report](T27.3-koreksi-tanjakan/REPORT-T27.3b.md), [Bugs](T27.3-koreksi-tanjakan/BUGS.md))
-  - [ ] T27.3c Hitung ulang tanjakan ride. · Status: in-progress, mockup
+  - [ ] T27.3c Hitung ulang tanjakan ride. · Status: in-progress, mockup disetujui 2026-12-24
+- [ ] T27.5 Redesain halaman detail ride. · Status: pending, setelah T27.3c, mockup dulu
 - [ ] T27.4 Peta offline untuk 38 provinsi. · Status: pending, setelah T27.3

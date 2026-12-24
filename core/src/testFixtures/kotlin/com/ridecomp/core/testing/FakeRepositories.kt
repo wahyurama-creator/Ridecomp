@@ -1,5 +1,6 @@
 package com.ridecomp.core.testing
 
+import com.ridecomp.core.engine.elevation.TerrainClimb
 import com.ridecomp.core.engine.training.DailyPlan
 import com.ridecomp.core.model.ActivePlanState
 import com.ridecomp.core.model.Activity
@@ -44,6 +45,7 @@ import com.ridecomp.core.source.IdGenerator
 import com.ridecomp.core.source.RideNameProvider
 import com.ridecomp.core.source.TrainingReminderScheduler
 import com.ridecomp.core.usecase.ValidateWorkoutUseCase
+import com.ridecomp.core.usecase.withTerrainClimb
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -231,6 +233,10 @@ public class FakeActivityAnalysisRepository(private val activities: FakeActivity
 
     override suspend fun resetAnalysis(toVersion: Int) {
         activities.analyzedVersions.replaceAll { _, version -> minOf(version, toVersion) }
+    }
+
+    override suspend fun saveTerrainClimb(activityId: Long, climb: TerrainClimb) {
+        activities.get(activityId)?.let { activities.put(it.withTerrainClimb(climb)) }
     }
 }
 

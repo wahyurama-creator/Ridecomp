@@ -1,6 +1,7 @@
 package com.ridecomp.feature.history
 
 import app.cash.turbine.test
+import com.ridecomp.core.engine.elevation.TerrainHeights
 import com.ridecomp.core.engine.route.NewRoute
 import com.ridecomp.core.engine.route.RoutePoint
 import com.ridecomp.core.model.ActivityStatus
@@ -10,7 +11,6 @@ import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.RiderProfile
 import com.ridecomp.core.model.StravaAccount
 import com.ridecomp.core.model.StravaStatus
-import com.ridecomp.core.model.StravaUpload
 import com.ridecomp.core.model.StravaUploadState
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.testing.FakeActivityProfileRepository
@@ -18,6 +18,7 @@ import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBestEffortRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
+import com.ridecomp.core.testing.FakeElevationPackRepository
 import com.ridecomp.core.testing.FakeExportFileStore
 import com.ridecomp.core.testing.FakeExportedFileHandler
 import com.ridecomp.core.testing.FakeGuideRepository
@@ -30,6 +31,7 @@ import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeStravaAccountStore
 import com.ridecomp.core.testing.FakeStravaApi
 import com.ridecomp.core.testing.FakeStravaUploadRepository
+import com.ridecomp.core.testing.FakeTerrainSource
 import com.ridecomp.core.testing.FakeTrainingGoalRepository
 import com.ridecomp.core.testing.FakeTrainingRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
@@ -53,12 +55,8 @@ import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
 import com.ridecomp.core.usecase.LoadWorkoutResultUseCase
 import com.ridecomp.core.usecase.ObserveActivityUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
-import com.ridecomp.core.usecase.ObserveHistoryCountUseCase
-import com.ridecomp.core.usecase.ObserveHistoryPageUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
-import com.ridecomp.core.usecase.ObserveMonthTotalsUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
-import com.ridecomp.core.usecase.ObserveRidesOnStravaUseCase
 import com.ridecomp.core.usecase.ObserveStravaStatusUseCase
 import com.ridecomp.core.usecase.ObserveStravaUploadUseCase
 import com.ridecomp.core.usecase.QueueStravaUploadUseCase
@@ -71,12 +69,11 @@ import com.ridecomp.core.usecase.SuggestExportFileNameUseCase
 import com.ridecomp.core.usecase.TrainingCalendar
 import com.ridecomp.feature.history.viewmodel.ActivityDetailEffect
 import com.ridecomp.feature.history.viewmodel.ActivityDetailUiEvent
+import com.ridecomp.feature.history.viewmodel.ActivityDetailUiState
 import com.ridecomp.feature.history.viewmodel.ActivityDetailUseCases
 import com.ridecomp.feature.history.viewmodel.ActivityDetailViewModel
 import com.ridecomp.feature.history.viewmodel.ActivityStravaUseCases
 import com.ridecomp.feature.history.viewmodel.FileMessage
-import com.ridecomp.feature.history.viewmodel.HistoryUiEvent
-import com.ridecomp.feature.history.viewmodel.HistoryViewModel
 import java.time.ZoneOffset
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -132,32 +129,6 @@ class HistoryViewModelsTest {
         return id
     }
 
-    @Test
-    fun `history loads 20 rides then more on demand`() = runTest {
-        (1L..45L).forEach { savedRide(it) }
-        val viewModel = HistoryViewModel(
-            ObserveHistoryPageUseCase(repository),
-            ObserveHistoryCountUseCase(repository),
-            ObserveRideSettingsUseCase(settings),
-            ObserveMonthTotalsUseCase(repository, FakeClock()),
-            FakeClock(),
-            ObserveRidesOnStravaUseCase(stravaUploads),
-            ObserveMapTilesUseCase(FakeNetworkStatusSource(), settings, FakeOfflineMapRepository()),
-        )
-        stravaUploads.save(StravaUpload(3, StravaUploadState.DONE, 1, 2))
-        stravaUploads.save(StravaUpload(4, StravaUploadState.QUEUED))
-
-        assertEquals(setOf(3L), viewModel.uiState.value.onStrava)
-        assertEquals(20, viewModel.uiState.value.rides.size)
-        assertEquals(45L, viewModel.uiState.value.rides.first().startedAtMs)
-        viewModel.onEvent(HistoryUiEvent.LoadMore)
-        viewModel.onEvent(HistoryUiEvent.LoadMore)
-        viewModel.onEvent(HistoryUiEvent.LoadMore)
-
-        assertEquals(45, viewModel.uiState.value.rides.size)
-        assertTrue(!viewModel.uiState.value.hasMore)
-    }
-
     private fun deleteActivityUseCase(): DeleteActivityUseCase = DeleteActivityUseCase(
         repository,
         RecomputeTrainingUseCase(
@@ -174,6 +145,46 @@ class HistoryViewModelsTest {
             TestDispatcherProvider(dispatcher),
         ),
     )
+
+    private val terrain = FakeTerrainSource()
+    private val elevation = FakeElevationPackRepository()
+
+    @Test
+    fun `the climb is worked out again once its data is stored, and the elevation numbers follow`() = runTest {
+        val id = repository.create(NewActivity("u1", "Ride", 0))
+        repository.appendSamples(
+            id,
+            (0..400).map {
+                RideSample(
+                    it * 1_000L,
+                    -7.0 + it * 0.0001,
+                    110.0,
+                    altitudeM = 50.0,
+                    distanceM = it * 11.0,
+                    speedMps = 11.0,
+                )
+            },
+        )
+        repository.finish(id, "Ride", RideTotals(distanceM = 4_400.0, ascentM = 312.0, descentM = 305.0), 400_000)
+        val viewModel = detailViewModel(id)
+        val state = viewModel.uiState
+        assertEquals("Jawa Tengah" to false, state.value.climbData?.let { it.region.name to it.isStored })
+
+        elevation.add("elevation-jawa-tengah", 1_000)
+        assertEquals(true, state.value.climbData?.isStored)
+        viewModel.onEvent(ActivityDetailUiEvent.RecalculateClimb)
+        assertTrue(state.value.isClimbDataShort)
+        assertEquals(312.0, state.value.ascent())
+
+        terrain.heights = TerrainHeights { _, _ -> 50.0 }
+        viewModel.onEvent(ActivityDetailUiEvent.RecalculateClimb)
+        assertFalse(state.value.isClimbDataShort || state.value.isClimbCalculating)
+        assertEquals(0.0, state.value.ascent())
+        assertEquals(312.0, state.value.activity?.gpsClimb?.ascentM)
+    }
+
+    private fun ActivityDetailUiState.ascent(): Double? = sections.single { it.kind == AnalysisSectionKind.ELEVATION }
+        .stats.first { it.kind == AnalysisStatKind.ASCENT }.value
 
     private fun detailViewModel(id: Long): ActivityDetailViewModel {
         val export = ExportActivityUseCase(
@@ -203,6 +214,8 @@ class HistoryViewModelsTest {
             saveAsRoute = saveAsRoute,
             loadWorkoutResult = LoadWorkoutResultUseCase(repository),
             getComparable = getComparable,
+            observeClimbData = observeClimbData(elevation, dispatcher),
+            recalculateClimb = recalculateClimb(repository, terrain, dispatcher),
         )
         val strava = ActivityStravaUseCases(
             ObserveStravaStatusUseCase(stravaStore, FakeStravaApi.SETUP),

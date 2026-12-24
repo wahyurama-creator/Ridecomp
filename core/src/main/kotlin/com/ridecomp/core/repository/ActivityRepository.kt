@@ -1,5 +1,6 @@
 package com.ridecomp.core.repository
 
+import com.ridecomp.core.engine.elevation.TerrainClimb
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.Lap
@@ -91,6 +92,9 @@ public interface ActivityAnalysisRepository {
 
     /** Lowers every ride above [toVersion] to it, so the later steps run again. */
     public suspend fun resetAnalysis(toVersion: Int)
+
+    /** Makes [climb] the ride's official climb and descent; its GPS numbers are kept beside it (T27.3c). */
+    public suspend fun saveTerrainClimb(activityId: Long, climb: TerrainClimb)
 }
 
 /** A ride waiting for analysis and the version it already reached. */

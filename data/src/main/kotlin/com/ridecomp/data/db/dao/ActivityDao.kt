@@ -100,6 +100,14 @@ interface ActivityDao {
     @Query("UPDATE ${DbNames.TABLE_ACTIVITIES} SET analysis_version = :version WHERE analysis_version > :version")
     suspend fun lowerAnalysisVersion(version: Int)
 
+    /** In one statement, so a rename meanwhile is not lost; a second run keeps the first GPS numbers (T27.3c). */
+    @Query(
+        "UPDATE ${DbNames.TABLE_ACTIVITIES} SET gps_ascent_m = COALESCE(gps_ascent_m, ascent_m), " +
+            "gps_descent_m = COALESCE(gps_descent_m, descent_m), ascent_m = :ascentM, descent_m = :descentM " +
+            "WHERE id = :id",
+    )
+    suspend fun setTerrainClimb(id: Long, ascentM: Double, descentM: Double)
+
     /** Deletes the ride; track points, events and laps follow through `ON DELETE CASCADE`. */
     @Query("DELETE FROM ${DbNames.TABLE_ACTIVITIES} WHERE id = :id")
     suspend fun deleteById(id: Long)
