@@ -5,7 +5,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 **Judul di roadmap:** Fase 31 — Buat rute sendiri
 
 **Hasil/tujuan:** Pengguna membuat rute dengan mengetuk peta di tab Rute. Garis mengikuti jalan tanpa internet, titiknya bisa diubah, lalu rute disimpan atau dibagikan sebagai GPX.
-**Status saat dokumen ini dibuat:** ⬜ Belum mulai (0/6), rencana menunggu persetujuan pemilik.
+**Status saat dokumen ini dibuat:** ⬜ Belum mulai (0/6), rencana disetujui pemilik 2026-12-25 (D-266).
 
 **Mockup:** [Buat rute sendiri](https://claude.ai/artifact/UNAiPccbzpZAPE2Ar2ngow), pilihan pemilik: A, ketuk titik (2026-12-25).
 
@@ -101,7 +101,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 | 42 | Tombol posisi saya | GPS menyala sampai posisi didapat, paling lama 30 detik, lalu mati. Juga mati saat layar ditinggal. |
 | 43 | Izin lokasi ditolak atau GPS mati | Pemberitahuan. Membuat rute tetap bisa. |
 
-## Keputusan yang diusulkan (D-266 saat disetujui)
+## Keputusan (D-266, disetujui pemilik 2026-12-25)
 1. **Lingkup PRD §4.4 ditambah:** membuat rute di peta offline. Navigasi belokan dengan hitung ulang penuh tetap di luar lingkup.
 2. **Rute tersimpan bisa diubah lagi.** Butuh Room v18. Tanpa ini, satu titik yang salah setelah disimpan berarti membuat ulang dari nol.
 3. **Tidak tersedia saat merekam** (kasus 38).
