@@ -1,0 +1,362 @@
+package com.ridecomp.feature.routes.ui
+
+import android.Manifest
+import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ridecomp.core.engine.planner.LegKind
+import com.ridecomp.core.engine.planner.PlannerConfig
+import com.ridecomp.feature.routes.R
+import com.ridecomp.feature.routes.viewmodel.PlannerNotice
+import com.ridecomp.feature.routes.viewmodel.PlannerPanel
+import com.ridecomp.feature.routes.viewmodel.RoutePlannerEffect
+import com.ridecomp.feature.routes.viewmodel.RoutePlannerUiEvent
+import com.ridecomp.feature.routes.viewmodel.RoutePlannerUiState
+import com.ridecomp.feature.routes.viewmodel.RoutePlannerViewModel
+import com.ridecomp.ui.component.RideCompDialog
+import com.ridecomp.ui.map.MapPoint
+import com.ridecomp.ui.map.MapSource
+import com.ridecomp.ui.map.PlannerDrawing
+import com.ridecomp.ui.map.PlannerMapActions
+import com.ridecomp.ui.map.RoutePlannerMap
+import com.ridecomp.ui.preview.RideCompPreview
+import com.ridecomp.ui.preview.ThemePreviews
+import com.ridecomp.ui.theme.RideCompDimens
+import com.ridecomp.ui.theme.RideCompTheme
+import com.ridecomp.ui.udf.ObserveEffects
+import kotlinx.collections.immutable.persistentListOf
+import org.koin.androidx.compose.koinViewModel
+
+/** The rider draws a route (T31.3). GPS runs only after a tap on the position button, and stops with the screen. */
+@Composable
+fun RoutePlannerRoute(
+    onBack: () -> Unit,
+    onOpenOfflineMaps: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: RoutePlannerViewModel = koinViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val mapSource by viewModel.mapSource.collectAsStateWithLifecycle()
+    // Granted before: Android answers at once, without a question.
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        viewModel.onEvent(RoutePlannerUiEvent.Locate)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onEvent(RoutePlannerUiEvent.StopLocating) }
+    ObserveEffects(viewModel.effects) { effect ->
+        when (effect) {
+            RoutePlannerEffect.Leave -> onBack()
+        }
+    }
+    BackHandler { viewModel.onEvent(RoutePlannerUiEvent.Back) }
+    RoutePlannerScreen(
+        state = state,
+        mapSource = mapSource,
+        onEvent = viewModel::onEvent,
+        onLocate = {
+            permission.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+            )
+        },
+        onOpenOfflineMaps = onOpenOfflineMaps,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun RoutePlannerScreen(
+    state: RoutePlannerUiState,
+    mapSource: MapSource,
+    onEvent: (RoutePlannerUiEvent) -> Unit,
+    onLocate: () -> Unit,
+    onOpenOfflineMaps: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val map: @Composable (Modifier) -> Unit = { PlannerMapArea(state, mapSource, onEvent, onLocate, it) }
+    val panel: @Composable (Modifier) -> Unit = { panelModifier ->
+        if (state.isRiding) {
+            Spacer(panelModifier)
+        } else if (state.isMapMissing) {
+            NoMapPanel(
+                // Without any map to see, straight lines could not be placed.
+                canUseStraight = mapSource.hasTiles || state.regionPaths.isNotEmpty(),
+                onDownload = onOpenOfflineMaps,
+                onUseStraight = { onEvent(RoutePlannerUiEvent.UseStraightLines) },
+                modifier = panelModifier,
+            )
+        } else {
+            PlannerPanelContent(state, onEvent, onOpenOfflineMaps, panelModifier)
+        }
+    }
+    val background = modifier.fillMaxSize().background(RideCompTheme.colors.bg)
+    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        Row(modifier = background) {
+            map(Modifier.weight(1f).fillMaxHeight())
+            panel(Modifier.weight(1f).fillMaxHeight())
+        }
+    } else {
+        Column(modifier = background) {
+            map(Modifier.weight(1f).fillMaxWidth())
+            // The same height for most panels: the map must not jump under the finger.
+            panel(Modifier.fillMaxWidth().heightIn(min = PANEL_MIN_HEIGHT))
+        }
+    }
+    if (state.isLeaving) {
+        RideCompDialog(
+            onDismissRequest = { onEvent(RoutePlannerUiEvent.Stay) },
+            title = stringResource(R.string.planner_leave_title),
+            confirmLabel = stringResource(R.string.planner_discard),
+            onConfirm = { onEvent(RoutePlannerUiEvent.Discard) },
+            dismissLabel = stringResource(R.string.planner_stay),
+            isConfirmDestructive = true,
+        ) { Text(stringResource(R.string.planner_leave_text), style = RideCompTheme.typography.body) }
+    }
+}
+
+@Composable
+private fun PlannerMapArea(
+    state: RoutePlannerUiState,
+    mapSource: MapSource,
+    onEvent: (RoutePlannerUiEvent) -> Unit,
+    onLocate: () -> Unit,
+    modifier: Modifier,
+) {
+    var isDragging by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        state.camera?.takeIf { !state.isRiding }?.let { camera ->
+            RoutePlannerMap(
+                drawing = PlannerDrawing(
+                    points = state.points,
+                    lines = state.lines,
+                    selected = (state.panel as? PlannerPanel.Point)?.index,
+                    candidate = (state.panel as? PlannerPanel.Insert)?.at,
+                    position = state.position,
+                ),
+                camera = camera,
+                mapSource = mapSource,
+                regionPaths = state.regionPaths,
+                description = stringResource(R.string.planner_map),
+                actions = PlannerMapActions(
+                    onTap = { at, radiusM -> onEvent(RoutePlannerUiEvent.Tap(at, radiusM)) },
+                    onMove = { index, to, radiusM -> onEvent(RoutePlannerUiEvent.Move(index, to, radiusM)) },
+                    onDragging = { isDragging = it },
+                    onLocate = onLocate,
+                ),
+                modifier = Modifier.matchParentSize(),
+                isLocating = state.isLocating,
+            )
+        }
+        if (state.isMapMissing && !state.isRiding) NoMapCard(Modifier.matchParentSize())
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(RideCompDimens.spacingSm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+        ) {
+            PlannerHeader(state, onEvent)
+            val tip = when {
+                state.isRiding -> stringResource(R.string.routes_create_riding)
+                state.isMapMissing -> null
+                isDragging -> stringResource(R.string.planner_tip_drop)
+                else -> state.tip()
+            }
+            if (tip != null) MapTip(tip)
+        }
+    }
+}
+
+@Composable
+private fun PlannerHeader(state: RoutePlannerUiState, onEvent: (RoutePlannerUiEvent) -> Unit) {
+    val back = stringResource(R.string.planner_back)
+    val showPoints = stringResource(R.string.planner_show_points)
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        HeaderChip(onClick = {
+            onEvent(RoutePlannerUiEvent.Back)
+        }, label = back, icon = com.ridecomp.ui.R.drawable.ic_arrow_back) {
+            Text(
+                text = stringResource(R.string.planner_title),
+                style = RideCompTheme.typography.cardTitle,
+                color = RideCompTheme.colors.textPrimary,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+        if (state.points.isNotEmpty() && !state.isRiding) {
+            HeaderChip(
+                onClick = { onEvent(RoutePlannerUiEvent.ShowPoints) },
+                label = showPoints,
+                icon = com.ridecomp.ui.R.drawable.ic_list,
+            ) {
+                Text(
+                    text = pluralStringResource(R.plurals.planner_points, state.points.size, state.points.size),
+                    style = RideCompTheme.typography.cardTitle,
+                    color = RideCompTheme.colors.textPrimary,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderChip(onClick: () -> Unit, label: String, icon: Int, content: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier
+            .heightIn(min = RideCompDimens.touchTargetMin)
+            .clip(RoundedCornerShape(RideCompDimens.cornerRadiusCard))
+            .background(RideCompTheme.colors.surface)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .padding(horizontal = RideCompDimens.spacingM),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = label,
+            tint = RideCompTheme.colors.textPrimary,
+            modifier = Modifier.size(RideCompDimens.iconSize),
+        )
+        content()
+    }
+}
+
+@Composable
+private fun MapTip(text: String) {
+    Text(
+        text = text,
+        style = RideCompTheme.typography.bodyStrong,
+        color = RideCompTheme.colors.bg,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .clip(RoundedCornerShape(RideCompDimens.cornerRadiusSmall))
+            .background(RideCompTheme.colors.textPrimary)
+            .padding(horizontal = RideCompDimens.spacingSm, vertical = RideCompDimens.spacingS)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+/** What just happened first, then what the rider should know, then what can be done. */
+@Composable
+private fun RoutePlannerUiState.tip(): String? {
+    val straight = straight
+    val panel = panel
+    return when {
+        notice != null -> notice.text()
+        isTooLong -> stringResource(R.string.planner_too_long)
+        panel is PlannerPanel.Point -> stringResource(R.string.planner_tip_move, panel.index + 1)
+        panel is PlannerPanel.Insert -> stringResource(R.string.planner_tip_line)
+        panel == PlannerPanel.Points -> null
+        straight != null -> stringResource(straight.kind.straightRes(), straight.fromNumber, straight.toNumber)
+        else -> stringResource(R.string.planner_tip_add)
+    }
+}
+
+@Composable
+private fun PlannerNotice.text(): String = when (this) {
+    is PlannerNotice.Removed -> stringResource(R.string.planner_removed, number)
+    is PlannerNotice.Moved -> stringResource(R.string.planner_moved, number)
+    PlannerNotice.Cleared -> stringResource(R.string.planner_cleared)
+    PlannerNotice.Full -> stringResource(R.string.planner_full, PlannerConfig.MAX_POINTS)
+    PlannerNotice.NoPermission -> stringResource(R.string.planner_no_permission)
+    PlannerNotice.GpsOff -> stringResource(R.string.planner_gps_off)
+    PlannerNotice.NoPosition -> stringResource(R.string.planner_no_position)
+}
+
+@StringRes
+private fun LegKind.straightRes(): Int = when (this) {
+    LegKind.ROAD, LegKind.NO_MAP -> R.string.planner_straight_no_map
+    LegKind.OFF_ROAD -> R.string.planner_straight_off_road
+    LegKind.NO_WAY -> R.string.planner_straight_no_way
+    LegKind.TOO_FAR -> R.string.planner_straight_too_far
+}
+
+/** Covers the map: it takes the taps, so no point is placed by accident. */
+@Composable
+private fun NoMapCard(modifier: Modifier) {
+    Box(
+        modifier = modifier
+            .background(RideCompTheme.colors.bg.copy(alpha = COVER_ALPHA))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+            .padding(RideCompDimens.spacingM),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(RideCompDimens.cornerRadiusCard))
+                .background(RideCompTheme.colors.surface)
+                .padding(RideCompDimens.spacingM),
+            verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS),
+        ) {
+            Text(
+                text = stringResource(R.string.planner_no_map_title),
+                style = RideCompTheme.typography.title,
+                color = RideCompTheme.colors.textPrimary,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = stringResource(R.string.planner_no_map_text),
+                style = RideCompTheme.typography.body,
+                color = RideCompTheme.colors.textSecondary,
+            )
+        }
+    }
+}
+
+private const val COVER_ALPHA = 0.8f
+private val PANEL_MIN_HEIGHT = RideCompDimens.touchTargetMin * 4
+
+@ThemePreviews
+@Composable
+private fun RoutePlannerPreview() {
+    RideCompPreview {
+        RoutePlannerScreen(
+            state = RoutePlannerUiState(
+                points = persistentListOf(MapPoint(0.0, 0.0), MapPoint(0.01, 0.0)),
+                distancesM = persistentListOf(0.0, 1_200.0),
+                distanceM = 1_200.0,
+                canUndo = true,
+            ),
+            mapSource = MapSource(),
+            onEvent = {},
+            onLocate = {},
+            onOpenOfflineMaps = {},
+        )
+    }
+}

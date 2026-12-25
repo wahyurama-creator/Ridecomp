@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,6 +48,8 @@ import com.ridecomp.ui.component.Badge
 import com.ridecomp.ui.component.BadgeTone
 import com.ridecomp.ui.component.BannerAction
 import com.ridecomp.ui.component.BigButton
+import com.ridecomp.ui.component.BigButtonSize
+import com.ridecomp.ui.component.BigButtonStyle
 import com.ridecomp.ui.component.EmptyState
 import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.ScreenScaffold
@@ -83,6 +86,7 @@ private val GPX_MIME_TYPES = arrayOf(
 fun RoutesRoute(
     onOpenRoute: (Long) -> Unit,
     onOpenRouteMap: (Long) -> Unit,
+    onCreateRoute: () -> Unit,
     modifier: Modifier = Modifier,
     incomingUri: String? = null,
     onIncomingHandled: () -> Unit = {},
@@ -112,6 +116,7 @@ fun RoutesRoute(
         onImport = { picker.launch(GPX_MIME_TYPES) },
         onOpenRoute = onOpenRoute,
         onOpenRouteMap = onOpenRouteMap,
+        onCreateRoute = onCreateRoute,
         onErrorShown = { viewModel.onEvent(RoutesUiEvent.ErrorShown) },
         modifier = modifier,
         tipContent = tipContent,
@@ -125,6 +130,7 @@ fun RoutesScreen(
     onOpenRoute: (Long) -> Unit,
     onErrorShown: () -> Unit,
     modifier: Modifier = Modifier,
+    onCreateRoute: () -> Unit = {},
     onOpenRouteMap: (Long) -> Unit = {},
     mapSource: MapSource = MapSource(),
     tipContent: (@Composable () -> Unit)? = null,
@@ -166,12 +172,42 @@ fun RoutesScreen(
                 }
             }
         }
-        BigButton(
-            text = stringResource(if (state.isImporting) R.string.routes_importing else R.string.routes_import_action),
-            onClick = onImport,
-            isEnabled = !state.isImporting,
-            modifier = Modifier.fillMaxWidth().padding(RideCompDimens.spacingM),
-        )
+        RouteActions(state, onImport, onCreateRoute)
+    }
+}
+
+@Composable
+private fun RouteActions(state: RoutesUiState, onImport: () -> Unit, onCreateRoute: () -> Unit) {
+    Column(
+        modifier = Modifier.padding(RideCompDimens.spacingM),
+        verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS),
+    ) {
+        if (state.isRiding) {
+            Text(
+                text = stringResource(R.string.routes_create_riding),
+                style = RideCompTheme.typography.body,
+                color = RideCompTheme.colors.textSecondary,
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
+            BigButton(
+                text = stringResource(
+                    if (state.isImporting) R.string.routes_importing else R.string.routes_import_action,
+                ),
+                onClick = onImport,
+                isEnabled = !state.isImporting,
+                style = BigButtonStyle.SECONDARY,
+                size = BigButtonSize.TERTIARY,
+                modifier = Modifier.weight(1f),
+            )
+            BigButton(
+                text = stringResource(R.string.routes_create),
+                onClick = onCreateRoute,
+                isEnabled = !state.isRiding,
+                size = BigButtonSize.TERTIARY,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

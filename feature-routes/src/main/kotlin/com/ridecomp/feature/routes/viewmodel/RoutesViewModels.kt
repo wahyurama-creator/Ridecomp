@@ -17,6 +17,7 @@ import com.ridecomp.core.usecase.DeleteRouteUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
 import com.ridecomp.core.usecase.ImportGpxUseCase
+import com.ridecomp.core.usecase.ObserveLiveRideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
@@ -51,6 +52,8 @@ data class RoutesUiState(
     val isImporting: Boolean = false,
     val importError: GpxError? = null,
     val isLoaded: Boolean = false,
+    /** The planner is closed during a ride: a second map could slow the recording on a small phone (D-266). */
+    val isRiding: Boolean = false,
 )
 
 sealed interface RoutesUiEvent {
@@ -69,6 +72,7 @@ class RoutesViewModel(
     observeRoutes: ObserveRoutesUseCase,
     observeSettings: ObserveRideSettingsUseCase,
     observeMapTiles: ObserveMapTilesUseCase,
+    observeLive: ObserveLiveRideUseCase,
     private val importGpx: ImportGpxUseCase,
 ) : UdfViewModel<RoutesUiState, RoutesUiEvent, RoutesEffect>(RoutesUiState()) {
     /** Whether a card's map snapshot (Fase 18 lanjutan) may use online tiles or the tile cache;
@@ -83,6 +87,9 @@ class RoutesViewModel(
                 .collect { (routes, units) ->
                     updateState { copy(routes = routes.toImmutableList(), unitSystem = units, isLoaded = true) }
                 }
+        }
+        viewModelScope.launch {
+            observeLive.activeActivityId().collect { updateState { copy(isRiding = it != null) } }
         }
     }
 

@@ -9,6 +9,7 @@ import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeGpxDocumentSource
 import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeOfflineMapRepository
+import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeRouteRepository
 import com.ridecomp.core.testing.FakeSegmentRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
@@ -19,6 +20,7 @@ import com.ridecomp.core.usecase.DeleteRouteUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
 import com.ridecomp.core.usecase.ImportGpxUseCase
+import com.ridecomp.core.usecase.ObserveLiveRideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
@@ -55,6 +57,7 @@ class RoutesViewModelsTest {
     private val documents = FakeGpxDocumentSource()
     private val settings = FakeSettingsRepository()
     private val clock = FakeClock()
+    private val rides = FakeRideController()
     private val gpx = """<gpx><rte><name>Loop</name><rtept lat="0" lon="0"><ele>10</ele></rtept>
         <rtept lat="0.01" lon="0"><ele>40</ele></rtept></rte></gpx>"""
 
@@ -72,8 +75,17 @@ class RoutesViewModelsTest {
         ObserveRoutesUseCase(routes),
         ObserveRideSettingsUseCase(settings),
         ObserveMapTilesUseCase(FakeNetworkStatusSource(), settings, FakeOfflineMapRepository()),
+        ObserveLiveRideUseCase(rides),
         ImportGpxUseCase(documents, routes, clock, TestDispatcherProvider(dispatcher)),
     )
+
+    @Test
+    fun `38 - no route can be created during a ride`() = runTest {
+        val viewModel = routesViewModel()
+        assertEquals(false, viewModel.uiState.value.isRiding)
+        rides.activityId.value = 1L
+        assertEquals(true, viewModel.uiState.value.isRiding)
+    }
 
     @Test
     fun `import opens the new route, a bad file shows the reason`() = runTest {

@@ -12,6 +12,8 @@ public object PlannerConfig {
     public const val MAX_POINTS: Int = 100
     public const val MAX_UNDO: Int = 50
 
+    internal const val POSITION_TIMEOUT_MS = 30_000L
+
     /** Neighbours closer than this are the same place: a double tap. */
     internal const val MIN_GAP_M = 10.0
 

@@ -146,6 +146,7 @@ import com.ridecomp.feature.ride.viewmodel.PreRideViewModel
 import com.ridecomp.feature.ride.viewmodel.RideViewModel
 import com.ridecomp.feature.ride.viewmodel.SummaryViewModel
 import com.ridecomp.feature.routes.viewmodel.RouteDetailViewModel
+import com.ridecomp.feature.routes.viewmodel.RoutePlannerViewModel
 import com.ridecomp.feature.routes.viewmodel.RoutesViewModel
 import com.ridecomp.feature.sensors.viewmodel.SensorsViewModel
 import com.ridecomp.feature.settings.viewmodel.AppUpdateViewModel
@@ -307,6 +308,11 @@ class AppModulesTest {
     fun `the ride comparison resolves from the app graph`() {
         val args = RideComparisonArgs(1L, otherId = null)
         assertNotNull(getKoin().get<RideComparisonViewModel> { parametersOf(args) })
+    }
+
+    @Test
+    fun `the route planner resolves from the app graph`() {
+        assertNotNull(getKoin().get<RoutePlannerViewModel> { parametersOf(SavedStateHandle()) })
     }
 
     @Test
