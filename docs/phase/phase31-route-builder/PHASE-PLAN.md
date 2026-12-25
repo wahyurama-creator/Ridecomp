@@ -25,6 +25,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 - [ ] T31.3 Layar Buat rute: peta, lembar titik, daftar titik, peta belum diunduh.
 - [ ] T31.4 Grafik tanjakan: angka ketinggian dan kilometer, warna kemiringan, keterangan tanjakan, nomor titik, bisa disentuh.
 - [ ] T31.5 Simpan, bagikan GPX, dan ubah rute yang sudah disimpan. Room v18 menyimpan titik ketukan, dengan migrasi dan tesnya. Tombol "Buat rute" di tab Rute.
+  - Daftar di tab Rute jadi ringkas (permintaan pemilik 2026-12-25): bentuk garis kecil, nama, jarak, nanjak, dan asal rute. Tanpa gambar peta per baris. Ketuk barisnya untuk membuka detail, petanya ada di sana.
 - [ ] T31.6 Uji menyeluruh: semua kasus di bawah di emulator, layar 320 dp, huruf besar, TalkBack, ride simulasi di rute buatan sendiri, dan build release. HP asli bersama pemilik.
 
 ## Kasus yang harus benar
@@ -84,6 +85,14 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 | 38 | Sedang merekam ride | "Buat rute" tidak tersedia, supaya peta kedua tidak mengganggu perekaman di HP RAM kecil. |
 | 39 | Bagikan GPX tanpa menyimpan | Boleh. File sementara lewat FileProvider dan dibersihkan. Hasilnya harus bisa di-import lagi dengan jarak yang sama. |
 | 40 | Backup dan restore | Titik ketukan ikut. Backup lama tanpa titik ketukan tetap bisa dipulihkan. |
+
+### Daftar rute
+| # | Kasus | Yang terjadi |
+|---|---|---|
+| 44 | Belum ada rute | Ajakan membuat rute atau import GPX, kedua tombol tetap ada. |
+| 45 | Nama panjang atau huruf besar | Nama dipotong dengan titik-titik, jarak dan nanjak tetap utuh. |
+| 46 | Rute tanpa data ketinggian | Nanjak tidak ditampilkan, bukan 0 m. |
+| 47 | Ratusan rute | Garis kecil dimuat hanya untuk baris yang terlihat, tanpa petak peta dan tanpa internet. |
 
 ### Lokasi dan GPS
 | # | Kasus | Yang terjadi |
