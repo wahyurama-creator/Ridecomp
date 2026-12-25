@@ -25,7 +25,7 @@ Dipilih pemilik 2026-12-21 dari bank ide berusaha kecil (D-182). Referensi: Stra
   dengan progress bar dan badge "Tercapai", dihitung dari total bulan berjalan yang sudah ada (tanpa migrasi
   DB, tanpa tabel baru, tanpa histori badge bulan lalu — keputusan efisiensi 2026-12-22). Referensi: Strava
   Challenges, Garmin Badges. Diuji di perangkat fisik (RMX3830), diterima pemilik 2026-12-22.
-- [ ] **T22.5** — Redesign halaman Year in Ride (di luar breakdown awal, 2026-12-24)
+- [x] **T22.5** — Redesign halaman Year in Ride (di luar breakdown awal, 2026-12-24)
 
 ## 4. Acceptance
 Rute hasil T22.1 bisa dinavigasi; migrasi v11→v12 lulus test tanpa kehilangan data; pengingat servis muncul tepat sekali per ambang; rekap & badge benar untuk data uji; `ktlintCheck detekt lint test koverVerify` lulus; uji di perangkat.

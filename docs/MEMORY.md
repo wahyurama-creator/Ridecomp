@@ -235,7 +235,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 - **Fase aktif:** 27 (peta lanjutan), 28 (baterai adaptif). Fase 23, 26, dan 29 selesai di `development`; Phase Gate Fase 23 sebagian (sisa: update tooling, cek update dependency, MobSF, sensor BLE sungguhan), Fase 26 dan 29 belum. Fase 24 dibatalkan pemilik ([D-219](reports/decisions/phase24-intervals-icu.md)).
   Fase 19 dan 20 belum diuji langsung oleh pemilik. Fase 25 dan 30 baru berupa kerangka; urutannya bukan wajib.
 - **Task terakhir:** T26.2 peringatan hujan saat ride, di-merge 2026-12-24 ([Report](phase/phase26-weather/T26.2-peringatan-hujan/REPORT.md)). Laporan task lain ada di STATUS tiap fase (tabel di bawah).
-- **Task berikutnya:** belum dipilih. T16.12 kartu latihan dan peta di homepage diterima pemilik 2026-12-24 ([Report](phase/phase16-training-coach/T16.12-kartu-homepage/REPORT.md)). T27.0 jalur balik ke rute (D-261) diterima pemilik 2026-12-24 ([Report](phase/phase27-advanced-maps/T27.0-jalur-balik/REPORT.md)).
+- **Task berikutnya:** belum dipilih. T22.5 redesign Year in Ride diterima pemilik 2026-12-25 ([Report](phase/phase22-post-ride/T22.5-redesign-year-in-ride/REPORT.md)). T16.12 kartu latihan dan peta di homepage diterima pemilik 2026-12-24 ([Report](phase/phase16-training-coach/T16.12-kartu-homepage/REPORT.md)). T27.0 jalur balik ke rute (D-261) diterima pemilik 2026-12-24 ([Report](phase/phase27-advanced-maps/T27.0-jalur-balik/REPORT.md)).
 - **Alur kerja baru (2026-12-22):** setiap task sekarang mengikuti ① Rencana → ①b **Desain UI** (wajib
   bila task menyentuh tampilan, direview pemilik sebelum lanjut) → ② Implementasi + test → ③ Code
   review → ④ Uji device fisik/simulasi → ⑤ **Create MR** → ⑥ Feature Report. Detail lengkap:

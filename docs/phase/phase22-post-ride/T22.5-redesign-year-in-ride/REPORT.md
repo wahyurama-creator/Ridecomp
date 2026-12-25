@@ -1,6 +1,6 @@
 ---
 Phase: phase22-post-ride
-Status: review
+Status: done
 Depends on: T22.3
 Related: D-264
 ---
@@ -9,7 +9,7 @@ Related: D-264
 
 **Tanggal:** 2026-12-24
 **Branch:** `feature/T22.5-redesign-year-in-ride`
-**Status:** Menunggu diterima pemilik ([mockup A](https://claude.ai/artifact/4Q9EkY3sUbjC8wHpew78w3))
+**Status:** Diterima pemilik 2026-12-25 ([mockup A](https://claude.ai/artifact/4Q9EkY3sUbjC8wHpew78w3))
 
 ## 1. Ringkasan
 - Total jarak besar di atas, lalu grafik batang 12 bulan dengan bulan terbaik berwarna aksen, tanjakan, rekor pribadi, dan ride terpanjang.
