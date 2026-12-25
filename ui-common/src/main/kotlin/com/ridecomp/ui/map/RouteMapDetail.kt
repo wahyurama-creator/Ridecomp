@@ -281,12 +281,12 @@ private fun MapControls(
 }
 
 @Composable
-private fun MapControlIcon(drawable: Int) {
+internal fun MapControlIcon(drawable: Int) {
     Icon(painter = painterResource(drawable), contentDescription = null, tint = RideCompTheme.colors.textPrimary)
 }
 
 @Composable
-private fun MapControlButton(label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+internal fun MapControlButton(label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
             .size(RideCompDimens.touchTargetMin)
@@ -355,7 +355,7 @@ private const val TILTED_PADDING_FACTOR = 2
 private const val SHORT_PADDING_PX = 24
 private const val MID_LEVEL = 0.5f
 
-private fun attributionRes(source: MapSource, hasRegions: Boolean): Int = when {
+internal fun attributionRes(source: MapSource, hasRegions: Boolean): Int = when {
     source.isOnline -> R.string.map_attribution_online
     source.isCached && hasRegions -> R.string.map_attribution_both
     source.isCached -> R.string.map_attribution_online

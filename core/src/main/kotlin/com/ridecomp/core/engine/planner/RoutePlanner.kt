@@ -44,9 +44,6 @@ public class RoutePlanner(private val finder: LegFinder) {
         legs.values.removeAll { it.kind != LegKind.ROAD }
     }
 
-    /** Lets the roads go when the screen is left. */
-    public suspend fun release(): Unit = finder.release()
-
     private fun known(from: PlanPoint, to: PlanPoint): RouteLeg? {
         val start = places[from]
         val end = places[to]

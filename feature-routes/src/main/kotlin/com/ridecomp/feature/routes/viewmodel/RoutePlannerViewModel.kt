@@ -1,0 +1,413 @@
+package com.ridecomp.feature.routes.viewmodel
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import com.ridecomp.core.engine.map.OfflineMap
+import com.ridecomp.core.engine.map.TrailPoint
+import com.ridecomp.core.engine.map.covering
+import com.ridecomp.core.engine.planner.LegKind
+import com.ridecomp.core.engine.planner.PlanHistory
+import com.ridecomp.core.engine.planner.PlanPoint
+import com.ridecomp.core.engine.planner.PlannedRoute
+import com.ridecomp.core.engine.planner.PlannerConfig
+import com.ridecomp.core.engine.planner.RoutePlan
+import com.ridecomp.core.engine.planner.RoutePlanner
+import com.ridecomp.core.engine.planner.TapTarget
+import com.ridecomp.core.model.UnitSystem
+import com.ridecomp.core.usecase.FindPositionUseCase
+import com.ridecomp.core.usecase.GetPlannerStartUseCase
+import com.ridecomp.core.usecase.ObserveMapTilesUseCase
+import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
+import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
+import com.ridecomp.core.usecase.PlannerStart
+import com.ridecomp.core.usecase.PositionResult
+import com.ridecomp.ui.map.MapPoint
+import com.ridecomp.ui.map.MapSource
+import com.ridecomp.ui.map.PlannerCamera
+import com.ridecomp.ui.map.PlannerLine
+import com.ridecomp.ui.udf.UdfViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** What the lower part of the planner shows. */
+@Immutable
+sealed interface PlannerPanel {
+    data object Summary : PlannerPanel
+
+    data class Point(val index: Int) : PlannerPanel
+
+    /** "Insert a point here?"; the new point gets number [index] + 1. */
+    data class Insert(val index: Int, val at: MapPoint, val snapM: Double) : PlannerPanel
+
+    data object Points : PlannerPanel
+}
+
+/** One line above the map, until the next action. */
+@Immutable
+sealed interface PlannerNotice {
+    data class Removed(val number: Int) : PlannerNotice
+
+    data class Moved(val number: Int) : PlannerNotice
+
+    data object Cleared : PlannerNotice
+
+    data object Full : PlannerNotice
+
+    data object NoPermission : PlannerNotice
+
+    data object GpsOff : PlannerNotice
+
+    data object NoPosition : PlannerNotice
+}
+
+/** A part of the route that is a straight line, and why. */
+@Immutable
+data class StraightLeg(val fromNumber: Int, val toNumber: Int, val kind: LegKind)
+
+@Immutable
+data class RoutePlannerUiState(
+    val points: ImmutableList<MapPoint> = persistentListOf(),
+    /** From each point to the next, on a loop also back to the first. */
+    val lines: ImmutableList<PlannerLine> = persistentListOf(),
+    /** From the start to each point; null = still searched. */
+    val distancesM: ImmutableList<Double?> = persistentListOf(),
+    /** The whole route; null = still searched. */
+    val distanceM: Double? = 0.0,
+    val isLoop: Boolean = false,
+    val canUndo: Boolean = false,
+    val straight: StraightLeg? = null,
+    val isTooLong: Boolean = false,
+    val panel: PlannerPanel = PlannerPanel.Summary,
+    val notice: PlannerNotice? = null,
+    val isLeaving: Boolean = false,
+    /** Null until known; the map waits for it. */
+    val camera: PlannerCamera? = null,
+    val position: MapPoint? = null,
+    val isLocating: Boolean = false,
+    val regionPaths: ImmutableList<String> = persistentListOf(),
+    /** No downloaded map where the map opens, and the rider has not chosen straight lines. */
+    val isMapMissing: Boolean = false,
+    val unitSystem: UnitSystem = UnitSystem.METRIC,
+)
+
+sealed interface RoutePlannerUiEvent {
+    /** [radiusM] = what a finger covers at this zoom. */
+    data class Tap(val at: MapPoint, val radiusM: Double) : RoutePlannerUiEvent
+
+    data class Move(val index: Int, val to: MapPoint, val radiusM: Double) : RoutePlannerUiEvent
+
+    data class Select(val index: Int) : RoutePlannerUiEvent
+
+    data class Remove(val index: Int) : RoutePlannerUiEvent
+
+    data object Insert : RoutePlannerUiEvent
+
+    data object ShowPoints : RoutePlannerUiEvent
+
+    data object ClosePanel : RoutePlannerUiEvent
+
+    data object Reverse : RoutePlannerUiEvent
+
+    data object ToggleLoop : RoutePlannerUiEvent
+
+    data object Clear : RoutePlannerUiEvent
+
+    data object Undo : RoutePlannerUiEvent
+
+    data object UseStraightLines : RoutePlannerUiEvent
+
+    data object Locate : RoutePlannerUiEvent
+
+    data object StopLocating : RoutePlannerUiEvent
+
+    /** Closes what is open, asks when a route would be lost, else leaves. */
+    data object Back : RoutePlannerUiEvent
+
+    data object Stay : RoutePlannerUiEvent
+
+    data object Discard : RoutePlannerUiEvent
+}
+
+sealed interface RoutePlannerEffect {
+    data object Leave : RoutePlannerEffect
+}
+
+/** Use cases of the planner, grouped to keep the constructor short. */
+data class RoutePlannerUseCases(
+    val getStart: GetPlannerStartUseCase,
+    val findPosition: FindPositionUseCase,
+    val observeMaps: ObserveOfflineMapsUseCase,
+    val observeMapTiles: ObserveMapTilesUseCase,
+    val observeSettings: ObserveRideSettingsUseCase,
+)
+
+/** "Create route" (T31.3): the rider taps points, the line follows the roads. */
+class RoutePlannerViewModel(
+    private val planner: RoutePlanner,
+    private val useCases: RoutePlannerUseCases,
+    private val savedState: SavedStateHandle,
+) : UdfViewModel<RoutePlannerUiState, RoutePlannerUiEvent, RoutePlannerEffect>(RoutePlannerUiState()) {
+    val mapSource: StateFlow<MapSource> = useCases.observeMapTiles()
+        .map { MapSource(isOnline = it.isOnline, isCached = it.hasCache) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MapSource())
+
+    private var history = PlanHistory(savedState.readPlan())
+    private var route = PlannedRoute(emptyList(), emptyList())
+    private var search: Job? = null
+    private var locating: Job? = null
+    private var isMapsChanged = false
+
+    init {
+        show()
+        findRoads()
+        viewModelScope.launch {
+            useCases.observeSettings().collect { updateState { copy(unitSystem = it.unitSystem) } }
+        }
+        viewModelScope.launch {
+            val start = useCases.getStart()
+            // After Android closed the app the route is still here: open there.
+            val first = history.plan.points.firstOrNull()?.tap
+            updateState { copy(camera = first?.let { PlannerCamera.Place(it.toMapPoint()) } ?: start.toCamera()) }
+            observeMaps(first?.let { PlannerStart.Place(it) } ?: start)
+        }
+    }
+
+    private suspend fun observeMaps(start: PlannerStart?) {
+        var known: List<String>? = null
+        useCases.observeMaps().collect { maps ->
+            val paths = maps.map { it.path }
+            updateState { copy(regionPaths = paths.toImmutableList(), isMapMissing = isMapMissing(maps, start)) }
+            if (known != null && known != paths) {
+                isMapsChanged = true
+                findRoads()
+            }
+            known = paths
+        }
+    }
+
+    private fun isMapMissing(maps: List<OfflineMap>, start: PlannerStart?): Boolean {
+        val isCovered = when (start) {
+            is PlannerStart.Place -> maps.covering(start.at.latDeg, start.at.lonDeg).isNotEmpty()
+            is PlannerStart.Area -> true
+            null -> maps.isNotEmpty()
+        }
+        return !isCovered && savedState.get<Boolean>(KEY_STRAIGHT) != true && history.plan.points.isEmpty()
+    }
+
+    override fun onEvent(event: RoutePlannerUiEvent) {
+        updateState { copy(notice = null) }
+        when (event) {
+            is RoutePlannerUiEvent.Tap -> tap(event)
+            is RoutePlannerUiEvent.Move -> move(event)
+            is RoutePlannerUiEvent.Remove -> remove(event.index)
+            RoutePlannerUiEvent.Insert -> insert()
+            RoutePlannerUiEvent.Reverse -> edit { it.reversed() }
+            RoutePlannerUiEvent.ToggleLoop -> edit { if (it.isLoop) it.opened() else it.closed() }
+            RoutePlannerUiEvent.Clear -> edit(PlannerNotice.Cleared) { RoutePlan() }
+            RoutePlannerUiEvent.Undo -> {
+                history = history.undo()
+                changed()
+            }
+            RoutePlannerUiEvent.Locate -> locate()
+            RoutePlannerUiEvent.StopLocating -> stopLocating()
+            else -> onPanelEvent(event)
+        }
+    }
+
+    private fun onPanelEvent(event: RoutePlannerUiEvent) {
+        when (event) {
+            is RoutePlannerUiEvent.Select ->
+                if (event.index in history.plan.points.indices) open(PlannerPanel.Point(event.index))
+            RoutePlannerUiEvent.ShowPoints -> open(PlannerPanel.Points)
+            RoutePlannerUiEvent.ClosePanel -> open(PlannerPanel.Summary)
+            RoutePlannerUiEvent.UseStraightLines -> {
+                savedState[KEY_STRAIGHT] = true
+                updateState { copy(isMapMissing = false) }
+            }
+            RoutePlannerUiEvent.Back -> back()
+            RoutePlannerUiEvent.Stay -> updateState { copy(isLeaving = false) }
+            RoutePlannerUiEvent.Discard -> sendEffect(RoutePlannerEffect.Leave)
+            else -> Unit
+        }
+    }
+
+    private fun tap(event: RoutePlannerUiEvent.Tap) {
+        val at = event.at.toTrailPoint()
+        when (val target = route.targetAt(at, event.radiusM)) {
+            is TapTarget.Point -> open(PlannerPanel.Point(target.index))
+            is TapTarget.Line -> open(
+                PlannerPanel.Insert(target.insertAt, target.at.toMapPoint(), PlannerConfig.MIN_TO_ROAD_M),
+            )
+            TapTarget.Ground -> when {
+                // The first tap beside a chosen point only lets it go.
+                currentState.panel != PlannerPanel.Summary -> open(PlannerPanel.Summary)
+                history.plan.isFull -> updateState { copy(notice = PlannerNotice.Full) }
+                else -> edit { it.add(PlanPoint(at, event.radiusM.toSnapM())) }
+            }
+        }
+    }
+
+    private fun move(event: RoutePlannerUiEvent.Move) {
+        val to = PlanPoint(event.to.toTrailPoint(), event.radiusM.toSnapM())
+        edit(PlannerNotice.Moved(event.index + 1)) { it.move(event.index, to) }
+    }
+
+    private fun remove(index: Int) {
+        edit(PlannerNotice.Removed(index + 1)) { it.remove(index) }
+        if (currentState.panel != PlannerPanel.Points) open(PlannerPanel.Summary)
+    }
+
+    private fun insert() {
+        val panel = currentState.panel as? PlannerPanel.Insert ?: return
+        val before = history.plan
+        edit { it.insert(panel.index, PlanPoint(panel.at.toTrailPoint(), panel.snapM)) }
+        when {
+            history.plan != before -> open(PlannerPanel.Point(panel.index))
+            else -> {
+                open(PlannerPanel.Summary)
+                if (before.isFull) updateState { copy(notice = PlannerNotice.Full) }
+            }
+        }
+    }
+
+    private fun back() {
+        when {
+            currentState.panel != PlannerPanel.Summary -> open(PlannerPanel.Summary)
+            history.plan.points.isNotEmpty() -> updateState { copy(isLeaving = true) }
+            else -> sendEffect(RoutePlannerEffect.Leave)
+        }
+    }
+
+    private fun open(panel: PlannerPanel) = updateState { copy(panel = panel) }
+
+    private fun edit(notice: PlannerNotice? = null, change: (RoutePlan) -> RoutePlan) {
+        val next = history.edit(change)
+        if (next == history) return
+        history = next
+        changed()
+        updateState { copy(notice = notice) }
+    }
+
+    private fun changed() {
+        savedState.writePlan(history.plan)
+        show()
+        // The point may be gone after an undo.
+        val panel = currentState.panel
+        val isPointGone = panel is PlannerPanel.Point && panel.index !in history.plan.points.indices
+        if (isPointGone || panel is PlannerPanel.Insert || history.plan.points.isEmpty()) open(PlannerPanel.Summary)
+        findRoads()
+    }
+
+    /** One search at a time, always for the newest plan. */
+    private fun findRoads() {
+        if (search?.isActive == true) return
+        search = viewModelScope.launch {
+            do {
+                if (isMapsChanged) {
+                    isMapsChanged = false
+                    planner.retryStraight()
+                }
+                val isFound = planner.findNext(history.plan)
+                show()
+            } while (isFound || isMapsChanged)
+        }
+    }
+
+    private fun show() {
+        val plan = history.plan
+        val planned = planner.now(plan)
+        route = planned
+        val distances = planned.legs.runningFold(0.0 as Double?) { sum, leg ->
+            if (sum == null || leg == null) null else sum + leg.distanceM
+        }
+        val straight = planned.legs.indexOfLast { it != null && it.kind != LegKind.ROAD }
+        updateState {
+            copy(
+                points = planned.places.map { it.toMapPoint() }.toImmutableList(),
+                lines = planned.legs.map { leg ->
+                    PlannerLine(
+                        points = leg?.points.orEmpty().map { it.toMapPoint() }.toImmutableList(),
+                        isRoad = leg?.kind == LegKind.ROAD,
+                    )
+                }.toImmutableList(),
+                distancesM = distances.take(plan.points.size).toImmutableList(),
+                distanceM = distances.last(),
+                isLoop = plan.isLoop,
+                canUndo = history.canUndo,
+                straight = planned.legs.getOrNull(straight)?.let {
+                    StraightLeg(straight + 1, (straight + 1) % plan.points.size + 1, it.kind)
+                },
+                isTooLong = planned.isTooLong,
+            )
+        }
+    }
+
+    private fun locate() {
+        if (locating?.isActive == true) return
+        updateState { copy(isLocating = true) }
+        locating = viewModelScope.launch {
+            val result = useCases.findPosition()
+            updateState {
+                when (result) {
+                    is PositionResult.Found -> {
+                        val at = result.at.toMapPoint()
+                        // Also when the position is the same as before: the map may have been moved away.
+                        val request = (camera as? PlannerCamera.Place)?.request ?: 0
+                        copy(isLocating = false, position = at, camera = PlannerCamera.Place(at, request + 1))
+                    }
+                    PositionResult.NoPermission -> copy(isLocating = false, notice = PlannerNotice.NoPermission)
+                    PositionResult.GpsOff -> copy(isLocating = false, notice = PlannerNotice.GpsOff)
+                    PositionResult.NotFound -> copy(isLocating = false, notice = PlannerNotice.NoPosition)
+                }
+            }
+        }
+    }
+
+    private fun stopLocating() {
+        locating?.cancel()
+        updateState { copy(isLocating = false) }
+    }
+
+    private companion object {
+        const val STOP_TIMEOUT_MS = 5_000L
+        const val KEY_STRAIGHT = "straight"
+    }
+}
+
+private fun Double.toSnapM() = coerceIn(PlannerConfig.MIN_TO_ROAD_M, PlannerConfig.MAX_TO_ROAD_M)
+
+private fun TrailPoint.toMapPoint() = MapPoint(latDeg, lonDeg)
+
+private fun MapPoint.toTrailPoint() = TrailPoint(latDeg, lonDeg)
+
+private fun PlannerStart?.toCamera(): PlannerCamera = when (this) {
+    is PlannerStart.Place -> PlannerCamera.Place(at.toMapPoint())
+    is PlannerStart.Area ->
+        PlannerCamera.Area(MapPoint(bounds.minLat, bounds.minLon), MapPoint(bounds.maxLat, bounds.maxLon))
+    null -> PlannerCamera.Country
+}
+
+/** The plan as plain numbers: it survives when Android closes the app (T31.3); the undo steps do not. */
+private fun SavedStateHandle.writePlan(plan: RoutePlan) {
+    this[KEY_POINTS] = plan.points.flatMap { listOf(it.tap.latDeg, it.tap.lonDeg, it.snapM) }.toDoubleArray()
+    this[KEY_LOOP] = plan.isLoop
+}
+
+private fun SavedStateHandle.readPlan(): RoutePlan = RoutePlan(
+    points = get<DoubleArray>(KEY_POINTS)?.toList().orEmpty().chunked(NUMBERS_PER_POINT) { (lat, lon, snapM) ->
+        PlanPoint(TrailPoint(lat, lon), snapM)
+    },
+    isLoop = get<Boolean>(KEY_LOOP) == true,
+)
+
+private const val KEY_POINTS = "points"
+private const val KEY_LOOP = "loop"
+private const val NUMBERS_PER_POINT = 3

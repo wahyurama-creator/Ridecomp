@@ -44,6 +44,7 @@ import com.ridecomp.feature.ride.viewmodel.ComponentTarget
 import com.ridecomp.feature.ride.viewmodel.PreRideArgs
 import com.ridecomp.feature.routes.ui.RouteDetailRoute
 import com.ridecomp.feature.routes.ui.RouteMapDetailRoute
+import com.ridecomp.feature.routes.ui.RoutePlannerRoute
 import com.ridecomp.feature.routes.ui.RoutesRoute
 import com.ridecomp.feature.sensors.ui.SensorsRoute
 import com.ridecomp.feature.settings.ui.AppUpdateRoute
@@ -120,6 +121,8 @@ object AppRoutes {
 
     fun routeDetail(routeId: Long): String = "route/$routeId"
 
+    /** The rider draws a route (T31.3). */
+    const val ROUTE_PLANNER = "route_planner"
     const val ROUTE_MAP = "route_map/{$ARG_ROUTE_ID}"
 
     fun routeMap(routeId: Long): String = "route_map/$routeId"
@@ -178,7 +181,7 @@ object AppRoutes {
     fun shareCard(activityId: Long): String = "share/$activityId"
 
     /** Full-screen routes where the bottom bar is hidden (ride flow, onboarding). */
-    val FULL_SCREEN: Set<String> = setOf(ONBOARDING, PRE_RIDE, RIDE, SUMMARY)
+    val FULL_SCREEN: Set<String> = setOf(ONBOARDING, PRE_RIDE, RIDE, SUMMARY, ROUTE_PLANNER)
 }
 
 /**
@@ -214,11 +217,18 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
             RoutesRoute(
                 onOpenRoute = { navController.navigate(AppRoutes.routeDetail(it)) },
                 onOpenRouteMap = { navController.navigate(AppRoutes.routeMap(it)) },
+                onCreateRoute = { navController.navigate(AppRoutes.ROUTE_PLANNER) { launchSingleTop = true } },
                 incomingUri = incoming,
                 onIncomingHandled = IncomingGpx::consumed,
                 tipContent = {
                     GuideTip(GuideTip.ROUTES, onLearnMore = { navController.navigate(AppRoutes.helpTopic(it)) })
                 },
+            )
+        }
+        composable(AppRoutes.ROUTE_PLANNER) {
+            RoutePlannerRoute(
+                onBack = { navController.popBackStack() },
+                onOpenOfflineMaps = { navController.navigate(AppRoutes.OFFLINE_MAPS) { launchSingleTop = true } },
             )
         }
         composable(

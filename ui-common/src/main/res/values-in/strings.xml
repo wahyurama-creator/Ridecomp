@@ -24,4 +24,5 @@
     <string name="weather_rain_now">Mungkin hujan sekarang</string>
     <string name="weather_rain_at">Mungkin hujan sekitar %1$s</string>
     <string name="weather_source">Data cuaca: Open-Meteo.com (CC BY 4.0)</string>
+    <string name="planner_map_locate">Lokasi saya</string>
 </resources>

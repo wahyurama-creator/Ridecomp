@@ -1,5 +1,7 @@
 package com.ridecomp.app.di
 
+import com.ridecomp.core.engine.planner.LegFinder
+import com.ridecomp.core.engine.planner.RoutePlanner
 import com.ridecomp.core.repository.ElevationPackRepository
 import com.ridecomp.core.repository.OfflineMapRepository
 import com.ridecomp.core.source.DispatcherProvider
@@ -47,6 +49,7 @@ import com.ridecomp.core.usecase.ExportGpxUseCase
 import com.ridecomp.core.usecase.ExportedFileHandler
 import com.ridecomp.core.usecase.ExtendTrainingToTodayUseCase
 import com.ridecomp.core.usecase.FindDueComponentsUseCase
+import com.ridecomp.core.usecase.FindPositionUseCase
 import com.ridecomp.core.usecase.ForgetSensorUseCase
 import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
 import com.ridecomp.core.usecase.GetActivityKindUseCase
@@ -61,6 +64,7 @@ import com.ridecomp.core.usecase.GetLapsUseCase
 import com.ridecomp.core.usecase.GetLiveSegmentsUseCase
 import com.ridecomp.core.usecase.GetLoadInputsUseCase
 import com.ridecomp.core.usecase.GetMapCacheInfoUseCase
+import com.ridecomp.core.usecase.GetPlannerStartUseCase
 import com.ridecomp.core.usecase.GetRecoverableRideUseCase
 import com.ridecomp.core.usecase.GetRideForecastUseCase
 import com.ridecomp.core.usecase.GetRideProfileUseCase
@@ -298,6 +302,10 @@ val useCaseModule = module {
     factory { ObserveOfflineMapsUseCase(get()) }
     factory { ObserveMapTilesUseCase(get(), get(), get()) }
     factory { ObserveWayBackUseCase(get(), get(), get(), get(), get()) }
+    factory { GetPlannerStartUseCase(get(), get(), get()) }
+    factory { FindPositionUseCase(get()) }
+    // One per planner screen: it holds the roads around the route until the screen is gone (T31.3).
+    factory { RoutePlanner(LegFinder(get(), get())) }
     factory { GetMapCacheInfoUseCase(get(), get()) }
     factory { SetMapCacheLimitUseCase(get()) }
     factory { ClearMapCacheUseCase(get(), get()) }

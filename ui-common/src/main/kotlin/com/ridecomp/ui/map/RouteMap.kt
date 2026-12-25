@@ -286,7 +286,7 @@ internal fun MapPoint.toPoint(): Point = Point.fromLngLat(lonDeg, latDeg)
 
 internal fun MapPoint.toLatLng(): LatLng = LatLng(latDeg, lonDeg)
 
-private fun MapPoint?.toPointCollection(): FeatureCollection =
+internal fun MapPoint?.toPointCollection(): FeatureCollection =
     this?.let { FeatureCollection.fromFeature(Feature.fromGeometry(it.toPoint())) }
         ?: FeatureCollection.fromFeatures(emptyList())
 
