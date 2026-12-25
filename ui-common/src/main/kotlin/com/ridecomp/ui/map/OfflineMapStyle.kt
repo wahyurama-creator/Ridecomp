@@ -56,7 +56,8 @@ internal object OfflineMapStyle {
             addAll(geoJsonSources(isDetail))
         }
         // Online tiles draw water on land; offline regions draw land (earth) on water.
-        val background = if (usesOnlineTiles) map.land else map.water
+        // Without any map the screen must not look like sea.
+        val background = if (usesOnlineTiles || regions.isEmpty()) map.land else map.water
         val layers = buildList {
             add("{\"id\":\"background\",\"type\":\"background\",\"paint\":{\"background-color\":${hex(background)}}}")
             if (usesOnlineTiles) addAll(onlineLayers(colors))

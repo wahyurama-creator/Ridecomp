@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -410,7 +411,8 @@ private fun ActivityCard(
             color = colors.textSecondary,
         )
         RideTrackPreview(activityId = ride.id, mapSource = mapSource, onOpenMap = onOpenMap)
-        Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingM)) {
+        // On a narrow screen the climb moves down as a whole.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingM)) {
             CardStat(format.distance(ride.totals.distanceM), format.distanceUnit)
             CardStat(
                 format.duration(ride.totals.movingS * Units.MS_PER_SECOND),
@@ -540,7 +542,7 @@ private fun relativeTime(startedAtMs: Long, nowMs: Long): String {
         days == 0L -> stringResource(R.string.history_today)
         days == 1L -> stringResource(R.string.history_yesterday)
         days in 2 until DAYS_PER_WEEK -> start.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
-        else -> DATE_FORMAT.format(start)
+        else -> DATE_FORMAT.withLocale(locale).format(start)
     }
     return stringResource(R.string.history_when, day, TIME_FORMAT.format(start))
 }

@@ -12,7 +12,7 @@ Related: D-266, D-267, D-268
 **Status:** Menunggu diterima pemilik
 
 ## 1. Ringkasan
-Seluruh alur dicoba di emulator: pengguna baru, unduh peta, buat rute, simpan, lalu ride sampai habis. Ada lima temuan, empat diperbaiki. Lihat [BUGS.md](BUGS.md).
+Seluruh alur dicoba di emulator: pengguna baru, unduh peta, buat rute, simpan, lalu ride sampai habis. Ada lima temuan, semuanya diperbaiki. Lihat [BUGS.md](BUGS.md). Atas permintaan pemilik, dua bug lama dari T27.5 (#9 bahasa tanggal, #10 angka tanjakan patah) ikut diperbaiki di sini.
 
 ## 2. Perubahan per lapisan
 | Lapisan | File/kelas | Keterangan |
@@ -31,7 +31,7 @@ Tidak ada resource baru.
 Mengikuti pola yang ada, tanpa teks baru.
 
 ## 6. Hasil testing
-`./gradlew ktlintCheck detekt lint test koverVerify assembleDebug :app:assembleRelease`: lulus. Tes baru: 2, ditambah pemeriksaan di tes kasus 22 dan detail rute.
+`./gradlew ktlintCheck detekt lint test koverVerify assembleDebug :app:assembleRelease`: lulus. Tes baru: 3, ditambah pemeriksaan di tes kasus 22 dan detail rute.
 
 | Yang dicoba | Hasil |
 |---|---|
