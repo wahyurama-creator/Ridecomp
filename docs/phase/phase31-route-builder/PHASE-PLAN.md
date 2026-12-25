@@ -26,7 +26,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 - [x] T31.4 Grafik tanjakan: angka ketinggian dan kilometer, warna kemiringan, keterangan tanjakan, nomor titik, bisa disentuh.
 - [x] T31.5 Simpan, bagikan GPX, dan ubah rute yang sudah disimpan. Room v18 menyimpan titik ketukan, dengan migrasi dan tesnya. Tombol "Buat rute" di tab Rute.
   - Daftar di tab Rute jadi ringkas (permintaan pemilik 2026-12-25): bentuk garis kecil, nama, jarak, nanjak, dan asal rute. Tanpa gambar peta per baris. Ketuk barisnya untuk membuka detail, petanya ada di sana.
-- [ ] T31.6 Uji menyeluruh: semua kasus di bawah di emulator, layar 320 dp, huruf besar, TalkBack, ride simulasi di rute buatan sendiri, dan build release. HP asli bersama pemilik.
+- [x] T31.6 Uji menyeluruh: semua kasus di bawah di emulator, layar 320 dp, huruf besar, TalkBack, ride simulasi di rute buatan sendiri, dan build release. HP asli bersama pemilik.
 
 ## Kasus yang harus benar
 

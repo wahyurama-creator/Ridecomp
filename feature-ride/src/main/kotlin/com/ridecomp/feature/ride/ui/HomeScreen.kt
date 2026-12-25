@@ -88,6 +88,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.androidx.compose.koinViewModel
 
@@ -403,7 +404,9 @@ private fun LastRideStat(value: String, caption: String, modifier: Modifier) {
 
 /** "12 Nov 06:12 · 12,40 km · 0:31:05" for the recovery card. */
 private fun rideSummary(ride: Activity, format: UnitFormatter): String = listOf(
-    START_FORMAT.format(Instant.ofEpochMilli(ride.startedAtMs).atZone(ZoneId.systemDefault())),
+    START_FORMAT.withLocale(
+        Locale.getDefault(),
+    ).format(Instant.ofEpochMilli(ride.startedAtMs).atZone(ZoneId.systemDefault())),
     "${format.distance(ride.totals.distanceM)} ${format.distanceUnit}",
     format.duration(ride.totals.movingS * Units.MS_PER_SECOND),
 ).joinToString(SEPARATOR)

@@ -5,10 +5,11 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.createBitmap
 import com.ridecomp.ui.theme.RideCompColors
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
@@ -80,7 +81,7 @@ internal class PlannerPins(private val colors: RideCompColors, private val densi
         val edge = PIN_EDGE.toPx()
         val ring = RING_RADIUS.toPx()
         val middle = (if (isChosen) ring else radius) + edge
-        createBitmap((middle * 2).toInt(), (middle * 2).toInt()).also { bitmap ->
+        ImageBitmap((middle * 2).toInt(), (middle * 2).toInt()).asAndroidBitmap().also { bitmap ->
             val canvas = Canvas(bitmap)
             fun circle(size: Float, color: Color) = canvas.drawCircle(
                 middle,

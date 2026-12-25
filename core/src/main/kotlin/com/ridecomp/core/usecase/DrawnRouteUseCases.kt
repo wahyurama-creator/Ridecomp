@@ -1,10 +1,12 @@
 package com.ridecomp.core.usecase
 
+import com.ridecomp.core.engine.elevation.RouteProfile
 import com.ridecomp.core.engine.export.GpxWriter
 import com.ridecomp.core.engine.planner.DrawnRoute
 import com.ridecomp.core.engine.planner.RouteLeg
 import com.ridecomp.core.engine.planner.RoutePlan
 import com.ridecomp.core.engine.planner.legsIn
+import com.ridecomp.core.engine.route.ClimbDetector
 import com.ridecomp.core.engine.route.NewRoute
 import com.ridecomp.core.engine.route.RouteConfig
 import com.ridecomp.core.repository.RouteRepository
@@ -43,16 +45,28 @@ public class SaveDrawnRouteUseCase(
     }
 }
 
-/** A saved route opened in the planner; [legs] are the lines it was saved with. */
-public data class EditableRoute(val name: String, val plan: RoutePlan, val legs: List<RouteLeg>)
+/** A saved route opened in the planner; [legs] are the lines it was saved with, [profile] its heights if known. */
+public data class EditableRoute(
+    val name: String,
+    val plan: RoutePlan,
+    val legs: List<RouteLeg>,
+    val profile: RouteProfile?,
+)
 
 /** Null when the route is gone, or was not drawn here. */
 public class GetEditableRouteUseCase(private val routes: RouteRepository) {
     public suspend operator fun invoke(id: Long): EditableRoute? {
         val route = routes.observe(id).first()
         val saved = routes.getPlan(id)
-        val legs = saved?.legsIn(routes.getPoints(id))
-        return if (route == null || legs == null) null else EditableRoute(route.name, saved.plan, legs)
+        val points = routes.getPoints(id)
+        val legs = saved?.legsIn(points)
+        if (route == null || legs == null) return null
+        val profile = if (points.any { it.elevationM != null }) {
+            RouteProfile(points, route.ascentM, ClimbDetector.detect(points))
+        } else {
+            null
+        }
+        return EditableRoute(route.name, saved.plan, legs, profile)
     }
 }
 

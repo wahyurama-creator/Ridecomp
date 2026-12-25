@@ -19,7 +19,7 @@ val routesFeatureModule = module {
     viewModel { params ->
         RoutePlannerViewModel(params.getOrNull(), planner = get(), useCases = get(), savedState = get())
     }
-    factory { RouteDetailUseCases(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    factory { RouteDetailUseCases(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { params -> RouteDetailViewModel(routeId = params.get(), useCases = get(), dispatchers = get()) }
     viewModel { params -> RouteShapeViewModel(routeId = params.get(), getPoints = get()) }
     viewModel { params -> RouteMapDetailViewModel(params.get(), get(), get(), get(), get()) }

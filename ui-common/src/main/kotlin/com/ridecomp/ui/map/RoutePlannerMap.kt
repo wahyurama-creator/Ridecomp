@@ -10,6 +10,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -45,13 +46,17 @@ import org.maplibre.android.maps.Style
 /** Where the planner's map looks. */
 @Immutable
 sealed interface PlannerCamera {
-    /** [request] differs when the same place is asked for again. */
-    data class Place(val at: MapPoint, val request: Int = 0) : PlannerCamera
+    /** Higher = asked for later: the map goes there, also when it was there before or the rider moved it. */
+    val request: Int
 
-    data class Area(val southWest: MapPoint, val northEast: MapPoint) : PlannerCamera
+    data class Place(val at: MapPoint, override val request: Int = 0) : PlannerCamera
+
+    data class Area(val southWest: MapPoint, val northEast: MapPoint, override val request: Int = 0) : PlannerCamera
 
     /** Nothing known about the rider: Indonesia. */
-    data object Country : PlannerCamera
+    data object Country : PlannerCamera {
+        override val request = 0
+    }
 }
 
 /** From one point to the next; empty while the way is still searched, then drawn straight. */
@@ -164,8 +169,9 @@ private fun PreparedPlannerMap(
     // Where the finger holds the chosen point; null when nothing is dragged.
     var dragged by remember { mutableStateOf<MapPoint?>(null) }
     var savedView by rememberSaveable { mutableStateOf<DoubleArray?>(null) }
-    // Read before the new MapView reports its own first position.
-    val leftAt = remember { savedView }
+    var savedRequest by rememberSaveable { mutableIntStateOf(0) }
+    // Read before the new MapView reports its own first position. A newer request wins, e.g. a map just downloaded.
+    val leftAt = remember { savedView.takeIf { camera.request <= savedRequest } }
     var isRestored by remember { mutableStateOf(leftAt == null) }
     val mapView = remember { MapView(context, options).apply { onCreate(null) } }
     DisposableEffect(lifecycle, mapView) {
@@ -198,6 +204,7 @@ private fun PreparedPlannerMap(
     }
     LaunchedEffect(map, camera) {
         val loaded = map ?: return@LaunchedEffect
+        savedRequest = camera.request
         if (leftAt != null && !isRestored) {
             // Back from another screen, turned, or closed by Android: the map stays where the rider left it.
             isRestored = true
