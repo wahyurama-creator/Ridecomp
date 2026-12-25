@@ -1,6 +1,6 @@
 ---
 Phase: phase10-beta-release
-Status: review
+Status: done
 Depends on: T10.16
 Related: D-269, T16.7
 ---
@@ -9,7 +9,7 @@ Related: D-269, T16.7
 
 **Tanggal:** 2026-12-25
 **Branch:** `feature/T10.17-jenis-sepeda-aktif`
-**Status:** Menunggu diterima pemilik
+**Status:** Diterima pemilik 2026-12-25
 
 ## 1. Ringkasan
 Latihan, Beranda, dan pengingat harian mengikuti jenis sepeda yang sedang dipilih. Sebelumnya jenisnya tetap dari onboarding (T10.16 BUGS #8). Jenis yang belum punya tujuan latihan memakai tujuan yang terakhir diatur (D-269, pilihan pemilik).
