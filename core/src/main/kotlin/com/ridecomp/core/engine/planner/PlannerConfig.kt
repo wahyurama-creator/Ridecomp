@@ -9,6 +9,18 @@ public object PlannerConfig {
     /** Longest straight distance between two waypoints; in a dense city [MAX_PIECES] stops it sooner, after 10 km. */
     public const val MAX_LEG_M: Double = 20_000.0
 
+    public const val MAX_POINTS: Int = 100
+    public const val MAX_UNDO: Int = 50
+
+    /** Neighbours closer than this are the same place: a double tap. */
+    internal const val MIN_GAP_M = 10.0
+
+    /** Lines this close are one road ridden twice. */
+    internal const val SAME_LINE_M = 5.0
+
+    /** Places and legs kept in memory; more than [MAX_POINTS], so a whole plan always fits. */
+    internal const val MAX_KEPT = 300
+
     /** Roads are read this far beside the straight line, or this part of its length: room for a detour. */
     internal const val MIN_MARGIN_M = 1_000.0
     internal const val MARGIN_PART = 0.2

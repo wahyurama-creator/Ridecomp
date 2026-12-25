@@ -40,7 +40,10 @@ internal class RoadArea private constructor(
 
     /** Along the roads, from and to places from [placeNear]; null when no road leads there. */
     fun way(from: TrailPoint, to: TrailPoint): List<TrailPoint>? =
-        network.wayBetween(plane.spot(from), plane.spot(to))?.map { plane.point(it.x, it.y) }
+        network.wayBetween(plane.spot(from), plane.spot(to))?.let { way ->
+            // The ends as they came, not rounded: the next leg starts at the same place.
+            listOf(from) + way.subList(1, way.lastIndex).map { plane.point(it.x, it.y) } + to
+        }
 
     companion object {
         /** CPU work and file reads. */
