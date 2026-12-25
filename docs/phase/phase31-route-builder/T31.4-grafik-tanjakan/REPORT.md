@@ -1,6 +1,6 @@
 ---
 Phase: phase31-route-builder
-Status: review
+Status: done
 Depends on: T31.3
 Related: D-252, D-258, D-266, D-267
 ---
@@ -9,7 +9,7 @@ Related: D-252, D-258, D-266, D-267
 
 **Tanggal:** 2026-12-25
 **Branch:** `feature/T31.4-grafik-tanjakan`
-**Status:** Menunggu diterima pemilik
+**Status:** Diterima pemilik 2026-12-25
 
 ## 1. Ringkasan
 Layar Buat rute menampilkan jarak, total nanjak, perkiraan waktu, dan grafik ketinggian yang diwarnai menurut kemiringan. Grafik memberi tanda pada tanjakan dan menulis keterangan tanjakan terbesar. Menyentuh grafik menampilkan jarak dari awal, ketinggian, dan kemiringan di titik itu, dan posisinya muncul di peta.
