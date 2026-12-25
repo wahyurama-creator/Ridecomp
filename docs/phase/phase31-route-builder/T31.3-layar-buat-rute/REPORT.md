@@ -1,6 +1,6 @@
 ---
 Phase: phase31-route-builder
-Status: review
+Status: done
 Depends on: T31.2
 Related: D-266
 ---
@@ -9,7 +9,7 @@ Related: D-266
 
 **Tanggal:** 2026-12-25
 **Branch:** `feature/T31.3-layar-buat-rute`
-**Status:** Menunggu diterima pemilik
+**Status:** Diterima pemilik 2026-12-25
 
 ## 1. Ringkasan
 Tab Rute punya tombol "Buat rute". Di layarnya, ketukan di peta menambah titik dan garisnya mengikuti jalan dari peta provinsi yang sudah diunduh. Titik bisa dipilih, digeser, disisipkan, dihapus, dan diurungkan. Rute belum bisa disimpan (T31.5) dan belum ada grafik tanjakan (T31.4).
