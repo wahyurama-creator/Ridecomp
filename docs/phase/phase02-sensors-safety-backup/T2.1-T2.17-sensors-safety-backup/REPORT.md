@@ -9,7 +9,7 @@ Related: -
 
 **Tanggal:** 2026-11-13
 **Branch:** satu branch per task (`feature/T2.x-…`), semua di-merge ke `main` dengan `--no-ff`.
-**Status:** Menunggu review pemilik. **Uji perangkat & lapangan belum dilakukan** (D-05).
+**Status:** Selesai. **Uji perangkat & lapangan belum dilakukan** (D-05).
 
 ## 1. Ringkasan
 Fase 2 menambah sensor, profil aktivitas, keselamatan, dan backup:

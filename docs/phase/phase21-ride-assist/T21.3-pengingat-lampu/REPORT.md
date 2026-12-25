@@ -9,7 +9,7 @@ Related: BUGS.md (BUG-1..5), DECISIONS.md D-186
 
 **Tanggal:** 2026-12-22
 **Branch:** `feature/T21.3-pengingat-lampu`
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 Alert sekali per ride "Nyalakan lampu" yang tampil mendekati atau setelah matahari terbenam (default

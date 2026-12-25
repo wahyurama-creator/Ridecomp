@@ -9,7 +9,7 @@ Related: D-187 (RULE-EXCEPTION), T9.2 (widget, ACTION_START_RIDE), [BUGS.md](BUG
 
 **Tanggal:** 2026-12-22
 **Branch:** `feature/T21.4-tile-quick-settings`
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 Tile Quick Settings baru "Mulai ride": pengguna menambahkannya sendiri ke panel Quick Settings

@@ -9,7 +9,7 @@ Related: T1.3
 
 **Tanggal:** 2026-11-13
 **Branch:** satu branch per task, semua sudah di-merge ke `main` (`feature/T0.1-T0.2-project-structure`, `feature/T0.7-T0.11-quality-tooling`, `feature/T0.10-core-abstractions`, `feature/T0.3-design-system`, `feature/T0.6-i18n-koin`, `feature/T0.4-navigation-skeleton`, `feature/T0.5-room-schema`, `feature/T0.9-reliability-foundation`, `feature/T0.13-security-foundation`, `feature/T0.12-phase0-report`)
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 Proyek template satu modul diubah menjadi proyek multi-modul Clean Architecture (`com.ridecomp.app`, minSdk 26). Isinya:

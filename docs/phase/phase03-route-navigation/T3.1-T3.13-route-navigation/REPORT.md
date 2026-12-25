@@ -9,7 +9,7 @@ Related: -
 
 **Tanggal:** 2026-11-13
 **Branch:** satu branch per task (`feature/T3.x-…`, `feature/U…`, `fix/…`), semua di-merge ke `main` dengan `--no-ff`.
-**Status:** Menunggu review pemilik. Uji perangkat dengan **GPS simulasi** di realme RMX3830 sudah dilakukan; **uji lapangan (DoD Fase 3) belum**.
+**Status:** Selesai. Uji perangkat dengan **GPS simulasi** di realme RMX3830 sudah dilakukan; **uji lapangan (DoD Fase 3) belum**.
 
 ## 1. Ringkasan
 - **Rute GPX (T3.1–T3.2):**

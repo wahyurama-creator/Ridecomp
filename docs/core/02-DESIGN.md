@@ -14,7 +14,9 @@
 Splash → (pertama kali) Onboarding & Izin → Home
 Home
  ├─ Mulai Ride → Pre-ride check → Layar Ride (halaman data) → Ringkasan → Simpan/Buang
- ├─ Rute → Daftar rute → Detail rute (peta + profil elevasi) → "Ride dengan rute ini"
+ ├─ Rute → Daftar rute → Detail rute (peta + profil elevasi) → "Ride rute ini" / "Ubah rute"
+ │        └─ Buat rute → Simpan rute / Bagikan GPX
+ ├─ Latihan → target hari ini, tujuan, rencana latihan, workout
  ├─ Riwayat → Detail aktivitas → Export FIT/GPX / Upload Strava (opsional)
  ├─ Sensor → Scan & pairing → Detail sensor
  └─ Pengaturan → Profil, Halaman data, Layar & baterai, Peta offline, Satuan, Bahasa, Strava (opsional), Bantuan baterai per merek HP
@@ -94,7 +96,7 @@ Daftar berurutan terbaru (lazy load, 20 per halaman). Detail: ringkasan, grafik 
 - Detail sensor CSC/CP: pengaturan keliling roda; untuk power meter, info "kalibrasi dilakukan via app pabrikan".
 
 ### 3.9 Rute
-Import GPX (file picker + intent "Buka dengan"). Detail rute: peta, jarak, total tanjakan, profil elevasi, tombol "Ride dengan rute ini", "Balik arah rute".
+Daftar ringkas: bentuk garis, nama, jarak, tanjakan, dan asal rute (tanpa gambar peta, T31.5). **Buat rute** dengan mengetuk peta (T31.3–T31.5) atau import GPX (file picker + intent "Buka dengan"). Detail rute: peta, jarak, total tanjakan, profil elevasi, tombol "Ride dengan rute ini", "Balik arah rute".
 
 ### 3.10 Pengaturan
 Profil; editor halaman data (tambah/hapus halaman, pilih jumlah field & metrik); Layar & baterai (mode layar, kecerahan); Auto-pause (on/off, ambang); Auto-lap (off / tiap X km); Peta offline (unduh/hapus area, ruang terpakai); Satuan; Bahasa; Strava (Fase 5); "HP saya mematikan app" (panduan per merek); Ekspor/backup database.

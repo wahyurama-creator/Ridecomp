@@ -148,7 +148,7 @@ Field tanpa nilai → ditulis sebagai "invalid" (tidak ditulis 0).
 - Dukung `<trk>/<trkseg>/<trkpt>` dan `<rte>/<rtept>`; gabungkan semua segmen.
 - Ambil `ele` bila ada. Waypoint `<wpt>` disimpan sebagai titik penanda (opsional ditampilkan).
 - Sederhanakan titik (Douglas-Peucker, toleransi ~5 m) untuk tampilan peta; simpan versi asli untuk perhitungan jarak.
-- Batas: ukuran file ≤ 20 MB dan ≤ 50.000 titik. Parser **wajib** menonaktifkan DOCTYPE/entity eksternal dan memvalidasi nilai (lihat `11-SECURITY-RULES.md` SEC-IN-01..04).
+- Batas: ukuran file ≤ 20 MB dan ≤ 50.000 titik. Rute buatan sendiri dibatasi di bawah itu, jadi GPX yang dibagikan selalu bisa di-import lagi. Parser **wajib** menonaktifkan DOCTYPE/entity eksternal dan memvalidasi nilai (lihat `11-SECURITY-RULES.md` SEC-IN-01..04).
 - Sumber GPX: export rute dari Strava/Komoot/RideWithGPS di situs mereka, atau share dari teman.
 
 ### C.2 Export GPX aktivitas
@@ -171,6 +171,12 @@ Sebagai alternatif FIT: track dengan `time`, `ele`, dan extension Garmin TrackPo
   1. **File region lokal (disarankan untuk offline):** file vektor (mis. PMTiles/MBTiles) untuk wilayah tertentu (mis. Jawa Tengah) yang dibuat dari ekstrak OSM, lalu disalin ke HP atau diunduh sekali. Tanpa ketergantungan server saat ride.
   2. **Penyedia tile vektor gratis** yang secara eksplisit mengizinkan cache/offline (cek ToS-nya), memakai offline region manager MapLibre.
 - Mode breadcrumb (tanpa tile) selalu tersedia sebagai cadangan.
+- **Yang dipakai sekarang:** peta online dari OpenFreeMap (D-90) dengan cache MapLibre, dan peta offline berupa satu file PMTiles per provinsi (38 provinsi, T27.4) yang diunduh dari GitHub Releases proyek ini. Indeks file ada di dalam APK, isinya dicek dengan SHA-256.
+- **Data ketinggian (T27.3):** file `.rcel` per provinsi dari Copernicus GLO-30 (D-247), juga dari GitHub Releases. Atribusinya wajib tampil persis seperti di `strings.xml` (`elevation_source`).
+- **Jalan untuk jalur balik dan buat rute** dibaca dari file PMTiles yang sama, tanpa internet dan tanpa routing server (D-261, D-266).
+
+### D.2 Ramalan cuaca (Fase 26)
+Open-Meteo (`api.open-meteo.com`, D-244), mati secara bawaan. Lokasi dibulatkan ke 0,01° sebelum dikirim. Atribusi CC BY 4.0 wajib tampil.
 
 ---
 

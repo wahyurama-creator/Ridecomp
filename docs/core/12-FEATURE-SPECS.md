@@ -21,6 +21,13 @@ Fitur-fitur ini dipilih pemilik proyek dengan referensi Garmin Edge, Wahoo, dan 
 | TM | Tema terang/gelap | 11 | `phase/phase11-ux-analysis-maps/PHASE-PLAN.md` §5 (T11.9–T11.10) |
 | PO | Peta tanpa internet (cache, unduh rute/area) | 11 | `phase/phase11-ux-analysis-maps/PHASE-PLAN.md` §5 (T11.11–T11.14) |
 | SW | Detak jantung dari smartwatch (broadcast HR, Wear OS, jam tangan eksperimental) | 12 | `phase/phase12-smartwatch-hr/PHASE-PLAN.md` §5 (T12.1–T12.5) |
+| GP | Jeda GPS adaptif untuk ride panjang | 28 | §3.1 |
+| CO | Coach latihan: tujuan, target harian, pengingat | 16 | §10.4 |
+| WO | Workout terstruktur | 23 | `phase/phase23-structured-workout/PHASE-PLAN.md` |
+| CU | Ramalan cuaca & peringatan hujan | 26 | `phase/phase26-weather/PHASE-PLAN.md` |
+| PL | Jalur balik, peta semua ride, data ketinggian, peta 38 provinsi | 27 | `phase/phase27-advanced-maps/PHASE-PLAN.md` |
+| GH | Ghost & bandingkan dua ride | 29 | `phase/phase29-advanced-analysis/PHASE-PLAN.md` |
+| BR | Buat rute sendiri (daftar kasus lengkap) | 31 | `phase/phase31-route-builder/PHASE-PLAN.md` |
 
 ---
 

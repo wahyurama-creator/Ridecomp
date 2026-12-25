@@ -56,6 +56,7 @@ Mulai dari [MEMORY.md](MEMORY.md) (status & cara baca). Nomor file (`08-CODING-R
 ## Lainnya
 - [releases/](releases) — catatan rilis & [PRIVACY](releases/PRIVACY.md)
 - [reports/DECISIONS.md](reports/DECISIONS.md) — log keputusan, diindeks per fase ke [reports/decisions/](reports/decisions)
+- [reports/HISTORY.md](reports/HISTORY.md) — arsip catatan status lama dari MEMORY
 - [reports/security/](reports/security) — hasil scan CVE & pengukuran per fase
 - [templates/FEATURE_REPORT.md](templates/FEATURE_REPORT.md) — template laporan task
 - [testing/field-tests.md](testing/field-tests.md) — catatan uji lapangan

@@ -2,7 +2,7 @@
 
 <img src="docs/brand/RideComp-icon-1024.png" alt="RideComp" width="96" align="right">
 
-**RideComp turns an affordable Android phone into a bike computer, like a Garmin.** It records rides with GPS, reads Bluetooth sensors, guides you along GPX routes and makes FIT files ready for Strava. It is built for low-end phones (2–3 GB RAM), saves battery and works without internet.
+**RideComp turns an affordable Android phone into a bike computer, like a Garmin.** It records rides with GPS, reads Bluetooth sensors, guides you along routes you draw or import and makes FIT files ready for Strava. It is built for low-end phones (2–3 GB RAM), saves battery and works without internet.
 
 > 🇮🇩 **Bahasa Indonesia** — RideComp mengubah HP Android murah menjadi *cycling computer*. Aplikasi tersedia dalam Bahasa Indonesia dan English. Panduan singkat berbahasa Indonesia ada di bagian [Panduan singkat (ID)](#panduan-singkat-id).
 
@@ -25,11 +25,13 @@ Distributed as an APK on [GitHub Releases](../../releases) (not on the Play Stor
 | **Ride recording** | GPS keeps recording with the screen off. Auto-pause, laps, and recovery after the phone kills the app. |
 | **Bluetooth sensors** | Heart rate, speed/cadence, power meter and **smart trainer (FTMS, ERG mode)**. |
 | **Data pages** | Customisable data fields, activity profiles, **saved bikes** with component wear reminders. |
-| **Navigation** | GPX routes with turn and climb guidance, an **online map** (OpenFreeMap) or a lightweight line view offline, and **back to start**. |
-| **Training** | Records, segments, training load, **training plans** (Zone 2 base, race prep, Gran Fondo or your own) with target zones during the ride. |
-| **Safety** | **Voice announcements**, drink/eat reminders, crash detection with an optional emergency SMS. |
+| **Navigation** | **Draw your own route** on the map or import a GPX file. Turn and climb guidance, a way back when you leave the route, and **back to start**. |
+| **Maps** | Online map (OpenFreeMap), **offline maps and climb data for all 38 Indonesian provinces**, and a map of every ride you made. |
+| **Training** | A daily target from your goal and form, **training plans**, **interval workouts** with live guidance, records, segments and training load. |
+| **Compare** | Ride against an earlier ride on the same route, or put two rides side by side. |
+| **Safety** | **Voice announcements**, drink/eat and light reminders, optional rain warnings, crash detection with an optional emergency SMS. |
 | **Sharing** | FIT/GPX export, a share card, optional **Strava upload** and encrypted backups. |
-| **Other** | Indonesian and English, and a **home screen widget**. |
+| **Other** | Indonesian and English, light and dark theme, a **home screen widget** and a Quick Settings tile. |
 
 ## Installation (APK)
 
@@ -56,20 +58,20 @@ An APK signed with a different key is not an official build.
 
 ## Using RideComp
 
-1. **First launch.** Choose a language and allow the permissions with **"Allow & continue"**. Location is required. Notifications, Bluetooth and physical activity are optional.
-2. **Add your bike** (name, type, weight, wheel size). Add more bikes under **My bikes**, then pick one before each ride.
+1. **First launch.** After a short tour, tap **"Allow all & continue"** for the permissions. Location is required. Notifications and Bluetooth are optional. Then fill in your weight, your bike and your training goal.
+2. **Your bikes.** Add more bikes under **My bikes**, then pick one before each ride.
 3. **Pair sensors (optional).** Go to **Sensors → Scan** and tap **Pair** next to your heart rate strap, speed/cadence sensor, power meter or smart trainer.
 4. **Ride.** Tap **Start ride** on the **Ride** tab, then **Start**. Swipe between data pages, map and route. Recording keeps going with the screen off. **Pause** and **Lap** are always on screen. Tap **Finish** to save.
 5. **Afterwards.** Open **History** for the activity, map, charts and records. Export a **FIT** or **GPX** file or upload to **Strava** (connect it in Settings).
-6. **Routes.** Import a GPX file under **Routes**, then choose it before a ride to get turn guidance.
-7. **Training.** Pick a plan from the **Training plan** card under **History → Training**. Today's session sets the target zone during the ride, and with a smart trainer it can also set ERG power.
+6. **Routes.** Under **Routes**, tap **Create route** and tap the map to draw one, or import a GPX file. Open the route and tap **Ride this route** to get turn guidance. Lines follow roads once the map of the province is downloaded.
+7. **Training.** Set a goal in the **Training** tab to get a target for every day, or pick a training plan there. Today's session sets the target zone during the ride, and with a smart trainer it can also set ERG power.
 8. **Widget.** Long-press the home screen, choose **Widgets → RideComp** to see today's session, your weekly total and a quick Start button.
 
 Tip: some phones (Xiaomi, Oppo, Vivo, Samsung) stop apps in the background. If recording stops, set RideComp's battery mode to **"No restrictions"**. The app shows a reminder for this.
 
 ## Privacy
 
-All data stays on your phone. There is no account, no analytics and no ads. The app goes online only for map tiles (when the online map is on), when you upload to Strava, for the weather forecast (off by default, sends your location rounded to ±1 km to Open-Meteo), and for a once-a-day update check on GitHub (can be turned off). See [docs/releases/PRIVACY.md](docs/releases/PRIVACY.md).
+All data stays on your phone. There is no account, no analytics and no ads. The app goes online only for map tiles (when the online map is on), when you download a province map or climb data, when you upload to Strava, for the weather forecast (off by default, sends your location rounded to ±1 km to Open-Meteo), and for a once-a-day update check on GitHub (can be turned off). See [docs/releases/PRIVACY.md](docs/releases/PRIVACY.md).
 
 ## Building from source
 
@@ -124,11 +126,12 @@ Issues and pull requests are welcome. Please:
 2. Buka file APK, izinkan "Instal app tidak dikenal", lalu ketuk **Instal**. Pembaruan dipasang di atasnya dan data tetap aman.
 
 **Pakai:**
-1. Pilih bahasa, lalu ketuk **Izinkan & lanjut**.
-2. Isi data sepeda.
+1. Setelah tur singkat, ketuk **Izinkan semua & lanjut**.
+2. Isi berat badan, sepeda, dan tujuan latihan.
 3. Pasangkan sensor di menu **Sensor** (opsional).
 4. Ketuk **Mulai** untuk merekam. Ketuk **Selesai** untuk menyimpan.
 5. Lihat hasilnya di **Riwayat**. Dari sana Anda bisa export FIT/GPX atau upload ke Strava.
+6. Buat rute sendiri di menu **Rute** dengan mengetuk peta, atau import file GPX. Unduh peta provinsi di **Setelan** supaya peta dan garis rute tetap mengikuti jalan tanpa internet.
 
 Bila rekaman berhenti sendiri, ubah mode baterai RideComp menjadi **"Tanpa batasan"**.
 

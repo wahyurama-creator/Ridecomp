@@ -9,7 +9,7 @@ Related: T17.3 (verifikasi lanjutan di device lama/baru, promosi Android 16+)
 
 **Tanggal:** 2026-12-10
 **Branch:** `feature/T17.2-redesign-recording-notification`
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 Notifikasi rekaman ride sekarang memakai `NotificationCompat.ProgressStyle` (progress bar bergaya "Live Update") alih-alih teks polos tanpa bar. Progress bar generik: terisi penuh tiap 1 jam waktu bergerak lalu reset (tidak bergantung rute/objektif latihan), beku saat jeda/auto-jeda, penuh saat selesai. Segment diwarnai oranye brand, dengan ikon sepeda yang mengikuti posisi progress (`setProgressTrackerIcon`) serta ikon penanda awal/akhir segmen (`setProgressStartIcon`/`setProgressEndIcon`) — permintaan tambahan pemilik agar tampilan "tidak monoton". Semua fungsi lama (judul per status, teks durasi/jarak/kecepatan/baterai, tombol Pause/Resume, tombol insiden, channel, flag) **tidak berubah** — hanya ditambah `setStyle(...)` dan `setRequestPromotedOngoing(true)` untuk promosi Android 16+.

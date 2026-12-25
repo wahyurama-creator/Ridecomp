@@ -9,7 +9,7 @@ Related: T16.4 (ReviewTrainingDayUseCase akan baca `daily_plans`), T16.6 (layar 
 
 **Tanggal:** 2026-12-10
 **Branch:** `feature/T16.3-generate-daily-plan-usecase`
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 Engine keputusan harian (rest/easy/tempo/interval + durasi target) untuk hari ini & besok (preview), per activity profile yang punya objektif aktif (§6 PHASE-PLAN Fase 16). Reuse CTL/ATL/TSB existing (tidak ada rumus beban baru), dipicu dari trigger recompute training load yang sudah ada (ride disimpan/dihapus) — bukan proses terjadwal (BAT-05). Belum ada UI; hasil tersimpan di `daily_plans` untuk dipakai T16.4/T16.6.
