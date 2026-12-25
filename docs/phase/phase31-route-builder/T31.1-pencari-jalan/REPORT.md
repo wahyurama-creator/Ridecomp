@@ -1,6 +1,6 @@
 ---
 Phase: phase31-route-builder
-Status: in-progress
+Status: done
 Depends on: T27.0
 Related: D-261, D-266
 ---
@@ -9,7 +9,7 @@ Related: D-261, D-266
 
 **Tanggal:** 2026-12-25
 **Branch:** `feature/T31.1-pencari-jalan`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-25
 
 ## 1. Ringkasan
 `LegFinder` di `:core` menempelkan ketukan ke jalan terdekat dan mencari jalan terpendek antara dua titik dari paket peta offline. Kalau tidak bisa, hasilnya garis lurus beserta alasannya: peta belum ada, titik jauh dari jalan, tidak ada jalan yang nyambung, atau terlalu jauh. Belum ada tampilan di task ini.
