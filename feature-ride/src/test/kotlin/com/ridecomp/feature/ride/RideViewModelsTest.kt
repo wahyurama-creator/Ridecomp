@@ -170,7 +170,7 @@ class RideViewModelsTest {
             PreRideBikeUseCases(
                 ObserveBikeChoiceUseCase(bikes),
                 SelectBikeUseCase(bikes),
-                ObserveProfileChoiceUseCase(profiles),
+                ObserveProfileChoiceUseCase(profiles, bikes),
                 ObserveComponentWearUseCase(FakeBikeComponentRepository()),
             ),
             ObserveRouteUseCase(FakeRouteRepository()),

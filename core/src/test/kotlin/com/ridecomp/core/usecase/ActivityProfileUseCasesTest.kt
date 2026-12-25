@@ -2,6 +2,7 @@ package com.ridecomp.core.usecase
 
 import com.ridecomp.core.model.ActivityKind
 import com.ridecomp.core.model.ActivityProfile
+import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.BuiltInProfiles
 import com.ridecomp.core.model.DataPageLayout
 import com.ridecomp.core.model.DataPagesLayout
@@ -12,6 +13,7 @@ import com.ridecomp.core.model.ScreenMode
 import com.ridecomp.core.model.Surface
 import com.ridecomp.core.model.withProfile
 import com.ridecomp.core.testing.FakeActivityProfileRepository
+import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,16 +36,19 @@ class ActivityProfileUseCasesTest {
     }
 
     @Test
-    fun `the last used profile is preselected and falls back to the first`() = runTest {
-        val choice = ObserveProfileChoiceUseCase(repository)
+    fun `the selected bike decides the profile, without its own it is the last used or the first`() = runTest {
+        val bikes = FakeBikeRepository(listOf(Bike(id = 1, profileId = 1), Bike(id = 2, profileId = 4)))
+        val choice = ObserveProfileChoiceUseCase(repository, bikes)
 
-        assertEquals(ActivityKind.ROAD, choice().first().selected?.kind)
-        SelectActivityProfileUseCase(repository)(4)
+        assertEquals(1, choice().first().selected?.id)
+        SelectBikeUseCase(bikes)(2)
         assertEquals(ActivityKind.INDOOR, choice().first().selected?.kind)
+        assertEquals(ActivityKind.INDOOR, GetRideProfileUseCase(repository, bikes)(id = 99)?.kind)
 
         repository.delete(4)
-        assertEquals(ActivityKind.ROAD, choice().first().selected?.kind)
-        assertEquals(ActivityKind.ROAD, GetRideProfileUseCase(repository)(id = 99)?.kind)
+        assertEquals(1, choice().first().selected?.id)
+        repository.setLastUsedId(2)
+        assertEquals(2, choice().first().selected?.id)
     }
 
     @Test

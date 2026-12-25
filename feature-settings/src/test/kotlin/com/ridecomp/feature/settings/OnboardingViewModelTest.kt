@@ -20,10 +20,8 @@ import com.ridecomp.core.testing.FakeTrainingGoalRepository
 import com.ridecomp.core.testing.FakeTrainingRepository
 import com.ridecomp.core.usecase.CompleteOnboardingUseCase
 import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
-import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
 import com.ridecomp.core.usecase.ObserveGpsStatusUseCase
 import com.ridecomp.core.usecase.ObserveProfileChoiceUseCase
-import com.ridecomp.core.usecase.SelectActivityProfileUseCase
 import com.ridecomp.core.usecase.SetOnboardingGoalUseCase
 import com.ridecomp.core.usecase.SetRiderLevelUseCase
 import com.ridecomp.core.usecase.SetTrainingGoalUseCase
@@ -77,9 +75,7 @@ class OnboardingViewModelTest {
             ObserveGpsStatusUseCase(FakeLocationSource()),
             SetRiderLevelUseCase(guide),
             SetOnboardingGoalUseCase(
-                ObserveBikeChoiceUseCase(FakeBikeRepository(listOf(Bike(id = 1, profileId = mtbId())))),
-                ObserveProfileChoiceUseCase(profiles),
-                SelectActivityProfileUseCase(profiles),
+                ObserveProfileChoiceUseCase(profiles, FakeBikeRepository(listOf(Bike(id = 1, profileId = mtbId())))),
                 SetTrainingGoalUseCase(goals, clock),
                 GenerateDailyPlanUseCase(
                     profiles,
@@ -189,8 +185,7 @@ class OnboardingViewModelTest {
 
         assertEquals(OnboardingStep.READY, viewModel.uiState.value)
         assertEquals(TrainingGoalType.PERFORMANCE, goals.get(mtbId())?.goal)
-        assertEquals(mtbId(), ObserveProfileChoiceUseCase(profiles)().first().selected?.id)
-        assertTrue(dailyPlans.plans.value.keys.all { (profileId, _) -> profileId == mtbId() })
-        assertEquals(2, dailyPlans.plans.value.size)
+        assertEquals(mtbId(), goals.get(mtbId())?.activityProfileId)
+        assertEquals(2, dailyPlans.plans.value.keys.count { (profileId, _) -> profileId == mtbId() })
     }
 }

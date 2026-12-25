@@ -16,6 +16,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 - [x] T10.12 Onboarding baru: layar sambutan, langkah bisa dilewati, pengingat profil (D-105).
 - [x] Rilis **0.9.1** (D-104), **0.9.2** (D-106, uji ujung-ke-ujung pembaruan), **0.9.3** (D-108). Catatan rilis: `docs/releases/`.
 - [x] T10.16 Onboarding baru: tur 3 layar beranimasi, penyiapan bergambar, tujuan latihan (D-265).
+- [x] T10.17 Jenis sepeda aktif untuk Latihan (D-269).
 
 ## DoD
 (Roadmap tidak mencantumkan DoD untuk fase ini.)

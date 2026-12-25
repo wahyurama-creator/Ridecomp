@@ -15,6 +15,7 @@ import com.ridecomp.core.model.WorkoutItem
 import com.ridecomp.core.model.WorkoutStep
 import com.ridecomp.core.repository.WorkoutRepository
 import com.ridecomp.core.testing.FakeActivityProfileRepository
+import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakeProfileRepository
@@ -110,7 +111,11 @@ class WorkoutViewModelsTest {
             ObserveWorkoutsUseCase(repository),
             ObserveProfileUseCase(profiles),
             ObserveRideSettingsUseCase(settings),
-            SuggestWorkoutUseCase(ObserveProfileChoiceUseCase(FakeActivityProfileRepository()), plans, calendar),
+            SuggestWorkoutUseCase(
+                ObserveProfileChoiceUseCase(FakeActivityProfileRepository(), FakeBikeRepository()),
+                plans,
+                calendar,
+            ),
             SummarizeWorkoutUseCase(),
             PrepareWorkoutUseCase(repository, SaveWorkoutUseCase(repository)),
         )

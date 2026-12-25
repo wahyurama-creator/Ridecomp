@@ -8,6 +8,7 @@ import com.ridecomp.core.engine.training.TrainingDayType
 import com.ridecomp.core.engine.update.AppRelease
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityStatus
+import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.TrainingGoal
@@ -18,6 +19,7 @@ import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeAppInfoSource
 import com.ridecomp.core.testing.FakeBackupStateRepository
 import com.ridecomp.core.testing.FakeBatteryLevelSource
+import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakeLocationSource
@@ -26,10 +28,12 @@ import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeSensorRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeTrainingGoalRepository
+import com.ridecomp.core.testing.FakeTrainingRepository
 import com.ridecomp.core.testing.FakeUpdateRepository
 import com.ridecomp.core.usecase.CheckForUpdateUseCase
 import com.ridecomp.core.usecase.CheckGpsAvailabilityUseCase
 import com.ridecomp.core.usecase.DismissUpdateUseCase
+import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
 import com.ridecomp.core.usecase.GetRecoverableRideUseCase
 import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
 import com.ridecomp.core.usecase.HandleRecoveredRideUseCase
@@ -77,6 +81,7 @@ class HomeViewModelTest {
     private val backupState = FakeBackupStateRepository()
     private val updates = FakeUpdateRepository()
     private val releases = FakeReleaseSource()
+    private val bikes = FakeBikeRepository(listOf(Bike(id = 1, profileId = 1), Bike(id = 2, profileId = 3)))
     private val goals = FakeTrainingGoalRepository()
     private val dailyPlans = FakeDailyPlanRepository()
     private val trainingCalendar = TrainingCalendar(FakeClock())
@@ -106,11 +111,19 @@ class HomeViewModelTest {
                 CheckGpsAvailabilityUseCase(FakeLocationSource()),
             ),
             HomeTrainingUseCases(
-                ObserveProfileChoiceUseCase(profiles),
+                ObserveProfileChoiceUseCase(profiles, bikes),
                 ObserveTrainingGoalUseCase(goals),
                 GetTrainingDashboardUseCase(
                     dailyPlans,
                     ReviewTrainingDayUseCase(repository, dailyPlans, trainingCalendar),
+                    trainingCalendar,
+                ),
+                GenerateDailyPlanUseCase(
+                    profiles,
+                    goals,
+                    FakeTrainingRepository(repository),
+                    dailyPlans,
+                    repository,
                     trainingCalendar,
                 ),
             ),
@@ -170,6 +183,17 @@ class HomeViewModelTest {
         val viewModel = homeViewModel()
         assertNull(viewModel.uiState.value.trainingGoal)
         assertNull(viewModel.uiState.value.trainingDashboard)
+    }
+
+    @Test
+    fun `picking another bike type keeps a goal and gets its own plan for today`() = runTest {
+        goals.set(TrainingGoal(1, TrainingGoalType.ENDURANCE))
+        val viewModel = homeViewModel()
+        assertEquals(1, viewModel.uiState.value.trainingDashboard?.todayPlan?.activityProfileId)
+
+        bikes.setLastUsedId(2)
+        assertEquals(TrainingGoalType.ENDURANCE, viewModel.uiState.value.trainingGoal?.goal)
+        assertEquals(3, viewModel.uiState.value.trainingDashboard?.todayPlan?.activityProfileId)
     }
 
     @Test

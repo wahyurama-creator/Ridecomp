@@ -3,8 +3,10 @@ package com.ridecomp.core.usecase
 import com.ridecomp.core.model.ActivityKind
 import com.ridecomp.core.model.ActivityProfile
 import com.ridecomp.core.repository.ActivityProfileRepository
+import com.ridecomp.core.repository.BikeRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 
 /** Profiles for the pre-ride picker and the settings list, with the one to preselect. */
@@ -14,24 +16,33 @@ public class ObserveActivityProfilesUseCase(private val repository: ActivityProf
     public operator fun invoke(): Flow<List<ActivityProfile>> = repository.observeAll()
 }
 
-/** The last used profile is the default; if it was deleted, the first profile (Road) (12-FEATURE-SPECS §4). */
-public class ObserveProfileChoiceUseCase(private val repository: ActivityProfileRepository) {
-    public operator fun invoke(): Flow<ProfileChoice> =
-        combine(repository.observeAll(), repository.observeLastUsedId()) { profiles, lastId ->
-            ProfileChoice(profiles, profiles.firstOrNull { it.id == lastId } ?: profiles.firstOrNull())
-        }
-}
-
-public class SelectActivityProfileUseCase(private val repository: ActivityProfileRepository) {
-    public suspend operator fun invoke(id: Long) {
-        repository.setLastUsedId(id)
-    }
+/**
+ * The type of the selected bike (T10.17). A bike whose own profile was deleted gets the last used one, else the first
+ * profile (Road) (12-FEATURE-SPECS §4).
+ */
+public class ObserveProfileChoiceUseCase(
+    private val repository: ActivityProfileRepository,
+    private val bikes: BikeRepository,
+) {
+    public operator fun invoke(): Flow<ProfileChoice> = combine(
+        repository.observeAll(),
+        repository.observeLastUsedId(),
+        ObserveBikeChoiceUseCase(bikes)(),
+    ) { profiles, lastId, bike ->
+        val selected = profiles.firstOrNull { it.id == bike.selected?.profileId }
+            ?: profiles.firstOrNull { it.id == lastId }
+            ?: profiles.firstOrNull()
+        ProfileChoice(profiles, selected)
+    }.distinctUntilChanged()
 }
 
 /** Profile for a ride: [id] when it still exists, else the default choice (recovery of an old ride). */
-public class GetRideProfileUseCase(private val repository: ActivityProfileRepository) {
+public class GetRideProfileUseCase(
+    private val repository: ActivityProfileRepository,
+    private val bikes: BikeRepository,
+) {
     public suspend operator fun invoke(id: Long?): ActivityProfile? =
-        id?.let { repository.get(it) } ?: ObserveProfileChoiceUseCase(repository)().first().selected
+        id?.let { repository.get(it) } ?: ObserveProfileChoiceUseCase(repository, bikes)().first().selected
 }
 
 public class ObserveActivityProfileUseCase(private val repository: ActivityProfileRepository) {

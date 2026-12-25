@@ -11,6 +11,7 @@ import com.ridecomp.core.model.WorkoutIssue
 import com.ridecomp.core.model.WorkoutItem
 import com.ridecomp.core.model.WorkoutStep
 import com.ridecomp.core.testing.FakeActivityProfileRepository
+import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakeWorkoutRepository
@@ -71,7 +72,7 @@ class WorkoutLibraryUseCasesTest {
         val plans = FakeDailyPlanRepository()
         val calendar = TrainingCalendar(FakeClock()) { ZoneOffset.UTC }
         val suggest = SuggestWorkoutUseCase(
-            ObserveProfileChoiceUseCase(FakeActivityProfileRepository()),
+            ObserveProfileChoiceUseCase(FakeActivityProfileRepository(), FakeBikeRepository()),
             plans,
             calendar,
         )
@@ -90,7 +91,7 @@ class WorkoutLibraryUseCasesTest {
     @Test
     fun `without an activity profile nothing is suggested`() = runTest {
         val suggest = SuggestWorkoutUseCase(
-            ObserveProfileChoiceUseCase(FakeActivityProfileRepository(emptyList())),
+            ObserveProfileChoiceUseCase(FakeActivityProfileRepository(emptyList()), FakeBikeRepository()),
             FakeDailyPlanRepository(),
             TrainingCalendar(FakeClock()) { ZoneOffset.UTC },
         )

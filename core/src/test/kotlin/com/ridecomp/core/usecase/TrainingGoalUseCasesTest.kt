@@ -48,8 +48,15 @@ class TrainingGoalUseCasesTest {
     }
 
     @Test
-    fun `goals are per profile`() = runTest {
-        SetTrainingGoalUseCase(repository, clock)(1, TrainingGoalType.ENDURANCE, eventDateEpochMs = null)
-        assertNull(GetTrainingGoalUseCase(repository)(2))
+    fun `goals are per profile, one without its own gets the last one set`() = runTest {
+        val set = SetTrainingGoalUseCase(repository, clock)
+        val get = GetTrainingGoalUseCase(repository)
+        set(1, TrainingGoalType.ENDURANCE, eventDateEpochMs = null)
+        assertEquals(TrainingGoalType.ENDURANCE, get(2)?.goal)
+
+        clock.advanceBy(1_000)
+        set(2, TrainingGoalType.PERFORMANCE, eventDateEpochMs = null)
+        assertEquals(TrainingGoalType.ENDURANCE, get(1)?.goal)
+        assertEquals(TrainingGoalType.PERFORMANCE, get(3)?.goal)
     }
 }
