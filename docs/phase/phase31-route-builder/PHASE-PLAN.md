@@ -33,10 +33,10 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 ### Menambah titik dan mencari jalan
 | # | Kasus | Yang terjadi |
 |---|---|---|
-| 1 | Ketukan paling jauh 60 m dari jalan | Titik menempel ke jalan. |
+| 1 | Ketukan paling jauh 60 m dari jalan (sampai 500 m saat peta diperkecil) | Titik menempel ke jalan. |
 | 2 | Ketukan jauh dari jalan (sawah, danau) | Titik tetap di tempatnya, disambung garis lurus putus-putus. |
 | 3 | Tidak ada jalan yang nyambung (sungai, pulau lain) | Garis lurus putus-putus dan pemberitahuan, tidak diam-diam. |
-| 4 | Potongan lebih panjang dari batas T31.1 | Sama seperti 3, dengan saran menambah titik di antaranya. |
+| 4 | Potongan lebih dari 20 km, atau lebih dari sekitar 10 km di kota padat (T31.1) | Sama seperti 3, dengan saran menambah titik di antaranya. |
 | 5 | Jalan satu arah | Dipatuhi. Tol, tangga, dan jalan pribadi tidak dipakai (aturan T27.0). |
 | 6 | Dua titik di tempat yang sama atau ketukan ganda | Titik kedua diabaikan. |
 | 7 | Mengetuk cepat berkali-kali | Titik langsung muncul, garis menyusul sesuai urutan. Hasil lama tidak menimpa yang baru. |
