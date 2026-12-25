@@ -62,6 +62,23 @@
     <string name="planner_straight_no_way">Tidak ada jalan antara titik %1$d dan %2$d, jadi garisnya lurus</string>
     <string name="planner_straight_too_far">Titik %1$d dan %2$d terlalu jauh. Tambah titik di antaranya.</string>
     <string name="planner_distance">Jarak</string>
+    <string name="planner_ascent">Total nanjak</string>
+    <string name="planner_ascent_partial">Nanjak, belum lengkap</string>
+    <string name="planner_time">Perkiraan</string>
+    <string name="planner_minutes">mnt</string>
+    <string name="planner_hours">jam</string>
+    <string name="planner_touched_distance">Dari awal</string>
+    <string name="planner_touched_height">Ketinggian</string>
+    <string name="planner_touched_grade">Kemiringan</string>
+    <string name="planner_tip_chart">Titik oranye = posisi di grafik</string>
+    <string name="planner_height">ketinggian %1$s %2$s</string>
+    <string name="planner_climb">Nanjak %1$s %2$s, rata-rata %3$s%%</string>
+    <string name="planner_chart">Grafik tanjakan: ketinggian per jarak, warna menunjukkan kemiringan</string>
+    <string name="planner_grade_flat">Datar, turun</string>
+    <string name="planner_chart_empty">Pasang minimal dua titik untuk melihat naik turunnya rute.</string>
+    <string name="planner_chart_loading">Menghitung tanjakan…</string>
+    <string name="planner_chart_no_data">Unduh data tanjakan provinsi ini untuk melihat naik turunnya rute.</string>
+    <string name="planner_chart_download">Unduh data tanjakan</string>
     <string name="planner_searching">Mencari jalan…</string>
     <string name="planner_undo">Urungkan</string>
     <string name="planner_close_loop">Balik ke awal</string>

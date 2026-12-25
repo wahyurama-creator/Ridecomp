@@ -305,10 +305,9 @@ public class ObserveElevationRegionsUseCase(private val regions: ObserveMapRegio
 public class ObserveProvincesUseCase(
     private val maps: ObserveMapRegionsUseCase,
     private val climbs: ObserveElevationRegionsUseCase,
-    private val hasBarometer: HasBarometerUseCase,
 ) {
     public operator fun invoke(): Flow<List<Province>> = combine(maps(), climbs()) { maps, climbs ->
-        Province.pair(maps.regions, climbs.regions, hasBarometer())
+        Province.pair(maps.regions, climbs.regions)
     }.distinctUntilChanged()
 }
 

@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import com.ridecomp.core.engine.planner.LegKind
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.routes.R
 import com.ridecomp.feature.routes.viewmodel.PlannerPanel
@@ -45,6 +44,7 @@ import com.ridecomp.ui.theme.WindowWidthClass
 @Composable
 internal fun PlannerPanelContent(
     state: RoutePlannerUiState,
+    touch: ChartTouch,
     onEvent: (RoutePlannerUiEvent) -> Unit,
     onOpenOfflineMaps: () -> Unit,
     modifier: Modifier = Modifier,
@@ -55,51 +55,11 @@ internal fun PlannerPanelContent(
         verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
     ) {
         when (val panel = state.panel) {
-            PlannerPanel.Summary -> SummaryPanel(state, format, onEvent, onOpenOfflineMaps)
+            PlannerPanel.Summary -> SummaryPanel(state, format, touch, onEvent, onOpenOfflineMaps)
             is PlannerPanel.Point -> PointPanel(panel.index, state, format, onEvent)
             is PlannerPanel.Insert -> InsertPanel(panel.index + 1, onEvent)
             PlannerPanel.Points -> PointsPanel(state, format, onEvent)
         }
-    }
-}
-
-@Composable
-private fun SummaryPanel(
-    state: RoutePlannerUiState,
-    format: UnitFormatter,
-    onEvent: (RoutePlannerUiEvent) -> Unit,
-    onOpenOfflineMaps: () -> Unit,
-) {
-    val distanceM = state.distanceM
-    Column {
-        Text(
-            text = if (distanceM == null) {
-                stringResource(R.string.planner_searching)
-            } else {
-                "${format.distance(distanceM)} ${format.distanceUnit}"
-            },
-            style = RideCompTheme.typography.statValue,
-            color = RideCompTheme.colors.textPrimary,
-        )
-        PanelText(stringResource(R.string.planner_distance))
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
-        UndoButton(state.canUndo, onEvent)
-        BigButton(
-            text = stringResource(if (state.isLoop) R.string.planner_open_loop else R.string.planner_close_loop),
-            onClick = { onEvent(RoutePlannerUiEvent.ToggleLoop) },
-            isEnabled = state.points.size > 1,
-            style = BigButtonStyle.SECONDARY,
-            size = BigButtonSize.TERTIARY,
-            modifier = Modifier.weight(1f),
-        )
-    }
-    if (state.straight?.kind == LegKind.NO_MAP) {
-        BigButton(
-            text = stringResource(R.string.planner_download),
-            onClick = onOpenOfflineMaps,
-            style = BigButtonStyle.TEXT,
-        )
     }
 }
 
@@ -163,8 +123,15 @@ private fun PointPanel(
 @Composable
 private fun RoutePlannerUiState.pointText(index: Int, format: UnitFormatter): String {
     val number = index + 1
-    val fromStart = distancesM.getOrNull(index)
-        ?.let { stringResource(R.string.planner_from_start, format.distance(it), format.distanceUnit) + ". " }.orEmpty()
+    val distanceM = distancesM.getOrNull(index)
+    val heightM = distanceM?.takeIf { !isMeasuring }?.let { profile?.at(it)?.elevationM }
+    val fromStart = distanceM?.let {
+        val distance = stringResource(R.string.planner_from_start, format.distance(it), format.distanceUnit)
+        val height = heightM?.let { height ->
+            ", " + stringResource(R.string.planner_height, format.elevation(height), format.elevationUnit)
+        }
+        distance + height.orEmpty() + ". "
+    }.orEmpty()
     return when {
         points.size == 1 -> stringResource(R.string.planner_only)
         index == 0 && isLoop -> stringResource(R.string.planner_first_loop)
@@ -304,7 +271,7 @@ internal fun NoMapPanel(
 }
 
 @Composable
-private fun UndoButton(canUndo: Boolean, onEvent: (RoutePlannerUiEvent) -> Unit) {
+internal fun UndoButton(canUndo: Boolean, onEvent: (RoutePlannerUiEvent) -> Unit) {
     IconSquareButton(
         iconRes = com.ridecomp.ui.R.drawable.ic_undo,
         contentDescription = stringResource(R.string.planner_undo),
@@ -326,7 +293,7 @@ private fun PanelTitle(text: String, modifier: Modifier = Modifier, textAlign: T
 }
 
 @Composable
-private fun PanelText(text: String) {
+internal fun PanelText(text: String) {
     Text(text = text, style = RideCompTheme.typography.body, color = RideCompTheme.colors.textSecondary)
 }
 

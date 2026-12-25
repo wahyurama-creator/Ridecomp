@@ -435,7 +435,7 @@
     <string name="elevation_search_clear">Clear search</string>
     <string name="elevation_search_none">No province or city with that name. Try the name of the province.</string>
     <string name="elevation_less">Show fewer</string>
-    <string name="elevation_barometer_hint">This phone has a barometer, so climb data is not needed.</string>
+    <string name="elevation_barometer_hint">This phone has a barometer, so rides do not need climb data. Download it if you create your own routes.</string>
 
     <!-- T27.4 -->
     <string name="province_climbs_only">climb data %1$s</string>

@@ -70,6 +70,7 @@ import com.ridecomp.core.usecase.GetRideForecastUseCase
 import com.ridecomp.core.usecase.GetRideProfileUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
+import com.ridecomp.core.usecase.GetRouteProfileUseCase
 import com.ridecomp.core.usecase.GetSelectedBikeUseCase
 import com.ridecomp.core.usecase.GetShareTargetsUseCase
 import com.ridecomp.core.usecase.GetStravaAccessTokenUseCase
@@ -77,6 +78,7 @@ import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
 import com.ridecomp.core.usecase.GetTrainingGoalUseCase
 import com.ridecomp.core.usecase.GetTrainingRainAdviceUseCase
 import com.ridecomp.core.usecase.GetTrainingReminderContentUseCase
+import com.ridecomp.core.usecase.GetUsualSpeedUseCase
 import com.ridecomp.core.usecase.GetWeatherUseCase
 import com.ridecomp.core.usecase.GetWorkoutUseCase
 import com.ridecomp.core.usecase.GetYearSummaryUseCase
@@ -304,6 +306,8 @@ val useCaseModule = module {
     factory { ObserveWayBackUseCase(get(), get(), get(), get(), get()) }
     factory { GetPlannerStartUseCase(get(), get(), get()) }
     factory { FindPositionUseCase(get()) }
+    factory { GetRouteProfileUseCase(get(), get(), get()) }
+    factory { GetUsualSpeedUseCase(get()) }
     // One per planner screen: it holds the roads around the route until the screen is gone (T31.3).
     factory { RoutePlanner(LegFinder(get(), get())) }
     factory { GetMapCacheInfoUseCase(get(), get()) }
@@ -336,7 +340,7 @@ val useCaseModule = module {
             ),
         )
     }
-    factory { ObserveProvincesUseCase(get(), get(), get()) }
+    factory { ObserveProvincesUseCase(get(), get()) }
     factory { ObserveMapRegionOfferUseCase(get(), get(), get()) }
     factory { DismissMapRegionOfferUseCase(get()) }
     factory { DeleteMapRegionUseCase(get(), get(), get()) }

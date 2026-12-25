@@ -22,7 +22,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
   - Hasil per potongan: garis, jarak, dan jenisnya (ikut jalan atau garis lurus).
   - Ukur waktu dan memori untuk potongan 1, 5, 10, dan 20 km di desa, Yogyakarta, dan Jakarta. Batas panjang potongan ditetapkan dari hasil ini. Sasaran di HP low-end: potongan 5 km paling lama 1 detik. Kalau tidak tercapai, lapor pemilik sebelum lanjut.
 - [x] T31.2 Aturan mengedit rute di `:core`: tambah, geser, hapus, sisip, balik arah, tutup dan buka putaran, hapus semua, urungkan. Tanpa UI, semua aturan di bawah punya unit test.
-- [ ] T31.3 Layar Buat rute: peta, lembar titik, daftar titik, peta belum diunduh.
+- [x] T31.3 Layar Buat rute: peta, lembar titik, daftar titik, peta belum diunduh.
 - [ ] T31.4 Grafik tanjakan: angka ketinggian dan kilometer, warna kemiringan, keterangan tanjakan, nomor titik, bisa disentuh.
 - [ ] T31.5 Simpan, bagikan GPX, dan ubah rute yang sudah disimpan. Room v18 menyimpan titik ketukan, dengan migrasi dan tesnya. Tombol "Buat rute" di tab Rute.
   - Daftar di tab Rute jadi ringkas (permintaan pemilik 2026-12-25): bentuk garis kecil, nama, jarak, nanjak, dan asal rute. Tanpa gambar peta per baris. Ketuk barisnya untuk membuka detail, petanya ada di sana.

@@ -2,11 +2,13 @@ package com.ridecomp.feature.routes
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import com.ridecomp.core.engine.elevation.TerrainHeights
 import com.ridecomp.core.engine.planner.LegFinder
 import com.ridecomp.core.engine.planner.LegKind
 import com.ridecomp.core.engine.planner.RoutePlanner
 import com.ridecomp.core.model.LocationFix
 import com.ridecomp.core.testing.FakeActivityRepository
+import com.ridecomp.core.testing.FakeElevationPackRepository
 import com.ridecomp.core.testing.FakeLocationSource
 import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeOfflineMapRepository
@@ -14,9 +16,13 @@ import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeRoadTileSource
 import com.ridecomp.core.testing.FakeRouteRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
+import com.ridecomp.core.testing.FakeTerrainSource
+import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.FindPositionUseCase
 import com.ridecomp.core.usecase.GetPlannerStartUseCase
+import com.ridecomp.core.usecase.GetRouteProfileUseCase
+import com.ridecomp.core.usecase.GetUsualSpeedUseCase
 import com.ridecomp.core.usecase.ObserveLiveRideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
@@ -57,6 +63,8 @@ class RoutePlannerViewModelTest {
     private val settings = FakeSettingsRepository()
     private val saved = SavedStateHandle()
     private val rides = FakeRideController()
+    private val terrain = FakeTerrainSource()
+    private val packs = FakeElevationPackRepository()
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -73,6 +81,8 @@ class RoutePlannerViewModelTest {
             ObserveMapTilesUseCase(FakeNetworkStatusSource(), settings, maps),
             ObserveRideSettingsUseCase(settings),
             ObserveLiveRideUseCase(rides),
+            GetRouteProfileUseCase(terrain, packs, RecordingLogger()),
+            GetUsualSpeedUseCase(FakeActivityRepository()),
         ),
         savedState = savedState,
     )
@@ -331,6 +341,30 @@ class RoutePlannerViewModelTest {
         runCurrent()
         assertFalse(planner.state.isRiding)
         assertEquals(2, planner.state.points.size)
+    }
+
+    @Test
+    fun `25 - the hills appear once climb data is downloaded, and follow every edit`() = runTest(dispatcher) {
+        val planner = viewModel()
+        planner.tap(0, 2)
+        advanceUntilIdle()
+        assertNull(planner.state.profile?.ascentM)
+        assertFalse(planner.state.isMeasuring)
+
+        terrain.heights = TerrainHeights { _, lon -> (lon - 0.5) * 10_000 }
+        packs.add("here", sizeBytes = 1)
+        advanceUntilIdle()
+        assertEquals(100.0, planner.state.profile?.ascentM ?: 0.0, 15.0)
+
+        planner.tap(4)
+        assertTrue(planner.state.isMeasuring)
+        advanceUntilIdle()
+        assertFalse(planner.state.isMeasuring)
+        assertEquals(200.0, planner.state.profile?.ascentM ?: 0.0, 15.0)
+
+        planner.onEvent(RoutePlannerUiEvent.Clear)
+        advanceUntilIdle()
+        assertNull(planner.state.profile)
     }
 
     private fun fix(accuracyM: Double) =

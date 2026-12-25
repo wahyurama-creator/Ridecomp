@@ -1,5 +1,7 @@
 package com.ridecomp.core.engine.planner
 
+import com.ridecomp.core.config.Units
+
 /** Route planner (Fase 31). */
 public object PlannerConfig {
     /** A tap this close to a road means that road; the map may allow more when it is zoomed out. */
@@ -13,6 +15,18 @@ public object PlannerConfig {
     public const val MAX_UNDO: Int = 50
 
     internal const val POSITION_TIMEOUT_MS = 30_000L
+
+    /** Heights are read this far apart, or further on a very long route. */
+    internal const val HEIGHT_STEP_M = 20.0
+    internal const val MAX_HEIGHTS = 10_000
+
+    /** The shortest part of the route that gets its own grade. */
+    internal const val MIN_SECTION_M = 100.0
+
+    /** Riding time (T31.4): the average of the last rides, or of a relaxed rider without any. */
+    internal const val SPEED_RIDES = 10
+    internal const val SPEED_MIN_RIDE_M = 1_000.0
+    internal val DEFAULT_SPEED_MPS: Double = Units.kmhToMps(15.0)
 
     /** Neighbours closer than this are the same place: a double tap. */
     internal const val MIN_GAP_M = 10.0
