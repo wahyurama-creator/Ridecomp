@@ -14,6 +14,7 @@ import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.usecase.CreateSegmentFromClimbUseCase
 import com.ridecomp.core.usecase.DeleteRouteUseCase
+import com.ridecomp.core.usecase.GetEditableRouteUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
 import com.ridecomp.core.usecase.ImportGpxUseCase
@@ -120,12 +121,15 @@ data class RouteDetailUseCases(
     val delete: DeleteRouteUseCase,
     val makeSegment: CreateSegmentFromClimbUseCase,
     val observeMapTiles: ObserveMapTilesUseCase,
+    val getEditable: GetEditableRouteUseCase,
 )
 
 @Immutable
 data class RouteDetailUiState(
     val route: Route? = null,
     val isMissing: Boolean = false,
+    /** Drawn in the planner and its points can still be read (T31.6). */
+    val canEdit: Boolean = false,
     /** Elevation (m or ft) against distance (km or mi); empty when the route has no elevation. */
     val elevation: ImmutableList<ChartValue> = persistentListOf(),
     /** Climbs found at import (T3.11), in route order. */
@@ -202,6 +206,10 @@ class RouteDetailViewModel(
         viewModelScope.launch {
             val climbs = useCases.getGuidance(routeId).climbs.toImmutableList()
             updateState { copy(climbs = climbs) }
+        }
+        viewModelScope.launch {
+            val canEdit = useCases.getEditable(routeId) != null
+            updateState { copy(canEdit = canEdit) }
         }
     }
 

@@ -142,6 +142,12 @@ class RoutePlannerViewModelTest : RoutePlannerTestBase() {
         assertTrue(planner.state.isMapMissing)
         assertEquals(PlannerCamera.Country, planner.state.camera)
 
+        // A first map takes a new rider there.
+        maps.add("first", sizeBytes = 1)
+        advanceUntilIdle()
+        assertEquals(1, assertIs<PlannerCamera.Area>(planner.state.camera).request)
+        maps.delete("first")
+        advanceUntilIdle()
         planner.onEvent(RoutePlannerUiEvent.UseStraightLines)
         assertFalse(planner.state.isMapMissing)
         planner.tap(0, 1)

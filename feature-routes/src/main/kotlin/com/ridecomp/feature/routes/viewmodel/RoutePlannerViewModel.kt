@@ -17,6 +17,7 @@ import com.ridecomp.core.engine.planner.RoutePlan
 import com.ridecomp.core.engine.planner.RoutePlanner
 import com.ridecomp.core.engine.planner.TapTarget
 import com.ridecomp.core.model.UnitSystem
+import com.ridecomp.core.usecase.EditableRoute
 import com.ridecomp.core.usecase.FindPositionUseCase
 import com.ridecomp.core.usecase.GetEditableRouteUseCase
 import com.ridecomp.core.usecase.GetPlannerStartUseCase
@@ -207,6 +208,7 @@ class RoutePlannerViewModel(
 
     /** What leaving would not lose. */
     private var savedPlan = RoutePlan()
+    private var savedRoute: EditableRoute? = null
 
     /** What the profile was made for; null when it must be made again. */
     private var measured: RoutePlan? = null
@@ -265,6 +267,7 @@ class RoutePlannerViewModel(
         }
         planner.restore(saved.plan, saved.legs)
         savedPlan = saved.plan
+        savedRoute = saved
         // After Android closed the app the edits are still here.
         if (!savedState.contains(KEY_POINTS)) history = PlanHistory(saved.plan)
         updateState { copy(editedName = saved.name) }
@@ -280,9 +283,17 @@ class RoutePlannerViewModel(
             if (known != null && known != paths) {
                 isMapsChanged = true
                 findRoads()
+                showFirstMap()
             }
             known = paths
         }
+    }
+
+    /** A new rider saw the whole country until now. */
+    private suspend fun showFirstMap() {
+        if (currentState.camera != PlannerCamera.Country || history.plan.points.isNotEmpty()) return
+        val area = useCases.getStart().toCamera() as? PlannerCamera.Area ?: return
+        updateState { copy(camera = area.copy(request = 1)) }
     }
 
     private fun isMapMissing(maps: List<OfflineMap>, start: PlannerStart?): Boolean {
@@ -454,7 +465,10 @@ class RoutePlannerViewModel(
         val plan = history.plan
         if (measured == plan) return
         measured = plan
-        val profile = if (route.distanceM > 0) useCases.getProfile(route.line()) else null
+        val found = if (route.distanceM > 0) useCases.getProfile(route.line()) else null
+        // The climb data was deleted: an unchanged line keeps the heights it was saved with (T31.6).
+        val isLacking = found != null && found.points.any { it.elevationM == null }
+        val profile = savedRoute?.takeIf { isLacking && it.legs == route.legs }?.profile ?: found
         updateState { copy(profile = profile, isMeasuring = !isMeasured(), canStore = isMeasured() && route.canSave) }
     }
 
@@ -501,7 +515,7 @@ class RoutePlannerViewModel(
                     is PositionResult.Found -> {
                         val at = result.at.toMapPoint()
                         // Also when the position is the same as before: the map may have been moved away.
-                        val request = (camera as? PlannerCamera.Place)?.request ?: 0
+                        val request = camera?.request ?: 0
                         copy(isLocating = false, position = at, camera = PlannerCamera.Place(at, request + 1))
                     }
                     PositionResult.NoPermission -> copy(isLocating = false, notice = PlannerNotice.NoPermission)

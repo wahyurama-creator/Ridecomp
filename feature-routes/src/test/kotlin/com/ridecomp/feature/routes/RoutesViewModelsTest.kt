@@ -1,7 +1,15 @@
 package com.ridecomp.feature.routes
 
 import app.cash.turbine.test
+import com.ridecomp.core.engine.map.TrailPoint
+import com.ridecomp.core.engine.planner.LegKind
+import com.ridecomp.core.engine.planner.PlanPoint
+import com.ridecomp.core.engine.planner.RoutePlan
+import com.ridecomp.core.engine.planner.SavedLeg
+import com.ridecomp.core.engine.planner.SavedPlan
 import com.ridecomp.core.engine.route.GpxError
+import com.ridecomp.core.engine.route.NewRoute
+import com.ridecomp.core.engine.route.RoutePoint
 import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityRepository
@@ -17,6 +25,7 @@ import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.AnalysisRequests
 import com.ridecomp.core.usecase.CreateSegmentFromClimbUseCase
 import com.ridecomp.core.usecase.DeleteRouteUseCase
+import com.ridecomp.core.usecase.GetEditableRouteUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
 import com.ridecomp.core.usecase.ImportGpxUseCase
@@ -41,6 +50,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +80,32 @@ class RoutesViewModelsTest {
     fun tearDown() {
         Dispatchers.resetMain()
     }
+
+    private fun detailViewModel(id: Long) = RouteDetailViewModel(
+        id,
+        RouteDetailUseCases(
+            ObserveRouteUseCase(routes),
+            GetRoutePointsUseCase(routes),
+            GetRouteGuidanceUseCase(routes, TestDispatcherProvider(dispatcher)),
+            ObserveOfflineMapsUseCase(FakeOfflineMapRepository()),
+            ObserveRideSettingsUseCase(settings),
+            RenameRouteUseCase(routes),
+            ReverseRouteUseCase(routes, clock, TestDispatcherProvider(dispatcher)),
+            DeleteRouteUseCase(routes),
+            CreateSegmentFromClimbUseCase(
+                routes,
+                FakeSegmentRepository(FakeActivityRepository()),
+                RequestReanalysisUseCase(
+                    FakeActivityAnalysisRepository(FakeActivityRepository()),
+                    AnalysisRequests(),
+                ),
+                clock,
+            ),
+            ObserveMapTilesUseCase(FakeNetworkStatusSource(), settings, FakeOfflineMapRepository()),
+            GetEditableRouteUseCase(routes),
+        ),
+        TestDispatcherProvider(dispatcher),
+    )
 
     private fun routesViewModel() = RoutesViewModel(
         ObserveRoutesUseCase(routes),
@@ -109,31 +145,9 @@ class RoutesViewModelsTest {
         documents.documents["ok"] = gpx
         val imported = ImportGpxUseCase(documents, routes, clock, TestDispatcherProvider(dispatcher))("ok", "R")
         val id = assertIs<Outcome.Success<Long>>(imported).value
-        val viewModel = RouteDetailViewModel(
-            id,
-            RouteDetailUseCases(
-                ObserveRouteUseCase(routes),
-                GetRoutePointsUseCase(routes),
-                GetRouteGuidanceUseCase(routes, TestDispatcherProvider(dispatcher)),
-                ObserveOfflineMapsUseCase(FakeOfflineMapRepository()),
-                ObserveRideSettingsUseCase(settings),
-                RenameRouteUseCase(routes),
-                ReverseRouteUseCase(routes, clock, TestDispatcherProvider(dispatcher)),
-                DeleteRouteUseCase(routes),
-                CreateSegmentFromClimbUseCase(
-                    routes,
-                    FakeSegmentRepository(FakeActivityRepository()),
-                    RequestReanalysisUseCase(
-                        FakeActivityAnalysisRepository(FakeActivityRepository()),
-                        AnalysisRequests(),
-                    ),
-                    clock,
-                ),
-                ObserveMapTilesUseCase(FakeNetworkStatusSource(), settings, FakeOfflineMapRepository()),
-            ),
-            TestDispatcherProvider(dispatcher),
-        )
+        val viewModel = detailViewModel(id)
 
+        assertFalse(viewModel.uiState.value.canEdit)
         assertEquals(UnitSystem.METRIC, viewModel.uiState.value.unitSystem)
         assertEquals(listOf(10.0, 40.0), viewModel.uiState.value.elevation.map { it.y })
         viewModel.effects.test {
@@ -143,5 +157,18 @@ class RoutesViewModelsTest {
             assertEquals(RouteDetailEffect.Deleted, awaitItem())
         }
         assertTrue(viewModel.uiState.value.isMissing)
+    }
+
+    @Test
+    fun `36 - only a drawn route with readable points can be edited`() = runTest {
+        val points = listOf(RoutePoint(0.0, 0.0, null, 0.0), RoutePoint(0.01, 0.0, null, 1_112.0))
+        val plan = RoutePlan(points.map { PlanPoint(TrailPoint(it.latDeg, it.lonDeg)) })
+        suspend fun canEdit(endIndex: Int): Boolean {
+            val saved = SavedPlan(plan, listOf(SavedLeg(LegKind.ROAD, endIndex)))
+            val id = routes.save(NewRoute("Sore", null, points, 1_112.0, 0.0, 0, plan = saved))
+            return detailViewModel(id).uiState.value.canEdit
+        }
+        assertTrue(canEdit(endIndex = 1))
+        assertFalse(canEdit(endIndex = 9))
     }
 }

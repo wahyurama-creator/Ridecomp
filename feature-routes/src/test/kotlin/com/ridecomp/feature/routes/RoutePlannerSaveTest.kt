@@ -2,6 +2,7 @@ package com.ridecomp.feature.routes
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import com.ridecomp.core.engine.elevation.TerrainHeights
 import com.ridecomp.feature.routes.viewmodel.RoutePlannerEffect
 import com.ridecomp.feature.routes.viewmodel.RoutePlannerUiEvent
 import kotlin.test.Test
@@ -52,6 +53,35 @@ class RoutePlannerSaveTest : RoutePlannerTestBase() {
         assertEquals(1, sharing.shared.size)
         assertTrue(planner.state.canStore && !planner.state.isStoring)
         assertEquals(emptyList(), routes.observeAll().first())
+    }
+
+    @Test
+    fun `an unchanged line keeps its heights after the climb data was deleted`() = runTest(dispatcher) {
+        terrain.heights = TerrainHeights { _, lon -> (lon - 0.5) * 10_000 }
+        viewModel().apply {
+            tap(0, 1)
+            advanceUntilIdle()
+            onEvent(RoutePlannerUiEvent.Save("Sore"))
+            advanceUntilIdle()
+        }
+        val stored = routes.getPoints(1)
+        assertTrue(stored.all { it.elevationM != null })
+        terrain.heights = null
+
+        val planner = viewModel(SavedStateHandle(), routeId = 1)
+        advanceUntilIdle()
+        planner.onEvent(RoutePlannerUiEvent.Save("Pagi"))
+        advanceUntilIdle()
+        assertEquals(listOf("Pagi"), routes.observeAll().first().map { it.name })
+        val kept = routes.getPoints(1)
+        assertEquals(stored.map { it.latDeg to it.lonDeg }, kept.map { it.latDeg to it.lonDeg })
+        // Distances are added up again.
+        stored.zip(kept).forEach { (old, new) -> assertEquals(old.elevationM ?: 0.0, new.elevationM ?: -1.0, 0.001) }
+
+        // Another line has other heights.
+        planner.tap(2)
+        advanceUntilIdle()
+        assertEquals(null, planner.state.profile?.ascentM)
     }
 
     @Test

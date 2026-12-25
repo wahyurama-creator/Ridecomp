@@ -188,7 +188,7 @@ private fun RouteContent(
             onClick = onRide,
             modifier = Modifier.fillMaxWidth().padding(horizontal = RideCompDimens.spacingM),
         )
-        if (route.isDrawn) {
+        if (state.canEdit) {
             BigButton(
                 text = stringResource(R.string.planner_edit_title),
                 onClick = onEdit,
