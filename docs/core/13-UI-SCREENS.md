@@ -80,7 +80,7 @@ Ikon garis (stroke 2–2.5) sederhana: lokasi, hati (HR), lingkaran+jarum (caden
 | **ListCard** | #13, #19, #26, #27 | Kartu `surface`, baris tinggi 56–64 dengan pemisah; kiri judul, kanan nilai/status. |
 | **WarningCard** | #1, #3, #13, #27 | Border 1 dp `warn`, latar `warnTint`, judul `warn` tebal + keterangan. |
 | **TopBarBack** | Layar sekunder | Tombol kembali 44×44 `surface` + judul 22–24. |
-| **OnboardingProgress** | #1, #2, #22 | 3 bar 4 dp; terisi `accent` sesuai langkah + "LANGKAH n DARI 3". |
+| **OnboardingProgress** | #1, #2, #22 | 5 bar 4 dp (D-265); terisi `accent` sesuai langkah, "Langkah n dari 5" dibaca TalkBack. |
 | **MapAttribution** | #7, #12, #16, #26 | "© OpenStreetMap contributors", 10 sp, kiri bawah, latar semi transparan. **Wajib.** |
 
 ---
@@ -88,7 +88,7 @@ Ikon garis (stroke 2–2.5) sederhana: lokasi, hati (HR), lingkaran+jarum (caden
 ## 3. Peta alur
 
 ```
-#1 Onboarding izin → #2 Profil → #22 Langkah 3 (sensor opsional, tes GPS) → #3 Home
+Tur 3 layar → #1 Izin → #2 Tentang kamu → Sepeda → Tujuan → #22 Siap gowes (tes GPS, peta, sensor) → #3 Home
 #3 Home
  ├─ MULAI RIDE → #5 Pre-ride check ──(GPS belum fix)──► #29 Mencari GPS ─► (fix / "Mulai tanpa menunggu")
  │                    └─ MULAI → Layar ride: #6 Utama ⇄ #7 Peta ⇄ #8 Tanjakan ⇄ #25 Lap  (geser)
@@ -133,6 +133,8 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 - **Isi:** progres 2/3 → judul + penjelasan → baris 2 kolom: **Berat badan** (kg), **Berat sepeda** (kg) → **Ukuran ban** (dropdown: "700 × 25c" + "2105 mm") → baris 2 kolom: **HR max · opsional** (bpm), **FTP · opsional** (W, placeholder "—") → **Posisi tangan**: chip Tops / **Hoods** (terpilih) / Drops → catatan usia & jenis kelamin bisa diisi nanti → **Simpan & lanjut**.
 - **Validasi:** angka dengan koma desimal lokal; rentang wajar (berat 30–200 kg, sepeda 5–30 kg, HR max 120–230).
 - **Acuan:** 05 §1 `profile`, 12 §4.
+
+> **Onboarding sejak T10.16 (D-265)** menggantikan isi #1, #2, dan #22 di bawah untuk pemasangan baru: tur 3 layar, lalu lima langkah bergambar (izin, berat badan dan pengalaman, sepeda, tujuan latihan, siap gowes). Rinciannya di [laporan T10.16](../phase/phase10-beta-release/T10.16-onboarding-baru/REPORT.md).
 
 #### #22 Onboarding langkah 3 (`OnboardingStep3.dc.html`)
 - **Isi:** progres 3/3 → "Hampir siap gowes" + paragraf (tanpa sensor tetap merekam GPS…) → kartu **Hubungkan sensor** (tombol Scan → #4) → kartu **Tes GPS** (status "Sinyal didapat · akurasi ±5 m" + "OK") → kartu **Tips pemasangan HP** (3 poin) → **Mulai pakai RideComp** → tombol teks "Lewati, hubungkan sensor nanti".

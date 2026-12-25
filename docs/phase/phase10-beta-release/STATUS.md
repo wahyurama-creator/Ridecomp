@@ -11,6 +11,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda. "done (no 
 - [x] T10.9 Cek pembaruan dalam aplikasi dari GitHub Releases (D-103); T10.14 kartu pembaruan didesain ulang (D-107). · Status: done (no report)
 - [x] T10.12 Onboarding baru: layar sambutan, langkah bisa dilewati, pengingat profil (D-105). · Status: done (no report)
 - [x] Rilis **0.9.1** (D-104), **0.9.2** (D-106, uji ujung-ke-ujung pembaruan), **0.9.3** (D-108). Catatan rilis: `docs/releases/`. · Status: done (no report)
+- [x] T10.16 Onboarding baru: tur 3 layar beranimasi, penyiapan bergambar, tujuan latihan (D-265). · Status: diterima pemilik 2026-12-25 · [Report](T10.16-onboarding-baru/REPORT.md)
 
 **Tambahan dari Feature Report (tidak tercantum di checklist roadmap)**
 - [x] TL.1 Bahasa aplikasi + TB.1 sepeda tersimpan (TL.1 + TB.1) · Status: done · [Report](TL.1-TB.1-bikes-and-language/REPORT.md)

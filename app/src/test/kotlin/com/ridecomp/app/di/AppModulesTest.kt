@@ -331,7 +331,7 @@ class AppModulesTest {
         assertNotNull(koin.get<SegmentDetailViewModel> { parametersOf(1L) })
         assertNotNull(koin.get<SegmentEditorViewModel> { parametersOf(1L) })
         assertNotNull(koin.get<RideSettingsViewModel>())
-        assertNotNull(koin.get<OnboardingViewModel>())
+        assertNotNull(koin.get<OnboardingViewModel> { parametersOf(SavedStateHandle()) })
         assertNotNull(koin.get<HistoryViewModel>())
         assertNotNull(koin.get<ActivityDetailViewModel> { parametersOf(1L) })
         assertNotNull(koin.get<SensorsViewModel>())

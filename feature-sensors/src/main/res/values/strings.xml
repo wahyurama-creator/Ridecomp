@@ -45,4 +45,5 @@
     <string name="sensors_kind_watch">Watch</string>
     <string name="sensors_watch_guide_action">Using a watch? How to share heart rate</string>
     <string name="sensors_probe_unreachable">%1$s could not be reached. Bring it closer, close its own app, then try again.</string>
+    <string name="sensors_back">Back</string>
 </resources>

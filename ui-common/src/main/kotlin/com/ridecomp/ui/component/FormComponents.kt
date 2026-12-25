@@ -1,5 +1,7 @@
 package com.ridecomp.ui.component
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,7 +31,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
@@ -124,14 +128,16 @@ private fun <T> OptionChip(
 ) {
     val colors = RideCompTheme.colors
     val shape = RoundedCornerShape(RideCompDimens.cornerRadiusSmall)
+    val background by animateColorAsState(if (isSelected) colors.accentTint else colors.surface, label = "chip")
+    val border by animateColorAsState(if (isSelected) colors.accent else colors.surface, label = "chipBorder")
     Box(
         modifier = modifier
             .heightIn(min = RideCompDimens.touchTargetMin)
             .clip(shape)
-            .background(if (isSelected) colors.accentTint else colors.surface)
+            .background(background)
             .border(
                 width = RideCompDimens.borderSelected,
-                color = if (isSelected) colors.accent else colors.surface,
+                color = border,
                 shape = shape,
             )
             .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(choice.value) }
@@ -148,23 +154,22 @@ private fun <T> OptionChip(
     }
 }
 
-/** Toggle (13-UI-SCREENS §1.4, §2): 56 × 34; on = `ok` track with the dark knob on the right. */
+/** Toggle (13-UI-SCREENS §1.4, §2): 56 × 34; on = `ok` track with the dark knob on the right. The knob slides once. */
 @Composable
 fun RideCompToggle(isChecked: Boolean, modifier: Modifier = Modifier) {
     val colors = RideCompTheme.colors
+    val track by animateColorAsState(if (isChecked) colors.ok else colors.divider, label = "toggleTrack")
+    val knob by animateColorAsState(if (isChecked) colors.bg else colors.textSecondary, label = "toggleKnob")
+    val position by animateFloatAsState(if (isChecked) 1f else -1f, label = "togglePosition")
     Box(
         modifier = modifier
             .size(width = RideCompDimens.toggleWidth, height = RideCompDimens.toggleHeight)
             .clip(CircleShape)
-            .background(if (isChecked) colors.ok else colors.divider)
+            .background(track)
             .padding(RideCompDimens.toggleKnobInset),
-        contentAlignment = if (isChecked) Alignment.CenterEnd else Alignment.CenterStart,
+        contentAlignment = BiasAlignment(horizontalBias = position, verticalBias = 0f),
     ) {
-        Box(
-            modifier = Modifier
-                .size(RideCompDimens.toggleKnobSize)
-                .background(if (isChecked) colors.bg else colors.textSecondary, CircleShape),
-        )
+        Box(modifier = Modifier.size(RideCompDimens.toggleKnobSize).background(knob, CircleShape))
     }
 }
 

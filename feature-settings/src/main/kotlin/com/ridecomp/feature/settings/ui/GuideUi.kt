@@ -107,7 +107,7 @@ private fun LevelIcon(level: RiderLevel, isSelected: Boolean) {
     val colors = RideCompTheme.colors
     Box(
         modifier = Modifier
-            .size(RideCompDimens.welcomeFeatureIcon)
+            .size(RideCompDimens.levelIcon)
             .clip(CircleShape)
             .background(if (isSelected) colors.accent else colors.accentTint),
         contentAlignment = Alignment.Center,

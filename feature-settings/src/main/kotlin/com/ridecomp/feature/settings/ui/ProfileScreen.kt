@@ -7,17 +7,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,13 +23,11 @@ import com.ridecomp.feature.settings.viewmodel.ProfileEffect
 import com.ridecomp.feature.settings.viewmodel.ProfileUiEvent
 import com.ridecomp.feature.settings.viewmodel.ProfileUiState
 import com.ridecomp.feature.settings.viewmodel.ProfileViewModel
-import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.component.BigButton
 import com.ridecomp.ui.component.BigButtonSize
 import com.ridecomp.ui.component.Choice
 import com.ridecomp.ui.component.ChoiceChips
 import com.ridecomp.ui.component.LinkText
-import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.RideCompTextField
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.preview.RideCompPreview
@@ -70,18 +62,9 @@ fun ProfileRoute(
     }
 }
 
-/**
- * Stateless, scrollable profile form (13-UI-SCREENS #2); reused by onboarding, where the optional
- * birth year, resting HR and sex are left for later ([isOnboarding]).
- */
+/** Stateless, scrollable profile form (13-UI-SCREENS #2); onboarding only asks the weight (D-265). */
 @Composable
-fun ProfileForm(
-    state: ProfileUiState,
-    onEvent: (ProfileUiEvent) -> Unit,
-    modifier: Modifier = Modifier,
-    isOnboarding: Boolean = false,
-    header: @Composable () -> Unit = {},
-) {
+fun ProfileForm(state: ProfileUiState, onEvent: (ProfileUiEvent) -> Unit, modifier: Modifier = Modifier) {
     val error = stringResource(R.string.profile_error_invalid)
     fun errorOf(field: ProfileField) = error.takeIf { field in state.invalidFields }
     fun change(field: ProfileField): (String) -> Unit = { onEvent(ProfileUiEvent.FieldChanged(field, it)) }
@@ -95,7 +78,6 @@ fun ProfileForm(
             ),
         verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap),
     ) {
-        header()
         // Bike weight and wheel size belong to each saved bike (D-89).
         RideCompTextField(
             label = stringResource(R.string.profile_weight),
@@ -105,22 +87,10 @@ fun ProfileForm(
             error = errorOf(ProfileField.WEIGHT),
             keyboardType = KeyboardType.Decimal,
         )
-        if (isOnboarding) {
-            // A beginner only needs the weight; the rest has sensible defaults (novice test, D-86).
-            var isAdvancedShown by rememberSaveable { mutableStateOf(false) }
-            AdvancedToggle(isShown = isAdvancedShown, onToggle = { isAdvancedShown = !isAdvancedShown })
-            if (isAdvancedShown) AdvancedFields(state, onEvent, ::errorOf)
-            Text(
-                text = stringResource(R.string.profile_later_note),
-                style = RideCompTheme.typography.caption,
-                color = RideCompTheme.colors.textSecondary,
-            )
-        } else {
-            AdvancedFields(state, onEvent, ::errorOf)
-            OptionalFields(state, onEvent, ::errorOf)
-        }
+        AdvancedFields(state, onEvent, ::errorOf)
+        OptionalFields(state, onEvent, ::errorOf)
         BigButton(
-            text = stringResource(if (isOnboarding) R.string.profile_save_next else R.string.profile_save),
+            text = stringResource(R.string.profile_save),
             onClick = { onEvent(ProfileUiEvent.Save) },
             isEnabled = state.isLoaded && !state.isSaving,
             size = BigButtonSize.SECONDARY,
@@ -128,7 +98,7 @@ fun ProfileForm(
     }
 }
 
-/** HR max, FTP and hand position: shown in settings, folded away during onboarding. */
+/** HR max, FTP and hand position. */
 @Composable
 private fun AdvancedFields(
     state: ProfileUiState,
@@ -175,41 +145,6 @@ private fun AdvancedFields(
         columns = RidingPosition.entries.size,
     )
 }
-
-/** "Pengaturan lanjutan (opsional)": opens the advanced fields in place. */
-@Composable
-private fun AdvancedToggle(isShown: Boolean, onToggle: () -> Unit) {
-    val colors = RideCompTheme.colors
-    RideCompCard(onClick = onToggle) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.profile_advanced_title),
-                    style = RideCompTheme.typography.bodyStrong,
-                    color = colors.textPrimary,
-                )
-                Text(
-                    text = stringResource(R.string.profile_advanced_subtitle),
-                    style = RideCompTheme.typography.caption,
-                    color = colors.textSecondary,
-                )
-            }
-            Icon(
-                painter = painterResource(UiR.drawable.ic_chevron_down),
-                contentDescription = null,
-                tint = colors.textSecondary,
-                modifier = Modifier
-                    .size(RideCompDimens.iconSize)
-                    .rotate(if (isShown) HALF_TURN_DEG else 0f),
-            )
-        }
-    }
-}
-
-private const val HALF_TURN_DEG = 180f
 
 /** Birth year (with the 220 − age estimate), resting HR and sex: optional, settings only. */
 @Composable

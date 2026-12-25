@@ -45,4 +45,5 @@
     <string name="sensors_kind_watch">Jam tangan</string>
     <string name="sensors_watch_guide_action">Pakai jam tangan? Cara berbagi detak jantung</string>
     <string name="sensors_probe_unreachable">%1$s tidak bisa dihubungi. Dekatkan, tutup aplikasi bawaannya, lalu coba lagi.</string>
+    <string name="sensors_back">Kembali</string>
 </resources>

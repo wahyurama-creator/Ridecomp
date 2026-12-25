@@ -35,7 +35,7 @@ import com.ridecomp.feature.ride.ui.BikesRoute
 import com.ridecomp.feature.ride.ui.ComponentEditorRoute
 import com.ridecomp.feature.ride.ui.DataPagesEditorRoute
 import com.ridecomp.feature.ride.ui.HomeRoute
-import com.ridecomp.feature.ride.ui.OnboardingBikeForm
+import com.ridecomp.feature.ride.ui.OnboardingBikeStep
 import com.ridecomp.feature.ride.ui.PreRideRoute
 import com.ridecomp.feature.ride.ui.RideRoute
 import com.ridecomp.feature.ride.ui.SummaryRoute
@@ -55,6 +55,7 @@ import com.ridecomp.feature.settings.ui.HelpRoute
 import com.ridecomp.feature.settings.ui.HelpTopicScreen
 import com.ridecomp.feature.settings.ui.LanguageRoute
 import com.ridecomp.feature.settings.ui.OfflineMapsRoute
+import com.ridecomp.feature.settings.ui.OnboardingLinks
 import com.ridecomp.feature.settings.ui.OnboardingRoute
 import com.ridecomp.feature.settings.ui.OssLicensesRoute
 import com.ridecomp.feature.settings.ui.ProfileRoute
@@ -190,10 +191,11 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
         composable(AppRoutes.ONBOARDING) {
             OnboardingRoute(
                 onDone = { navController.navigateClearingBackStack(TopLevelDestination.HOME.route) },
-                onOpenSensors = { navController.navigate(AppRoutes.SENSORS) },
-                bikeStep = { header, onSaved, stepModifier ->
-                    OnboardingBikeForm(header = header, onSaved = onSaved, modifier = stepModifier)
-                },
+                links = OnboardingLinks(
+                    onOpenMaps = { navController.navigate(AppRoutes.OFFLINE_MAPS) },
+                    onOpenSensors = { navController.navigate(AppRoutes.SENSORS) },
+                ),
+                bikeStep = { onSaved -> OnboardingBikeStep(onSaved = onSaved) },
             )
         }
         rideGraph(navController)
@@ -250,6 +252,7 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
         }
         composable(AppRoutes.SENSORS) {
             SensorsRoute(
+                onBack = { navController.popBackStack() },
                 onOpenWatchGuide = { navController.navigate(AppRoutes.helpTopic(GuideTopic.WATCHES)) },
                 tipContent = {
                     GuideTip(GuideTip.SENSORS, onLearnMore = { navController.navigate(AppRoutes.helpTopic(it)) })

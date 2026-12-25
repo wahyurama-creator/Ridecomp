@@ -353,7 +353,6 @@
     <string name="bike_wheel_common">Common tyre sizes</string>
     <string name="bike_error_invalid">Check this value</string>
     <string name="bike_save">Save</string>
-    <string name="bike_save_next">Save &amp; continue</string>
     <string name="bike_delete">Delete bike</string>
     <string name="bike_delete_title">Delete %1$s?</string>
     <string name="bike_delete_message">Only the saved bike is removed; your rides stay.</string>
@@ -535,4 +534,10 @@
         <item quantity="one">%1$d ride on %2$s. Moving time, stops left out.</item>
         <item quantity="other">%1$d rides on %2$s. Moving time, stops left out.</item>
     </plurals>
+    <string name="bike_step_title">Your bike</string>
+    <string name="bike_step_text">The type sets the data pages and GPS for your rides.</string>
+    <string name="bike_step_next">Continue</string>
+    <string name="bike_step_details">Weight and tyres</string>
+    <string name="bike_step_details_value">%1$s kg, %2$s</string>
+    <string name="bike_step_wheel_mm">%1$s mm</string>
 </resources>
