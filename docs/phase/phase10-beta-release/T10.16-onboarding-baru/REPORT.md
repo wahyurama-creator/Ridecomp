@@ -36,7 +36,7 @@ Animasi berjalan sekali lalu berhenti. Tidak ada animasi berulang.
 Tidak ada `!!`, teks di `strings.xml` (Inggris dan Indonesia), logika di use case dan ViewModel, target sentuh minimal 56 dp, gambar punya deskripsi untuk TalkBack.
 
 ## 6. Hasil testing
-- Unit test baru: `OnboardingViewModelTest` (5), `SampleWeekTest` (1).
+- Unit test baru: `OnboardingViewModelTest` (8), `SampleWeekTest` (1).
 - `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug`: lulus.
 - Emulator Android (data dicadangkan lalu dikembalikan): alur lengkap Indonesia dan Inggris, lewati, kembali, izin ditolak permanen, enam jenis sepeda, empat tujuan, ganti bahasa, layar 320 dp dengan huruf 1,3x, animasi sistem mati.
 - Belum diuji: HP asli, build release, TalkBack, Android 8 sampai 12, tema terang (pemasangan baru selalu mulai dari tema gelap).

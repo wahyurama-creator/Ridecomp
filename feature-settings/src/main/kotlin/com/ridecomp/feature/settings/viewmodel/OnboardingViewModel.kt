@@ -1,5 +1,6 @@
 package com.ridecomp.feature.settings.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.model.RiderLevel
 import com.ridecomp.core.model.TrainingGoalType
@@ -8,6 +9,7 @@ import com.ridecomp.core.usecase.GpsStatus
 import com.ridecomp.core.usecase.ObserveGpsStatusUseCase
 import com.ridecomp.core.usecase.SetOnboardingGoalUseCase
 import com.ridecomp.core.usecase.SetRiderLevelUseCase
+import com.ridecomp.core.util.runCatchingCancellable
 import com.ridecomp.ui.udf.UdfViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -66,6 +68,9 @@ sealed interface OnboardingEffect {
 /**
  * Onboarding. The GPS test of the last step runs only while that step is shown and the screen observes
  * [gpsStatus] (`WhileSubscribed`), like the pre-ride check (BAT-01, CO-07).
+ *
+ * The step is saved: Android may kill the app while a permission page is open. A failed save never stops the rider,
+ * every choice here can be made again in the app.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class OnboardingViewModel(
@@ -73,7 +78,10 @@ class OnboardingViewModel(
     observeGps: ObserveGpsStatusUseCase,
     private val setRiderLevel: SetRiderLevelUseCase,
     private val setGoal: SetOnboardingGoalUseCase,
-) : UdfViewModel<OnboardingStep, OnboardingUiEvent, OnboardingEffect>(OnboardingStep.TOUR) {
+    private val savedState: SavedStateHandle,
+) : UdfViewModel<OnboardingStep, OnboardingUiEvent, OnboardingEffect>(savedState[KEY_STEP] ?: OnboardingStep.TOUR) {
+    private var isFinishing = false
+
     val gpsStatus: StateFlow<GpsStatus?> = uiState
         .map { it == OnboardingStep.READY }
         .distinctUntilChanged()
@@ -83,26 +91,40 @@ class OnboardingViewModel(
     override fun onEvent(event: OnboardingUiEvent) {
         when (event) {
             is OnboardingUiEvent.Next -> advance(event.from)
-            OnboardingUiEvent.Back -> updateState { OnboardingStep.entries.getOrElse(ordinal - 1) { this } }
+            OnboardingUiEvent.Back -> move(-1)
             is OnboardingUiEvent.Skip -> if (event.from.isSkippable) advance(event.from)
-            is OnboardingUiEvent.SaveLevel -> viewModelScope.launch { setRiderLevel(event.level) }
+            is OnboardingUiEvent.SaveLevel -> viewModelScope.launch {
+                runCatchingCancellable { setRiderLevel(event.level) }
+            }
             is OnboardingUiEvent.SaveGoal -> viewModelScope.launch {
-                setGoal(event.goal, event.eventDateEpochMs)
+                runCatchingCancellable { setGoal(event.goal, event.eventDateEpochMs) }
                 advance(OnboardingStep.GOAL)
             }
-            OnboardingUiEvent.Finished -> viewModelScope.launch {
-                completeOnboarding()
-                sendEffect(OnboardingEffect.Done)
-            }
+            OnboardingUiEvent.Finished -> finish()
         }
     }
 
-    private fun advance(from: OnboardingStep) = updateState {
-        if (this == from) OnboardingStep.entries.getOrElse(ordinal + 1) { this } else this
+    private fun finish() {
+        if (isFinishing) return
+        isFinishing = true
+        viewModelScope.launch {
+            runCatchingCancellable { completeOnboarding() }
+            sendEffect(OnboardingEffect.Done)
+        }
+    }
+
+    private fun advance(from: OnboardingStep) {
+        if (currentState == from) move(1)
+    }
+
+    private fun move(by: Int) {
+        updateState { OnboardingStep.entries.getOrElse(ordinal + by) { this } }
+        savedState[KEY_STEP] = currentState
     }
 
     private companion object {
         /** Keeps GPS across quick configuration changes only (CO-07). */
         const val STOP_TIMEOUT_MS = 5_000L
+        const val KEY_STEP = "step"
     }
 }

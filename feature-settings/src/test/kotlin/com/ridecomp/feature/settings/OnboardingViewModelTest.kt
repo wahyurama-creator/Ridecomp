@@ -1,10 +1,13 @@
 package com.ridecomp.feature.settings
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.ridecomp.core.model.ActivityKind
 import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.RiderLevel
+import com.ridecomp.core.model.TrainingGoal
 import com.ridecomp.core.model.TrainingGoalType
+import com.ridecomp.core.repository.TrainingGoalRepository
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBikeRepository
@@ -64,7 +67,10 @@ class OnboardingViewModelTest {
     private val dailyPlans = FakeDailyPlanRepository()
 
     /** The bike step comes before the goal: its bike is an MTB here. */
-    private suspend fun viewModel(): OnboardingViewModel {
+    private suspend fun viewModel(
+        savedState: SavedStateHandle = SavedStateHandle(),
+        goals: TrainingGoalRepository = this.goals,
+    ): OnboardingViewModel {
         val activities = FakeActivityRepository()
         return OnboardingViewModel(
             CompleteOnboardingUseCase(settings),
@@ -84,6 +90,7 @@ class OnboardingViewModelTest {
                     TrainingCalendar(clock) { ZoneOffset.UTC },
                 ),
             ),
+            savedState,
         )
     }
 
@@ -105,6 +112,37 @@ class OnboardingViewModelTest {
             assertEquals(OnboardingEffect.Done, awaitItem())
         }
         assertTrue(settings.observeOnboardingDone().first())
+    }
+
+    @Test
+    fun `finishing twice leaves once`() = runTest {
+        val viewModel = viewModel()
+        viewModel.effects.test {
+            repeat(2) { viewModel.onEvent(OnboardingUiEvent.Finished) }
+            assertEquals(OnboardingEffect.Done, awaitItem())
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `the step survives a killed process`() = runTest {
+        val savedState = SavedStateHandle()
+        viewModel(savedState).goTo(OnboardingStep.BIKE)
+
+        assertEquals(OnboardingStep.BIKE, viewModel(savedState).uiState.value)
+    }
+
+    @Test
+    fun `a goal that cannot be saved does not stop the rider`() = runTest {
+        val broken = object : TrainingGoalRepository by goals {
+            override suspend fun set(goal: TrainingGoal) = error("disk full")
+        }
+        val viewModel = viewModel(goals = broken)
+        viewModel.goTo(OnboardingStep.GOAL)
+
+        viewModel.onEvent(OnboardingUiEvent.SaveGoal(TrainingGoalType.ENDURANCE, null))
+
+        assertEquals(OnboardingStep.READY, viewModel.uiState.value)
     }
 
     @Test

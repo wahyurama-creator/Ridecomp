@@ -37,7 +37,7 @@ val settingsFeatureModule = module {
     factory { OfflineMapsUseCases(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { OfflineMapsViewModel(get()) }
     viewModel { RideSettingsViewModel(get(), get()) }
-    viewModel { OnboardingViewModel(get(), get(), get(), get()) }
+    viewModel { OnboardingViewModel(get(), get(), get(), get(), get()) }
     viewModel { GuideViewModel(get(), get(), get(), get()) }
     factory { SafetyUseCases(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { SafetyViewModel(get()) }

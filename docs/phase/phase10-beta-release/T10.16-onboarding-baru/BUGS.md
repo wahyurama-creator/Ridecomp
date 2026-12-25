@@ -10,3 +10,8 @@
 | 6 | Judul pemilih tanggal terpotong. | Tes emulator | fixed | Judul dihapus, juga di layar Latihan. |
 | 7 | Layar Sensor tidak punya tombol kembali. | Tes emulator | fixed | Tombol kembali ditambahkan. |
 | 8 | Di luar onboarding tidak ada yang mengganti jenis sepeda aktif untuk Latihan dan beranda, jadi keduanya tetap memakai jenis dari onboarding (atau Road) walau ride memakai jenis lain. | Baca kode | open | Perilaku lama, di luar cakupan task ini. |
+| 9 | Gagal menyimpan pengalaman atau tujuan latihan membuat aplikasi crash. | Code review | fixed | Kegagalan ditangkap dan pengguna tetap lanjut, pilihannya bisa diisi lagi di aplikasi. |
+| 10 | Tombol "Mulai pakai RideComp" yang diketuk dua kali berjalan dua kali. | Code review | fixed | Ketukan kedua diabaikan. |
+| 11 | Onboarding mulai lagi dari tur kalau Android mematikan aplikasi di tengah jalan. | Code review | fixed | Langkah terakhir disimpan. |
+| 12 | Berat badan pecahan tampil dibulatkan tapi tersimpan apa adanya. | Code review | wontfix | Tidak bisa terjadi: onboarding mulai dari 70 kg dan hanya memberi angka bulat. |
+| 13 | Tanda titik legenda dan skala batang ditulis di berkas layarnya. | Code review | wontfix | Bukan teks yang perlu diterjemahkan, dan sudah berupa konstanta bernama. |
