@@ -3,12 +3,10 @@
 **Diperbarui:** 2026-12-25 · Perbarui file ini setiap task selesai ([core/10-FEATURE-CHECKLIST.md](core/10-FEATURE-CHECKLIST.md)).
 
 ## Lanjut dari sini
-- **Branch kerja:** `development`. `main` khusus rilis stabil dan berhenti di T21.2 (D-200, lihat `CLAUDE.md` §"Strategi branch").
-- **Rilis terakhir:** 0.11.0 (beta), 2026-12-11, skema DB v11 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases) · [Release notes](releases/RELEASE-NOTES-0.11.0.md). `development` memakai skema **v18**.
-- **Belum dirilis:** Fase 21, 22, 23, 26–29, 31, T10.16–T10.19, T16.12.
-- **Task terakhir:** T10.18 lisensi lengkap dan README bergambar, diterima pemilik 2026-12-25 ([Report](phase/phase10-beta-release/T10.18-lisensi-readme/REPORT.md)). Tidak ada bug berstatus open di `BUGS.md` mana pun.
-- **Sedang direview:** T10.19 persiapan rilis 0.12.0 ([Report](phase/phase10-beta-release/T10.19-persiapan-rilis/REPORT.md)).
-- **Task berikutnya:** rilis 0.12.0 (merge ke `main`, tag, unggah APK) setelah disetujui pemilik.
+- **Branch kerja:** `development`. `main` khusus rilis stabil, sekarang di 0.12.0 (D-200, lihat `CLAUDE.md` §"Strategi branch").
+- **Rilis terakhir:** 0.12.0 (beta), 2026-12-25, skema DB v18 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases) · [Release notes](releases/RELEASE-NOTES-0.12.0.md).
+- **Task terakhir:** T10.19 persiapan rilis 0.12.0, diterima pemilik 2026-12-25 ([Report](phase/phase10-beta-release/T10.19-persiapan-rilis/REPORT.md)). Tidak ada bug berstatus open di `BUGS.md` mana pun.
+- **Task berikutnya:** menunggu pilihan pemilik (Fase 6, 25, atau 30; atau update dependency di bawah).
 - **Setelah rilis:** update Kotlin 2.5, Compose, MapLibre, OkHttp 5, ktlint 15 (D-270).
 - **Perlu HP fisik:** T28.2 uji baterai ride panjang, ride sungguhan di rute buatan sendiri, sensor BLE sungguhan.
 - **Belum dicek pemilik:** T26.1, T26.2, T27.1, T28.0, T28.1, T29.3 (di-merge atas delegasi).
@@ -37,7 +35,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 6 | iOS | Belum mulai (0/6) | [STATUS](phase/phase06-ios/STATUS.md) |
 | 7 | Fitur lanjutan | Selesai | [STATUS](phase/phase07-advanced-features/STATUS.md) |
 | 9 | Trainer & widget | Selesai | [STATUS](phase/phase09-trainer-widget/STATUS.md) |
-| 10 | Rilis beta & masukan pengguna (termasuk Fase 8) | 10/11, T10.19 direview | [STATUS](phase/phase10-beta-release/STATUS.md) |
+| 10 | Rilis beta & masukan pengguna (termasuk Fase 8) | Selesai (11/11) | [STATUS](phase/phase10-beta-release/STATUS.md) |
 | 11 | Analisa ride, usaha terbaik, tema & peta offline | Selesai (15/15) | [STATUS](phase/phase11-ux-analysis-maps/STATUS.md) |
 | 12 | Detak jantung dari smartwatch | Ditutup (5/7; T12.4 & T12.5c ditunda) | [STATUS](phase/phase12-smartwatch-hr/STATUS.md) |
 | 13 | Tampilan responsif layar kecil | Selesai (8/8; rilis gabungan 0.10.0, D-147) | [STATUS](phase/phase13-small-screen/STATUS.md) |
