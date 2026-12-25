@@ -1,6 +1,6 @@
 ---
 Phase: phase10-beta-release
-Status: review
+Status: done
 Depends on: T10.17
 Related: D-65, D-244, D-247
 ---
@@ -9,7 +9,7 @@ Related: D-65, D-244, D-247
 
 **Tanggal:** 2026-12-25
 **Branch:** `feature/T10.18-lisensi-readme`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-25
 
 ## 1. Ringkasan
 Layar Lisensi open source ditambah data tanjakan Copernicus, data cuaca Open-Meteo (CC BY 4.0), serta library Stately dan JSpecify. README memakai banner, screenshot aplikasi, dan daftar sumber data beserta lisensinya.

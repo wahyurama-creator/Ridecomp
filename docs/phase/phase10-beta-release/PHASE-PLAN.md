@@ -17,7 +17,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 - [x] Rilis **0.9.1** (D-104), **0.9.2** (D-106, uji ujung-ke-ujung pembaruan), **0.9.3** (D-108). Catatan rilis: `docs/releases/`.
 - [x] T10.16 Onboarding baru: tur 3 layar beranimasi, penyiapan bergambar, tujuan latihan (D-265).
 - [x] T10.17 Jenis sepeda aktif untuk Latihan (D-269).
-- [ ] T10.18 Lisensi lengkap di aplikasi dan README bergambar.
+- [x] T10.18 Lisensi lengkap di aplikasi dan README bergambar.
 
 ## DoD
 (Roadmap tidak mencantumkan DoD untuk fase ini.)
