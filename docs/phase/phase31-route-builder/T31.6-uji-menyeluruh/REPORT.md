@@ -1,6 +1,6 @@
 ---
 Phase: phase31-route-builder
-Status: review
+Status: done
 Depends on: T31.5
 Related: D-266, D-267, D-268
 ---
@@ -9,7 +9,7 @@ Related: D-266, D-267, D-268
 
 **Tanggal:** 2026-12-25
 **Branch:** `feature/T31.6-uji-menyeluruh`
-**Status:** Menunggu diterima pemilik
+**Status:** Diterima pemilik 2026-12-25
 
 ## 1. Ringkasan
 Seluruh alur dicoba di emulator: pengguna baru, unduh peta, buat rute, simpan, lalu ride sampai habis. Ada lima temuan, semuanya diperbaiki. Lihat [BUGS.md](BUGS.md). Atas permintaan pemilik, dua bug lama dari T27.5 (#9 bahasa tanggal, #10 angka tanjakan patah) ikut diperbaiki di sini.
