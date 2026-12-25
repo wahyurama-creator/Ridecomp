@@ -1,6 +1,7 @@
 package com.ridecomp.core.engine.planner
 
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.route.GpxLimits
 
 /** Route planner (Fase 31). */
 public object PlannerConfig {
@@ -19,6 +20,12 @@ public object PlannerConfig {
     /** Heights are read this far apart, or further on a very long route. */
     internal const val HEIGHT_STEP_M = 20.0
     internal const val MAX_HEIGHTS = 10_000
+
+    /** Room for the heights a saved route gets beside its bends, so its GPX can be imported again. */
+    internal const val MAX_LINE_POINTS = GpxLimits.MAX_POINTS - MAX_HEIGHTS
+
+    /** Two points of a saved route closer than this are one. */
+    internal const val MIN_STEP_M = 1.0
 
     /** The shortest part of the route that gets its own grade. */
     internal const val MIN_SECTION_M = 100.0

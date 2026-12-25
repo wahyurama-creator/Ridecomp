@@ -7,6 +7,7 @@ import com.ridecomp.core.engine.elevation.RouteProfile
 import com.ridecomp.core.engine.map.OfflineMap
 import com.ridecomp.core.engine.map.TrailPoint
 import com.ridecomp.core.engine.map.covering
+import com.ridecomp.core.engine.planner.DrawnRoute
 import com.ridecomp.core.engine.planner.LegKind
 import com.ridecomp.core.engine.planner.PlanHistory
 import com.ridecomp.core.engine.planner.PlanPoint
@@ -17,6 +18,7 @@ import com.ridecomp.core.engine.planner.RoutePlanner
 import com.ridecomp.core.engine.planner.TapTarget
 import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.usecase.FindPositionUseCase
+import com.ridecomp.core.usecase.GetEditableRouteUseCase
 import com.ridecomp.core.usecase.GetPlannerStartUseCase
 import com.ridecomp.core.usecase.GetRouteProfileUseCase
 import com.ridecomp.core.usecase.GetUsualSpeedUseCase
@@ -26,6 +28,8 @@ import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.PlannerStart
 import com.ridecomp.core.usecase.PositionResult
+import com.ridecomp.core.usecase.SaveDrawnRouteUseCase
+import com.ridecomp.core.usecase.ShareDrawnRouteUseCase
 import com.ridecomp.ui.map.MapPoint
 import com.ridecomp.ui.map.MapSource
 import com.ridecomp.ui.map.PlannerCamera
@@ -97,6 +101,14 @@ data class RoutePlannerUiState(
     val panel: PlannerPanel = PlannerPanel.Summary,
     val notice: PlannerNotice? = null,
     val isLeaving: Boolean = false,
+    /** The name of the saved route being edited; null for a new one. */
+    val editedName: String? = null,
+    /** The page with the name and the save button, over the map. */
+    val isSaveOpen: Boolean = false,
+    val isStoring: Boolean = false,
+    val isStoreFailed: Boolean = false,
+    /** The whole line is known and measured. */
+    val canStore: Boolean = false,
     /** Null until known; the map waits for it. */
     val camera: PlannerCamera? = null,
     val position: MapPoint? = null,
@@ -145,10 +157,18 @@ sealed interface RoutePlannerUiEvent {
     data object Stay : RoutePlannerUiEvent
 
     data object Discard : RoutePlannerUiEvent
+
+    data object OpenSave : RoutePlannerUiEvent
+
+    data class Save(val name: String) : RoutePlannerUiEvent
+
+    data class Share(val name: String) : RoutePlannerUiEvent
 }
 
 sealed interface RoutePlannerEffect {
     data object Leave : RoutePlannerEffect
+
+    data class Saved(val routeId: Long, val isEdited: Boolean) : RoutePlannerEffect
 }
 
 /** Use cases of the planner, grouped to keep the constructor short. */
@@ -161,10 +181,16 @@ data class RoutePlannerUseCases(
     val observeLive: ObserveLiveRideUseCase,
     val getProfile: GetRouteProfileUseCase,
     val getUsualSpeed: GetUsualSpeedUseCase,
+    val getEditable: GetEditableRouteUseCase,
+    val save: SaveDrawnRouteUseCase,
+    val share: ShareDrawnRouteUseCase,
 )
 
-/** "Create route" (T31.3): the rider taps points, the line follows the roads. */
+/**
+ * "Create route" (T31.3): the rider taps points, the line follows the roads. [routeId]: a saved one to edit (T31.5).
+ */
 class RoutePlannerViewModel(
+    private val routeId: Long?,
     private val planner: RoutePlanner,
     private val useCases: RoutePlannerUseCases,
     private val savedState: SavedStateHandle,
@@ -179,12 +205,20 @@ class RoutePlannerViewModel(
     private var locating: Job? = null
     private var isMapsChanged = false
 
+    /** What leaving would not lose. */
+    private var savedPlan = RoutePlan()
+
     /** What the profile was made for; null when it must be made again. */
     private var measured: RoutePlan? = null
 
+    private val loading: Job = viewModelScope.launch { routeId?.let { openSaved(it) } }
+
     init {
-        show()
-        findRoads()
+        updateState { copy(isSaveOpen = savedState.get<Boolean>(KEY_SAVE_OPEN) == true) }
+        if (routeId == null) {
+            show()
+            findRoads()
+        }
         viewModelScope.launch {
             useCases.observeSettings().collect { updateState { copy(unitSystem = it.unitSystem) } }
         }
@@ -193,6 +227,7 @@ class RoutePlannerViewModel(
             updateState { copy(usualSpeedMps = speedMps) }
         }
         viewModelScope.launch {
+            loading.join()
             useCases.getProfile.observeData().drop(1).collect {
                 measured = null
                 findRoads()
@@ -205,14 +240,36 @@ class RoutePlannerViewModel(
             }
         }
         viewModelScope.launch {
+            loading.join()
             val start = useCases.getStart()
             // After Android closed the app the route is still here: open there.
             val first = history.plan.points.firstOrNull()?.tap
-            val opening = first?.let { PlannerCamera.Place(it.toMapPoint()) } ?: start.toCamera()
+            val opening = when {
+                // All of a saved route, to see what to change.
+                routeId != null && first != null -> route.line().toCamera()
+                first != null -> PlannerCamera.Place(first.toMapPoint())
+                else -> start.toCamera()
+            }
             // The position button may have been faster.
             updateState { copy(camera = camera ?: opening) }
             observeMaps(first?.let { PlannerStart.Place(it) } ?: start)
         }
+    }
+
+    /** The saved lines come first: without its map the route must stay as it was (case 35). */
+    private suspend fun openSaved(id: Long) {
+        val saved = useCases.getEditable(id)
+        if (saved == null) {
+            sendEffect(RoutePlannerEffect.Leave)
+            return
+        }
+        planner.restore(saved.plan, saved.legs)
+        savedPlan = saved.plan
+        // After Android closed the app the edits are still here.
+        if (!savedState.contains(KEY_POINTS)) history = PlanHistory(saved.plan)
+        updateState { copy(editedName = saved.name) }
+        show()
+        findRoads()
     }
 
     private suspend fun observeMaps(start: PlannerStart?) {
@@ -271,6 +328,21 @@ class RoutePlannerViewModel(
             RoutePlannerUiEvent.Back -> back()
             RoutePlannerUiEvent.Stay -> updateState { copy(isLeaving = false) }
             RoutePlannerUiEvent.Discard -> sendEffect(RoutePlannerEffect.Leave)
+            else -> onSaveEvent(event)
+        }
+    }
+
+    private fun onSaveEvent(event: RoutePlannerUiEvent) {
+        when (event) {
+            RoutePlannerUiEvent.OpenSave -> openSave(true)
+            is RoutePlannerUiEvent.Save -> store { drawn ->
+                val id = useCases.save(drawn, event.name, routeId)
+                if (id != null) sendEffect(RoutePlannerEffect.Saved(id, isEdited = routeId != null))
+                id != null
+            }
+            is RoutePlannerUiEvent.Share -> store { drawn ->
+                useCases.share(drawn, event.name).also { updateState { copy(isStoring = false) } }
+            }
             else -> Unit
         }
     }
@@ -316,9 +388,26 @@ class RoutePlannerViewModel(
 
     private fun back() {
         when {
+            currentState.isSaveOpen -> if (!currentState.isStoring) openSave(false)
             currentState.panel != PlannerPanel.Summary -> open(PlannerPanel.Summary)
-            history.plan.points.isNotEmpty() -> updateState { copy(isLeaving = true) }
+            history.plan != savedPlan -> updateState { copy(isLeaving = true) }
             else -> sendEffect(RoutePlannerEffect.Leave)
+        }
+    }
+
+    private fun openSave(isOpen: Boolean) {
+        savedState[KEY_SAVE_OPEN] = isOpen
+        updateState { copy(isSaveOpen = isOpen, isStoreFailed = false) }
+    }
+
+    /** Once at a time; after a save it stays busy until the screen is gone, so a double tap saves once. */
+    private fun store(action: suspend (DrawnRoute) -> Boolean) {
+        val state = currentState
+        if (state.isStoring || !state.canStore) return
+        updateState { copy(isStoring = true, isStoreFailed = false) }
+        viewModelScope.launch {
+            val isDone = action(DrawnRoute.of(history.plan, route, state.profile))
+            if (!isDone) updateState { copy(isStoring = false, isStoreFailed = true) }
         }
     }
 
@@ -366,7 +455,7 @@ class RoutePlannerViewModel(
         if (measured == plan) return
         measured = plan
         val profile = if (route.distanceM > 0) useCases.getProfile(route.line()) else null
-        updateState { copy(profile = profile, isMeasuring = measured != history.plan) }
+        updateState { copy(profile = profile, isMeasuring = !isMeasured(), canStore = isMeasured() && route.canSave) }
     }
 
     private fun show() {
@@ -394,10 +483,13 @@ class RoutePlannerViewModel(
                     StraightLeg(straight + 1, (straight + 1) % plan.points.size + 1, it.kind)
                 },
                 isTooLong = planned.isTooLong,
-                isMeasuring = measured != plan,
+                isMeasuring = !isMeasured(),
+                canStore = isMeasured() && planned.canSave,
             )
         }
     }
+
+    private fun isMeasured() = measured == history.plan
 
     private fun locate() {
         if (locating?.isActive == true) return
@@ -428,6 +520,7 @@ class RoutePlannerViewModel(
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
         const val KEY_STRAIGHT = "straight"
+        const val KEY_SAVE_OPEN = "saveOpen"
     }
 }
 
@@ -444,6 +537,11 @@ private fun Double.toSnapM() = coerceIn(PlannerConfig.MIN_TO_ROAD_M, PlannerConf
 private fun TrailPoint.toMapPoint() = MapPoint(latDeg, lonDeg)
 
 private fun MapPoint.toTrailPoint() = TrailPoint(latDeg, lonDeg)
+
+private fun List<TrailPoint>.toCamera() = PlannerCamera.Area(
+    MapPoint(minOf { it.latDeg }, minOf { it.lonDeg }),
+    MapPoint(maxOf { it.latDeg }, maxOf { it.lonDeg }),
+)
 
 private fun PlannerStart?.toCamera(): PlannerCamera = when (this) {
     is PlannerStart.Place -> PlannerCamera.Place(at.toMapPoint())

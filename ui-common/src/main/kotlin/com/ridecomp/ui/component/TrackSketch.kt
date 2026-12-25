@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import com.ridecomp.ui.map.MapPoint
 import com.ridecomp.ui.map.splitAtGaps
 import com.ridecomp.ui.preview.RideCompPreview
@@ -45,6 +46,7 @@ fun TrackSketch(
     hasEndpoints: Boolean = false,
     /** Lines drawn without GPS (index i = point i to i + 1), dashed (D-149). */
     gaps: ImmutableList<Int> = persistentListOf(),
+    contentPadding: Dp = RideCompDimens.spacingM,
 ) {
     val colors = RideCompTheme.colors
     val projection = remember(points) { Projection.of(points) }
@@ -54,7 +56,7 @@ fun TrackSketch(
             .height(RideCompDimens.routeMapHeight)
             .clip(RoundedCornerShape(RideCompDimens.cornerRadiusCard))
             .background(colors.surface)
-            .padding(RideCompDimens.spacingM)
+            .padding(contentPadding)
             .semantics { contentDescription = description },
     ) {
         val fit = projection ?: return@Canvas

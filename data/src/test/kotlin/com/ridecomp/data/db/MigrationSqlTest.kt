@@ -188,6 +188,14 @@ class MigrationSqlTest {
     }
 
     @Test
+    fun `migration 17 to 18 adds only the nullable plan of a drawn route`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_17_18.migrate(it) }
+
+        assertEquals(listOf("ALTER TABLE `${DbNames.TABLE_ROUTES}` ADD COLUMN `plan_json` TEXT"), executed)
+        assertTrue(exportedCreateSql(18, DbNames.TABLE_ROUTES).first().contains("`plan_json` TEXT"))
+    }
+
+    @Test
     fun `every schema version has a migration path`() {
         val versions = File(SCHEMA_DIR).listFiles().orEmpty().mapNotNull { it.nameWithoutExtension.toIntOrNull() }
 

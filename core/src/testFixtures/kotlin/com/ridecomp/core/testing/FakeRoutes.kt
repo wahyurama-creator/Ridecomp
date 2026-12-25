@@ -1,5 +1,6 @@
 package com.ridecomp.core.testing
 
+import com.ridecomp.core.engine.planner.SavedPlan
 import com.ridecomp.core.engine.route.NewRoute
 import com.ridecomp.core.engine.route.Route
 import com.ridecomp.core.engine.route.RouteClimb
@@ -8,6 +9,7 @@ import com.ridecomp.core.engine.route.RouteTurn
 import com.ridecomp.core.repository.RouteRepository
 import com.ridecomp.core.source.GpxDocumentSource
 import java.io.ByteArrayInputStream
+import java.io.IOException
 import java.io.InputStream
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,8 +28,23 @@ public class FakeRouteRepository : RouteRepository {
 
     override suspend fun getPoints(id: Long): List<RoutePoint> = routes.value[id]?.second.orEmpty()
 
+    /** Like a full disk. */
+    public var isFailing: Boolean = false
+
     override suspend fun save(route: NewRoute): Long {
         val id = nextId++
+        put(id, route)
+        return id
+    }
+
+    override suspend fun replace(id: Long, route: NewRoute) {
+        put(id, route.copy(createdAtMs = checkNotNull(routes.value[id]).first.createdAtMs))
+    }
+
+    override suspend fun getPlan(id: Long): SavedPlan? = details[id]?.plan
+
+    private fun put(id: Long, route: NewRoute) {
+        if (isFailing) throw IOException("simulated write failure")
         val saved = Route(
             id,
             route.name,
@@ -36,10 +53,10 @@ public class FakeRouteRepository : RouteRepository {
             route.ascentM,
             route.createdAtMs,
             route.sourceRideId,
+            isDrawn = route.plan != null,
         )
         routes.value = routes.value + (id to (saved to route.points))
         details[id] = route
-        return id
     }
 
     override suspend fun findIdsBySourceRide(rideId: Long): List<Long> =

@@ -111,6 +111,21 @@
     <string name="planner_leave_text">Titik yang sudah kamu pasang akan hilang.</string>
     <string name="planner_discard">Buang</string>
     <string name="planner_stay">Lanjut mengedit</string>
+    <string name="planner_save">Simpan</string>
+    <string name="planner_save_title">Simpan rute</string>
+    <string name="planner_edit_title">Ubah rute</string>
+    <string name="planner_default_name">Rute %1$s %2$s</string>
+    <string name="planner_share">Bagikan GPX</string>
+    <string name="planner_store_failed">Gagal disimpan atau dibagikan. Cek sisa penyimpanan HP. Rutemu masih ada di sini.</string>
+    <string name="planner_check">Cek rutenya sebelum berangkat. Jalan di peta bisa keliru atau sedang ditutup.</string>
+    <string name="planner_check_straight">Ada bagian garis lurus yang tidak mengikuti jalan. Cek dulu sebelum berangkat.</string>
+    <string name="planner_leave_edit_title">Buang perubahan?</string>
+    <string name="planner_leave_edit_text">Rute yang tersimpan tetap seperti semula.</string>
+    <string name="routes_row_numbers">%1$s, nanjak %2$s</string>
+    <string name="routes_origin_drawn">Buatan sendiri</string>
+    <string name="routes_origin_gpx">Dari file GPX</string>
+    <string name="routes_origin_ride">Dari ride</string>
+    <string name="planner_save_route">Simpan rute</string>
     <plurals name="planner_points">
         <item quantity="other">%1$d titik</item>
     </plurals>

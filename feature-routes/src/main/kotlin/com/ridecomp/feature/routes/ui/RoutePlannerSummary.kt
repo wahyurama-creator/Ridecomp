@@ -44,6 +44,7 @@ import com.ridecomp.ui.component.climbChartHeight
 import com.ridecomp.ui.theme.RideCompColors
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
+import com.ridecomp.ui.theme.WindowWidthClass
 import java.util.Locale
 import kotlin.math.roundToLong
 import kotlinx.collections.immutable.toImmutableList
@@ -58,6 +59,50 @@ internal fun SummaryPanel(
     format: UnitFormatter,
     touch: ChartTouch,
     onEvent: (RoutePlannerUiEvent) -> Unit,
+    onOpenOfflineMaps: () -> Unit,
+) {
+    RouteNumbers(state, format, touch, onOpenOfflineMaps)
+    // Three buttons do not fit at 320 dp.
+    val isNarrow = RideCompTheme.widthClass == WindowWidthClass.COMPACT
+    Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
+        UndoButton(state.canUndo, onEvent)
+        if (!isNarrow) LoopButton(state, onEvent, Modifier.weight(1f))
+        BigButton(
+            text = stringResource(R.string.planner_save),
+            onClick = { onEvent(RoutePlannerUiEvent.OpenSave) },
+            isEnabled = state.points.size > 1 && !state.isTooLong,
+            size = BigButtonSize.TERTIARY,
+            modifier = Modifier.weight(1f),
+        )
+    }
+    if (isNarrow) LoopButton(state, onEvent, Modifier)
+    if (state.straight?.kind == LegKind.NO_MAP) {
+        BigButton(
+            text = stringResource(R.string.planner_download),
+            onClick = onOpenOfflineMaps,
+            style = BigButtonStyle.TEXT,
+        )
+    }
+}
+
+@Composable
+private fun LoopButton(state: RoutePlannerUiState, onEvent: (RoutePlannerUiEvent) -> Unit, modifier: Modifier) {
+    BigButton(
+        text = stringResource(if (state.isLoop) R.string.planner_open_loop else R.string.planner_close_loop),
+        onClick = { onEvent(RoutePlannerUiEvent.ToggleLoop) },
+        isEnabled = state.points.size > 1,
+        style = BigButtonStyle.SECONDARY,
+        size = BigButtonSize.TERTIARY,
+        modifier = modifier,
+    )
+}
+
+/** Numbers and chart, also on the save page. */
+@Composable
+internal fun RouteNumbers(
+    state: RoutePlannerUiState,
+    format: UnitFormatter,
+    touch: ChartTouch,
     onOpenOfflineMaps: () -> Unit,
 ) {
     val profile = state.profile?.takeIf { state.points.size > 1 }
@@ -78,24 +123,6 @@ internal fun SummaryPanel(
             profile.ascentM == null -> NoHeights(state, onOpenOfflineMaps)
             else -> Hills(state, profile, sections, format, touch)
         }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
-        UndoButton(state.canUndo, onEvent)
-        BigButton(
-            text = stringResource(if (state.isLoop) R.string.planner_open_loop else R.string.planner_close_loop),
-            onClick = { onEvent(RoutePlannerUiEvent.ToggleLoop) },
-            isEnabled = state.points.size > 1,
-            style = BigButtonStyle.SECONDARY,
-            size = BigButtonSize.TERTIARY,
-            modifier = Modifier.weight(1f),
-        )
-    }
-    if (state.straight?.kind == LegKind.NO_MAP) {
-        BigButton(
-            text = stringResource(R.string.planner_download),
-            onClick = onOpenOfflineMaps,
-            style = BigButtonStyle.TEXT,
-        )
     }
 }
 

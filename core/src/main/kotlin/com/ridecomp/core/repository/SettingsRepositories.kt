@@ -1,5 +1,6 @@
 package com.ridecomp.core.repository
 
+import com.ridecomp.core.engine.planner.SavedPlan
 import com.ridecomp.core.engine.route.NewRoute
 import com.ridecomp.core.engine.route.Route
 import com.ridecomp.core.engine.route.RouteClimb
@@ -201,6 +202,15 @@ public interface RouteRepository {
 
     /** Saves route and points in one transaction; returns the id. */
     public suspend fun save(route: NewRoute): Long
+
+    /**
+     * Puts [route] in the place of [id], in one transaction; the date it was made stays. Times of rides over the old
+     * line are measured again when needed (D-228).
+     */
+    public suspend fun replace(id: Long, route: NewRoute)
+
+    /** The planner's points of a drawn route; null for any other, or when they cannot be read. */
+    public suspend fun getPlan(id: Long): SavedPlan?
 
     /** Routes previously derived from [rideId] ("Jadikan rute", T22.1); normally none or one. */
     public suspend fun findIdsBySourceRide(rideId: Long): List<Long>

@@ -1,5 +1,6 @@
 package com.ridecomp.data.repository
 
+import com.ridecomp.core.engine.planner.SavedPlan
 import com.ridecomp.core.engine.route.NewRoute
 import com.ridecomp.core.engine.route.Route
 import com.ridecomp.core.engine.route.RouteClimb
@@ -14,6 +15,7 @@ import com.ridecomp.data.db.entity.RouteClimbEntity
 import com.ridecomp.data.db.entity.RouteEntity
 import com.ridecomp.data.db.entity.RoutePointEntity
 import com.ridecomp.data.db.entity.RouteTurnEntity
+import com.ridecomp.data.json.RoutePlanJson
 import com.ridecomp.data.mapper.toDbValue
 import com.ridecomp.data.mapper.toEnumOrNull
 import kotlinx.coroutines.flow.Flow
@@ -37,24 +39,14 @@ class RouteRepositoryImpl(private val dao: RouteDao) : RouteRepository {
 
     override suspend fun findIdsBySourceRide(rideId: Long): List<Long> = dao.findIdsBySourceRide(rideId)
 
-    override suspend fun save(route: NewRoute): Long = dao.insertWithChildren(
-        RouteEntity(
-            name = route.name,
-            sourceFile = route.sourceLabel,
-            distanceM = route.distanceM,
-            ascentM = route.ascentM,
-            createdAt = route.createdAtMs,
-            sourceRideId = route.sourceRideId,
-        ),
-    ) { id ->
-        RouteChildren(
-            points = route.points.mapIndexed { seq, p ->
-                RoutePointEntity(id, seq, p.latDeg, p.lonDeg, p.elevationM, p.cumDistanceM)
-            },
-            climbs = route.climbs.map { it.toEntity(id) },
-            turns = route.turns.map { it.toEntity(id) },
-        )
+    override suspend fun save(route: NewRoute): Long =
+        dao.insertWithChildren(route.toEntity()) { id -> route.children(id) }
+
+    override suspend fun replace(id: Long, route: NewRoute) {
+        dao.replaceWithChildren(route.toEntity().copy(id = id), route.children(id))
     }
+
+    override suspend fun getPlan(id: Long): SavedPlan? = RoutePlanJson.decode(dao.getPlan(id))
 
     override suspend fun rename(id: Long, name: String) {
         dao.rename(id, name)
@@ -64,7 +56,26 @@ class RouteRepositoryImpl(private val dao: RouteDao) : RouteRepository {
         dao.delete(id)
     }
 
-    private fun RouteEntity.toDomain() = Route(id, name, sourceFile, distanceM, ascentM, createdAt, sourceRideId)
+    private fun RouteEntity.toDomain() =
+        Route(id, name, sourceFile, distanceM, ascentM, createdAt, sourceRideId, isDrawn = planJson != null)
+
+    private fun NewRoute.toEntity() = RouteEntity(
+        name = name,
+        sourceFile = sourceLabel,
+        distanceM = distanceM,
+        ascentM = ascentM,
+        createdAt = createdAtMs,
+        sourceRideId = sourceRideId,
+        planJson = plan?.let(RoutePlanJson::encode),
+    )
+
+    private fun NewRoute.children(id: Long) = RouteChildren(
+        points = points.mapIndexed { seq, p ->
+            RoutePointEntity(id, seq, p.latDeg, p.lonDeg, p.elevationM, p.cumDistanceM)
+        },
+        climbs = climbs.map { it.toEntity(id) },
+        turns = turns.map { it.toEntity(id) },
+    )
 
     private fun RouteClimb.toEntity(routeId: Long) = RouteClimbEntity(
         routeId = routeId,

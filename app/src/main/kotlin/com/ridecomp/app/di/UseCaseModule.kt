@@ -58,6 +58,7 @@ import com.ridecomp.core.usecase.GetBikeUseCase
 import com.ridecomp.core.usecase.GetComparableRidesUseCase
 import com.ridecomp.core.usecase.GetComponentUseCase
 import com.ridecomp.core.usecase.GetCustomPlanUseCase
+import com.ridecomp.core.usecase.GetEditableRouteUseCase
 import com.ridecomp.core.usecase.GetFreeStorageUseCase
 import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
 import com.ridecomp.core.usecase.GetLapsUseCase
@@ -191,6 +192,7 @@ import com.ridecomp.core.usecase.SaveBikeUseCase
 import com.ridecomp.core.usecase.SaveComponentUseCase
 import com.ridecomp.core.usecase.SaveCustomPlanUseCase
 import com.ridecomp.core.usecase.SaveDataPagesUseCase
+import com.ridecomp.core.usecase.SaveDrawnRouteUseCase
 import com.ridecomp.core.usecase.SaveProfileUseCase
 import com.ridecomp.core.usecase.SaveRideAsRouteUseCase
 import com.ridecomp.core.usecase.SaveRideSettingsUseCase
@@ -217,6 +219,7 @@ import com.ridecomp.core.usecase.SetTrainingReminderUseCase
 import com.ridecomp.core.usecase.ShareActivityFileUseCase
 import com.ridecomp.core.usecase.ShareCardFiles
 import com.ridecomp.core.usecase.ShareCardImageUseCase
+import com.ridecomp.core.usecase.ShareDrawnRouteUseCase
 import com.ridecomp.core.usecase.SnoozeBackupReminderUseCase
 import com.ridecomp.core.usecase.StartPlanUseCase
 import com.ridecomp.core.usecase.StartRideUseCase
@@ -308,6 +311,9 @@ val useCaseModule = module {
     factory { FindPositionUseCase(get()) }
     factory { GetRouteProfileUseCase(get(), get(), get()) }
     factory { GetUsualSpeedUseCase(get()) }
+    factory { GetEditableRouteUseCase(get()) }
+    factory { SaveDrawnRouteUseCase(get(), get(), get(), get()) }
+    factory { ShareDrawnRouteUseCase(get(), get(), get()) }
     // One per planner screen: it holds the roads around the route until the screen is gone (T31.3).
     factory { RoutePlanner(LegFinder(get(), get())) }
     factory { GetMapCacheInfoUseCase(get(), get()) }

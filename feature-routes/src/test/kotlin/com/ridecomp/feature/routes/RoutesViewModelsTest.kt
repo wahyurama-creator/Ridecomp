@@ -74,7 +74,6 @@ class RoutesViewModelsTest {
     private fun routesViewModel() = RoutesViewModel(
         ObserveRoutesUseCase(routes),
         ObserveRideSettingsUseCase(settings),
-        ObserveMapTilesUseCase(FakeNetworkStatusSource(), settings, FakeOfflineMapRepository()),
         ObserveLiveRideUseCase(rides),
         ImportGpxUseCase(documents, routes, clock, TestDispatcherProvider(dispatcher)),
     )

@@ -18,6 +18,7 @@ class RouteChildren(
     val turns: List<RouteTurnEntity>,
 )
 
+@Suppress("TooManyFunctions") // A route is four tables that are written together.
 @Dao
 interface RouteDao {
     @Query("SELECT * FROM ${DbNames.TABLE_ROUTES} ORDER BY created_at DESC")
@@ -54,12 +55,47 @@ interface RouteDao {
     @Transaction
     suspend fun insertWithChildren(route: RouteEntity, children: (Long) -> RouteChildren): Long {
         val id = insertRoute(route)
-        val rows = children(id)
+        insertChildren(children(id))
+        return id
+    }
+
+    /** The row itself stays, so rides keep pointing to it; their time over the old line is forgotten (D-228). */
+    @Transaction
+    suspend fun replaceWithChildren(route: RouteEntity, children: RouteChildren) {
+        updateDrawn(route.id, route.name, route.distanceM, route.ascentM, route.planJson)
+        deletePoints(route.id)
+        deleteClimbs(route.id)
+        deleteTurns(route.id)
+        insertChildren(children)
+        forgetRouteTimes(route.id)
+    }
+
+    private suspend fun insertChildren(rows: RouteChildren) {
         insertPoints(rows.points)
         insertClimbs(rows.climbs)
         insertTurns(rows.turns)
-        return id
     }
+
+    @Query(
+        "UPDATE ${DbNames.TABLE_ROUTES} SET name = :name, distance_m = :distanceM, ascent_m = :ascentM, " +
+            "plan_json = :planJson WHERE id = :id",
+    )
+    suspend fun updateDrawn(id: Long, name: String, distanceM: Double, ascentM: Double, planJson: String?)
+
+    @Query("DELETE FROM ${DbNames.TABLE_ROUTE_POINTS} WHERE route_id = :id")
+    suspend fun deletePoints(id: Long)
+
+    @Query("DELETE FROM ${DbNames.TABLE_ROUTE_CLIMBS} WHERE route_id = :id")
+    suspend fun deleteClimbs(id: Long)
+
+    @Query("DELETE FROM ${DbNames.TABLE_ROUTE_TURNS} WHERE route_id = :id")
+    suspend fun deleteTurns(id: Long)
+
+    @Query("UPDATE ${DbNames.TABLE_ACTIVITIES} SET route_moving_ms = NULL WHERE route_id = :id")
+    suspend fun forgetRouteTimes(id: Long)
+
+    @Query("SELECT plan_json FROM ${DbNames.TABLE_ROUTES} WHERE id = :id")
+    suspend fun getPlan(id: Long): String?
 
     @Query("UPDATE ${DbNames.TABLE_ROUTES} SET name = :name WHERE id = :id")
     suspend fun rename(id: Long, name: String)
