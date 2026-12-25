@@ -56,6 +56,8 @@ class AppViewModel(
         // One run at a time, never cancelled mid-upload.
         viewModelScope.launch {
             merge(observeRideCount().distinctUntilChanged().map { }, strava.requests.flow).collect {
+                // First, so Strava gets the climb the app shows (T27.3c).
+                analyze()
                 strava.queueNewRides()
                 strava.process()
             }

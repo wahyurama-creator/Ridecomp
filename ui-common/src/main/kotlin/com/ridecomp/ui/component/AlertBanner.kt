@@ -48,6 +48,9 @@ enum class AlertSeverity {
     /** Green (back on route, sensor reconnected). */
     OK,
 
+    /** Orange (the next workout step is coming, T23.3b). */
+    ACCENT,
+
     /** Thin `warnTint` strip (battery saver). */
     SAVER,
 }
@@ -84,7 +87,8 @@ fun AlertBanner(
                 vertical = if (isStrip) RideCompDimens.spacingS else RideCompDimens.spacingSm,
             )
             .semantics { liveRegion = LiveRegionMode.Polite },
-        verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap),
+        // A one-line banner is lower than the minimum height: keep it in the middle.
+        verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap, Alignment.CenterVertically),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -155,6 +159,7 @@ private fun AlertSeverity.look(colors: RideCompColors): Pair<Color, Color> = whe
     AlertSeverity.DANGER -> colors.danger to colors.onDangerBanner
     AlertSeverity.NEUTRAL -> colors.textPrimary to colors.bg
     AlertSeverity.OK -> colors.ok to colors.onOk
+    AlertSeverity.ACCENT -> colors.accent to colors.onAccent
     AlertSeverity.SAVER -> colors.warnTint to colors.warnText
 }
 
@@ -179,6 +184,11 @@ private fun AlertBannerPreview() {
                 message = "74 m dari rute",
                 severity = AlertSeverity.DANGER,
                 iconRes = R.drawable.ic_warning,
+            )
+            AlertBanner(
+                message = "Sebentar lagi: Interval · 0:40",
+                severity = AlertSeverity.ACCENT,
+                iconRes = R.drawable.ic_bell,
             )
             AlertBanner(message = "Mode hemat aktif · layar redup", severity = AlertSeverity.SAVER)
         }

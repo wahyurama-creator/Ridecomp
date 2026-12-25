@@ -9,7 +9,7 @@ Related: T16.6 (layar Latihan akan panggil use case ini untuk "kartu review" dan
 
 **Tanggal:** 2026-12-10
 **Branch:** `feature/T16.4-review-training-day-usecase`
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 Bandingkan rencana harian (`daily_plans`, T16.3) vs ride aktual yang tercatat profil itu pada tanggal yang sama (§5 PHASE-PLAN Fase 16): hasilkan status kepatuhan (`ON_TARGET`/`LIGHTER`/`HEAVIER`) + alasan insight satu-kalimat (kunci, bukan string tampilan). Dihitung on-demand tiap dipanggil (tidak ada tabel baru, tidak ada proses latar belakang) — belum ada UI, hasil dipakai saat T16.6 membangun "kartu review".

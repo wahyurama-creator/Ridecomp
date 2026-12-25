@@ -1,5 +1,6 @@
 package com.ridecomp.core.repository
 
+import com.ridecomp.core.engine.elevation.TerrainClimb
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.Lap
@@ -7,6 +8,7 @@ import com.ridecomp.core.model.PeriodTotals
 import com.ridecomp.core.model.RideEvent
 import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideTotals
+import com.ridecomp.core.model.Workout
 import kotlinx.coroutines.flow.Flow
 
 /** New activity row created when a ride starts. */
@@ -20,6 +22,10 @@ public data class NewActivity(
     val routeId: Long? = null,
     /** Bike ridden (T7.3): its parts count this ride's distance. */
     val bikeId: Long? = null,
+    /** Workout ridden (T23.3a), copied: later edits do not change the ride. */
+    val workout: Workout? = null,
+    /** Earlier ride raced as a ghost (T29.1a), so a recovered ride goes on against it. */
+    val ghostActivityId: Long? = null,
 )
 
 /** Rides and their track, events and laps (05-DATA-MODEL §1). Implemented in :data (ARCH-03). */
@@ -47,6 +53,7 @@ public interface ActivityRepository {
 
     public suspend fun markFitExported(activityId: Long, fitPath: String, atMs: Long)
 
+    /** One ride, with the workout it followed (lists and [observe] leave [Activity.workout] out). */
     public suspend fun get(activityId: Long): Activity?
 
     public fun observe(activityId: Long): Flow<Activity?>
@@ -85,6 +92,9 @@ public interface ActivityAnalysisRepository {
 
     /** Lowers every ride above [toVersion] to it, so the later steps run again. */
     public suspend fun resetAnalysis(toVersion: Int)
+
+    /** Makes [climb] the ride's official climb and descent; its GPS numbers are kept beside it (T27.3c). */
+    public suspend fun saveTerrainClimb(activityId: Long, climb: TerrainClimb)
 }
 
 /** A ride waiting for analysis and the version it already reached. */
@@ -104,6 +114,18 @@ public interface ActivityRoutePreviewRepository {
 
 /** One point of a [ActivityRoutePreviewRepository.getRoutePreview] thumbnail line. */
 public data class RoutePoint(val latDeg: Double, val lonDeg: Double)
+
+/** A ride on a route; [routeMovingMs] is null before it [isMeasured], or when the ride did not cover the route. */
+public data class RouteRide(val activity: Activity, val isMeasured: Boolean, val routeMovingMs: Long?)
+
+/** The per-route activity query kept out of [ActivityRepository] (TooManyFunctions). Implemented in :data. */
+public interface RouteRideRepository {
+    /** Finished rides with GPS that followed [routeId] and are at least [minDistanceM] long (D-220, D-225). */
+    public suspend fun finishedOnRoute(routeId: Long, minDistanceM: Double): List<RouteRide>
+
+    /** Stores the moving time over the route; null when the ride did not cover it. Routes never change shape. */
+    public suspend fun saveRouteTime(activityId: Long, routeMovingMs: Long?)
+}
 
 /** The year-range activity query kept out of [ActivityRepository] (TooManyFunctions). Implemented in :data. */
 public interface ActivityYearRepository {

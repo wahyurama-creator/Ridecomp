@@ -47,6 +47,8 @@
     <string name="ride_reminder_drink">Waktunya minum</string>
     <string name="ride_reminder_eat">Waktunya makan</string>
     <string name="ride_reminder_light">Nyalakan lampu</string>
+    <string name="ride_rain_detail">Peluang %1$d%%. Ramalan Open-Meteo pukul %2$s.</string>
+    <string name="ride_rain_ok">OK</string>
     <string name="ride_reminder_done">Sudah</string>
     <string name="ride_reminder_snooze">Tunda 5 mnt</string>
     <string name="ride_battery_saver">Mode hemat aktif</string>
@@ -82,6 +84,7 @@
     <string name="metric_arrival_eta">Jam tiba</string>
     <string name="breadcrumb_description">Garis rute dengan posisimu, utara di atas</string>
     <string name="ride_off_route">Keluar jalur · %1$s %2$s dari rute</string>
+    <string name="ride_way_back">Jalur balik %1$s %2$s, ikuti garis putus-putus</string>
     <string name="metric_lap_number">Lap</string>
     <string name="unit_bpm">bpm</string>
     <string name="unit_rpm">rpm</string>
@@ -195,6 +198,11 @@
     <string name="ride_tag_zone">Z%1$d</string>
     <string name="ride_status_gps">GPS</string>
     <string name="ride_status_battery">%1$d%%</string>
+    <string name="ride_status_gps_interval">%1$d dtk · %2$s</string>
+    <string name="ride_gps_interval_title">GPS tiap %1$d detik</string>
+    <string name="ride_gps_interval_message">Mengikuti baterai, supaya cukup sampai ride selesai.</string>
+    <string name="ride_gps_interval_normal_title">GPS kembali tiap detik</string>
+    <string name="ride_gps_interval_normal_message">Baterai sedang diisi atau sudah cukup.</string>
     <string name="ride_auto_paused_detail">Lanjut sendiri saat kamu bergerak · diam %1$s</string>
     <string name="ride_reminder_drink_detail">Ketuk Sudah setelah minum</string>
     <string name="ride_reminder_eat_detail">Ketuk Sudah setelah makan</string>
@@ -232,6 +240,20 @@
     <string name="pre_ride_check_csc">Speed &amp; cadence</string>
     <string name="pre_ride_check_power">Power meter</string>
     <string name="pre_ride_check_battery">Baterai HP</string>
+    <string name="pre_ride_weather">Cuaca</string>
+    <string name="pre_ride_weather_loading">Mengambil ramalan…</string>
+    <string name="pre_ride_weather_unavailable">Ramalan belum tersedia</string>
+    <string name="pre_ride_weather_unavailable_hint">Butuh internet. Ride tetap bisa dimulai.</string>
+    <string name="pre_ride_weather_possible_now">Ada peluang hujan sekarang</string>
+    <string name="pre_ride_weather_possible_from_now">Ada peluang hujan mulai sekarang</string>
+    <string name="pre_ride_weather_possible_at">Ada peluang hujan sekitar %1$s</string>
+    <string name="pre_ride_weather_possible_from">Ada peluang hujan mulai %1$s</string>
+    <string name="pre_ride_weather_possible_peak">Puncaknya sekitar %1$s: %2$s</string>
+    <string name="pre_ride_weather_rain_detail">Peluang %1$d%% · %2$s mm</string>
+    <string name="pre_ride_weather_wind">Angin %1$s %3$s, hembusan %2$s %3$s</string>
+    <plurals name="pre_ride_weather_dry">
+        <item quantity="other">Kecil peluang hujan %1$d jam ke depan</item>
+    </plurals>
     <string name="pre_ride_sensor_saved_battery">Tersimpan · %1$d%%</string>
     <string name="pre_ride_sensor_saved">Tersimpan</string>
     <string name="pre_ride_sensor_none">Tidak dipakai</string>
@@ -326,7 +348,6 @@
     <string name="bike_wheel_common">Ukuran ban umum</string>
     <string name="bike_error_invalid">Periksa nilai ini</string>
     <string name="bike_save">Simpan</string>
-    <string name="bike_save_next">Simpan &amp; lanjut</string>
     <string name="bike_delete">Hapus sepeda</string>
     <string name="bike_delete_title">Hapus %1$s?</string>
     <string name="bike_delete_message">Hanya data sepeda ini yang dihapus; riwayat ride tetap ada.</string>
@@ -418,27 +439,18 @@
     <string name="pre_ride_profile_fill">Isi sekarang</string>
     <string name="pre_ride_profile_later">Tutup</string>
     <!-- Tawaran peta wilayah (T11.12) -->
-    <string name="home_map_title">Peta offline %1$s</string>
-    <string name="home_map_body">%1$s · lewat Wi‑Fi. Peta tetap tampil saat sinyal hilang.</string>
-    <string name="home_map_update_body">Data peta lebih baru · %1$s lewat Wi‑Fi.</string>
-    <string name="home_map_downloading">Mengunduh %1$s dari %2$s</string>
-    <string name="home_map_paused">Dijeda di %1$d%%. Lanjut dari bagian terakhir.</string>
-    <string name="home_map_download">Unduh peta</string>
-    <string name="home_map_update">Perbarui peta</string>
-    <string name="home_map_resume">Lanjutkan unduhan</string>
-    <string name="home_map_retry">Coba lagi</string>
-    <string name="home_map_cancel">Batal</string>
-    <string name="home_map_error_network">Tidak ada internet. Coba lagi saat tersambung.</string>
-    <string name="home_map_error_wifi">Sambungkan ke Wi‑Fi, atau izinkan data seluler di Setelan → Peta.</string>
-    <string name="home_map_error_riding">Tidak saat ride. Unduh setelah selesai.</string>
-    <string name="home_map_error_download">Unduhan terhenti. Lanjut dari bagian terakhir.</string>
-    <string name="home_map_error_file">File peta rusak dan sudah dihapus. Coba lagi.</string>
-    <string name="home_map_error_space">Ruang penyimpanan HP tidak cukup.</string>
-    <string name="home_map_error_limit">Batas peta offline penuh. Hapus peta lain atau naikkan batas di Setelan → Peta.</string>
+    <string name="home_map_title">Unduh peta offline</string>
+    <string name="home_map_body">Biar jalan tetap terlihat tanpa sinyal.</string>
+    <string name="home_map_update_title">Perbarui peta offline</string>
+    <string name="home_map_update_body">Ada data peta yang lebih baru.</string>
+    <string name="home_map_open">Pilih</string>
 
     <!-- Kartu latihan (T16.7, Fase 16 §4) -->
     <string name="home_training_label">Latihan hari ini</string>
-    <string name="home_training_cta">Lihat detail</string>
+    <string name="home_training_minutes">menit</string>
+    <string name="home_training_minutes_left">mnt lagi</string>
+    <string name="home_training_progress">Sudah %1$d dari %2$d menit.</string>
+    <string name="home_training_reached">Target tercapai, %1$d menit.</string>
     <string name="home_training_empty_body">Dapat rekomendasi harian dan pengingat sesuai objektifmu.</string>
     <string name="home_training_empty_cta">Atur tujuan latihanmu</string>
     <string name="home_training_day_rest">Istirahat</string>
@@ -453,4 +465,67 @@
     <string name="home_training_reason_interval_fresh">Kamu lagi segar — cocok untuk interval.</string>
     <string name="home_training_reason_event_taper">Taper sebelum event — beban dikurangi, tetap segar.</string>
     <string name="home_training_reason_event_build">Membangun menuju target event.</string>
+    <string name="pre_ride_workout_label">Workout</string>
+    <string name="pre_ride_workout_value">%1$s · %2$s</string>
+    <string name="pre_ride_workout_none">Tanpa workout</string>
+    <string name="pre_ride_workout_clear">Hapus</string>
+    <string name="ride_skip_step">LEWATI\nSTEP</string>
+    <string name="ride_lap_workout">satu lap per step workout</string>
+    <string name="ride_workout_kind_warmup">Pemanasan</string>
+    <string name="ride_workout_kind_work">Interval</string>
+    <string name="ride_workout_kind_recovery">Recovery</string>
+    <string name="ride_workout_kind_cooldown">Pendinginan</string>
+    <string name="ride_workout_step">Step %1$d/%2$d · %3$s</string>
+    <string name="ride_workout_step_round">Step %1$d/%2$d · %3$s (ulang %4$d/%5$d)</string>
+    <string name="ride_workout_remaining">sisa</string>
+    <string name="ride_workout_remaining_unit">sisa · %1$s</string>
+    <string name="ride_workout_target">%1$s · target %2$s</string>
+    <string name="ride_workout_target_short">Target %1$s</string>
+    <string name="ride_workout_range">%1$s–%2$s %3$s</string>
+    <string name="ride_workout_on_target">PAS</string>
+    <string name="ride_workout_below">DI BAWAH</string>
+    <string name="ride_workout_above">DI ATAS</string>
+    <string name="ride_workout_total">Total sisa</string>
+    <string name="ride_workout_total_more">+ %1$s</string>
+    <string name="ride_workout_next">BERIKUTNYA</string>
+    <string name="ride_workout_next_finish">Workout selesai, ride lanjut</string>
+    <string name="ride_workout_soon">Sebentar lagi: %1$s</string>
+    <string name="ride_workout_soon_finish">Sebentar lagi: workout selesai</string>
+    <string name="ride_workout_done">✓ Workout selesai</string>
+    <string name="ride_workout_done_detail">Rekaman tetap jalan. Tombol LAP kembali menandai lap; tekan PAUSE untuk menyelesaikan ride.</string>
+    <plurals name="ride_workout_steps">
+        <item quantity="other">%1$d step</item>
+    </plurals>
+
+    <!-- Ghost on the pre-ride and ride screens (T29.1b) -->
+    <string name="pre_ride_ghost">Ghost</string>
+    <string name="pre_ride_ghost_race">Lawan ghost</string>
+    <string name="pre_ride_ghost_fastest">Ride tercepat Anda di rute ini</string>
+    <string name="pre_ride_ghost_picked">Ride pilihan Anda di rute ini</string>
+    <string name="pre_ride_ghost_change">Ganti</string>
+    <string name="pre_ride_ghost_pick">Pilih ghost</string>
+    <string name="pre_ride_ghost_use">Pakai ghost ini</string>
+    <string name="ride_ghost_title">VS GHOST · %1$s</string>
+    <string name="ride_ghost_ahead">Di depan ghost</string>
+    <string name="ride_ghost_behind">Di belakang ghost</string>
+    <string name="ride_ghost_level">Sejajar dengan ghost</string>
+    <string name="ride_ghost_paused">Ghost dijeda</string>
+    <string name="ride_ghost_paused_detail">Lanjut otomatis saat Anda kembali ke rute</string>
+    <string name="ride_ghost_waiting">Ghost menunggu</string>
+    <string name="ride_ghost_waiting_detail">Mulai otomatis saat Anda berada di rute</string>
+    <string name="ride_ghost_finished">Hasil akhir: ujung rute sudah tercapai</string>
+    <string name="ride_ghost_gap_behind">Ghost %1$s di belakang Anda</string>
+    <string name="ride_ghost_gap_ahead">Ghost %1$s di depan Anda</string>
+    <string name="ride_ghost_map_behind">Ghost %1$s di belakang</string>
+    <string name="ride_ghost_map_ahead">Ghost %1$s di depan</string>
+    <string name="ride_ghost_remaining">Sisa %1$s %2$s</string>
+    <plurals name="pre_ride_ghost_pick_text">
+        <item quantity="other">%1$d ride di %2$s. Waktu bergerak, tanpa waktu berhenti.</item>
+    </plurals>
+    <string name="bike_step_title">Sepedamu</string>
+    <string name="bike_step_text">Jenisnya menentukan halaman data dan GPS saat gowes.</string>
+    <string name="bike_step_next">Lanjut</string>
+    <string name="bike_step_details">Berat dan ban</string>
+    <string name="bike_step_details_value">%1$s kg, %2$s</string>
+    <string name="bike_step_wheel_mm">%1$s mm</string>
 </resources>

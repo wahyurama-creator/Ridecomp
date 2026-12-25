@@ -9,7 +9,7 @@ Related: BUGS.md (BUG-1, fixed), T16.7 (kartu Home akan reuse state goal/plan in
 
 **Tanggal:** 2026-12-10
 **Branch:** `feature/T16.6-layar-latihan-baru`
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 Layar "Latihan" (tab BottomNav, T16.5) diganti total: kartu "Hari ini" (jenis hari + durasi + alasan singkat), kartu "Besok" (preview, label eksplisit "bisa berubah sesuai hasil hari ini"), kartu "Review" (plan vs aktual, hanya tampil setelah hari itu settled — ada ride tercatat atau rest day diambil sesuai rencana), dan pengaturan objektif (chip 4 pilihan + date picker untuk "Persiapan event") lewat `ModalBottomSheet`. State kosong (belum pilih objektif) menampilkan ajakan "Atur tujuan latihanmu". Kartu plan terstruktur (T7.4) dan grafik Fitness/Kelelahan/Form/zona (existing, tanpa perubahan rumus) tetap di bawahnya. Tab "Latihan" di SegmentedTabs Riwayat (§11 lama) dihapus — layar ini sekarang hanya diakses dari BottomNav.

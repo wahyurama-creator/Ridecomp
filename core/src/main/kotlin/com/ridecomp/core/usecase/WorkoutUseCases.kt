@@ -3,6 +3,7 @@ package com.ridecomp.core.usecase
 import com.ridecomp.core.config.HeartRateConfig
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.config.WorkoutConfig
+import com.ridecomp.core.engine.metrics.Zones
 import com.ridecomp.core.model.FlatStep
 import com.ridecomp.core.model.StepEnd
 import com.ridecomp.core.model.StepTarget
@@ -89,4 +90,11 @@ public class ResolveZoneTargetUseCase {
         val slice = PowerZoneBounds.of(ftpW)[zone - 1]
         return StepTarget.Power(slice.low, checkNotNull(slice.high))
     }
+}
+
+/** Zone of the middle of an HR or power target, to color the step; null when it has none or can't be told. */
+public fun StepTarget.zone(hrMaxBpm: Int?, ftpW: Int?): Int? = when (this) {
+    is StepTarget.HeartRate -> Zones.heartRate((minBpm + maxBpm) / 2, hrMaxBpm)
+    is StepTarget.Power -> Zones.power((minW + maxW) / 2, ftpW)
+    is StepTarget.Speed, is StepTarget.Cadence, StepTarget.None -> null
 }

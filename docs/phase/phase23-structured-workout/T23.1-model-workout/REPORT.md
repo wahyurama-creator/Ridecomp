@@ -2,7 +2,7 @@
 Phase: phase23-structured-workout
 Status: done
 Depends on: T23.0 (mockup, D-191–D-194)
-Related: T23.2 (Room + editor), T23.3 (eksekusi live), T23.4 (hasil vs rencana)
+Related: T23.2 (Room + editor), T23.3a/T23.3b (eksekusi live), T23.4 (hasil vs rencana)
 ---
 
 # Feature Report — T23.1: Model data workout terstruktur (`:core`)

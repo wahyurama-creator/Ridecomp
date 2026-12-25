@@ -52,6 +52,8 @@
     <string name="ride_settings_light_reminder">Pengingat lampu</string>
     <string name="ride_settings_light_reminder_description">Sekali per ride, mendekati atau setelah matahari terbenam.</string>
     <string name="ride_settings_light_reminder_minutes">Menit sebelum matahari terbenam</string>
+    <string name="ride_settings_weather">Ramalan cuaca</string>
+    <string name="ride_settings_weather_description">Tampil sebelum ride dan di Latihan, dan satu peringatan saat ride bila mungkin hujan. Perkiraan lokasi (±1 km) dikirim ke Open-Meteo saat kamu menyiapkan ride atau membuka Latihan, dan sekitar sekali per jam selama ride.</string>
     <string name="ride_settings_minutes">%1$d mnt</string>
     <string name="ride_settings_reminder_by_time">Waktu</string>
     <string name="ride_settings_reminder_by_distance">Jarak</string>
@@ -62,6 +64,9 @@
     <string name="ride_settings_screen_off">Mati (data di notifikasi)</string>
     <string name="ride_settings_battery_saver">Mode hemat di 20 %</string>
     <string name="ride_settings_battery_saver_description">Mode kritis (10 %) dan darurat (5 %) selalu aktif.</string>
+    <string name="ride_settings_long_ride">Ride panjang</string>
+    <string name="ride_settings_long_ride_description">Perkiraan lama ride. Kalau baterai tidak akan cukup, GPS dibaca tiap 3–5 detik. Jejak di tikungan jadi lebih kasar dan waktu segmen bisa meleset beberapa detik. Berlaku mulai ride berikutnya.</string>
+    <string name="ride_settings_hours">%1$d jam</string>
     <string name="ride_settings_volume_buttons">Tombol volume</string>
     <string name="ride_settings_volume_buttons_description">Saat ride: Volume Atas = lap, Volume Bawah = jeda/lanjut.</string>
     <string name="ride_settings_units">Satuan</string>
@@ -71,7 +76,6 @@
     <string name="onboarding_next">Lanjut</string>
     <string name="onboarding_location_title">Lokasi</string>
     <string name="onboarding_notifications_title">Notifikasi</string>
-    <string name="onboarding_profile_title">Profil pengendara</string>
 
     <string name="battery_help_title">HP saya mematikan app</string>
     <string name="battery_help_intro">HP kamu: %1$s. Lakukan langkah di bawah sekali saja agar ride panjang tidak terhenti.</string>
@@ -143,42 +147,28 @@
     <string name="backup_error_ride">Selesaikan ride yang sedang berjalan dulu.</string>
     <string name="backup_error_write">File tidak bisa ditulis atau dibaca. Coba lokasi lain.</string>
     <string name="onboarding_step">Langkah %1$d dari %2$d</string>
-    <string name="onboarding_permissions_title">Siapkan HP-mu jadi cycling computer</string>
-    <string name="onboarding_permissions_text">RideComp butuh beberapa izin agar rekaman tidak terputus di tengah jalan. Semua data tetap di HP-mu.</string>
-    <string name="onboarding_location_reason">Untuk GPS, jarak &amp; kecepatan</string>
+    <string name="onboarding_permissions_title">Supaya rekaman tidak putus</string>
+    <string name="onboarding_permissions_text">Hanya lokasi yang wajib. Datanya tetap di HP-mu.</string>
+    <string name="onboarding_location_reason">Jarak, kecepatan, rute</string>
     <string name="onboarding_nearby_title">Perangkat sekitar</string>
-    <string name="onboarding_nearby_reason">Untuk sensor HR, cadence, power</string>
-    <string name="onboarding_notifications_reason">Data ride tampil saat layar mati</string>
-    <string name="onboarding_granted">Diizinkan</string>
-    <string name="onboarding_allow">Izinkan</string>
-    <string name="onboarding_location_required">Hanya lokasi yang wajib. Sensor dan notifikasi bisa nanti.</string>
-    <string name="onboarding_battery_card_title">Jangan biarkan HP mematikan RideComp</string>
+    <string name="onboarding_nearby_reason">Sensor HR, cadence, power</string>
+    <string name="onboarding_notifications_reason">Data ride di layar kunci</string>
     <string name="onboarding_battery_detected">Terdeteksi: %1$s. %2$s</string>
-    <string name="onboarding_battery_open">Buka pengaturan baterai</string>
-    <string name="onboarding_battery_done">Sudah diizinkan · buka lagi</string>
-    <string name="onboarding_profile_text">Dipakai untuk kalori, estimasi power, dan zona detak jantung.</string>
-    <string name="onboarding_ready_title">Hampir siap gowes</string>
-    <string name="onboarding_ready_text">Sensor bisa dihubungkan sekarang atau nanti. Tanpa sensor, RideComp tetap merekam GPS, jarak, kecepatan, dan elevasi.</string>
-    <string name="onboarding_sensors_title">Hubungkan sensor</string>
-    <string name="onboarding_sensors_text">HR, cadence, power (opsional)</string>
-    <string name="onboarding_scan">Scan</string>
-    <string name="onboarding_gps_title">Tes GPS</string>
-    <string name="onboarding_gps_searching">Mencari sinyal…</string>
-    <string name="onboarding_gps_wait">Tunggu</string>
-    <string name="onboarding_gps_ready">Sinyal didapat · akurasi ±%1$d m</string>
-    <string name="onboarding_gps_ready_unknown">Sinyal didapat</string>
-    <string name="onboarding_gps_ok">OK</string>
-    <string name="onboarding_gps_unavailable">Izin lokasi ditolak atau lokasi mati</string>
-    <string name="onboarding_gps_fail">Gagal</string>
-    <string name="onboarding_tips_title">Tips pemasangan HP</string>
-    <string name="onboarding_tips">• Pakai holder setang yang kokoh\n• Bawa power bank untuk ride &gt; 3 jam\n• Pilih mode layar \"Redup otomatis\" agar hemat</string>
+    <string name="onboarding_ready_title">Siap gowes</string>
+    <string name="onboarding_ready_text">Dua hal ini opsional, bisa juga nanti di Setelan.</string>
+    <string name="onboarding_sensors_title">Sensor</string>
+    <string name="onboarding_sensors_text">Detak jantung, cadence, power</string>
+    <string name="onboarding_scan">Cari</string>
+    <string name="onboarding_gps_searching">Mencari sinyal GPS…</string>
+    <string name="onboarding_gps_ready">GPS siap, akurasi %1$d m</string>
+    <string name="onboarding_gps_ready_unknown">GPS siap</string>
+    <string name="onboarding_gps_unavailable">Lokasi mati atau belum diizinkan</string>
+    <string name="onboarding_tips">Ride lebih dari 3 jam? Bawa power bank dan pakai mode layar Redup otomatis.</string>
     <string name="onboarding_finish">Mulai pakai RideComp</string>
     <string name="profile_hand_position">Posisi tangan</string>
     <string name="profile_hand_tops">Tops</string>
     <string name="profile_hand_hoods">Hoods</string>
     <string name="profile_hand_drops">Drops</string>
-    <string name="profile_later_note">Usia, HR istirahat, dan jenis kelamin bisa diisi nanti di Setelan.</string>
-    <string name="profile_save_next">Simpan &amp; lanjut</string>
     <string name="onboarding_back_label">Kembali</string>
     <string name="settings_auto_pause">Jeda &amp; lanjut otomatis</string>
     <string name="settings_reminders">Pengingat minum &amp; makan</string>
@@ -241,10 +231,12 @@
     <!-- Lisensi open source (D-65). -->
     <string name="settings_licenses">Lisensi open source</string>
     <string name="licenses_title">Lisensi open source</string>
-    <string name="licenses_intro">RideComp dibangun dengan proyek open source dan data peta berikut. Ketuk untuk membaca lisensinya.</string>
+    <string name="licenses_intro">RideComp dibangun dengan proyek open source dan data terbuka berikut. Ketuk untuk membaca lisensinya.</string>
     <string name="licenses_maplibre_components">Komponen bawaan MapLibre Native</string>
-    <string name="licenses_apache_libraries">AndroidX, Jetpack Compose, Room, Kotlin, kotlinx, Koin, MapLibre Java, OkHttp, Okio, Gson, Timber</string>
+    <string name="licenses_apache_libraries">AndroidX, Jetpack Compose, Room, Kotlin, kotlinx, Koin, MapLibre Java, OkHttp, Okio, Gson, Timber, Stately, JSpecify</string>
     <string name="licenses_openstreetmap">Data peta OpenStreetMap</string>
+    <string name="licenses_copernicus">Data tanjakan Copernicus</string>
+    <string name="licenses_open_meteo">Data cuaca Open-Meteo</string>
     <string name="licenses_various">BSD, MIT, Boost, FreeType, dan lainnya</string>
     <!-- Topik bantuan (Fase 4G, TG.2) -->
     <string name="guide_first_ride_title">Ride pertamamu</string>
@@ -290,8 +282,6 @@
     <string name="guide_gps_signal_summary">Di hutan, terowongan, atau di antara gedung tinggi.</string>
     <string name="guide_gps_signal_body" formatted="false">Di hutan lebat, terowongan, lembah, atau di antara gedung tinggi, HP bisa kehilangan sinyal satelit. RideComp tetap merekam:\n• Muncul tulisan \"Sinyal GPS hilang · tetap merekam\" dan waktu tetap berjalan.\n• Saat sinyal kembali dan kamu sedang mengikuti rute GPX, jarak yang hilang dihitung sepanjang rute. Tanpa rute, jarak disambung lurus dari titik terakhir, jadi di jalur berkelok bisa sedikit lebih pendek.\n• Di peta detail ride, bagian tanpa sinyal digambar putus-putus.\n\nAgar sinyal lebih stabil:\n• Taruh HP di setang menghadap langit, jangan di tas atau saku.\n• Tunggu \"GPS siap\" sebelum masuk hutan atau terowongan.\n• Matikan penghemat baterai untuk RideComp (topik Baterai). Di banyak HP, GPS seperti hilang karena app ditahan saat layar mati, bukan karena sinyalnya.\n• Pakai sensor kecepatan roda (Bluetooth): kecepatan dan jarak tetap akurat walau GPS hilang total.</string>
     <!-- Level pesepeda, tips, dan Bantuan (Fase 4G) -->
-    <string name="guide_level_title">Sudah berapa lama bersepeda?</string>
-    <string name="guide_level_text">RideComp menampilkan tips lebih banyak atau sedikit sesuai pengalamanmu. Bisa diubah nanti di Setelan → Bantuan.</string>
     <string name="guide_level_beginner">Pemula</string>
     <string name="guide_level_beginner_hint">Baru mulai atau kurang dari 1 tahun. Tips di setiap layar.</string>
     <string name="guide_level_intermediate">Menengah</string>
@@ -346,25 +336,17 @@
     <string name="strava_benefit_auto_text">Aktifkan, lalu setiap ride yang disimpan terkirim sendiri</string>
     <string name="strava_benefit_private_title">Hanya izin upload</string>
     <string name="strava_benefit_private_text">RideComp tidak bisa melihat data Strava Anda yang lain</string>
-    <string name="onboarding_allow_all">Izinkan &amp; lanjut</string>
-    <string name="onboarding_required">Wajib</string>
-    <string name="onboarding_optional">Opsional</string>
-    <string name="profile_advanced_title">Pengaturan lanjutan (opsional)</string>
-    <string name="profile_advanced_subtitle">HR max, FTP, posisi tangan: nilai bawaan sudah cukup</string>
+    <string name="onboarding_allow_all">Izinkan semua &amp; lanjut</string>
     <string name="language_title">Bahasa</string>
     <string name="language_back">Kembali</string>
     <string name="language_system">Ikuti bahasa HP</string>
     <string name="language_system_hint">Memakai bahasa yang diatur di HP ini</string>
-    <string name="onboarding_language_title">Pilih bahasa</string>
-    <string name="onboarding_language_text">Pilih bahasa · Choose a language. Bisa diganti nanti di Setelan.</string>
 
     <!-- Sepeda tersimpan (D-89) -->
     <string name="settings_bikes">Sepeda saya</string>
     <plurals name="settings_bikes_value">
         <item quantity="other">%1$d sepeda</item>
     </plurals>
-    <string name="onboarding_bike_title">Sepedamu</string>
-    <string name="onboarding_bike_text">Simpan sepeda yang biasa kamu pakai. Sebelum gowes tinggal pilih; sepeda lain bisa ditambah di Setelan → Sepeda saya.</string>
 
     <!-- Peta online (D-90) -->
     <string name="maps_online_label">Peta online</string>
@@ -379,20 +361,22 @@
     <string name="maps_cache_clear_message">Peta yang pernah dilihat tidak tampil lagi tanpa internet sampai dibuka online lagi. Ride, rute, dan file peta offline tetap ada.</string>
     <string name="maps_regions_header">Peta per provinsi</string>
     <string name="maps_regions_here">Wilayahmu · %1$s</string>
-    <string name="maps_regions_not_installed">%1$s · belum diunduh</string>
-    <string name="maps_regions_installed">%1$s · tersimpan di HP</string>
-    <string name="maps_regions_update">%1$s · data peta lebih baru</string>
+    <string name="maps_regions_not_installed">peta %1$s</string>
     <string name="maps_regions_downloading">Mengunduh %1$s dari %2$s</string>
     <string name="maps_regions_paused">%1$s · dijeda, ketuk untuk lanjut</string>
     <string name="maps_regions_failed">%1$s · terhenti, ketuk untuk coba lagi</string>
-    <string name="maps_regions_download">Unduh peta %1$s</string>
+    <string name="maps_regions_download">Unduh %1$s</string>
     <string name="maps_regions_cancel">Batalkan unduhan %1$s</string>
     <string name="maps_regions_mobile_data">Unduh juga lewat data seluler</string>
-    <string name="maps_regions_mobile_data_hint">Bila tidak dinyalakan, peta provinsi hanya diunduh lewat Wi‑Fi.</string>
+    <string name="maps_regions_mobile_data_hint">Bila tidak dinyalakan, peta provinsi dan data tanjakan hanya diunduh lewat Wi‑Fi.</string>
     <string name="offline_maps_error_limit">Batas peta offline penuh. Hapus peta lain atau naikkan batas.</string>
     <string name="offline_maps_low_space">Sisa ruang HP kurang dari 500 MB: rekaman ride juga butuh ruang.</string>
     <string name="offline_maps_limit_label">Batas peta offline</string>
-    <string name="offline_maps_limit_hint">Peta impor dan peta provinsi bersama-sama. Peta yang tidak muat tidak disimpan.</string>
+    <string name="offline_maps_limit_hint">Peta impor, peta provinsi, dan data tanjakan bersama-sama. Yang tidak muat tidak disimpan.</string>
+    <string name="maps_regions_needs_wifi">%1$s · butuh Wi‑Fi, atau nyalakan \"Unduh juga lewat data seluler\"</string>
+    <string name="maps_regions_riding">%1$s · tidak saat ride, unduh setelah selesai</string>
+    <string name="maps_regions_no_network">%1$s · tidak ada internet</string>
+    <string name="maps_regions_no_space">%1$s · ruang HP tidak cukup</string>
     <string name="maps_regions_limit">%1$s · tidak muat dalam batas peta offline</string>
     <string name="maps_offline_header">Peta offline (opsional)</string>
     <string name="settings_maps_online_value">Online: %1$s</string>
@@ -413,18 +397,10 @@
     <string name="update_download">Unduh versi %1$s</string>
     <string name="update_how">Pasang APK baru di atas aplikasi ini: ride, sepeda, dan pengaturan tetap ada. Jangan uninstall dulu.</string>
     <string name="settings_update">Pembaruan aplikasi</string>
-    <string name="welcome_title_start">Ubah HP-mu jadi</string>
-    <string name="welcome_title_accent">cycling computer.</string>
-    <string name="welcome_text">Rekam setiap ride, ikuti rute, dan latihan lebih terarah. Tetap jalan tanpa sinyal, di HP murah sekalipun.</string>
     <string name="welcome_sample_speed_unit">km/j</string>
-    <string name="welcome_sample_line">18,6 km · 142 bpm · 210 W</string>
-    <string name="welcome_feature_record">GPS &amp; sensor Bluetooth, layar mati pun jalan</string>
-    <string name="welcome_feature_navigate">Rute, peta &amp; rencana latihan</string>
-    <string name="welcome_feature_free">Gratis, tanpa akun, open source</string>
+    <string name="welcome_feature_free">Gratis, tanpa akun, open source.</string>
     <string name="welcome_start">Mulai</string>
-    <string name="welcome_footnote">Sekitar satu menit. Data pribadi boleh dilewati.</string>
     <string name="onboarding_skip">Lewati</string>
-    <string name="onboarding_skip_hint">Opsional. Lewati saja, bisa diisi nanti sebelum ride atau di Setelan.</string>
     <string name="guide_tip_heart_rate_zones">Pasang sensor detak jantung untuk melihat waktu di tiap zona di halaman ride.</string>
     <!-- Tampilan (T11.9) -->
     <string name="display_title">Tampilan</string>
@@ -435,4 +411,99 @@
     <string name="display_theme_light_hint">Sering lebih mudah dibaca di bawah terik matahari.</string>
     <string name="display_theme_system">Ikuti HP</string>
     <string name="display_theme_system_hint">Gelap atau terang mengikuti setelan HP-mu.</string>
+
+    <!-- T27.3b -->
+    <string name="elevation_source_label">Sumber data tanjakan: Copernicus</string>
+    <string name="elevation_search">Cari provinsi atau kota</string>
+    <string name="elevation_search_clear">Hapus pencarian</string>
+    <string name="elevation_search_none">Tidak ada provinsi atau kota dengan nama itu. Coba nama provinsinya.</string>
+    <string name="elevation_less">Tampilkan lebih sedikit</string>
+    <string name="elevation_barometer_hint">HP ini punya barometer, jadi ride tidak butuh data tanjakan. Unduh kalau kamu membuat rute sendiri.</string>
+
+    <!-- T27.4 -->
+    <string name="province_climbs_only">data tanjakan %1$s</string>
+    <string name="province_both_stored">Peta dan data tanjakan tersimpan</string>
+    <string name="province_map_stored">Peta tersimpan</string>
+    <string name="province_climbs_stored">Data tanjakan tersimpan</string>
+    <string name="province_update">%1$s · ada data lebih baru</string>
+    <string name="province_delete_label">Hapus %1$s</string>
+    <string name="province_delete_title">Hapus data %1$s?</string>
+    <string name="province_delete_message">Peta dan data tanjakan provinsi ini dihapus dari HP. Ride, rute, dan riwayat tetap ada.</string>
+    <string name="province_add_map">+ Peta (%1$s)</string>
+    <string name="province_add_climbs">+ Data tanjakan (%1$s)</string>
+    <string name="province_choice_title">Unduh %1$s</string>
+    <string name="province_choice_text">Pilih yang mau diunduh.</string>
+    <string name="province_choice_both">Peta dan data tanjakan</string>
+    <string name="province_choice_both_hint">Angka tanjakan ride lebih tepat daripada GPS.</string>
+    <string name="province_choice_map">Peta saja</string>
+    <string name="province_choice_map_hint">Tanjakan ride dihitung dari GPS, sering meleset.</string>
+    <string name="province_choice_climbs">Data tanjakan saja</string>
+    <string name="province_choice_climbs_hint">Untuk yang cukup memakai peta online.</string>
+    <string name="province_choice_download">Unduh %1$s</string>
+    <plurals name="elevation_more">
+        <item quantity="other">Lihat %1$d provinsi lain</item>
+    </plurals>
+    <plurals name="elevation_all">
+        <item quantity="other">Lihat %1$d provinsi</item>
+    </plurals>
+    <string name="onboarding_permissions_art">Contoh layar kunci: RideComp tetap merekam saat layar mati</string>
+    <string name="onboarding_location_blocked">Izin lokasi ditolak. Buka setelan aplikasi, lalu izinkan lokasi akurat.</string>
+    <string name="onboarding_open_settings">Buka setelan aplikasi</string>
+    <string name="onboarding_battery_title">Baterai tanpa batas</string>
+    <string name="onboarding_battery_reason">HP tidak mematikan RideComp</string>
+    <string name="onboarding_lock_recording">RideComp merekam</string>
+    <string name="onboarding_lock_distance">18,6 km</string>
+    <string name="onboarding_lock_speed">27,4 km/j</string>
+    <string name="onboarding_lock_note">Layar mati, ride tetap terekam</string>
+    <string name="onboarding_about_title">Tentang kamu</string>
+    <string name="onboarding_about_text">Berat badan dipakai untuk menghitung kalori dan power.</string>
+    <string name="onboarding_weight_less">Kurangi berat badan</string>
+    <string name="onboarding_weight_more">Tambah berat badan</string>
+    <string name="onboarding_weight_value">%1$d kg</string>
+    <string name="onboarding_level_question">Sudah berapa lama gowes?</string>
+    <string name="onboarding_level_note">Makin baru, makin banyak tips yang muncul.</string>
+    <string name="onboarding_level_long">Lama</string>
+    <string name="onboarding_level_beginner_time">di bawah 1 tahun</string>
+    <string name="onboarding_level_intermediate_time">1 sampai 3 tahun</string>
+    <string name="onboarding_level_long_time">lebih dari 3 tahun</string>
+    <string name="onboarding_goal_title">Apa tujuanmu?</string>
+    <string name="onboarding_goal_text">Target harian menyesuaikan ride-mu dan bisa diganti kapan saja.</string>
+    <string name="onboarding_goal_art">Contoh jadwal latihan seminggu untuk tujuan ini</string>
+    <string name="onboarding_goal_week">Contoh minggumu</string>
+    <string name="onboarding_goal_week_event">Contoh minggu terakhir sebelum event</string>
+    <string name="onboarding_goal_minutes">Angka = menit</string>
+    <string name="onboarding_goal_rest">Istirahat</string>
+    <string name="onboarding_goal_easy">Easy</string>
+    <string name="onboarding_goal_tempo">Tempo</string>
+    <string name="onboarding_goal_interval">Interval</string>
+    <string name="onboarding_goal_endurance">Ketahanan</string>
+    <string name="onboarding_goal_endurance_hint">Kuat gowes lebih lama</string>
+    <string name="onboarding_goal_performance">Performa</string>
+    <string name="onboarding_goal_performance_hint">Lebih cepat, bertenaga</string>
+    <string name="onboarding_goal_weight_loss">Turun berat badan</string>
+    <string name="onboarding_goal_weight_loss_hint">Lebih banyak gowes santai</string>
+    <string name="onboarding_goal_event">Persiapan event</string>
+    <string name="onboarding_goal_event_hint">Pilih tanggal acaranya</string>
+    <string name="onboarding_goal_date_confirm">Pilih</string>
+    <string name="onboarding_maps_title">Peta offline</string>
+    <string name="onboarding_maps_text">Biar jalan tetap terlihat tanpa sinyal</string>
+    <string name="onboarding_maps_pick">Pilih provinsi</string>
+    <string name="language_current">Indonesia</string>
+    <string name="tour_page">Layar %1$d dari %2$d</string>
+    <string name="tour_navigate_title">Tahu jalan, walau tanpa sinyal</string>
+    <string name="tour_navigate_text">Petunjuk belok, info tanjakan, dan jalur balik kalau kamu keluar dari rute.</string>
+    <string name="tour_navigate_art">Contoh peta dengan rute dan petunjuk belok</string>
+    <string name="tour_turn_distance">120 m</string>
+    <string name="tour_turn">Belok kanan ke Jalan Dago</string>
+    <string name="tour_train_title">Tahu harus latihan apa hari ini</string>
+    <string name="tour_train_text">Pilih tujuanmu. RideComp memberi target harian yang menyesuaikan ride terakhirmu.</string>
+    <string name="tour_train_art">Contoh target: %1$d dari %2$d menit</string>
+    <string name="tour_minutes_left">menit lagi</string>
+    <string name="tour_train_type">Tempo ride</string>
+    <string name="tour_train_target">Target hari ini %1$d menit</string>
+    <string name="tour_results_title">Lihat hasil gowesmu</string>
+    <string name="tour_results_text">Analisa tiap ride, bandingkan dengan yang lain, lihat rekap setahun, lalu kirim ke Strava.</string>
+    <string name="tour_results_art">Contoh rekap jarak per bulan</string>
+    <string name="tour_km">km</string>
+    <string name="tour_year_rides">86 ride dalam setahun</string>
 </resources>

@@ -8,6 +8,7 @@ import com.ridecomp.core.engine.recording.RideAction
 import com.ridecomp.core.engine.safety.IncidentAction
 import com.ridecomp.core.engine.sensors.ErgConfig
 import com.ridecomp.core.engine.sensors.TrainerState
+import com.ridecomp.core.engine.wayback.WayBack
 import com.ridecomp.core.model.Intensity
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RideStatus
@@ -23,6 +24,7 @@ import com.ridecomp.core.usecase.ObserveProfileUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveSafetyUseCase
 import com.ridecomp.core.usecase.ObserveTrainerUseCase
+import com.ridecomp.core.usecase.ObserveWayBackUseCase
 import com.ridecomp.core.usecase.PerformIncidentActionUseCase
 import com.ridecomp.core.usecase.PerformRideActionUseCase
 import com.ridecomp.core.usecase.SetTrainerTargetUseCase
@@ -78,8 +80,12 @@ data class RideUseCases(
     val getRoutePoints: GetRoutePointsUseCase,
 )
 
-/** The map page: which tiles to draw and the ridden line of a ride without a route (D-90). */
-data class RideMapUseCases(val observeTiles: ObserveMapTilesUseCase, val loadTrail: LoadRideTrailUseCase)
+/** The map page: which tiles to draw, the ridden line of a ride without a route (D-90) and the way back to one. */
+data class RideMapUseCases(
+    val observeTiles: ObserveMapTilesUseCase,
+    val loadTrail: LoadRideTrailUseCase,
+    val observeWayBack: ObserveWayBackUseCase,
+)
 
 /** The smart trainer on the ride screen (T9.1). */
 data class RideTrainerUseCases(
@@ -172,6 +178,10 @@ class RideViewModel(
     val map: StateFlow<RideMapView> = combine(maps.observeTiles(), trail) { tiles, points -> tiles to points }
         .map { (tiles, points) -> withContext(dispatchers.default) { RideMapView.of(tiles, points) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), RideMapView())
+
+    /** Over roads back to the followed route, while off it and an offline map covers the place (T27.0). */
+    val wayBack: StateFlow<WayBack?> = maps.observeWayBack()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     /** Manual SOS is offered only when someone can be alerted (12-FEATURE-SPECS §5.3). */
     val isSosAvailable: StateFlow<Boolean> = useCases.observeSafety()

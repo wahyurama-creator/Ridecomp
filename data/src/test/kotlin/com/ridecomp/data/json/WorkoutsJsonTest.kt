@@ -3,6 +3,7 @@ package com.ridecomp.data.json
 import com.ridecomp.core.model.StepEnd
 import com.ridecomp.core.model.StepKind
 import com.ridecomp.core.model.StepTarget
+import com.ridecomp.core.model.Workout
 import com.ridecomp.core.model.WorkoutItem
 import com.ridecomp.core.model.WorkoutStep
 import kotlin.test.Test
@@ -46,6 +47,26 @@ class WorkoutsJsonTest {
             valid.replace("\"n\":2", "\"n\":\"2\""),
             valid.replace("\"ev\":1200", "\"ev\":1200.5"),
         ).forEach { assertNull(WorkoutsJson.decode(it), "$it") }
+    }
+
+    @Test
+    fun `the copy on a ride keeps the name and steps but not the id`() {
+        val copy = WorkoutsJson.encodeSnapshot(Workout(7, "Tempo", items))
+
+        assertEquals(Workout(0, "Tempo", items), WorkoutsJson.decodeSnapshot(copy))
+    }
+
+    @Test
+    fun `a missing, damaged or invalid copy decodes to null`() {
+        val valid = WorkoutsJson.encodeSnapshot(Workout(name = "Tempo", items = items))
+        listOf(
+            null,
+            "{",
+            WorkoutsJson.encode(items),
+            valid.replace("\"Tempo\"", "7"),
+            valid.replace("\"Tempo\"", "\" \""),
+            WorkoutsJson.encodeSnapshot(Workout(name = "Tempo", items = emptyList())),
+        ).forEach { assertNull(WorkoutsJson.decodeSnapshot(it), "$it") }
     }
 
     @Test

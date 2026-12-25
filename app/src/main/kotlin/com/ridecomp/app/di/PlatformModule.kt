@@ -14,6 +14,7 @@ import com.ridecomp.core.engine.sensors.SensorRepository
 import com.ridecomp.core.engine.sensors.TrainerControl
 import com.ridecomp.core.model.StravaSetup
 import com.ridecomp.core.repository.ActivityRepository
+import com.ridecomp.core.repository.ElevationPackRepository
 import com.ridecomp.core.repository.OfflineMapRepository
 import com.ridecomp.core.repository.ProfileRepository
 import com.ridecomp.core.repository.RouteRepository
@@ -36,21 +37,30 @@ import com.ridecomp.core.source.PickedContactReader
 import com.ridecomp.core.source.PressureSource
 import com.ridecomp.core.source.RideController
 import com.ridecomp.core.source.RideNameProvider
+import com.ridecomp.core.source.RoadTileSource
 import com.ridecomp.core.source.SafetyMessages
 import com.ridecomp.core.source.SmsGateway
 import com.ridecomp.core.source.StravaAccountStore
 import com.ridecomp.core.source.StravaApi
+import com.ridecomp.core.source.TerrainSource
 import com.ridecomp.core.source.TrainingReminderScheduler
+import com.ridecomp.core.source.WeatherSource
 import com.ridecomp.core.usecase.AppInfoSource
 import com.ridecomp.core.usecase.BackupFiles
 import com.ridecomp.core.usecase.ExportFitUseCase
 import com.ridecomp.core.usecase.FindDueComponentsUseCase
 import com.ridecomp.core.usecase.GetLiveSegmentsUseCase
+import com.ridecomp.core.usecase.GetRideForecastUseCase
 import com.ridecomp.core.usecase.GetRideProfileUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetSelectedBikeUseCase
+import com.ridecomp.core.usecase.GetWorkoutUseCase
+import com.ridecomp.core.usecase.LoadGhostUseCase
+import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
+import com.ridecomp.core.usecase.LoadSegmentPaceUseCase
 import com.ridecomp.core.usecase.MarkComponentsNotifiedUseCase
 import com.ridecomp.core.usecase.ReleaseSource
+import com.ridecomp.core.usecase.ResolveRideStartUseCase
 import com.ridecomp.core.usecase.RideSessionUseCase
 import com.ridecomp.platform.backup.AndroidAppRestarter
 import com.ridecomp.platform.backup.AndroidBackupFiles
@@ -67,10 +77,12 @@ import com.ridecomp.platform.device.UuidIdGenerator
 import com.ridecomp.platform.locale.AndroidAppLanguageStore
 import com.ridecomp.platform.location.AndroidLocationSource
 import com.ridecomp.platform.location.AndroidPressureSource
+import com.ridecomp.platform.map.AndroidElevationPackStore
 import com.ridecomp.platform.map.AndroidMapPackDownloader
 import com.ridecomp.platform.map.AndroidMapRegionIndexSource
 import com.ridecomp.platform.map.AndroidNetworkStatusSource
 import com.ridecomp.platform.map.AndroidOfflineMapStore
+import com.ridecomp.platform.map.AndroidRoadTileSource
 import com.ridecomp.platform.reminder.AlarmManagerTrainingReminderScheduler
 import com.ridecomp.platform.reminder.ComponentServiceCheck
 import com.ridecomp.platform.route.AndroidGpxDocumentSource
@@ -89,6 +101,7 @@ import com.ridecomp.platform.system.AndroidLogger
 import com.ridecomp.platform.system.StandardDispatcherProvider
 import com.ridecomp.platform.update.AndroidAppInfoSource
 import com.ridecomp.platform.update.GitHubReleaseSource
+import com.ridecomp.platform.weather.OpenMeteoSource
 import java.io.File
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.Koin
@@ -112,6 +125,7 @@ val platformModule = module {
     single { StravaSetup(BuildConfig.STRAVA_CLIENT_ID, BuildConfig.STRAVA_TOKEN_SERVER_URL) }
     single<StravaApi> { HttpStravaApi(get(), get(), get(), get()) }
     single<RideNameProvider> { AndroidRideNameProvider(androidContext()) }
+    single<WeatherSource> { OpenMeteoSource(get(), get(), get()) }
     single<ReleaseSource> { GitHubReleaseSource(get(), get()) }
     single<AppInfoSource> { AndroidAppInfoSource(androidContext()) }
     single { AlertPlayer(androidContext()) }
@@ -121,8 +135,17 @@ val platformModule = module {
     single { TrainerControl() }
     single { AndroidOfflineMapStore(androidContext(), get(), get()) }
     single<OfflineMapRepository> { get<AndroidOfflineMapStore>() }
-    single<MapPackDownloader> { AndroidMapPackDownloader(get(), get(), get(), get()) }
-    single<MapRegionIndexSource> { AndroidMapRegionIndexSource(androidContext(), get(), get()) }
+    single<MapPackDownloader> { AndroidMapPackDownloader(get(), get(), get(), get(), get()) }
+    single { AndroidElevationPackStore(androidContext(), get(), get()) }
+    single<ElevationPackRepository> { get<AndroidElevationPackStore>() }
+    single<TerrainSource> { get<AndroidElevationPackStore>() }
+    single<RoadTileSource> { AndroidRoadTileSource(get(), get(), get()) }
+    single<MapRegionIndexSource> {
+        AndroidMapRegionIndexSource(androidContext(), get(), get(), AndroidMapRegionIndexSource.MAPS_ASSET)
+    }
+    single<MapRegionIndexSource>(ELEVATION_INDEX) {
+        AndroidMapRegionIndexSource(androidContext(), get(), get(), AndroidMapRegionIndexSource.ELEVATION_ASSET)
+    }
     single<NetworkStatusSource> { AndroidNetworkStatusSource(androidContext()) }
     single<MapCacheSource> { AndroidMapCacheSource(androidContext(), get()) }
     single<SensorConnector> { AndroidSensorConnector(androidContext(), get(), get(), get()) }
@@ -155,8 +178,10 @@ class KoinRecordingDependencies(private val koin: Koin) : RecordingDependencies 
     override val alertPlayer get() = koin.get<AlertPlayer>()
     override val exportFit get() = koin.get<ExportFitUseCase>()
     override val getRideProfile get() = koin.get<GetRideProfileUseCase>()
+    override val resolveRideStart get() = koin.get<ResolveRideStartUseCase>()
     override val getSelectedBike get() = koin.get<GetSelectedBikeUseCase>()
     override val rideSession get() = koin.get<RideSessionUseCase>()
+    override val getWorkout get() = koin.get<GetWorkoutUseCase>()
     override val trainerControl get() = koin.get<TrainerControl>()
     override val rideWidget get() = RideWidget { RideCompWidget.refresh(koin.get<Context>()) }
     override val incidentManager get() = koin.get<IncidentManager>()
@@ -164,6 +189,10 @@ class KoinRecordingDependencies(private val koin: Koin) : RecordingDependencies 
     override val routeRepository get() = koin.get<RouteRepository>()
     override val getRouteGuidance get() = koin.get<GetRouteGuidanceUseCase>()
     override val getLiveSegments get() = koin.get<GetLiveSegmentsUseCase>()
+    override val loadGhost get() = koin.get<LoadGhostUseCase>()
+    override val loadRouteTimeline get() = koin.get<LoadRouteTimelineUseCase>()
+    override val loadSegmentPace get() = koin.get<LoadSegmentPaceUseCase>()
+    override val getRideForecast get() = koin.get<GetRideForecastUseCase>()
     override val sensorRepository get() = koin.get<SensorRepository>()
     override val sensorConnector get() = koin.get<SensorConnector>()
 

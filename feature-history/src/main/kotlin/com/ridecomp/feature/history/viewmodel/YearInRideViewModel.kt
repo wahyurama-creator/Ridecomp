@@ -27,6 +27,8 @@ data class YearInRideUiState(
     val summary: YearSummary = YearSummary(year = 0),
     val unitSystem: UnitSystem = UnitSystem.METRIC,
     val isLoading: Boolean = true,
+    /** False on the current year: there is nothing after it. */
+    val hasNextYear: Boolean = false,
     /** The share card is being drawn off-screen and captured (one tap, then the share sheet opens). */
     val isSharing: Boolean = false,
     val isShareFailed: Boolean = false,
@@ -88,7 +90,14 @@ class YearInRideViewModel(
     private fun loadYear(year: Int) {
         requestedYear = year
         loadJob?.cancel()
-        updateState { copy(isLoading = true, isLoadFailed = false) }
+        updateState {
+            copy(
+                isLoading = true,
+                isLoadFailed = false,
+                isShareFailed = false,
+                hasNextYear = year < currentYear(clock, zone),
+            )
+        }
         loadJob = viewModelScope.launch {
             val result = runCatchingCancellable { getSummary(year) }
             val summary = result.getOrNull()

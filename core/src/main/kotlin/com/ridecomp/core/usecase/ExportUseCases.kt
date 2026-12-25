@@ -52,6 +52,9 @@ public enum class ExportError { NOT_FOUND, WRITE_FAILED }
 /** File names in one place: `RideComp_YYYYMMDD_HHMM.fit` from the local start time (04-INTEGRATIONS §B.4). */
 public object ExportFileNames {
     private const val PREFIX = "RideComp_"
+
+    /** One name for every drawn route: the file before it is replaced, so they do not pile up (T31.5). */
+    public const val DRAWN_ROUTE: String = PREFIX + "route.gpx"
     private const val EMERGENCY_PREFIX = "RideComp_emergency_"
     private val formatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmm")
 
@@ -150,10 +153,11 @@ public class ExportFitUseCase(
         RideEventType.PAUSE, RideEventType.AUTO_PAUSE, RideEventType.STOP -> false
         RideEventType.GAP, RideEventType.LAP, RideEventType.SENSOR_LOST, RideEventType.SENSOR_BACK,
         RideEventType.REMINDER_DRINK, RideEventType.REMINDER_EAT, RideEventType.REMINDER_LIGHT,
-        RideEventType.REMINDER_ACK,
+        RideEventType.REMINDER_RAIN, RideEventType.REMINDER_ACK,
         RideEventType.INCIDENT_DETECTED, RideEventType.INCIDENT_CANCELLED, RideEventType.SOS_SENT,
         RideEventType.SMS_FAILED, RideEventType.OFF_ROUTE, RideEventType.BACK_ON_ROUTE,
         RideEventType.BATTERY_MODE_SAVER, RideEventType.BATTERY_MODE_CRITICAL, RideEventType.BATTERY_MODE_EMERGENCY,
+        RideEventType.GPS_RATE_CHANGED,
         -> null
     }
 

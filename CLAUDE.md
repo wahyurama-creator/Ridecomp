@@ -12,7 +12,7 @@ Proyek: **RideComp**, aplikasi cycling computer untuk HP Android low-end (native
 5. **Spesifikasi adalah acuan.** Penyimpangan dari `docs/` atau pelanggaran aturan harus dijelaskan, disetujui, ditandai `// RULE-EXCEPTION: <alasan>`, dan dokumen diperbarui.
 6. **Jujur soal status.** Jangan menyatakan sesuatu "berhasil/lulus" tanpa menjalankan perintah verifikasinya dan menampilkan hasilnya.
 7. **Tanpa magic number/string.** Konstanta di satu tempat per lapisan (`com.ridecomp.core.config`, `*Names`/`*Keys`, token `:ui-common`, `strings.xml`). Komponen & helper dibuat reusable (`:ui-common`, `core.util`, `*Ext.kt`).
-8. **Commit setiap task** (Conventional Commits + ID task), di branch `feature/<TaskID>-<slug>`, lalu merge ke `main`.
+8. **Commit setiap task** (Conventional Commits + ID task), di branch `feature/<TaskID>-<slug>` dicabang dari `development`, lalu merge ke `development`. **`main` khusus rilis** (lihat §"Strategi branch" di bawah) — jangan merge langsung ke `main`.
 
 ## Alur setiap task (ringkas; detail di `docs/core/10-FEATURE-CHECKLIST.md`)
 
@@ -64,6 +64,12 @@ scripts/git-hooks/pre-commit (otomatis saat commit)  # secret scan; gitleaks bil
 Daemon Gradle berjalan di JDK 21 (`gradle/gradle-daemon-jvm.properties`, lihat D-07).
 Plus verifikasi manual sesuai `docs/core/10-FEATURE-CHECKLIST.md` tahap ③. Setiap task baru dicatat sebagai `- [ ]` sebelum dikerjakan; setelah selesai **centang `- [x]`** di `docs/phase/phaseXX/STATUS.md` (perbarui kolom Status fase di `docs/core/06-ROADMAP.md`) dan di **`docs/MEMORY.md`** (task terakhir & berikutnya).
 **Setiap task selesai WAJIB update semua:** (1) `T<id>/REPORT.md`, (2) `phaseXX/STATUS.md`, (3) `phaseXX/PHASE-PLAN.md` bila rencana berubah, (4) `docs/MEMORY.md` baris task terakhir/berikutnya, (5) `docs/reports/DECISIONS.md` bila ada keputusan baru, (6) cek ulang link `Depends on`/`Related` di task lain yang menyebut task ini masih valid. Bug/temuan perbaikan WAJIB didokumentasikan di `BUGS.md` folder task terkait dengan status (open/in-progress/fixed/wontfix), bukan hanya disebut di commit message. Jalankan `scripts/check-docs-links.sh` dan `scripts/check-status-sync.py` (keduanya harus exit 0).
+
+## Strategi branch (D-200, 2026-12-22)
+
+- **`development`** — branch kerja aktif. Semua `feature/<TaskID>-<slug>` dicabang dari sini dan di-merge kembali ke sini setelah Feature Report diterima.
+- **`main`** — khusus rilis stabil. Diperbarui dari `development` hanya saat merilis versi baru (lihat `docs/releases/`), bukan per task.
+- Jangan push langsung ke `main` di luar proses rilis. Jangan hapus `development`.
 
 ## Yang TIDAK boleh dilakukan
 

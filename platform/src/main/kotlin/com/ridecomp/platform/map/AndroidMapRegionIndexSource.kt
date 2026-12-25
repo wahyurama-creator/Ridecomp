@@ -14,20 +14,22 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * The region index in the APK (`assets/maps/regions.json`, written by `scripts/maps/build-regions`, T11.13).
+ * A region index in the APK: [MAPS_ASSET], written by `scripts/maps/build-regions` (T11.13), or [ELEVATION_ASSET],
+ * written by `scripts/dem/index.js` (T27.3b).
  * Read once per process; a broken file gives an empty index (nothing offered) instead of a crash.
  */
 class AndroidMapRegionIndexSource(
     private val context: Context,
     private val dispatchers: DispatcherProvider,
     private val logger: Logger,
+    private val asset: String,
 ) : MapRegionIndexSource {
     @Volatile
     private var cached: MapRegionIndex? = null
 
     override suspend fun load(): MapRegionIndex = cached ?: withContext(dispatchers.io) {
         val index = try {
-            parse(context.assets.open(INDEX_ASSET).bufferedReader().use { it.readText() })
+            parse(context.assets.open(asset).bufferedReader().use { it.readText() })
         } catch (error: IOException) {
             logger.warn(TAG, error) { "Map region index missing" }
             MapRegionIndex.EMPTY
@@ -61,6 +63,9 @@ class AndroidMapRegionIndexSource(
                 bbox.getDouble(MAX_LAT),
             ),
             files = (0 until files.length()).map { file(files.getJSONObject(it)) },
+            places = json.optJSONArray(PLACES)?.let { places ->
+                (0 until places.length()).map(places::getString)
+            }.orEmpty(),
         )
     }
 
@@ -71,24 +76,26 @@ class AndroidMapRegionIndexSource(
         sha256 = json.getString(SHA256),
     )
 
-    private companion object {
-        const val TAG = "MapPacks"
-        const val INDEX_ASSET = "maps/regions.json"
-        const val SCHEMA = "schema"
-        const val VERSION = "version"
-        const val REGIONS = "regions"
-        const val ID = "id"
-        const val NAME = "name"
-        const val BBOX = "bbox"
-        const val FILES = "files"
-        const val URL = "url"
-        const val SIZE_BYTES = "sizeBytes"
-        const val SHA256 = "sha256"
+    companion object {
+        const val MAPS_ASSET = "maps/regions.json"
+        const val ELEVATION_ASSET = "elevation/regions.json"
+        private const val TAG = "MapPacks"
+        private const val PLACES = "places"
+        private const val SCHEMA = "schema"
+        private const val VERSION = "version"
+        private const val REGIONS = "regions"
+        private const val ID = "id"
+        private const val NAME = "name"
+        private const val BBOX = "bbox"
+        private const val FILES = "files"
+        private const val URL = "url"
+        private const val SIZE_BYTES = "sizeBytes"
+        private const val SHA256 = "sha256"
 
         // bbox order of the index: min_lon, min_lat, max_lon, max_lat.
-        const val MIN_LON = 0
-        const val MIN_LAT = 1
-        const val MAX_LON = 2
-        const val MAX_LAT = 3
+        private const val MIN_LON = 0
+        private const val MIN_LAT = 1
+        private const val MAX_LON = 2
+        private const val MAX_LAT = 3
     }
 }

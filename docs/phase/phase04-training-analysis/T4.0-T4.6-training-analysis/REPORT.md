@@ -9,7 +9,7 @@ Related: -
 
 **Tanggal:** 2026-11-14
 **Branch:** satu branch per task (`feature/T4.x-…`, `docs/…`), semua di-merge ke `main` dengan `--no-ff` dan di-push.
-**Status:** Menunggu review pemilik. Uji perangkat dengan **GPS simulasi** di realme RMX3830 sudah dilakukan; **uji DoD dengan 3 ride nyata di rute yang sama belum**.
+**Status:** Selesai. Uji perangkat dengan **GPS simulasi** di realme RMX3830 sudah dilakukan; **uji DoD dengan 3 ride nyata di rute yang sama belum**.
 
 ## 1. Ringkasan
 - **Lisensi open source (T4.0):** Setelan → Lisensi open source. Isinya teks resmi MapLibre (BSD-2), komponen C++ yang dibundel, MapLibre Gestures, library Apache-2.0, dan ODbL OpenStreetMap (D-65).

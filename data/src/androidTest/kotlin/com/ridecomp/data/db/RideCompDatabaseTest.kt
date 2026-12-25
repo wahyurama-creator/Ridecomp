@@ -3,6 +3,10 @@ package com.ridecomp.data.db
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ridecomp.core.engine.weather.WeatherArea
+import com.ridecomp.core.engine.weather.WeatherForecast
+import com.ridecomp.core.engine.weather.WeatherHour
+import com.ridecomp.core.model.RideSettings
 import com.ridecomp.data.db.dao.PeriodTotalsRow
 import com.ridecomp.data.db.entity.ActivityEntity
 import com.ridecomp.data.db.entity.EventEntity
@@ -10,6 +14,9 @@ import com.ridecomp.data.db.entity.LapEntity
 import com.ridecomp.data.db.entity.ProfileEntity
 import com.ridecomp.data.db.entity.SettingEntity
 import com.ridecomp.data.db.entity.TrackPointEntity
+import com.ridecomp.data.mapper.SettingsKeys
+import com.ridecomp.data.repository.SettingsRepositoryImpl
+import com.ridecomp.data.repository.WeatherRepositoryImpl
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.flow.first
@@ -96,6 +103,24 @@ class RideCompDatabaseTest {
     }
 
     @Test
+    fun the_line_of_a_ride_is_averaged_per_stretch_of_time_and_shows_gaps() = runTest {
+        val dao = db.activityDao()
+        val id = dao.insert(activity(DbNames.ActivityStatus.FINISHED, 1))
+        val newer = dao.insert(activity(DbNames.ActivityStatus.FINISHED, 2))
+        dao.insert(activity(DbNames.ActivityStatus.RECORDING, 3))
+        val points = listOf(0L to -7.0, 4_000L to -7.2, 5_000L to -7.4, 60_000L to -7.6)
+        val withoutGps = point(id, 30_000).copy(lat = null, lon = null)
+        db.trackPointDao().insertAll(points.map { (t, lat) -> point(id, t).copy(lat = lat) } + withoutGps)
+
+        val line = db.trackPointDao().getBucketedLine(id, bucketMs = 5_000)
+
+        assertEquals(listOf(newer, id), dao.getFinishedIds())
+        assertEquals(listOf(0L, 1L, 12L), line.map { it.bucket })
+        assertEquals(-7.1, line.first().lat, 1e-9)
+        assertEquals(emptyList(), db.trackPointDao().getBucketedLine(newer, bucketMs = 5_000))
+    }
+
+    @Test
     fun track_points_are_read_in_chunks_and_reflush_is_idempotent() = runTest {
         val id = db.activityDao().insert(activity(DbNames.ActivityStatus.RECORDING, 1))
         val pointDao = db.trackPointDao()
@@ -157,5 +182,23 @@ class RideCompDatabaseTest {
 
         dao.delete("units")
         assertNull(dao.get("units"))
+    }
+
+    @Test
+    fun switching_the_forecast_off_removes_where_the_last_ride_started() = runTest {
+        val settings = SettingsRepositoryImpl(db.settingsDao())
+        val weather = WeatherRepositoryImpl(db.settingsDao())
+        val hour = WeatherHour(0, 3_600_000, rainChancePct = 60, rainMm = 1.0, windMps = 3.0, gustMps = 8.0)
+        val forecast = WeatherForecast(WeatherArea(-700, 11_000), fetchedAtMs = 0, listOf(hour))
+        settings.saveRideSettings(RideSettings(isWeatherEnabled = true))
+        weather.set(forecast)
+        assertEquals(forecast, weather.get())
+
+        settings.saveRideSettings(RideSettings(isWeatherEnabled = false))
+        assertNull(db.settingsDao().get(SettingsKeys.WEATHER_LAST))
+
+        // A reply that comes too late is not kept either.
+        weather.set(forecast)
+        assertNull(db.settingsDao().get(SettingsKeys.WEATHER_LAST))
     }
 }

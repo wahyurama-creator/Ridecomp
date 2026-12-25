@@ -1,5 +1,7 @@
 package com.ridecomp.core.model
 
+import com.ridecomp.core.engine.elevation.TerrainClimb
+
 /** One GPS fix as delivered by a [com.ridecomp.core.source.LocationSource]. */
 public data class LocationFix(
     val timeMs: Long,
@@ -35,6 +37,7 @@ public enum class RideEventType {
     REMINDER_DRINK,
     REMINDER_EAT,
     REMINDER_LIGHT,
+    REMINDER_RAIN,
     REMINDER_ACK,
     BATTERY_MODE_SAVER,
     BATTERY_MODE_CRITICAL,
@@ -45,6 +48,9 @@ public enum class RideEventType {
     SMS_FAILED,
     OFF_ROUTE,
     BACK_ON_ROUTE,
+
+    /** The GPS rate followed the battery (T28.0): explains a coarser track afterwards. */
+    GPS_RATE_CHANGED,
 }
 
 public data class RideEvent(val timeMs: Long, val type: RideEventType)
@@ -69,7 +75,7 @@ public data class RideSample(
 )
 
 /** Why a lap was closed. */
-public enum class LapTrigger { MANUAL, DISTANCE }
+public enum class LapTrigger { MANUAL, DISTANCE, TIME }
 
 public data class Lap(
     val index: Int,
@@ -137,6 +143,8 @@ public data class YearSummary(
     val totalDistanceM: Double = 0.0,
     val totalMovingS: Long = 0,
     val totalAscentM: Double = 0.0,
+    /** The months that have rides, for the bar chart (T22.5). */
+    val months: List<MonthTotals> = emptyList(),
     val bestMonth: MonthTotals? = null,
     val longestRide: RideHighlight? = null,
     val prCount: Int = 0,
@@ -158,4 +166,10 @@ public data class Activity(
     val routeId: Long? = null,
     /** Bike ridden (T7.3): its parts count this ride's distance. */
     val bikeId: Long? = null,
+    /** Earlier ride raced as a ghost (T29.1a); that ride may be deleted since. */
+    val ghostActivityId: Long? = null,
+    /** Climb by GPS, once [totals] have the terrain's instead (T27.3c). */
+    val gpsClimb: TerrainClimb? = null,
+    /** The workout as it was when the ride started (T23.3a); only read by `ActivityRepository.get`. */
+    val workout: Workout? = null,
 )

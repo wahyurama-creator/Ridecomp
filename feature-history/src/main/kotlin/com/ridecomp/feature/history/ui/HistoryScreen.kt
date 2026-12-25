@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -100,6 +101,7 @@ fun HistoryRoute(
     modifier: Modifier = Modifier,
     onRestore: () -> Unit = {},
     onOpenYearInRide: () -> Unit = {},
+    onOpenHeatmap: () -> Unit = {},
     recordsContent: (@Composable () -> Unit)? = null,
     segmentsContent: (@Composable () -> Unit)? = null,
     viewModel: HistoryViewModel = koinViewModel(),
@@ -115,6 +117,7 @@ fun HistoryRoute(
         onLoadMore = { viewModel.onEvent(HistoryUiEvent.LoadMore) },
         onRestore = onRestore,
         onOpenYearInRide = onOpenYearInRide,
+        onOpenHeatmap = onOpenHeatmap,
         recordsContent = recordsContent,
         segmentsContent = segmentsContent,
         modifier = modifier,
@@ -143,6 +146,7 @@ fun HistoryScreen(
     mapSource: MapSource = MapSource(),
     onRestore: () -> Unit = {},
     onOpenYearInRide: () -> Unit = {},
+    onOpenHeatmap: () -> Unit = {},
     recordsContent: (@Composable () -> Unit)? = null,
     segmentsContent: (@Composable () -> Unit)? = null,
 ) {
@@ -170,6 +174,7 @@ fun HistoryScreen(
                 onLoadMore,
                 onRestore,
                 onOpenYearInRide,
+                onOpenHeatmap,
             )
             HistoryTab.RECORDS -> recordsContent?.invoke()
             HistoryTab.SEGMENTS -> segmentsContent?.invoke()
@@ -187,6 +192,7 @@ private fun ActivitiesTab(
     onLoadMore: () -> Unit,
     onRestore: () -> Unit,
     onOpenYearInRide: () -> Unit,
+    onOpenHeatmap: () -> Unit,
 ) {
     if (state.isLoaded && state.rides.isEmpty()) {
         EmptyHistory(onStartRide, onRestore)
@@ -211,7 +217,10 @@ private fun ActivitiesTab(
         ) {
             item { MonthCard(state.month, formatter) }
             item { MonthlyChallengesCard(state.month, formatter) }
-            item { YearInRideEntryCard(onClick = onOpenYearInRide) }
+            item {
+                EntryCard(R.string.year_in_ride_entry_title, R.string.year_in_ride_entry_subtitle, onOpenYearInRide)
+            }
+            item { EntryCard(R.string.heatmap_title, R.string.heatmap_entry_subtitle, onOpenHeatmap) }
             items(state.rides, key = { it.id }) { ride ->
                 ActivityCard(
                     ride,
@@ -334,9 +343,9 @@ private fun ChallengeRow(challenge: ChallengeProgress, format: UnitFormatter) {
     }
 }
 
-/** Entry to the "Year in Ride" recap (T22.3, mockup T22.0). */
+/** Entry to another page: the "Year in Ride" recap (T22.3, mockup T22.0), the map of all rides (T27.1). */
 @Composable
-private fun YearInRideEntryCard(onClick: () -> Unit) {
+private fun EntryCard(@StringRes titleRes: Int, @StringRes subtitleRes: Int, onClick: () -> Unit) {
     RideCompCard(onClick = onClick) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -344,12 +353,12 @@ private fun YearInRideEntryCard(onClick: () -> Unit) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.year_in_ride_entry_title),
+                    text = stringResource(titleRes),
                     style = RideCompTheme.typography.cardTitle,
                     color = RideCompTheme.colors.textPrimary,
                 )
                 Text(
-                    text = stringResource(R.string.year_in_ride_entry_subtitle),
+                    text = stringResource(subtitleRes),
                     style = RideCompTheme.typography.caption,
                     color = RideCompTheme.colors.textSecondary,
                 )
@@ -402,7 +411,8 @@ private fun ActivityCard(
             color = colors.textSecondary,
         )
         RideTrackPreview(activityId = ride.id, mapSource = mapSource, onOpenMap = onOpenMap)
-        Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingM)) {
+        // On a narrow screen the climb moves down as a whole.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingM)) {
             CardStat(format.distance(ride.totals.distanceM), format.distanceUnit)
             CardStat(
                 format.duration(ride.totals.movingS * Units.MS_PER_SECOND),
@@ -450,7 +460,8 @@ private fun RideTrackPreview(
         Box(modifier = cardModifier.background(RideCompTheme.colors.surfaceAlt))
         return
     }
-    if (!mapSource.hasTiles) {
+    // The picture is only made online; cached tiles alone would leave it empty.
+    if (!mapSource.isOnline) {
         TrackSketch(
             points = trail,
             description = stringResource(R.string.history_track_description),
@@ -531,7 +542,7 @@ private fun relativeTime(startedAtMs: Long, nowMs: Long): String {
         days == 0L -> stringResource(R.string.history_today)
         days == 1L -> stringResource(R.string.history_yesterday)
         days in 2 until DAYS_PER_WEEK -> start.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
-        else -> DATE_FORMAT.format(start)
+        else -> DATE_FORMAT.withLocale(locale).format(start)
     }
     return stringResource(R.string.history_when, day, TIME_FORMAT.format(start))
 }

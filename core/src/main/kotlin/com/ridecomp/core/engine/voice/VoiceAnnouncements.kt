@@ -42,6 +42,8 @@ public sealed interface Announcement {
     public data object EatReminder : Announcement
 
     public data object LightReminder : Announcement
+
+    public data object RainAlert : Announcement
 }
 
 /**
@@ -59,12 +61,15 @@ public class AnnouncementTracker(private val settings: VoiceSettings, units: Uni
         if (!settings.isEnabled) return emptyList()
         return buildList {
             distanceAnnouncement(output.live)?.let(::add)
-            if (settings.isLapEnabled) output.laps.forEach { add(Announcement.LapDone(it.index + 1, it)) }
+            // A lap closed by a workout step has its own cue (T23.3a).
+            val isLapSpoken = settings.isLapEnabled && output.workoutCue == null
+            if (isLapSpoken) output.laps.forEach { add(Announcement.LapDone(it.index + 1, it)) }
             output.events.forEach { event ->
                 when (event.type) {
                     RideEventType.REMINDER_DRINK -> add(Announcement.DrinkReminder)
                     RideEventType.REMINDER_EAT -> add(Announcement.EatReminder)
                     RideEventType.REMINDER_LIGHT -> add(Announcement.LightReminder)
+                    RideEventType.REMINDER_RAIN -> add(Announcement.RainAlert)
                     else -> Unit
                 }
             }

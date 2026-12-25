@@ -54,4 +54,13 @@ data class ActivityEntity(
     @ColumnInfo(name = "analysis_version", defaultValue = "0") val analysisVersion: Int = 0,
     /** Bike ridden (v9, T7.3); no foreign key: deleting a bike keeps its rides. */
     @ColumnInfo(name = "bike_id") val bikeId: Long? = null,
+    /** Copy of the workout ridden (v15, T23.3a), as `WorkoutsJson` with its name; null without one. */
+    @ColumnInfo(name = "workout_json") val workoutJson: String? = null,
+    /** Ride raced as a ghost (v16, T29.1a); no foreign key: deleting that ride keeps this one. */
+    @ColumnInfo(name = "ghost_activity_id") val ghostActivityId: Long? = null,
+    /** Moving time over the followed route (v16, D-228); null = not measured, negative = route not covered. */
+    @ColumnInfo(name = "route_moving_ms") val routeMovingMs: Long? = null,
+    /** Climb by GPS (v17, T27.3c) once `ascent_m`/`descent_m` come from the terrain; null = they are the originals. */
+    @ColumnInfo(name = "gps_ascent_m") val gpsAscentM: Double? = null,
+    @ColumnInfo(name = "gps_descent_m") val gpsDescentM: Double? = null,
 )

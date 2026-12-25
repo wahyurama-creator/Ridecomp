@@ -1,0 +1,112 @@
+package com.ridecomp.feature.history
+
+import app.cash.turbine.test
+import com.ridecomp.core.model.RideSample
+import com.ridecomp.core.model.RideTotals
+import com.ridecomp.core.model.StravaAccount
+import com.ridecomp.core.model.StravaStatus
+import com.ridecomp.core.model.StravaUploadState
+import com.ridecomp.core.repository.NewActivity
+import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeStravaApi
+import com.ridecomp.core.usecase.ExportFormat
+import com.ridecomp.feature.history.viewmodel.ActivityDetailEffect
+import com.ridecomp.feature.history.viewmodel.ActivityDetailUiEvent
+import com.ridecomp.feature.history.viewmodel.FileMessage
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+
+/** Files, Strava, routes and deleting from the ride detail. */
+class ActivityDetailActionsTest : ActivityDetailTestBase() {
+    @Test
+    fun `strava row follows the account and queues the ride`() = runTest {
+        val id = savedRide(FakeClock.DEFAULT_START_MS)
+        val viewModel = detailViewModel(id)
+        assertEquals(StravaStatus.NotConnected, viewModel.uiState.value.stravaStatus)
+
+        stravaStore.account.value = StravaAccount(tokens = FakeStravaApi.GRANT.tokens)
+        viewModel.onEvent(ActivityDetailUiEvent.UploadToStrava)
+
+        assertIs<StravaStatus.Connected>(viewModel.uiState.value.stravaStatus)
+        assertEquals(StravaUploadState.QUEUED, viewModel.uiState.value.stravaUpload?.state)
+    }
+
+    @Test
+    fun `share exports and hands the file to the share sheet`() = runTest {
+        val id = savedRide(FakeClock.DEFAULT_START_MS)
+        val viewModel = detailViewModel(id)
+
+        viewModel.onEvent(ActivityDetailUiEvent.Share(ExportFormat.FIT))
+
+        assertEquals(ExportFormat.FIT, handler.shared.single().format)
+        assertNull(viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `failed save shows an error message`() = runTest {
+        val id = savedRide(FakeClock.DEFAULT_START_MS)
+        val viewModel = detailViewModel(id)
+        handler.isCopyFailing = true
+
+        viewModel.onEvent(ActivityDetailUiEvent.SaveTo(ExportFormat.FIT, "content://x"))
+
+        assertEquals(FileMessage.EXPORT_FAILED, viewModel.uiState.value.message)
+        viewModel.onEvent(ActivityDetailUiEvent.MessageShown)
+        assertNull(viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `delete removes the ride and closes the screen`() = runTest {
+        val id = savedRide(FakeClock.DEFAULT_START_MS)
+        val viewModel = detailViewModel(id)
+
+        viewModel.effects.test {
+            viewModel.onEvent(ActivityDetailUiEvent.Delete)
+            assertEquals(ActivityDetailEffect.Deleted, awaitItem())
+        }
+        assertNull(repository.get(id))
+        assertTrue(viewModel.uiState.value.isMissing)
+    }
+
+    @Test
+    fun `save as route turns the ride's gps points into a route`() = runTest {
+        val id = repository.create(NewActivity("u1", "Gowes Pagi", FakeClock.DEFAULT_START_MS))
+        repository.appendSamples(
+            id,
+            (1..5).map {
+                RideSample(it * 1_000L, latDeg = -7.0 + it * 0.001, lonDeg = 110.0, distanceM = it * 10.0)
+            },
+        )
+        repository.finish(id, "Gowes Pagi", RideTotals(distanceM = 50.0), FakeClock.DEFAULT_START_MS + 5_000)
+        val viewModel = detailViewModel(id)
+
+        viewModel.onEvent(ActivityDetailUiEvent.SaveAsRoute)
+
+        assertEquals(FileMessage.ROUTE_SAVED, viewModel.uiState.value.message)
+        assertEquals(id, routeRepository.observeAll().first().single().sourceRideId)
+    }
+
+    @Test
+    fun `save as route fails for a ride without gps`() = runTest {
+        val id = repository.create(NewActivity("u2", "Indoor", FakeClock.DEFAULT_START_MS))
+        repository.finish(id, "Indoor", RideTotals(distanceM = 0.0), FakeClock.DEFAULT_START_MS + 1_000)
+        val viewModel = detailViewModel(id)
+
+        viewModel.onEvent(ActivityDetailUiEvent.SaveAsRoute)
+
+        assertEquals(FileMessage.ROUTE_FAILED, viewModel.uiState.value.message)
+        assertEquals(emptyList(), routeRepository.observeAll().first())
+    }
+
+    @Test
+    fun `suggested file name for the save dialog`() = runTest {
+        val id = savedRide(FakeClock.DEFAULT_START_MS)
+
+        assertEquals("RideComp_20260101_0000.fit", detailViewModel(id).suggestedFileName(ExportFormat.FIT))
+    }
+}

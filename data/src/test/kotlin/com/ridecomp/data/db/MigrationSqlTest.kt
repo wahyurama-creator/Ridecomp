@@ -154,6 +154,48 @@ class MigrationSqlTest {
     }
 
     @Test
+    fun `migration 14 to 15 adds only the nullable workout copy of a ride`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_14_15.migrate(it) }
+
+        assertEquals(listOf("ALTER TABLE `${DbNames.TABLE_ACTIVITIES}` ADD COLUMN `workout_json` TEXT"), executed)
+        assertTrue(exportedCreateSql(15, DbNames.TABLE_ACTIVITIES).first().contains("`workout_json` TEXT"))
+    }
+
+    @Test
+    fun `migration 15 to 16 adds only the nullable ghost and route time of a ride`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_15_16.migrate(it) }
+
+        assertEquals(
+            listOf("ghost_activity_id", "route_moving_ms").map { column ->
+                "ALTER TABLE `${DbNames.TABLE_ACTIVITIES}` ADD COLUMN `$column` INTEGER"
+            },
+            executed,
+        )
+        assertTrue(exportedCreateSql(16, DbNames.TABLE_ACTIVITIES).first().contains("`route_moving_ms` INTEGER"))
+    }
+
+    @Test
+    fun `migration 16 to 17 adds only the nullable gps climb of a ride`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_16_17.migrate(it) }
+
+        assertEquals(
+            listOf("gps_ascent_m", "gps_descent_m").map { column ->
+                "ALTER TABLE `${DbNames.TABLE_ACTIVITIES}` ADD COLUMN `$column` REAL"
+            },
+            executed,
+        )
+        assertTrue(exportedCreateSql(17, DbNames.TABLE_ACTIVITIES).first().contains("`gps_descent_m` REAL"))
+    }
+
+    @Test
+    fun `migration 17 to 18 adds only the nullable plan of a drawn route`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_17_18.migrate(it) }
+
+        assertEquals(listOf("ALTER TABLE `${DbNames.TABLE_ROUTES}` ADD COLUMN `plan_json` TEXT"), executed)
+        assertTrue(exportedCreateSql(18, DbNames.TABLE_ROUTES).first().contains("`plan_json` TEXT"))
+    }
+
+    @Test
     fun `every schema version has a migration path`() {
         val versions = File(SCHEMA_DIR).listFiles().orEmpty().mapNotNull { it.nameWithoutExtension.toIntOrNull() }
 

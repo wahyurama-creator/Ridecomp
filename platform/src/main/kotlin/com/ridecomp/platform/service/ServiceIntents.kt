@@ -5,6 +5,15 @@ import android.content.Intent
 import com.ridecomp.core.engine.recording.RideAction
 import com.ridecomp.core.engine.safety.IncidentAction
 
+/** What the pre-ride screen asked for; checked again when the ride starts. */
+internal data class StartRequest(
+    val profileId: Long?,
+    val routeId: Long?,
+    val withSession: Boolean,
+    val workoutId: Long?,
+    val ghostActivityId: Long?,
+)
+
 /** Explicit intents to [RecordingService] (never exported, SEC-PLT-02). Names in one place. */
 internal object ServiceIntents {
     const val ACTION_START = "com.ridecomp.platform.action.START"
@@ -17,14 +26,27 @@ internal object ServiceIntents {
     const val EXTRA_PROFILE_ID = "com.ridecomp.platform.extra.PROFILE_ID"
     const val EXTRA_ROUTE_ID = "com.ridecomp.platform.extra.ROUTE_ID"
     const val EXTRA_WITH_SESSION = "com.ridecomp.platform.extra.WITH_SESSION"
+    const val EXTRA_WORKOUT_ID = "com.ridecomp.platform.extra.WORKOUT_ID"
+    const val EXTRA_GHOST_ID = "com.ridecomp.platform.extra.GHOST_ID"
     const val NO_ID = -1L
 
-    fun start(context: Context, profileId: Long?, routeId: Long?, withSession: Boolean): Intent =
-        Intent(context, RecordingService::class.java)
-            .setAction(ACTION_START)
-            .putExtra(EXTRA_PROFILE_ID, profileId ?: NO_ID)
-            .putExtra(EXTRA_ROUTE_ID, routeId ?: NO_ID)
-            .putExtra(EXTRA_WITH_SESSION, withSession)
+    fun start(context: Context, request: StartRequest): Intent = Intent(context, RecordingService::class.java)
+        .setAction(ACTION_START)
+        .putExtra(EXTRA_PROFILE_ID, request.profileId ?: NO_ID)
+        .putExtra(EXTRA_ROUTE_ID, request.routeId ?: NO_ID)
+        .putExtra(EXTRA_WITH_SESSION, request.withSession)
+        .putExtra(EXTRA_WORKOUT_ID, request.workoutId ?: NO_ID)
+        .putExtra(EXTRA_GHOST_ID, request.ghostActivityId ?: NO_ID)
+
+    fun startRequest(intent: Intent) = StartRequest(
+        profileId = intent.idExtra(EXTRA_PROFILE_ID),
+        routeId = intent.idExtra(EXTRA_ROUTE_ID),
+        withSession = intent.getBooleanExtra(EXTRA_WITH_SESSION, false),
+        workoutId = intent.idExtra(EXTRA_WORKOUT_ID),
+        ghostActivityId = intent.idExtra(EXTRA_GHOST_ID),
+    )
+
+    private fun Intent.idExtra(name: String): Long? = getLongExtra(name, NO_ID).takeIf { it != NO_ID }
 
     fun resumeRecovered(context: Context, activityId: Long): Intent = Intent(context, RecordingService::class.java)
         .setAction(ACTION_RESUME_RECOVERED)

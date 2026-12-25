@@ -9,7 +9,7 @@ Related: -
 
 **Tanggal:** 2026-12-09
 **Branch:** `feature/T15.1-webhook-endpoint`
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 Menambah `GET/POST /webhook` di `server/strava-token-server/worker.js` agar Strava bisa membuat dan memverifikasi push subscription (syarat kenaikan kapasitas atlet). `GET` membalas `hub.challenge` bila `hub.verify_token` cocok dengan secret Worker baru `STRAVA_WEBHOOK_VERIFY_TOKEN`, selain itu 403. `POST` selalu membalas `200 {}` secepatnya tanpa menyimpan atau mencatat isi event apa pun, konsisten dengan prinsip stateless Worker (D-82). Tidak ada perubahan ke `/token`, `/refresh`, `/revoke`.

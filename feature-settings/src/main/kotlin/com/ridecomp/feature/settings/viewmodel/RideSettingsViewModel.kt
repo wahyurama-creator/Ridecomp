@@ -45,6 +45,12 @@ sealed interface RideSettingsUiEvent {
     data class LightReminderEnabled(val isEnabled: Boolean) : RideSettingsUiEvent
 
     data class LightReminderMinutes(val minutes: Int) : RideSettingsUiEvent
+
+    /** Forecast before a ride (T26.1). */
+    data class WeatherEnabled(val isEnabled: Boolean) : RideSettingsUiEvent
+
+    /** Planned hours of a long ride (T28.1); null = off. */
+    data class LongRide(val hours: Int?) : RideSettingsUiEvent
 }
 
 class RideSettingsViewModel(
@@ -82,6 +88,8 @@ class RideSettingsViewModel(
                 currentState.copy(isLightReminderEnabled = event.isEnabled)
             is RideSettingsUiEvent.LightReminderMinutes ->
                 currentState.copy(lightReminderMinutesBefore = event.minutes)
+            is RideSettingsUiEvent.WeatherEnabled -> currentState.copy(isWeatherEnabled = event.isEnabled)
+            is RideSettingsUiEvent.LongRide -> currentState.copy(longRideHours = event.hours)
         }
         updateState { updated }
         viewModelScope.launch { saveSettings(updated) }

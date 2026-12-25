@@ -14,10 +14,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompColors
@@ -36,7 +38,7 @@ enum class DataFieldStatus {
 }
 
 /** Color of the small tag on the right of the label row ("Z3", "EST", "terputus", "berhenti"). */
-enum class TagTone { NORMAL, WARN, ACCENT }
+enum class TagTone { NORMAL, WARN, ACCENT, OK, INFO }
 
 /** Color of the label (the climb page's "TANJAKAN 2 / 4" is accent). */
 enum class LabelTone { NORMAL, ACCENT }
@@ -44,6 +46,18 @@ enum class LabelTone { NORMAL, ACCENT }
 object DataFieldDefaults {
     /** Shown when a value is unavailable — never show 0 for "unknown" (02-DESIGN §3.4). */
     const val NO_VALUE = "--"
+
+    /** Height of a line of text, and of its part down to the bottom of the digits, relative to the font size. */
+    private const val LINE_HEIGHT = 1.17f
+    private const val DIGIT_BOTTOM = 0.93f
+
+    /** Lowest field that shows its smallest value whole; grows with the rider's font size. */
+    val minHeight: Dp
+        @Composable get() = with(LocalDensity.current) {
+            RideCompDimens.cardGap * 2 + RideCompDimens.dataLabelSize.toDp() * LINE_HEIGHT +
+                RideCompDimens.dataValueMinSize.toDp() * DIGIT_BOTTOM
+        }
+
     private const val CONTENT_DESCRIPTION_SEPARATOR = " "
 
     internal fun contentDescription(label: String, value: String, unit: String?): String =
@@ -132,6 +146,8 @@ private fun RideCompColors.tagColor(tone: TagTone): Color = when (tone) {
     TagTone.NORMAL -> textSecondary
     TagTone.WARN -> warnText
     TagTone.ACCENT -> accent
+    TagTone.OK -> ok
+    TagTone.INFO -> track
 }
 
 @ThemePreviews

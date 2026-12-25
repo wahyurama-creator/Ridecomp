@@ -260,7 +260,7 @@ fun List<RideMetric>.withFallbacks(sensorsInUse: Set<SensorKind>): List<RideMetr
     }
 }
 
-private fun RideMetric.isAvailable(sensorsInUse: Set<SensorKind>): Boolean = when (this) {
+internal fun RideMetric.isAvailable(sensorsInUse: Set<SensorKind>): Boolean = when (this) {
     // Cadence comes from a speed/cadence sensor or a power meter.
     RideMetric.CADENCE, RideMetric.AVG_CADENCE ->
         SensorKind.SPEED_CADENCE in sensorsInUse || SensorKind.POWER in sensorsInUse

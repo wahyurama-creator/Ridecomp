@@ -82,6 +82,7 @@ private fun blePermissions(): Array<String> = if (Build.VERSION.SDK_INT >= Build
 fun SensorsRoute(
     onOpenWatchGuide: () -> Unit,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
     tipContent: (@Composable () -> Unit)? = null,
     viewModel: SensorsViewModel = koinViewModel(),
 ) {
@@ -107,6 +108,7 @@ fun SensorsRoute(
         },
         onOpenWatchGuide = onOpenWatchGuide,
         modifier = modifier,
+        onBack = onBack,
         tipContent = tipContent,
     )
 }
@@ -120,11 +122,14 @@ fun SensorsScreen(
     onFixBlocker: (ScanBlocker) -> Unit,
     onOpenWatchGuide: () -> Unit,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
     tipContent: (@Composable () -> Unit)? = null,
 ) {
     ScreenScaffold(
         modifier = modifier,
         title = stringResource(R.string.sensors_title),
+        onBack = onBack,
+        backLabel = stringResource(R.string.sensors_back),
         banner = { SensorsBanner(state, onFixBlocker, onOpenWatchGuide) },
     ) {
         val isEmpty = state.saved.isEmpty() && state.discovered.isEmpty() && !state.isScanning

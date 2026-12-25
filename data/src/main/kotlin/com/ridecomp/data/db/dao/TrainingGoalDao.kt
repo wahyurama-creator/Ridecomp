@@ -14,7 +14,11 @@ interface TrainingGoalDao {
     @Query("SELECT * FROM ${DbNames.TABLE_TRAINING_GOALS} WHERE activity_profile_id = :activityProfileId")
     suspend fun get(activityProfileId: Long): TrainingGoalEntity?
 
-    @Query("SELECT * FROM ${DbNames.TABLE_TRAINING_GOALS} WHERE activity_profile_id = :activityProfileId")
+    /** The profile's own goal, else the one set last (T10.17). */
+    @Query(
+        "SELECT * FROM ${DbNames.TABLE_TRAINING_GOALS} " +
+            "ORDER BY activity_profile_id = :activityProfileId DESC, updated_at DESC LIMIT 1",
+    )
     fun observe(activityProfileId: Long): Flow<TrainingGoalEntity?>
 
     @Insert

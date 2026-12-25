@@ -86,6 +86,7 @@ object RideCompDimens {
     val zonePercentWidth = 44.dp
     val zoneDurationWidth = 60.dp
     val chartLabelGap = 6.dp
+    val chartBarRadius = 3.dp
     val iconTileSize = 40.dp
     val formatBadgeWidth = 44.dp
     val stepBadgeSize = 24.dp
@@ -99,10 +100,23 @@ object RideCompDimens {
     val routeSketchHeight = 180.dp
     val onboardingProgressHeight = 4.dp
 
-    /** Onboarding welcome (T10.12): the RideComp mark, the step icon circle and the sample ride card. */
-    val welcomeMarkSize = 56.dp
-    val stepIconCircle = 56.dp
-    val welcomeFeatureIcon = 40.dp
+    /** Icon of a riding level (T10.12). */
+    val levelIcon = 40.dp
+
+    /** Onboarding illustrations (D-265): the card width and heights they are drawn for; `ArtBox` scales them. */
+    val artWidth = 408.dp
+    val tourArtHeight = 380.dp
+    val setupArtHeight = 236.dp
+    val weekArtHeight = 262.dp
+    val tourRing = 210.dp
+    val tourRingStroke = 20.dp
+    val tourChartHeight = 190.dp
+    val weekChartHeight = 170.dp
+    val rulerHeight = 72.dp
+
+    /** Bars that stand for a riding level. */
+    val levelBarWidth = 9.dp
+    val levelBarStep = 9.dp
     val gpsWaitOuter = 200.dp
     val gpsWaitInner = 140.dp
     val emptyIllustrationWidth = 140.dp
@@ -125,6 +139,47 @@ object RideCompDimens {
 
     /** Thin progress bar, e.g. a bike part's wear (T7.3). */
     val progressBarHeight = 6.dp
+
+    /** Today's training on Home (T16.12). */
+    val progressRingSize = 96.dp
+    val progressRingStroke = 8.dp
+
+    /** Workout step bars (T23.2b). */
+    val workoutStripHeight = 28.dp
+    val workoutStripGap = 2.dp
+    val workoutStepBarWidth = 6.dp
+    val workoutStepBarHeight = 36.dp
+
+    /** Workout page of the ride screen (T23.3b): the target scale, and the height its data rows need. */
+    val workoutTargetScaleHeight = 10.dp
+    val workoutTargetMarkerWidth = 4.dp
+    val workoutOneDataRowMinHeight = 380.dp
+
+    /** Lower than this (short screen, two banners) only the step and its target fit. */
+    val workoutExtrasMinHeight = 250.dp
+    val workoutTwoDataRowsMinHeight = 460.dp
+
+    /** Lowest window with room for the workout strip above a full page, also under two banners (T23.3b). */
+    val workoutStripMinWindowHeight = 760.dp
+
+    /** Ghost on the ride screen (T29.1b): the strip above the pages, the markers and the height its data rows need. */
+    val ghostStripHeight = 44.dp
+    val ghostMarkerSize = 28.dp
+    val ghostMarkerInset = 4.dp
+    val riderMarkerSize = 16.dp
+
+    /** On a lower map (short screen with a banner) the label would hide the rider. */
+    val ghostLabelMinMapHeight = 160.dp
+    val ghostOneDataRowMinHeight = 340.dp
+    val ghostTwoDataRowsMinHeight = 430.dp
+
+    /** Time difference along the route between two rides (T29.2). */
+    val deltaChartHeight = 84.dp
+    val deltaDotRadius = 4.dp
+
+    /** Holding a dragged item this close to the edge scrolls the list, at most this far per second. */
+    val dragScrollEdge = 72.dp
+    val dragScrollPerSecond = 600.dp
 
     /** Label column of the zone bars ("Z1"…"Z5", Training tab). */
     val zoneLabelWidth = 28.dp

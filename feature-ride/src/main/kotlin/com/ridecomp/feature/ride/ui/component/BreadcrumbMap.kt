@@ -8,17 +8,26 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.ridecomp.core.engine.route.RoutePoint
 import com.ridecomp.feature.ride.R
+import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
+import com.ridecomp.ui.theme.RideCompColors
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import kotlin.math.cos
@@ -43,11 +52,14 @@ fun BreadcrumbMap(
     latDeg: Double?,
     lonDeg: Double?,
     modifier: Modifier = Modifier,
+    /** The ride being raced (T29.1b): a blue ghost on the line. */
+    ghost: RoutePoint? = null,
 ) {
     val colors = RideCompTheme.colors
+    val ghostIcon = painterResource(UiR.drawable.ic_ghost)
     val description = stringResource(R.string.breadcrumb_description)
     Box(modifier = modifier.background(colors.bg)) {
-        Canvas(modifier = Modifier.matchParentSize().semantics { contentDescription = description }) {
+        Canvas(modifier = Modifier.matchParentSize().clipToBounds().semantics { contentDescription = description }) {
             if (line.size < 2) return@Canvas
             val centerLat = latDeg ?: line.map { it.latDeg }.average()
             val centerLon = lonDeg ?: line.map { it.lonDeg }.average()
@@ -64,6 +76,7 @@ fun BreadcrumbMap(
             val (ridden, ahead) = line.splitPaths(distanceAlongM, toOffset)
             drawPath(ahead, color = colors.accent, style = stroke)
             drawPath(ridden, color = colors.textSecondary, style = stroke)
+            ghost?.let { drawGhost(toOffset(it.latDeg, it.lonDeg), ghostIcon, colors) }
             if (latDeg != null && lonDeg != null) {
                 drawCircle(
                     colors.danger,
@@ -78,6 +91,16 @@ fun BreadcrumbMap(
             color = colors.textSecondary,
             modifier = Modifier.align(Alignment.TopStart).padding(RideCompDimens.spacingS),
         )
+    }
+}
+
+private fun DrawScope.drawGhost(center: Offset, icon: Painter, colors: RideCompColors) {
+    val radius = RideCompDimens.ghostMarkerSize.toPx() / 2
+    drawCircle(colors.textPrimary, radius = radius, center = center)
+    drawCircle(colors.track, radius = radius - RideCompDimens.borderSelected.toPx(), center = center)
+    val iconSize = (radius - RideCompDimens.ghostMarkerInset.toPx()) * 2
+    translate(left = center.x - iconSize / 2, top = center.y - iconSize / 2) {
+        with(icon) { draw(Size(iconSize, iconSize), colorFilter = ColorFilter.tint(colors.bg)) }
     }
 }
 
@@ -120,6 +143,12 @@ private fun List<RoutePoint>.extentM(centerLat: Double, centerLon: Double, scale
 private fun BreadcrumbPreview() {
     val line = (0..20).map { RoutePoint(it * 0.0005, kotlin.math.sin(it / 3.0) * 0.001, null, it * 55.0) }
     RideCompPreview {
-        BreadcrumbMap(line = line.toImmutableList(), distanceAlongM = 500.0, latDeg = 0.0045, lonDeg = 0.0002)
+        BreadcrumbMap(
+            line = line.toImmutableList(),
+            distanceAlongM = 500.0,
+            latDeg = 0.0045,
+            lonDeg = 0.0002,
+            ghost = line[6],
+        )
     }
 }

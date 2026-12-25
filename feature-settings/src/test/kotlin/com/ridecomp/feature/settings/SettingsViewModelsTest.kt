@@ -14,15 +14,12 @@ import com.ridecomp.core.model.Surface
 import com.ridecomp.core.source.AppLanguageStore
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeGuideRepository
-import com.ridecomp.core.testing.FakeLocationSource
 import com.ridecomp.core.testing.FakeProfileRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
-import com.ridecomp.core.usecase.CompleteOnboardingUseCase
 import com.ridecomp.core.usecase.DismissTipUseCase
 import com.ridecomp.core.usecase.EstimateHrMaxUseCase
 import com.ridecomp.core.usecase.GetAppLanguageUseCase
 import com.ridecomp.core.usecase.ObserveAppThemeUseCase
-import com.ridecomp.core.usecase.ObserveGpsStatusUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
 import com.ridecomp.core.usecase.ObserveProfileUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
@@ -39,10 +36,6 @@ import com.ridecomp.feature.settings.viewmodel.GuideUiEvent
 import com.ridecomp.feature.settings.viewmodel.GuideViewModel
 import com.ridecomp.feature.settings.viewmodel.LanguageEffect
 import com.ridecomp.feature.settings.viewmodel.LanguageViewModel
-import com.ridecomp.feature.settings.viewmodel.OnboardingEffect
-import com.ridecomp.feature.settings.viewmodel.OnboardingStep
-import com.ridecomp.feature.settings.viewmodel.OnboardingUiEvent
-import com.ridecomp.feature.settings.viewmodel.OnboardingViewModel
 import com.ridecomp.feature.settings.viewmodel.ProfileEffect
 import com.ridecomp.feature.settings.viewmodel.ProfileUiEvent
 import com.ridecomp.feature.settings.viewmodel.ProfileViewModel
@@ -56,7 +49,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -167,9 +159,16 @@ class SettingsViewModelsTest {
 
         viewModel.onEvent(RideSettingsUiEvent.Screen(ScreenMode.ALWAYS_ON))
         viewModel.onEvent(RideSettingsUiEvent.DrinkInterval(null))
+        viewModel.onEvent(RideSettingsUiEvent.LongRide(16))
+        viewModel.onEvent(RideSettingsUiEvent.WeatherEnabled(true))
 
         assertEquals(
-            RideSettings(screenMode = ScreenMode.ALWAYS_ON, drinkIntervalMin = null),
+            RideSettings(
+                screenMode = ScreenMode.ALWAYS_ON,
+                drinkIntervalMin = null,
+                longRideHours = 16,
+                isWeatherEnabled = true,
+            ),
             repository.getRideSettings(),
         )
     }
@@ -187,73 +186,6 @@ class SettingsViewModelsTest {
         viewModel.onEvent(RideSettingsUiEvent.DrinkInterval(20))
         assertEquals(20, repository.getRideSettings().drinkIntervalMin)
         assertEquals(null, repository.getRideSettings().drinkIntervalKm)
-    }
-
-    @Test
-    fun `onboarding walks through the steps and completes`() = runTest {
-        val settings = FakeSettingsRepository()
-        val viewModel =
-            OnboardingViewModel(
-                CompleteOnboardingUseCase(settings),
-                ObserveGpsStatusUseCase(FakeLocationSource()),
-                SetRiderLevelUseCase(FakeGuideRepository()),
-            )
-
-        viewModel.onEvent(OnboardingUiEvent.Back)
-        assertEquals(OnboardingStep.WELCOME, viewModel.uiState.value)
-        repeat(6) { viewModel.onEvent(OnboardingUiEvent.Next) }
-        assertEquals(OnboardingStep.READY, viewModel.uiState.value)
-
-        viewModel.effects.test {
-            viewModel.onEvent(OnboardingUiEvent.Finished)
-            assertEquals(OnboardingEffect.Done, awaitItem())
-        }
-        assertTrue(settings.observeOnboardingDone().first())
-    }
-
-    @Test
-    fun `the level step stores the rider's experience and moves on`() = runTest {
-        val guide = FakeGuideRepository()
-        val viewModel = OnboardingViewModel(
-            CompleteOnboardingUseCase(FakeSettingsRepository()),
-            ObserveGpsStatusUseCase(FakeLocationSource()),
-            SetRiderLevelUseCase(guide),
-        )
-        repeat(3) { viewModel.onEvent(OnboardingUiEvent.Next) }
-        assertEquals(OnboardingStep.LEVEL, viewModel.uiState.value)
-
-        viewModel.onEvent(OnboardingUiEvent.ChooseLevel(RiderLevel.EXPERIENCED))
-        // A double tap must not skip the profile step.
-        viewModel.onEvent(OnboardingUiEvent.ChooseLevel(RiderLevel.EXPERIENCED))
-
-        assertEquals(OnboardingStep.PROFILE, viewModel.uiState.value)
-        assertEquals(RiderLevel.EXPERIENCED, guide.state.value.level)
-    }
-
-    @Test
-    fun `level, profile and bike can be skipped, permissions and language cannot`() = runTest {
-        val guide = FakeGuideRepository()
-        val viewModel = OnboardingViewModel(
-            CompleteOnboardingUseCase(FakeSettingsRepository()),
-            ObserveGpsStatusUseCase(FakeLocationSource()),
-            SetRiderLevelUseCase(guide),
-        )
-        repeat(2) { viewModel.onEvent(OnboardingUiEvent.Next) }
-        assertEquals(OnboardingStep.PERMISSIONS, viewModel.uiState.value)
-        viewModel.onEvent(OnboardingUiEvent.Skip)
-        assertEquals(OnboardingStep.PERMISSIONS, viewModel.uiState.value)
-
-        viewModel.onEvent(OnboardingUiEvent.Next)
-        repeat(3) { viewModel.onEvent(OnboardingUiEvent.Skip) }
-        assertEquals(OnboardingStep.READY, viewModel.uiState.value)
-        assertEquals(null, guide.state.value.level)
-        assertEquals(
-            listOf(OnboardingStep.LEVEL, OnboardingStep.PROFILE, OnboardingStep.BIKE),
-            OnboardingStep.entries.filter {
-                it.isSkippable
-            },
-        )
-        assertEquals(6, OnboardingStep.SETUP.size)
     }
 
     @Test

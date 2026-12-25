@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -32,24 +34,30 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ridecomp.core.engine.ghost.GhostPhase
 import com.ridecomp.core.engine.map.BackToStart
 import com.ridecomp.core.engine.recording.BatteryModePolicy
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.RideAction
 import com.ridecomp.core.engine.route.RoutePoint
+import com.ridecomp.core.engine.route.pointAt
 import com.ridecomp.core.engine.route.riddenUntil
 import com.ridecomp.core.engine.safety.IncidentAction
 import com.ridecomp.core.engine.safety.IncidentState
 import com.ridecomp.core.engine.sensors.TrainerState
+import com.ridecomp.core.engine.wayback.WayBack
 import com.ridecomp.core.model.BatteryMode
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.util.UnitFormatter
@@ -60,11 +68,15 @@ import com.ridecomp.feature.ride.model.MetricUnitLabels
 import com.ridecomp.feature.ride.model.RideMapView
 import com.ridecomp.feature.ride.model.RideMetric
 import com.ridecomp.feature.ride.model.RouteView
+import com.ridecomp.feature.ride.model.isLapOfWorkout
 import com.ridecomp.feature.ride.model.rideAction
 import com.ridecomp.feature.ride.model.withFallbacks
 import com.ridecomp.feature.ride.ui.component.BreadcrumbMap
 import com.ridecomp.feature.ride.ui.component.ClimbPage
 import com.ridecomp.feature.ride.ui.component.ErgPresets
+import com.ridecomp.feature.ride.ui.component.GhostMapLabel
+import com.ridecomp.feature.ride.ui.component.GhostPage
+import com.ridecomp.feature.ride.ui.component.GhostStrip
 import com.ridecomp.feature.ride.ui.component.IncidentAlertedBanner
 import com.ridecomp.feature.ride.ui.component.IncidentCountdown
 import com.ridecomp.feature.ride.ui.component.NextClimbInfo
@@ -80,6 +92,9 @@ import com.ridecomp.feature.ride.ui.component.SessionTargetBar
 import com.ridecomp.feature.ride.ui.component.SosButton
 import com.ridecomp.feature.ride.ui.component.TrainerAction
 import com.ridecomp.feature.ride.ui.component.TrainerBar
+import com.ridecomp.feature.ride.ui.component.WorkoutPage
+import com.ridecomp.feature.ride.ui.component.WorkoutStepBanner
+import com.ridecomp.feature.ride.ui.component.WorkoutStrip
 import com.ridecomp.feature.ride.ui.component.rememberMetricUnitLabels
 import com.ridecomp.feature.ride.viewmodel.RideEffect
 import com.ridecomp.feature.ride.viewmodel.RideViewModel
@@ -90,6 +105,7 @@ import com.ridecomp.ui.component.BigButton
 import com.ridecomp.ui.component.BigButtonSize
 import com.ridecomp.ui.component.BigButtonStyle
 import com.ridecomp.ui.component.ConfirmDialog
+import com.ridecomp.ui.component.DataFieldDefaults
 import com.ridecomp.ui.component.DataGrid
 import com.ridecomp.ui.component.IconSquareButton
 import com.ridecomp.ui.component.LineChart
@@ -123,6 +139,7 @@ fun RideRoute(
     val map by viewModel.map.collectAsStateWithLifecycle()
     val isBackToStart by viewModel.isBackToStart.collectAsStateWithLifecycle()
     val backToStart by viewModel.backToStart.collectAsStateWithLifecycle()
+    val wayBack by viewModel.wayBack.collectAsStateWithLifecycle()
     val trainer by viewModel.trainer.collectAsStateWithLifecycle()
     val ergPresets by viewModel.ergPresets.collectAsStateWithLifecycle()
     val route by viewModel.route.collectAsStateWithLifecycle()
@@ -142,6 +159,7 @@ fun RideRoute(
             current.status,
             current.reminder,
             current.lap?.number,
+            current.workout?.isEndingSoon,
             current.isIdlePromptVisible,
             // An incident wakes and keeps the screen on (countdown, 12-FEATURE-SPECS §5.3).
             current.incident,
@@ -155,7 +173,12 @@ fun RideRoute(
         onIncident = viewModel::onIncident,
         isSosAvailable = isSosAvailable,
         contactNames = contactNames,
-        map = map.copy(isBackToStart = isBackToStart, backToStart = backToStart),
+        map = map.copy(
+            isBackToStart = isBackToStart,
+            backToStart = backToStart,
+            // "Back to start" hides the route, so there is nothing to lead back to.
+            wayBack = wayBack.takeUnless { isBackToStart },
+        ),
         onToggleBackToStart = viewModel::toggleBackToStart,
         trainer = trainer,
         ergPresets = ergPresets,
@@ -193,6 +216,17 @@ fun RideScreen(
     ergPresets: ErgPresets? = null,
     onTrainer: (TrainerAction) -> Unit = {},
 ) {
+    // Every GPS ride has a map page (D-90); with a route it follows the route (T3.5).
+    val hasMapPage = route != null || live.value.isGpsEnabled
+    val workout = live.value.workout
+    val hasWorkout = workout != null
+    val hasGhost = live.value.ghost != null
+    val screens = remember(pages, hasMapPage, hasWorkout, hasGhost) {
+        ridePages(pages, hasMapPage, hasWorkout, hasGhost)
+    }
+    // Before every early return: a pause or an incident must not lose the rider's page.
+    val pagerState = rememberPagerState { screens.size }
+    FirstPageEffect(pagerState, screens)
     val incident = live.value.incident
     if (incident is IncidentState.Countdown) {
         IncidentCountdown(incident, live.value.nowMs, contactNames, onIncident, modifier)
@@ -211,25 +245,27 @@ fun RideScreen(
             }
             return@Column
         }
-        RideBanners(live.value, formatter, onAction)
-        LapDoneBanner(live.value, formatter)
-        GuidanceBanners(live.value, formatter)
-        live.value.target?.let { SessionTargetBar(it, formatter) }
+        val isWorkoutRunning = workout?.isFinished == false
+        // On every page but its own, the running workout stays in sight as a strip (T23.3b).
+        val hasStrip = isWorkoutRunning && isTallWindow()
+        val isWorkoutInSight = hasStrip || screens.getOrNull(pagerState.currentPage) == RidePage.Workout
+        LiveBanners(live.value, formatter, labels, onAction, isWorkoutInSight, map.wayBack)
         if (trainer.isConnected) TrainerBar(trainer, ergPresets, onTrainer)
-        // Every GPS ride has a map page (D-90); with a route it follows the route (T3.5).
-        val hasMapPage = route != null || live.value.isGpsEnabled
-        val screens = remember(pages, hasMapPage) { ridePages(pages, hasMapPage) }
-        val pagerState = rememberPagerState { screens.size }
+        // Back from a pause that came in mid-swipe: straighten the page.
+        LaunchedEffect(pagerState) { pagerState.scrollToPage(pagerState.currentPage) }
         HorizontalPager(
             state = pagerState,
+            key = screens::pageKey,
             modifier = Modifier.weight(1f).pointerInput(Unit) {
                 detectTapGestures(onDoubleTap = { isStatusBarVisible = !isStatusBarVisible })
             },
         ) { index ->
-            when (val screen = screens[index]) {
-                RidePage.Navigation -> NavigationPage(route, map, live, formatter, labels, onToggleBackToStart)
-                is RidePage.Data ->
-                    DataPageContent(screen.page, live, formatter, labels, route, isMain = screen.page == pages.first())
+            Column(modifier = Modifier.fillMaxSize()) {
+                val page = screens[index]
+                PageStrips(page, live.value, formatter, hasWorkoutStrip = hasStrip && page != RidePage.Workout)
+                RidePageContent(page, live, formatter, labels, route, isMain = index == mainIndex(screens)) {
+                    NavigationPage(route, map, live, formatter, labels, onToggleBackToStart)
+                }
             }
         }
         if (screens.size > 1) {
@@ -239,26 +275,125 @@ fun RideScreen(
                 description = stringResource(R.string.ride_page_indicator, pagerState.currentPage + 1, screens.size),
             )
         }
-        RideControlBar(status, onAction)
+        RideControlBar(status, onAction, isSkippingStep = isWorkoutRunning)
     }
 }
+
+/** The running workout and the ghost in one line each, on the pages that are not their own. */
+@Composable
+private fun PageStrips(page: RidePage, live: LiveRide, formatter: UnitFormatter, hasWorkoutStrip: Boolean) {
+    if (hasWorkoutStrip) live.workout?.let { WorkoutStrip(it, formatter) }
+    live.ghost?.takeIf { page.showsGhostStrip(hasWorkoutStrip, isTallWindow()) }?.let { GhostStrip(it, formatter) }
+}
+
+/** Everything that may show up above the pages. */
+@Composable
+private fun LiveBanners(
+    live: LiveRide,
+    formatter: UnitFormatter,
+    labels: MetricUnitLabels,
+    onAction: (RideAction) -> Unit,
+    isWorkoutInSight: Boolean,
+    wayBack: WayBack?,
+) {
+    RideBanners(live, formatter, onAction)
+    LapDoneBanner(live, formatter, isWorkoutInSight)
+    WorkoutStepBanner(live, formatter, labels)
+    GuidanceBanners(live, wayBack, formatter)
+    live.target?.let { SessionTargetBar(it, formatter) }
+}
+
+@Composable
+private fun RidePageContent(
+    page: RidePage,
+    live: State<LiveRide>,
+    formatter: UnitFormatter,
+    labels: MetricUnitLabels,
+    route: RouteView?,
+    isMain: Boolean,
+    navigation: @Composable () -> Unit,
+) {
+    when (page) {
+        RidePage.Workout -> WorkoutPage(live, formatter, labels)
+        RidePage.Ghost -> GhostPage(live, formatter, labels)
+        RidePage.Navigation -> navigation()
+        is RidePage.Data -> DataPageContent(page.page, live, formatter, labels, route, isMain)
+    }
+}
+
+/**
+ * Room for the workout strip above a full page. By the window, not the page: a banner makes the page lower, and
+ * the strip must not vanish while a step ends.
+ */
+@Composable
+private fun isTallWindow(): Boolean = with(LocalDensity.current) {
+    LocalWindowInfo.current.containerSize.height.toDp() >= RideCompDimens.workoutStripMinWindowHeight
+}
+
+/** The first data page: the one a live segment replaces. */
+private fun mainIndex(pages: List<RidePage>): Int = pages.indexOfFirst { it is RidePage.Data }
 
 /** A swipeable page of the ride screen. */
 private sealed interface RidePage {
     data class Data(val page: DataPage) : RidePage
 
     data object Navigation : RidePage
+
+    data object Workout : RidePage
+
+    data object Ghost : RidePage
 }
 
 /**
- * Page order Utama · Peta · Tanjakan · Lap (13-UI-SCREENS §2 PageIndicator, 02-DESIGN §3.4): the map
- * page comes second, after the first data page.
+ * The map has room for the ghost strip on every screen; a page of fields only on a tall one, and for one strip:
+ * there the workout goes first (D-229).
  */
-private fun ridePages(pages: List<DataPage>, hasMapPage: Boolean): List<RidePage> {
-    val data = pages.map { RidePage.Data(it) }
-    if (!hasMapPage) return data
-    return data.take(1) + RidePage.Navigation + data.drop(1)
+private fun RidePage.showsGhostStrip(hasWorkoutStrip: Boolean, isTall: Boolean): Boolean = when (this) {
+    RidePage.Navigation -> true
+    is RidePage.Data -> isTall && !hasWorkoutStrip
+    RidePage.Ghost, RidePage.Workout -> false
 }
+
+/**
+ * The ghost is read after the start, so its page arrives in front of the others. The pager's keys keep a rider who
+ * has turned to another page there, also in the middle of a swipe; whoever is on the first page gets the new first one.
+ */
+@Composable
+private fun FirstPageEffect(pagerState: PagerState, screens: List<RidePage>) {
+    val wasFirst = remember(screens) { Snapshot.withoutReadObservation { pagerState.currentPage == 0 } }
+    LaunchedEffect(screens) {
+        if (wasFirst) pagerState.scrollToPage(0)
+    }
+}
+
+/** Data pages count by their place among each other: two of them may have the same fields. */
+private fun List<RidePage>.pageKey(index: Int): String = when (this[index]) {
+    is RidePage.Data -> DATA_PAGE_KEY + take(index).count { it is RidePage.Data }
+    RidePage.Ghost -> "ghost"
+    RidePage.Navigation -> "map"
+    RidePage.Workout -> "workout"
+}
+
+private const val DATA_PAGE_KEY = "data"
+
+/**
+ * Page order Utama · Peta · Tanjakan · Lap (13-UI-SCREENS §2 PageIndicator, 02-DESIGN §3.4): the map
+ * page comes after the first data page. A workout leads: its page opens first (T23.3b), then the ghost (T29.1b).
+ */
+private fun ridePages(
+    pages: List<DataPage>,
+    hasMapPage: Boolean,
+    hasWorkout: Boolean,
+    hasGhost: Boolean,
+): List<RidePage> = buildList {
+    addAll(pages.map { RidePage.Data(it) })
+    if (hasMapPage) add(MAP_PAGE_INDEX.coerceAtMost(size), RidePage.Navigation)
+    if (hasGhost) add(0, RidePage.Ghost)
+    if (hasWorkout) add(0, RidePage.Workout)
+}
+
+/** Place of the map page among the data pages. */
+private const val MAP_PAGE_INDEX = 1
 
 @Composable
 private fun DataPageContent(
@@ -292,6 +427,7 @@ private fun DataPageContent(
             count = metrics.size,
             isFirstFullWidth = page.isFirstFullWidth,
             firstRowWeight = HERO_ROW_WEIGHT,
+            minRowHeight = DataFieldDefaults.minHeight,
             modifier = Modifier.weight(1f),
         ) { index, cellModifier ->
             RideField(
@@ -334,10 +470,13 @@ private fun NavigationPage(
     // Battery saver turns the tile map into the breadcrumb (13-UI-SCREENS #14, 12-FEATURE-SPECS §3).
     val isTileMap = map.hasMap && current.batteryMode == BatteryMode.NORMAL
     val followsRoute = route != null && !map.isBackToStart
+    val racing = current.ghost?.takeIf { followsRoute && it.phase == GhostPhase.RACING }
+    val ghost = racing?.ghostAlongM?.let { route?.line?.pointAt(it) }
     Column(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            val hasLabelRoom = maxHeight >= RideCompDimens.ghostLabelMinMapHeight
             if (isTileMap) {
-                RideMap(route.takeIf { followsRoute }, map, live, Modifier.fillMaxSize())
+                RideMap(route.takeIf { followsRoute }, map, live, ghost, Modifier.fillMaxSize())
             } else {
                 BreadcrumbMap(
                     line = if (followsRoute) route.line else map.trail,
@@ -346,13 +485,20 @@ private fun NavigationPage(
                     latDeg = current.latDeg,
                     lonDeg = current.lonDeg,
                     modifier = Modifier.fillMaxSize(),
+                    ghost = ghost,
                 )
             }
-            BackToStartButton(
-                isOn = map.isBackToStart,
-                onClick = onToggleBackToStart,
-                modifier = Modifier.align(Alignment.TopStart).padding(RideCompDimens.spacingSm),
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(RideCompDimens.spacingSm),
+                horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+            ) {
+                BackToStartButton(isOn = map.isBackToStart, onClick = onToggleBackToStart)
+                racing?.takeIf { hasLabelRoom }?.let {
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopEnd) {
+                        GhostMapLabel(it, formatter)
+                    }
+                }
+            }
         }
         if (map.isBackToStart) {
             BackToStartBar(map.backToStart, formatter)
@@ -385,7 +531,13 @@ private fun NavigationPage(
  * route the line ridden so far; position, north-up. Panning stops following; "follow" brings it back.
  */
 @Composable
-private fun RideMap(route: RouteView?, map: RideMapView, live: State<LiveRide>, modifier: Modifier) {
+private fun RideMap(
+    route: RouteView?,
+    map: RideMapView,
+    live: State<LiveRide>,
+    ghost: RoutePoint?,
+    modifier: Modifier,
+) {
     var isFollowing by rememberSaveable { mutableStateOf(true) }
     // Back to start (T7.2): the ridden line becomes the way back, in accent, with the start marked.
     val line = remember(route, map.isBackToStart, map.trail) {
@@ -398,6 +550,9 @@ private fun RideMap(route: RouteView?, map: RideMapView, live: State<LiveRide>, 
             route != null -> route.line.riddenUntil(along ?: 0.0).toMapPoints()
             else -> map.trail.toMapPoints()
         }
+    }
+    val wayBack = remember(map.wayBack) {
+        map.wayBack?.points.orEmpty().map { MapPoint(it.latDeg, it.lonDeg) }.toImmutableList()
     }
     val start = map.backToStart?.start?.let { MapPoint(it.latDeg, it.lonDeg) }
     val lat = live.value.latDeg
@@ -414,6 +569,8 @@ private fun RideMap(route: RouteView?, map: RideMapView, live: State<LiveRide>, 
             isFollowing = isFollowing,
             onUserMoved = { isFollowing = false },
             marker = start.takeIf { map.isBackToStart },
+            ghost = ghost?.let { MapPoint(it.latDeg, it.lonDeg) },
+            wayBack = wayBack,
             description = stringResource(R.string.breadcrumb_description),
             modifier = Modifier.fillMaxSize(),
             // Side drags pan the map; the pages still turn with a swipe on the fields below it.
@@ -535,14 +692,21 @@ private fun RouteProfile(route: RouteView, live: State<LiveRide>) {
 
 /**
  * "Lap 1 done · 2:04 · 0.72 km" for the first seconds of the next lap: the LAP button (or an auto lap) gets
- * a visible answer on every page, not only on the lap page (novice test, D-86).
+ * a visible answer on every page, not only on the lap page (novice test, D-86). A step of a workout that is
+ * in sight ([isWorkoutInSight]) needs none; its last step tells that the workout is done.
  */
 @Composable
-private fun LapDoneBanner(live: LiveRide, formatter: UnitFormatter) {
+private fun LapDoneBanner(live: LiveRide, formatter: UnitFormatter, isWorkoutInSight: Boolean) {
     val lap = live.lap?.takeIf { it.elapsedMs <= LAP_BANNER_MS } ?: return
+    val number = lap.number - 1
     val previousMs = lap.previousLapMs
     val previousM = lap.previousLapDistanceM
-    if (previousMs != null && previousM != null) LapDoneMessage(lap.number - 1, previousMs, previousM, formatter)
+    when {
+        previousMs == null || previousM == null || (isWorkoutInSight && live.isLapOfWorkout(number)) -> Unit
+        live.workout?.stepCount == number ->
+            AlertBanner(message = stringResource(R.string.ride_workout_done), severity = AlertSeverity.OK)
+        else -> LapDoneMessage(number, previousMs, previousM, formatter)
+    }
 }
 
 @Composable
@@ -563,16 +727,21 @@ private const val LAP_BANNER_MS = 4_000L
 
 /** Off route, turn and climb (route) and live segment banners. */
 @Composable
-private fun GuidanceBanners(live: LiveRide, formatter: UnitFormatter) {
-    live.route?.takeIf { it.isOffRoute }?.let { OffRouteBanner(it.distanceFromRouteM, formatter) }
+private fun GuidanceBanners(live: LiveRide, wayBack: WayBack?, formatter: UnitFormatter) {
+    live.route?.takeIf { it.isOffRoute }?.let { OffRouteBanner(it.distanceFromRouteM, wayBack, formatter) }
     live.route?.let { RouteGuidanceBanners(it, formatter) }
     live.segment?.let { SegmentBanners(it, formatter) }
 }
 
 @Composable
-private fun OffRouteBanner(distanceM: Double, formatter: UnitFormatter) {
+private fun OffRouteBanner(distanceM: Double, wayBack: WayBack?, formatter: UnitFormatter) {
+    val offRoute = stringResource(R.string.ride_off_route, formatter.distance(distanceM), formatter.distanceUnit)
+    val followLine = wayBack?.let {
+        stringResource(R.string.ride_way_back, formatter.distance(it.distanceM), formatter.distanceUnit)
+    }
     AlertBanner(
-        message = stringResource(R.string.ride_off_route, formatter.distance(distanceM), formatter.distanceUnit),
+        message = followLine ?: offRoute,
+        title = offRoute.takeIf { followLine != null },
         severity = AlertSeverity.DANGER,
     )
 }
@@ -602,15 +771,18 @@ private fun LapHeader(live: State<LiveRide>, formatter: UnitFormatter) {
             modifier = Modifier.weight(1f),
         )
         Text(
-            text =
-            lap.autoLapM?.let {
-                stringResource(R.string.ride_lap_auto, formatter.distance(it), formatter.distanceUnit)
-            }
-                ?: stringResource(R.string.ride_lap_manual),
+            text = lapRule(live.value, lap.autoLapM, formatter),
             style = RideCompTheme.typography.caption,
             color = RideCompTheme.colors.textSecondary,
         )
     }
+}
+
+@Composable
+private fun lapRule(live: LiveRide, autoLapM: Double?, formatter: UnitFormatter): String = when {
+    live.workout?.isFinished == false -> stringResource(R.string.ride_lap_workout)
+    autoLapM != null -> stringResource(R.string.ride_lap_auto, formatter.distance(autoLapM), formatter.distanceUnit)
+    else -> stringResource(R.string.ride_lap_manual)
 }
 
 /** Previous lap vs the running lap's projection (13-UI-SCREENS #25); projection for distance auto-laps only. */

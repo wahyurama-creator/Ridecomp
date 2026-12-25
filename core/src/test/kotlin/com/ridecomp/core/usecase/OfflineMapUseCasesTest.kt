@@ -2,6 +2,7 @@ package com.ridecomp.core.usecase
 
 import com.ridecomp.core.engine.map.MapImportError
 import com.ridecomp.core.engine.map.OfflineMapLimit
+import com.ridecomp.core.testing.FakeElevationPackRepository
 import com.ridecomp.core.testing.FakeOfflineMapRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.util.Outcome
@@ -19,7 +20,13 @@ class OfflineMapUseCasesTest {
     fun `the document name becomes a safe file name`() = runTest {
         repository.names["content://a"] = "../Jawa Tengah (2026).pmtiles"
 
-        val map = (ImportOfflineMapUseCase(repository, settings)("content://a", "map") as Outcome.Success).value
+        val map = (
+            ImportOfflineMapUseCase(
+                repository,
+                FakeElevationPackRepository(),
+                settings,
+            )("content://a", "map") as Outcome.Success
+            ).value
 
         assertEquals("Jawa_Tengah__2026", map.name)
         assertEquals(listOf(map), ObserveOfflineMapsUseCase(repository)().first())
@@ -32,6 +39,7 @@ class OfflineMapUseCasesTest {
         val map = (
             ImportOfflineMapUseCase(
                 repository,
+                FakeElevationPackRepository(),
                 settings,
             )("content://b", "Peta offline") as Outcome.Success
             ).value
@@ -43,7 +51,7 @@ class OfflineMapUseCasesTest {
 
     @Test
     fun `imports stay within the total offline map limit, a same-name map is replaced`() = runTest {
-        val import = ImportOfflineMapUseCase(repository, settings)
+        val import = ImportOfflineMapUseCase(repository, FakeElevationPackRepository(), settings)
         repository.importSize = 400_000_000L
         assertTrue(import("content://a", "jateng") is Outcome.Success)
         assertTrue(import("content://b", "jatim") is Outcome.Success)

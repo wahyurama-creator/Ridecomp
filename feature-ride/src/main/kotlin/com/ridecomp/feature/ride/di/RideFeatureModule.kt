@@ -14,10 +14,12 @@ import com.ridecomp.feature.ride.viewmodel.HomeTrainingUseCases
 import com.ridecomp.feature.ride.viewmodel.HomeUpdateUseCases
 import com.ridecomp.feature.ride.viewmodel.HomeUseCases
 import com.ridecomp.feature.ride.viewmodel.HomeViewModel
+import com.ridecomp.feature.ride.viewmodel.PreRideArgs
 import com.ridecomp.feature.ride.viewmodel.PreRideBikeUseCases
 import com.ridecomp.feature.ride.viewmodel.PreRideOptionUseCases
 import com.ridecomp.feature.ride.viewmodel.PreRideUseCases
 import com.ridecomp.feature.ride.viewmodel.PreRideViewModel
+import com.ridecomp.feature.ride.viewmodel.PreRideWorkoutUseCases
 import com.ridecomp.feature.ride.viewmodel.RideMapUseCases
 import com.ridecomp.feature.ride.viewmodel.RideTrainerUseCases
 import com.ridecomp.feature.ride.viewmodel.RideUseCases
@@ -30,16 +32,17 @@ import org.koin.dsl.module
 val rideFeatureModule = module {
     factory { HomeDeviceUseCases(get(), get(), get()) }
     factory { HomeUpdateUseCases(get(), get(), get()) }
-    factory { HomeMapUseCases(get(), get(), get()) }
-    factory { HomeTrainingUseCases(get(), get(), get()) }
+    factory { HomeMapUseCases(get(), get()) }
+    factory { HomeTrainingUseCases(get(), get(), get(), get()) }
     factory { HomeUseCases(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { HomeViewModel(get()) }
-    factory { PreRideOptionUseCases(get(), get(), get(), get(), get()) }
+    factory { PreRideOptionUseCases(get(), get(), get(), get(), get(), get()) }
     factory { PreRideBikeUseCases(get(), get(), get(), get()) }
-    factory { PreRideUseCases(get(), get(), get(), get(), get(), get()) }
-    viewModel { params -> PreRideViewModel(params.getOrNull(), get()) }
+    factory { PreRideWorkoutUseCases(get(), get()) }
+    factory { PreRideUseCases(get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { params -> PreRideViewModel(params.getOrNull() ?: PreRideArgs(), get(), get(), get()) }
     factory { RideUseCases(get(), get(), get(), get(), get(), get(), get(), get()) }
-    factory { RideMapUseCases(get(), get()) }
+    factory { RideMapUseCases(get(), get(), get()) }
     factory { RideTrainerUseCases(get(), get(), get()) }
     viewModel { RideViewModel(get(), get(), get(), get()) }
     viewModel { SummaryViewModel(get(), get(), get(), get(), get()) }

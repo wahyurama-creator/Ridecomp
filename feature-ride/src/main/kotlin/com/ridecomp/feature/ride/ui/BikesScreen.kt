@@ -200,34 +200,6 @@ fun BikeEditorRoute(
     }
 }
 
-/**
- * The first bike during onboarding (D-89): the bike created with the app, filled in here. Shown by the
- * onboarding of :feature-settings through the app's navigation, which keeps the features independent.
- */
-@Composable
-fun OnboardingBikeForm(
-    header: @Composable () -> Unit,
-    onSaved: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: BikeEditorViewModel = koinViewModel(key = BikeTarget.First.toString()) {
-        parametersOf(BikeTarget.First)
-    },
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ObserveEffects(viewModel.effects) { effect ->
-        when (effect) {
-            BikeEditorEffect.Done -> onSaved()
-        }
-    }
-    BikeForm(
-        state = state,
-        onEvent = viewModel::onEvent,
-        saveLabel = stringResource(R.string.bike_save_next),
-        header = header,
-        modifier = modifier,
-    )
-}
-
 /** Stateless, scrollable bike form: name, type, weight, wheel size. */
 @Composable
 fun BikeForm(
@@ -235,12 +207,9 @@ fun BikeForm(
     onEvent: (BikeEditorUiEvent) -> Unit,
     saveLabel: String,
     modifier: Modifier = Modifier,
-    header: @Composable () -> Unit = {},
-    /** Opens a part (null = new); null hides the parts, e.g. during onboarding (T7.3). */
+    /** Opens a part (null = new); null hides the parts (T7.3). */
     onOpenComponent: ((Long?) -> Unit)? = null,
 ) {
-    val error = stringResource(R.string.bike_error_invalid)
-    fun errorOf(field: BikeField) = error.takeIf { field in state.invalidFields }
     // The save button stays at the bottom: on a small phone it was below the tyre sizes (release test).
     Column(modifier = modifier.fillMaxSize()) {
         Column(
@@ -254,7 +223,7 @@ fun BikeForm(
                 ),
             verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap),
         ) {
-            BikeFields(state, onEvent, header, onOpenComponent, ::errorOf)
+            BikeFields(state, onEvent, onOpenComponent)
         }
         BigButton(
             text = saveLabel,
@@ -276,17 +245,47 @@ fun BikeForm(
 private fun BikeFields(
     state: BikeEditorUiState,
     onEvent: (BikeEditorUiEvent) -> Unit,
-    header: @Composable () -> Unit,
     onOpenComponent: ((Long?) -> Unit)?,
-    errorOf: (BikeField) -> String?,
 ) {
-    header()
     RideCompTextField(
         label = stringResource(R.string.bike_name),
         value = state.name,
         onValueChange = { onEvent(BikeEditorUiEvent.NameChanged(it.take(BikeLimits.NAME_MAX_LENGTH))) },
     )
     BikeTypeChoice(state, onEvent)
+    BikeNumbers(state, onEvent)
+    if (onOpenComponent != null && !state.isNew && state.isLoaded) {
+        ComponentsSection(
+            components = state.components,
+            bikeDistanceM = state.bikeDistanceM,
+            onOpen = onOpenComponent,
+            onReplace = { id -> onEvent(BikeEditorUiEvent.AskReplaceComponent(id)) },
+        )
+    }
+    if (state.replaceAskedId != null) {
+        ConfirmDialog(
+            title = stringResource(R.string.component_replaced),
+            message = stringResource(R.string.component_replace_confirm),
+            confirmLabel = stringResource(R.string.component_replaced),
+            dismissLabel = stringResource(R.string.data_pages_cancel),
+            onConfirm = { onEvent(BikeEditorUiEvent.ConfirmReplaceComponent) },
+            onDismiss = { onEvent(BikeEditorUiEvent.DismissReplaceComponent) },
+        )
+    }
+    if (state.canDelete) {
+        BigButton(
+            text = stringResource(R.string.bike_delete),
+            onClick = { onEvent(BikeEditorUiEvent.AskDelete) },
+            style = BigButtonStyle.TEXT,
+        )
+    }
+}
+
+/** Weight and wheel size, with the common tyre sizes; also in the onboarding step. */
+@Composable
+internal fun BikeNumbers(state: BikeEditorUiState, onEvent: (BikeEditorUiEvent) -> Unit) {
+    val error = stringResource(R.string.bike_error_invalid)
+    fun errorOf(field: BikeField) = error.takeIf { field in state.invalidFields }
     Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
         RideCompTextField(
             label = stringResource(R.string.bike_weight),
@@ -315,31 +314,6 @@ private fun BikeFields(
         horizontalPadding = RideCompDimens.none,
         columns = WHEEL_COLUMNS,
     )
-    if (onOpenComponent != null && !state.isNew && state.isLoaded) {
-        ComponentsSection(
-            components = state.components,
-            bikeDistanceM = state.bikeDistanceM,
-            onOpen = onOpenComponent,
-            onReplace = { id -> onEvent(BikeEditorUiEvent.AskReplaceComponent(id)) },
-        )
-    }
-    if (state.replaceAskedId != null) {
-        ConfirmDialog(
-            title = stringResource(R.string.component_replaced),
-            message = stringResource(R.string.component_replace_confirm),
-            confirmLabel = stringResource(R.string.component_replaced),
-            dismissLabel = stringResource(R.string.data_pages_cancel),
-            onConfirm = { onEvent(BikeEditorUiEvent.ConfirmReplaceComponent) },
-            onDismiss = { onEvent(BikeEditorUiEvent.DismissReplaceComponent) },
-        )
-    }
-    if (state.canDelete) {
-        BigButton(
-            text = stringResource(R.string.bike_delete),
-            onClick = { onEvent(BikeEditorUiEvent.AskDelete) },
-            style = BigButtonStyle.TEXT,
-        )
-    }
 }
 
 @Composable

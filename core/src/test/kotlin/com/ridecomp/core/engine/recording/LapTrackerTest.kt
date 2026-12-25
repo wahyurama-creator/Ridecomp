@@ -1,6 +1,7 @@
 package com.ridecomp.core.engine.recording
 
 import com.ridecomp.core.model.LapTrigger
+import com.ridecomp.core.model.RideSample
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -10,6 +11,42 @@ private fun progress(tSec: Long, distanceM: Double, movingSec: Long = tSec, asce
     RideProgress(timeMs = tSec * 1_000, distanceM = distanceM, movingMs = movingSec * 1_000, ascentM = ascentM)
 
 class LapTrackerTest {
+    @Test
+    fun `moving seconds of the laps add up to the ride clock`() {
+        val tracker = LapTracker()
+        tracker.start(RideProgress(0, 0.0, 0, 0.0))
+
+        val laps = (1..20).mapNotNull { tracker.manualLap(RideProgress(it * 1_500L, it * 10.0, it * 1_500L, 0.0)) }
+
+        assertEquals(30L, laps.sumOf { it.movingS })
+    }
+
+    @Test
+    fun `moving time taken back by auto pause never makes a lap negative`() {
+        val tracker = LapTracker()
+        tracker.start(RideProgress(0, 0.0, 0, 0.0))
+        tracker.manualLap(RideProgress(10_000, 80.0, 10_000, 0.0))
+
+        val corrected = tracker.rewindTo(7_000)
+
+        // The lap before it loses the standing seconds, so both still add up to the ride clock.
+        assertEquals(0 to 7L, corrected?.let { it.index to it.movingS })
+        assertNull(tracker.rewindTo(7_000))
+        assertEquals(0L, tracker.status(RideProgress(13_000, 80.0, 7_000, 0.0))?.movingMs)
+        // The seconds ridden after the pause count from the first one.
+        assertEquals(2L, tracker.manualLap(RideProgress(20_000, 96.0, 9_000, 0.0))?.movingS)
+    }
+
+    @Test
+    fun `replayed seconds bring back the max speed of the running lap`() {
+        val tracker = LapTracker()
+        tracker.start(RideProgress(0, 0.0, 0, 0.0))
+        tracker.replaySecond(RideSample(timeMs = 1_000, speedMps = 12.0))
+        tracker.replaySecond(RideSample(timeMs = 2_000, speedMps = 9.0))
+
+        assertEquals(12.0, tracker.finish(RideProgress(2_000, 21.0, 2_000, 0.0))?.maxSpeedMps)
+    }
+
     @Test
     fun `manual lap closes the running lap with averages`() {
         val tracker = LapTracker()

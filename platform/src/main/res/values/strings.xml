@@ -79,6 +79,28 @@
     <string name="voice_drink">Time to drink</string>
     <string name="voice_eat">Time to eat</string>
     <string name="voice_light">Turn your lights on</string>
+    <string name="voice_rain">Rain is likely soon</string>
     <string name="voice_too_hard">Too hard for zone %1$d. Ease off a little.</string>
     <string name="voice_session_done">Session done. Well ridden!</string>
+    <string name="voice_workout_soon">In %1$s: %2$s</string>
+    <string name="voice_workout_soon_done">Workout ends in %1$s</string>
+    <string name="voice_workout_done">Workout done. Well ridden!</string>
+    <!-- 1: step, 2: length -->
+    <string name="voice_step">%1$s, %2$s</string>
+    <plurals name="voice_step_meters">
+        <item quantity="one">%1$d meter</item>
+        <item quantity="other">%1$d meters</item>
+    </plurals>
+    <plurals name="voice_step_kilometers">
+        <item quantity="one">%1$s kilometer</item>
+        <item quantity="other">%1$s kilometers</item>
+    </plurals>
+    <plurals name="voice_step_miles">
+        <item quantity="one">%1$s mile</item>
+        <item quantity="other">%1$s miles</item>
+    </plurals>
+    <string name="voice_step_warmup">Warm-up</string>
+    <string name="voice_step_work">Work</string>
+    <string name="voice_step_recovery">Recovery</string>
+    <string name="voice_step_cooldown">Cool-down</string>
 </resources>

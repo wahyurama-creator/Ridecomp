@@ -18,16 +18,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,11 +38,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.config.WeatherConfig
 import com.ridecomp.core.engine.training.ComplianceStatus
 import com.ridecomp.core.engine.training.DailyPlan
 import com.ridecomp.core.engine.training.DailyTraining
 import com.ridecomp.core.engine.training.LoadMethod
 import com.ridecomp.core.engine.training.PlanReason
+import com.ridecomp.core.engine.training.RainAdvice
 import com.ridecomp.core.engine.training.ReviewInsight
 import com.ridecomp.core.engine.training.TrainingConfig
 import com.ridecomp.core.engine.training.TrainingDayReview
@@ -69,6 +65,7 @@ import com.ridecomp.ui.component.Badge
 import com.ridecomp.ui.component.BadgeTone
 import com.ridecomp.ui.component.ChartSeries
 import com.ridecomp.ui.component.EmptyState
+import com.ridecomp.ui.component.FutureDatePicker
 import com.ridecomp.ui.component.IconTile
 import com.ridecomp.ui.component.LineStyle
 import com.ridecomp.ui.component.ListCard
@@ -82,13 +79,15 @@ import com.ridecomp.ui.component.StatItem
 import com.ridecomp.ui.component.SwitchRow
 import com.ridecomp.ui.component.TrendChart
 import com.ridecomp.ui.component.ValueTone
+import com.ridecomp.ui.component.WeatherRow
+import com.ridecomp.ui.component.WeatherSourceLink
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompColors
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
+import com.ridecomp.ui.util.clockTime
 import java.time.LocalDate
-import java.time.ZoneOffset
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -100,14 +99,18 @@ fun TrainingRoute(
     modifier: Modifier = Modifier,
     onOpenPlans: () -> Unit = {},
     onOpenPlan: (PlanRef) -> Unit = {},
+    onOpenWorkouts: () -> Unit = {},
     viewModel: TrainingViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val rainAdvice by viewModel.rainAdvice.collectAsStateWithLifecycle()
     TrainingContent(
         state = state,
+        rainAdvice = rainAdvice,
         modifier = modifier,
         onOpenPlans = onOpenPlans,
         onOpenPlan = onOpenPlan,
+        onOpenWorkouts = onOpenWorkouts,
         onSetGoal = { goal, eventDateEpochMs -> viewModel.onEvent(TrainingUiEvent.SetGoal(goal, eventDateEpochMs)) },
         onSetReminder = { isEnabled, hour, minute ->
             viewModel.onEvent(TrainingUiEvent.SetReminder(isEnabled, hour, minute))
@@ -120,8 +123,10 @@ fun TrainingRoute(
 fun TrainingContent(
     state: TrainingUiState,
     modifier: Modifier = Modifier,
+    rainAdvice: RainAdvice? = null,
     onOpenPlans: () -> Unit = {},
     onOpenPlan: (PlanRef) -> Unit = {},
+    onOpenWorkouts: () -> Unit = {},
     onSetGoal: (TrainingGoalType, Long?) -> Unit = { _, _ -> },
     onSetReminder: (Boolean, Int, Int) -> Unit = { _, _, _ -> },
 ) {
@@ -145,6 +150,7 @@ fun TrainingContent(
             )
         } else {
             TodayHeroCard(state.todayPlan)
+            rainAdvice?.let { RainAdviceCard(it) }
             if (state.tomorrowPlan != null || state.review != null) {
                 ListCard {
                     state.tomorrowPlan?.let { TomorrowRow(it, formatter, hasDivider = state.review != null) }
@@ -166,6 +172,7 @@ fun TrainingContent(
             ReminderRows(state.reminder, onSetReminder)
         }
         PlanCard(state.activePlan, onOpenPlans, onOpenPlan)
+        WorkoutsEntryCard(onOpenWorkouts)
         val overview = state.overview
         if (overview == null || !state.hasLoad) {
             TrainingLoadEmptyNotice(stringResource(R.string.training_empty))
@@ -252,6 +259,31 @@ private fun TodayHeroCard(plan: DailyPlan?) {
         }
     }
 }
+
+/** Likely rain and what to do about today's ride (T26.3, mockup A1–A3). */
+@Composable
+private fun RainAdviceCard(advice: RainAdvice) {
+    Column {
+        when (advice) {
+            is RainAdvice.LeaveBy -> RainRow(
+                stringResource(UiR.string.weather_rain_at, clockTime(advice.rainAtMs)),
+                stringResource(R.string.training_rain_leave_by, clockTime(advice.leaveByMs)),
+            )
+            is RainAdvice.TooLate -> RainRow(
+                stringResource(UiR.string.weather_rain_at, clockTime(advice.rainAtMs)),
+                stringResource(R.string.training_rain_too_late),
+            )
+            RainAdvice.RainingNow -> RainRow(
+                stringResource(UiR.string.weather_rain_now),
+                stringResource(R.string.training_rain_now),
+            )
+        }
+        WeatherSourceLink(WeatherConfig.SOURCE_PAGE_URL)
+    }
+}
+
+@Composable
+private fun RainRow(title: String, detail: String) = WeatherRow(UiR.drawable.ic_rain, title, detail, isWarning = true)
 
 private const val TODAY_SEPARATOR = " · "
 
@@ -404,37 +436,16 @@ private fun GoalSheet(current: TrainingGoalType?, onPick: (TrainingGoalType, Lon
         }
     }
     if (isDatePickerOpen) {
-        val todayStartMs = remember { LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = pendingEventDateMs,
-            selectableDates = remember(todayStartMs) {
-                object : SelectableDates {
-                    override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= todayStartMs
-                }
+        FutureDatePicker(
+            initialMs = pendingEventDateMs,
+            confirmLabel = stringResource(R.string.training_goal_save),
+            onPick = {
+                pendingEventDateMs = it
+                isDatePickerOpen = false
+                onPick(TrainingGoalType.EVENT_PREP, it)
             },
+            onDismiss = { isDatePickerOpen = false },
         )
-        DatePickerDialog(
-            onDismissRequest = { isDatePickerOpen = false },
-            shape = RoundedCornerShape(RideCompDimens.cornerRadiusCard),
-            colors = DatePickerDefaults.colors(containerColor = RideCompTheme.colors.surface),
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        pendingEventDateMs = datePickerState.selectedDateMillis
-                        datePickerState.selectedDateMillis?.let { onPick(TrainingGoalType.EVENT_PREP, it) }
-                        isDatePickerOpen = false
-                    },
-                ) { Text(stringResource(R.string.training_goal_save), color = RideCompTheme.colors.accent) }
-            },
-            dismissButton = {
-                TextButton(onClick = { isDatePickerOpen = false }) { Text(stringResource(android.R.string.cancel)) }
-            },
-        ) {
-            DatePicker(
-                state = datePickerState,
-                colors = DatePickerDefaults.colors(containerColor = RideCompTheme.colors.surface),
-            )
-        }
     }
 }
 
@@ -756,6 +767,7 @@ private fun TrainingContentPreview() {
                 ),
                 zonesS = persistentListOf(1_920L, 6_480L, 3_720L, 1_320L, 300L),
             ),
+            rainAdvice = RainAdvice.TooLate(rainAtMs = 0),
         )
     }
 }

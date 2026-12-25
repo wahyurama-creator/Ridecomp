@@ -17,9 +17,7 @@ import com.ridecomp.core.engine.recording.RecorderOutput
 import com.ridecomp.core.engine.recording.RecordingSession
 import com.ridecomp.core.engine.recording.RideAction
 import com.ridecomp.core.engine.recording.RideSetup
-import com.ridecomp.core.engine.route.RouteAlert
 import com.ridecomp.core.engine.safety.IncidentAction
-import com.ridecomp.core.engine.segments.SegmentAlert
 import com.ridecomp.core.engine.sensors.ErgConfig
 import com.ridecomp.core.engine.sensors.SensorReading
 import com.ridecomp.core.model.ActivityStatus
@@ -28,12 +26,12 @@ import com.ridecomp.core.model.RideEventType
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.model.UnitSystem
+import com.ridecomp.core.model.Workout
 import com.ridecomp.core.model.ageYears
 import com.ridecomp.core.model.withBike
 import com.ridecomp.core.model.withProfile
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.core.util.onSuccess
-import com.ridecomp.platform.device.AlertPattern
 import com.ridecomp.platform.locale.AppLocale
 import com.ridecomp.platform.voice.RideVoiceCoach
 import kotlinx.coroutines.CoroutineScope
@@ -90,6 +88,9 @@ class RecordingService : LifecycleService() {
         }
     }
 
+    private val references by lazy { RideReferenceLoader(deps, ::whileActive) }
+    private val weather by lazy { RideWeatherLoader(deps, ::whileActive) }
+
     override fun onCreate() {
         super.onCreate()
         notification.createChannel()
@@ -117,11 +118,7 @@ class RecordingService : LifecycleService() {
 
     private suspend fun handle(intent: Intent?) {
         when (intent?.action) {
-            ServiceIntents.ACTION_START -> startRide(
-                intent.idExtra(ServiceIntents.EXTRA_PROFILE_ID),
-                intent.idExtra(ServiceIntents.EXTRA_ROUTE_ID),
-                intent.getBooleanExtra(ServiceIntents.EXTRA_WITH_SESSION, false),
-            )
+            ServiceIntents.ACTION_START -> startRide(ServiceIntents.startRequest(intent))
             ServiceIntents.ACTION_RESUME_RECOVERED ->
                 resumeRide(intent.getLongExtra(ServiceIntents.EXTRA_ACTIVITY_ID, ServiceIntents.NO_ID), null)
             ServiceIntents.ACTION_PERFORM -> intent.getStringExtra(ServiceIntents.EXTRA_RIDE_ACTION)
@@ -137,17 +134,24 @@ class RecordingService : LifecycleService() {
         if (session == null) stopRide()
     }
 
-    private suspend fun startRide(profileId: Long?, routeId: Long?, withSession: Boolean) = sessionLock.withLock {
+    private suspend fun startRide(request: StartRequest) = sessionLock.withLock {
         if (session != null) return@withLock
         val settings = deps.settingsRepository.getRideSettings()
-        val setup = rideSetup(settings, profileId, routeId)
+        // Deleted meanwhile: the ride still starts, without guidance.
+        val workout = request.workoutId?.let { deps.getWorkout(it) }
+        val start = deps.resolveRideStart(request.profileId, request.routeId, request.ghostActivityId)
+        val setup = rideSetup(settings, start.profileId, start.routeId)
+            .withGuides(workout, start.ghostActivityId)
         formatter = UnitFormatter(settings.unitSystem)
-        startRideAids(settings, setup, deps.rideSession.forNewRide(withSession))
+        // One coach at a time: a workout brings its own targets (D-211).
+        startRideAids(settings, setup, deps.rideSession.forNewRide(request.withSession && workout == null))
         val newSession = deps.newSession()
         newSession.start(setup, deps.clock.nowMs()).onSuccess { output ->
             session = newSession
             publish(output)
+            voiceCoach.onWorkout(output)
             startPipeline()
+            serviceScope?.let { references.load(it, newSession, setup, recovered = null) }
         }
     }
 
@@ -158,6 +162,7 @@ class RecordingService : LifecycleService() {
         val settings = deps.settingsRepository.getRideSettings()
         formatter = UnitFormatter(settings.unitSystem)
         val setup = rideSetup(settings, activity.profileId, activity.routeId)
+            .withGuides(activity.workout, activity.ghostActivityId)
         startRideAids(settings, setup, deps.rideSession.forRecoveredRide())
         val resumeAs = if (storedStatus == ActivityStatus.RECORDING) RideStatus.RECORDING else RideStatus.PAUSED
         val restored = deps.newSession()
@@ -170,13 +175,21 @@ class RecordingService : LifecycleService() {
         session = restored
         restored.tick(deps.clock.nowMs())?.let(::publish)
         startPipeline()
+        serviceScope?.let { references.load(it, restored, setup, recovered = activity) }
     }
+
+    /** Workout and ghost of the ride. Without GPS there is no position to race with. */
+    private fun RideSetup.withGuides(workout: Workout?, ghostActivityId: Long?): RideSetup =
+        copy(workout = workout, ghostActivityId = ghostActivityId.takeIf { isGpsEnabled })
 
     private suspend fun perform(action: RideAction) {
         val savedActivityId = session?.activityId.takeIf { action == RideAction.SAVE }
         val isEnding = sessionLock.withLock {
             val active = session ?: return@withLock false
-            active.perform(action, deps.clock.nowMs()).onSuccess(::publish)
+            active.perform(action, deps.clock.nowMs()).onSuccess { output ->
+                publish(output)
+                voiceCoach.onWorkout(output)
+            }
             val ends = active.activityId == null
             if (ends) session = null
             ends
@@ -193,6 +206,9 @@ class RecordingService : LifecycleService() {
             isFinished -> stopPipeline()
         }
     }
+
+    private suspend fun whileActive(target: RecordingSession, block: (RecordingSession) -> Unit) =
+        sessionLock.withLock { if (session === target) block(target) }
 
     private fun startPipeline() {
         val scope = serviceScope ?: return
@@ -217,7 +233,10 @@ class RecordingService : LifecycleService() {
                 active.tick(now)?.let { output ->
                     handleOutput(active, output, now)
                     publish(output)
-                    serviceScope?.let { incidents.onSecond(it, output.live, active.activityId) }
+                    serviceScope?.let { scope ->
+                        incidents.onSecond(scope, output.live, active.activityId)
+                        output.forecastRequest?.let { weather.load(scope, active, it) }
+                    }
                 }
                 gpsIntervalMs.value = active.desiredGpsIntervalMs(now, GpsConfig.INTERVAL_MS)
             }
@@ -288,6 +307,7 @@ class RecordingService : LifecycleService() {
         if (output.events.any { it.type == RideEventType.OFF_ROUTE }) deps.alertPlayer.beep()
         output.live.route?.alert?.let { deps.alertPlayer.play(alertFor(it)) }
         output.live.segment?.alert?.let { deps.alertPlayer.play(alertFor(it)) }
+        voiceCoach.onWorkout(output)
         val change = output.batteryChange ?: return
         if (!BatteryModePolicy.isBarometerAllowed(change.mode)) {
             pressureJob?.cancel()
@@ -297,34 +317,6 @@ class RecordingService : LifecycleService() {
             active.emergencyCheckpoint(now)
             active.activityId?.let { id -> deps.exportFit(id, isEmergency = true) }
         }
-    }
-
-    private fun alertFor(type: RideEventType): AlertPattern? = when (type) {
-        RideEventType.AUTO_PAUSE, RideEventType.AUTO_RESUME -> AlertPattern.SHORT
-        RideEventType.REMINDER_DRINK, RideEventType.REMINDER_EAT, RideEventType.REMINDER_LIGHT -> AlertPattern.DOUBLE
-        RideEventType.BATTERY_MODE_SAVER, RideEventType.BATTERY_MODE_CRITICAL,
-        RideEventType.BATTERY_MODE_EMERGENCY,
-        -> AlertPattern.LONG
-        RideEventType.SENSOR_LOST -> AlertPattern.DOUBLE
-        RideEventType.SENSOR_BACK -> AlertPattern.SHORT
-        RideEventType.OFF_ROUTE -> AlertPattern.LONG
-        RideEventType.BACK_ON_ROUTE -> AlertPattern.DOUBLE
-        RideEventType.START, RideEventType.PAUSE, RideEventType.RESUME, RideEventType.STOP, RideEventType.GAP,
-        RideEventType.LAP, RideEventType.REMINDER_ACK, RideEventType.INCIDENT_DETECTED,
-        RideEventType.INCIDENT_CANCELLED, RideEventType.SOS_SENT, RideEventType.SMS_FAILED,
-        -> null
-    }
-
-    /** Live segment cues (§9.3): a new record buzzes twice. */
-    private fun alertFor(alert: SegmentAlert): AlertPattern = when (alert) {
-        SegmentAlert.STARTED, SegmentAlert.FINISHED -> AlertPattern.SHORT
-        SegmentAlert.NEW_RECORD -> AlertPattern.DOUBLE
-    }
-
-    /** Turn and climb alerts (12-FEATURE-SPECS §6.2, §7.2): the near turn buzzes twice. */
-    private fun alertFor(alert: RouteAlert): AlertPattern = when (alert) {
-        RouteAlert.TURN_FAR, RouteAlert.CLIMB_AHEAD -> AlertPattern.SHORT
-        RouteAlert.TURN_NEAR -> AlertPattern.DOUBLE
     }
 
     private fun publish(output: RecorderOutput) {
@@ -356,6 +348,7 @@ class RecordingService : LifecycleService() {
         deps.trainerControl.setTarget(null)
         pipelineJobs.forEach { it.cancel() }
         pipelineJobs.clear()
+        weather.cancel()
         pressureJob?.cancel()
         pressureJob = null
         wakeLock.release()
@@ -410,9 +403,6 @@ class RecordingService : LifecycleService() {
 
     private fun altitudeSource(): AltitudeSource =
         if (deps.pressureSource.hasBarometer) AltitudeSource.BAROMETER else AltitudeSource.GPS
-
-    private fun Intent.idExtra(name: String): Long? =
-        getLongExtra(name, ServiceIntents.NO_ID).takeIf { it != ServiceIntents.NO_ID }
 
     private companion object {
         const val TAG = "RecordingService"

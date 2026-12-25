@@ -9,7 +9,7 @@ Related: T16.3 (GenerateDailyPlanUseCase akan pakai TrainingGoal)
 
 **Tanggal:** 2026-12-10
 **Branch:** `feature/T16.2-training-goal-usecase`
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 Domain + data layer untuk menyimpan dan membaca objektif latihan aktif per profil aktivitas (§2 PHASE-PLAN Fase 16): `ENDURANCE`, `PERFORMANCE`, `WEIGHT_LOSS`, `EVENT_PREP` (dengan tanggal event). Belum ada UI; task ini murni domain/data, dipakai task berikutnya (T16.3 engine rekomendasi, T16.6 layar Latihan).

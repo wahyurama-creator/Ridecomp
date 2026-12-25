@@ -1,5 +1,6 @@
 package com.ridecomp.core.engine.geo
 
+import com.ridecomp.core.config.AdaptiveGpsConfig
 import com.ridecomp.core.config.GpsConfig
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.model.LocationFix
@@ -23,6 +24,9 @@ public class DistanceTracker(
     private val alongRoute: AlongRoute? = null,
 ) {
     private var anchor: LocationFix? = null
+
+    /** Normal time between fixes; only a clearly longer one is a stretch without GPS (T28.0). */
+    internal var fixIntervalMs: Long = GpsConfig.INTERVAL_MS
 
     /** Total counted distance in meters. */
     public var totalM: Double = 0.0
@@ -62,21 +66,35 @@ public class DistanceTracker(
         val previous = anchor
         val segmentM = previous?.let { segment(it, fix) } ?: 0.0
         val reportedSpeed = fix.speedMps
-        val counted = when {
-            previous == null || !isCounting -> null
-            reportedSpeed != null -> segmentM.takeIf { reportedSpeed >= stationarySpeedMps }
-            else -> segmentM.takeIf { it > max(fix.accuracyM ?: 0.0, jitterFloorM) }
-        }
+        val isStanding = previous != null && isStillStanding(previous, fix)
+        val counted = segmentM.takeIf { previous != null && isCounting && isMovement(it, fix, isStanding) }
         val isAnchorMoving = previous == null || !isCounting || reportedSpeed != null || counted != null
         if (isAnchorMoving) anchor = fix
         return counted ?: 0.0
     }
 
+    private fun isMovement(segmentM: Double, fix: LocationFix, isStanding: Boolean): Boolean {
+        // With a slow GPS a stop ends a stretch that was still ridden (T28.0): then the length decides too.
+        val isLengthDeciding = fix.speedMps == null || fixIntervalMs > GpsConfig.INTERVAL_MS
+        val factor = if (isStanding) AdaptiveGpsConfig.STANDING_ACCURACY_FACTOR else 1.0
+        return !isStationary(fix) || (isLengthDeciding && segmentM > factor * max(fix.accuracyM ?: 0.0, jitterFloorM))
+    }
+
+    /** Standing still at two fixes of a slow GPS in a row: only a clear move in between was ridden. */
+    private fun isStillStanding(previous: LocationFix, fix: LocationFix): Boolean =
+        fixIntervalMs > GpsConfig.INTERVAL_MS &&
+            fix.speedMps != null &&
+            isStationary(previous) &&
+            isStationary(fix)
+
+    /** No speed reported counts as stationary: only the length of the move tells then. */
+    private fun isStationary(fix: LocationFix): Boolean = (fix.speedMps ?: 0.0) < stationarySpeedMps
+
     /** Straight line, or along the route after a gap when that is plausible (never shorter, ≤ 3×, ≤ 120 km/h). */
     private fun segment(from: LocationFix, to: LocationFix): Double {
         val straightM = GeoMath.distanceM(from.latDeg, from.lonDeg, to.latDeg, to.lonDeg)
         val gapMs = to.timeMs - from.timeMs
-        val routeM = alongRoute?.takeIf { gapMs >= GpsConfig.ROUTE_GAP_MIN_MS }
+        val routeM = alongRoute?.takeIf { gapMs >= GpsConfig.ROUTE_GAP_MIN_MS + fixIntervalMs - GpsConfig.INTERVAL_MS }
             ?.distanceM(from.latDeg, from.lonDeg, to.latDeg, to.lonDeg)
             ?.takeIf { route ->
                 route >= straightM &&

@@ -80,7 +80,7 @@ Ikon garis (stroke 2–2.5) sederhana: lokasi, hati (HR), lingkaran+jarum (caden
 | **ListCard** | #13, #19, #26, #27 | Kartu `surface`, baris tinggi 56–64 dengan pemisah; kiri judul, kanan nilai/status. |
 | **WarningCard** | #1, #3, #13, #27 | Border 1 dp `warn`, latar `warnTint`, judul `warn` tebal + keterangan. |
 | **TopBarBack** | Layar sekunder | Tombol kembali 44×44 `surface` + judul 22–24. |
-| **OnboardingProgress** | #1, #2, #22 | 3 bar 4 dp; terisi `accent` sesuai langkah + "LANGKAH n DARI 3". |
+| **OnboardingProgress** | #1, #2, #22 | 5 bar 4 dp (D-265); terisi `accent` sesuai langkah, "Langkah n dari 5" dibaca TalkBack. |
 | **MapAttribution** | #7, #12, #16, #26 | "© OpenStreetMap contributors", 10 sp, kiri bawah, latar semi transparan. **Wajib.** |
 
 ---
@@ -88,7 +88,7 @@ Ikon garis (stroke 2–2.5) sederhana: lokasi, hati (HR), lingkaran+jarum (caden
 ## 3. Peta alur
 
 ```
-#1 Onboarding izin → #2 Profil → #22 Langkah 3 (sensor opsional, tes GPS) → #3 Home
+Tur 3 layar → #1 Izin → #2 Tentang kamu → Sepeda → Tujuan → #22 Siap gowes (tes GPS, peta, sensor) → #3 Home
 #3 Home
  ├─ MULAI RIDE → #5 Pre-ride check ──(GPS belum fix)──► #29 Mencari GPS ─► (fix / "Mulai tanpa menunggu")
  │                    └─ MULAI → Layar ride: #6 Utama ⇄ #7 Peta ⇄ #8 Tanjakan ⇄ #25 Lap  (geser)
@@ -105,9 +105,10 @@ Ikon garis (stroke 2–2.5) sederhana: lokasi, hati (HR), lingkaran+jarum (caden
  ├─ Sensor (kartu status) → #4
  └─ BottomNav (T16.5: Ride jadi FAB tengah, Sensor bukan tab)
      ├─ Riwayat → #11 (Aktivitas) / #28 (kosong) ─ item → #23 Detail aktivitas
-     │            tab Rekor → #20 ; tab Segmen → daftar segmen ; tab Latihan (sementara, sampai T16.6)
-     ├─ Latihan → #20 (sementara reuse grafik Fitness/Kelelahan/Form, sampai T16.6 gantikan total)
-     ├─ Rute → daftar rute → #12
+     │            tab Rekor → #20 ; tab Segmen → daftar segmen
+     ├─ Latihan → #20 + target hari ini, tujuan, rencana, workout
+     ├─ Rute → daftar rute → #12 → Ubah rute
+     │        └─ Buat rute → Simpan rute
      └─ Setelan → #13 → Profil aktivitas → #24 Editor halaman data
                        → Keselamatan → #19 · Peta offline → #26 · Backup → #27
                        → "HP saya mematikan app" → panduan per merek
@@ -134,12 +135,14 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 - **Validasi:** angka dengan koma desimal lokal; rentang wajar (berat 30–200 kg, sepeda 5–30 kg, HR max 120–230).
 - **Acuan:** 05 §1 `profile`, 12 §4.
 
+> **Onboarding sejak T10.16 (D-265)** menggantikan isi #1, #2, dan #22 di bawah untuk pemasangan baru: tur 3 layar, lalu lima langkah bergambar (izin, berat badan dan pengalaman, sepeda, tujuan latihan, siap gowes). Rinciannya di [laporan T10.16](../phase/phase10-beta-release/T10.16-onboarding-baru/REPORT.md).
+
 #### #22 Onboarding langkah 3 (`OnboardingStep3.dc.html`)
 - **Isi:** progres 3/3 → "Hampir siap gowes" + paragraf (tanpa sensor tetap merekam GPS…) → kartu **Hubungkan sensor** (tombol Scan → #4) → kartu **Tes GPS** (status "Sinyal didapat · akurasi ±5 m" + "OK") → kartu **Tips pemasangan HP** (3 poin) → **Mulai pakai RideComp** → tombol teks "Lewati, hubungkan sensor nanti".
 - **State Tes GPS:** mencari (kuning) / OK (hijau) / izin ditolak (merah + aksi).
 
 #### #3 Home (`Home.dc.html`)
-- **Isi:** header logo "Ride**Comp**" + "Baterai HP 86%" → **kartu recovery** (bila ada ride belum tersimpan): judul `warn`, info waktu · jarak · durasi · alasan, tombol **Lanjutkan** (kuning), **Simpan** (outline kuning), **Buang** (teks merah) → **4 tile status**: GPS (±akurasi), HR (% baterai sensor), Cadence (%), Power ("Estimasi" bila tidak ada power meter, abu-abu) → **MULAI RIDE** (88, ikon play) → **kartu Rute aktif** (nama, jarak · tanjakan, tombol hapus 44) → **kartu Ride terakhir** (jarak, bergerak, rata-rata) → **BottomNav** (Ride aktif).
+- **Isi:** header logo "Ride**Comp**" + "Baterai HP 86%" → **kartu recovery** (bila ada ride belum tersimpan): judul `warn`, info waktu · jarak · durasi · alasan, tombol **Lanjutkan** (kuning), **Simpan** (outline kuning), **Buang** (teks merah) → **strip Unduh peta offline** (membuka Setelan → Peta, T16.12) → **4 tile status**: GPS (±akurasi), HR (% baterai sensor), Cadence (%), Power ("Estimasi" bila tidak ada power meter, abu-abu) → **kartu Latihan hari ini** (lingkaran target, T16.12) → **MULAI RIDE** (88, ikon play) → **kartu Rute aktif** (nama, jarak · tanjakan, tombol hapus 44) → **kartu Ride terakhir** (jarak, bergerak, rata-rata) → **BottomNav** (Ride aktif).
 - **State:** tanpa recovery → kartu hilang; tanpa rute aktif → kartu hilang (opsional: ajakan pilih rute); tanpa ride → kartu ride terakhir hilang. Kartu pengingat backup (#27, 12 §12.4) muncul di posisi yang sama dengan kartu recovery bila relevan (recovery lebih prioritas).
 
 #### #4 Sensor (`Sensors.dc.html`)
@@ -265,6 +268,22 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 - **Catatan:** semua layar harus punya varian terang dengan token yang sama (`02-DESIGN.md` §4.1).
 
 ---
+
+### Layar tanpa nomor desain (ditambah sejak Fase 16)
+
+Desain canvas awal tidak memuat layar ini. Acuannya mockup dan laporan task masing-masing.
+
+| Layar | Asal | Acuan |
+|---|---|---|
+| Onboarding baru | T10.16 | [Report](../phase/phase10-beta-release/T10.16-onboarding-baru/REPORT.md) |
+| Kartu latihan & peta di Home | T16.12 | [Report](../phase/phase16-training-coach/T16.12-kartu-homepage/REPORT.md) |
+| Peta interaktif rute/ride | Fase 19 | [PHASE-PLAN](../phase/phase19-map-detail/PHASE-PLAN.md) |
+| Year in Ride | T22.5 | [Report](../phase/phase22-post-ride/T22.5-redesign-year-in-ride/REPORT.md) |
+| Daftar & editor workout, panduan live, hasil workout | Fase 23 | [PHASE-PLAN](../phase/phase23-structured-workout/PHASE-PLAN.md) |
+| Peta semua ride | T27.1 | [Report](../phase/phase27-advanced-maps/T27.1-peta-semua-ride/REPORT.md) |
+| Detail ride (menggantikan #23) | T27.5 | [Report](../phase/phase27-advanced-maps/T27.5-redesain-detail-ride/REPORT.md) |
+| Ghost & bandingkan ride | Fase 29 | [PHASE-PLAN](../phase/phase29-advanced-analysis/PHASE-PLAN.md) |
+| Buat rute, simpan rute, daftar rute ringkas | T31.3–T31.5 | [PHASE-PLAN](../phase/phase31-route-builder/PHASE-PLAN.md) |
 
 ## 5. Catatan ketidaksesuaian & hal yang belum digambar
 

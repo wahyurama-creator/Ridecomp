@@ -51,10 +51,12 @@ Mulai dari [MEMORY.md](MEMORY.md) (status & cara baca). Nomor file (`08-CODING-R
 | phase/phase28-adaptive-battery | [PHASE-PLAN](phase/phase28-adaptive-battery/PHASE-PLAN.md) | [STATUS](phase/phase28-adaptive-battery/STATUS.md) |
 | phase/phase29-advanced-analysis | [PHASE-PLAN](phase/phase29-advanced-analysis/PHASE-PLAN.md) | [STATUS](phase/phase29-advanced-analysis/STATUS.md) |
 | phase/phase30-gdrive-backup | [PHASE-PLAN](phase/phase30-gdrive-backup/PHASE-PLAN.md) | [STATUS](phase/phase30-gdrive-backup/STATUS.md) |
+| phase/phase31-route-builder | [PHASE-PLAN](phase/phase31-route-builder/PHASE-PLAN.md) | [STATUS](phase/phase31-route-builder/STATUS.md) |
 
 ## Lainnya
 - [releases/](releases) — catatan rilis & [PRIVACY](releases/PRIVACY.md)
 - [reports/DECISIONS.md](reports/DECISIONS.md) — log keputusan, diindeks per fase ke [reports/decisions/](reports/decisions)
+- [reports/HISTORY.md](reports/HISTORY.md) — arsip catatan status lama dari MEMORY
 - [reports/security/](reports/security) — hasil scan CVE & pengukuran per fase
 - [templates/FEATURE_REPORT.md](templates/FEATURE_REPORT.md) — template laporan task
 - [testing/field-tests.md](testing/field-tests.md) — catatan uji lapangan

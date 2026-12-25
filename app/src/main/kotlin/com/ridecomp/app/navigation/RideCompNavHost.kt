@@ -15,14 +15,19 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.ridecomp.app.DevTools
 import com.ridecomp.app.R
+import com.ridecomp.core.model.BuiltInWorkout
 import com.ridecomp.core.model.GuideTip
 import com.ridecomp.core.model.GuideTopic
 import com.ridecomp.core.model.PlanRef
 import com.ridecomp.feature.history.ui.ActivityDetailRoute
 import com.ridecomp.feature.history.ui.ActivityMapDetailRoute
 import com.ridecomp.feature.history.ui.HistoryRoute
+import com.ridecomp.feature.history.ui.RideComparisonRoute
+import com.ridecomp.feature.history.ui.RideHeatmapRoute
 import com.ridecomp.feature.history.ui.StravaHelpRoute
+import com.ridecomp.feature.history.ui.WorkoutResultRoute
 import com.ridecomp.feature.history.ui.YearInRideRoute
+import com.ridecomp.feature.history.viewmodel.RideComparisonArgs
 import com.ridecomp.feature.ride.ui.ActivityProfileEditorRoute
 import com.ridecomp.feature.ride.ui.ActivityProfilesRoute
 import com.ridecomp.feature.ride.ui.BikeEditorRoute
@@ -30,14 +35,16 @@ import com.ridecomp.feature.ride.ui.BikesRoute
 import com.ridecomp.feature.ride.ui.ComponentEditorRoute
 import com.ridecomp.feature.ride.ui.DataPagesEditorRoute
 import com.ridecomp.feature.ride.ui.HomeRoute
-import com.ridecomp.feature.ride.ui.OnboardingBikeForm
+import com.ridecomp.feature.ride.ui.OnboardingBikeStep
 import com.ridecomp.feature.ride.ui.PreRideRoute
 import com.ridecomp.feature.ride.ui.RideRoute
 import com.ridecomp.feature.ride.ui.SummaryRoute
 import com.ridecomp.feature.ride.viewmodel.BikeTarget
 import com.ridecomp.feature.ride.viewmodel.ComponentTarget
+import com.ridecomp.feature.ride.viewmodel.PreRideArgs
 import com.ridecomp.feature.routes.ui.RouteDetailRoute
 import com.ridecomp.feature.routes.ui.RouteMapDetailRoute
+import com.ridecomp.feature.routes.ui.RoutePlannerRoute
 import com.ridecomp.feature.routes.ui.RoutesRoute
 import com.ridecomp.feature.sensors.ui.SensorsRoute
 import com.ridecomp.feature.settings.ui.AppUpdateRoute
@@ -49,6 +56,7 @@ import com.ridecomp.feature.settings.ui.HelpRoute
 import com.ridecomp.feature.settings.ui.HelpTopicScreen
 import com.ridecomp.feature.settings.ui.LanguageRoute
 import com.ridecomp.feature.settings.ui.OfflineMapsRoute
+import com.ridecomp.feature.settings.ui.OnboardingLinks
 import com.ridecomp.feature.settings.ui.OnboardingRoute
 import com.ridecomp.feature.settings.ui.OssLicensesRoute
 import com.ridecomp.feature.settings.ui.ProfileRoute
@@ -69,6 +77,8 @@ import com.ridecomp.feature.training.ui.SegmentEditorRoute
 import com.ridecomp.feature.training.ui.SegmentsRoute
 import com.ridecomp.feature.training.ui.ShareCardRoute
 import com.ridecomp.feature.training.ui.TrainingRoute
+import com.ridecomp.feature.training.ui.WorkoutEditorRoute
+import com.ridecomp.feature.training.ui.WorkoutsRoute
 import com.ridecomp.ui.component.ScreenScaffold
 
 /** Routes that are not bottom-bar tabs, in one place. */
@@ -79,10 +89,13 @@ object AppRoutes {
     /** Sensors (T16.5): no longer a bottom-bar tab, reached from Home and the pre-ride flow. */
     const val SENSORS = "sensors"
     const val ARG_ROUTE_ID = "routeId"
-    const val PRE_RIDE = "pre_ride?$ARG_ROUTE_ID={$ARG_ROUTE_ID}"
+    private const val PRE_RIDE_PATH = "pre_ride"
+    const val PRE_RIDE = "$PRE_RIDE_PATH?$ARG_ROUTE_ID={$ARG_ROUTE_ID}&" +
+        "${WorkoutRoutes.ARG_WORKOUT_ID}={${WorkoutRoutes.ARG_WORKOUT_ID}}"
 
-    /** Pre-ride with a route to follow (T3.6). */
-    fun preRide(routeId: Long? = null): String = if (routeId == null) "pre_ride" else "pre_ride?$ARG_ROUTE_ID=$routeId"
+    /** Pre-ride with a route to follow (T3.6) and a workout to ride (T23.3b). */
+    fun preRide(routeId: Long? = null, workoutId: Long? = null): String =
+        "$PRE_RIDE_PATH?$ARG_ROUTE_ID=${routeId ?: NO_ID}&${WorkoutRoutes.ARG_WORKOUT_ID}=${workoutId ?: NO_ID}"
     const val RIDE = "ride"
     const val SUMMARY = "summary"
     const val PROFILE = "profile"
@@ -108,6 +121,12 @@ object AppRoutes {
 
     fun routeDetail(routeId: Long): String = "route/$routeId"
 
+    /** The rider draws a route (T31.3). */
+    private const val ROUTE_PLANNER_PATH = "route_planner"
+    const val ROUTE_PLANNER = "$ROUTE_PLANNER_PATH?$ARG_ROUTE_ID={$ARG_ROUTE_ID}"
+
+    /** [routeId]: a drawn route to edit (T31.5). */
+    fun routePlanner(routeId: Long? = null): String = "$ROUTE_PLANNER_PATH?$ARG_ROUTE_ID=${routeId ?: NO_ID}"
     const val ROUTE_MAP = "route_map/{$ARG_ROUTE_ID}"
 
     fun routeMap(routeId: Long): String = "route_map/$routeId"
@@ -119,6 +138,7 @@ object AppRoutes {
     fun activityProfile(profileId: Long): String = "activity_profile/$profileId"
     const val STRAVA_HELP = "strava_help"
     const val YEAR_IN_RIDE = "year_in_ride"
+    const val RIDE_HEATMAP = "ride_heatmap"
     const val DEVELOPER = "developer"
     const val ARG_ACTIVITY_ID = "activityId"
     const val ACTIVITY_MAP = "activity_map/{$ARG_ACTIVITY_ID}"
@@ -130,6 +150,17 @@ object AppRoutes {
     const val NO_ID = -1L
 
     fun activityDetail(activityId: Long): String = "activity/$activityId"
+
+    const val WORKOUT_RESULT = "workout_result/{$ARG_ACTIVITY_ID}"
+
+    fun workoutResult(activityId: Long): String = "workout_result/$activityId"
+
+    const val ARG_OTHER_ID = "otherId"
+    const val COMPARE_RIDES = "compare_rides/{$ARG_ACTIVITY_ID}?$ARG_OTHER_ID={$ARG_OTHER_ID}"
+
+    /** Two rides over the same route (T29.2); without [otherId] the ride is the only one there. */
+    fun compareRides(activityId: Long, otherId: Long?): String =
+        "compare_rides/$activityId?$ARG_OTHER_ID=${otherId ?: NO_ID}"
 
     fun activityMap(activityId: Long): String = "activity_map/$activityId"
 
@@ -154,7 +185,7 @@ object AppRoutes {
     fun shareCard(activityId: Long): String = "share/$activityId"
 
     /** Full-screen routes where the bottom bar is hidden (ride flow, onboarding). */
-    val FULL_SCREEN: Set<String> = setOf(ONBOARDING, PRE_RIDE, RIDE, SUMMARY)
+    val FULL_SCREEN: Set<String> = setOf(ONBOARDING, PRE_RIDE, RIDE, SUMMARY, ROUTE_PLANNER)
 }
 
 /**
@@ -167,15 +198,17 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
         composable(AppRoutes.ONBOARDING) {
             OnboardingRoute(
                 onDone = { navController.navigateClearingBackStack(TopLevelDestination.HOME.route) },
-                onOpenSensors = { navController.navigate(AppRoutes.SENSORS) },
-                bikeStep = { header, onSaved, stepModifier ->
-                    OnboardingBikeForm(header = header, onSaved = onSaved, modifier = stepModifier)
-                },
+                links = OnboardingLinks(
+                    onOpenMaps = { navController.navigate(AppRoutes.OFFLINE_MAPS) },
+                    onOpenSensors = { navController.navigate(AppRoutes.SENSORS) },
+                ),
+                bikeStep = { onSaved -> OnboardingBikeStep(onSaved = onSaved) },
             )
         }
         rideGraph(navController)
         bikeGraph(navController)
         planGraph(navController)
+        workoutGraph(navController)
         historyGraph(navController)
         composable(TopLevelDestination.TRAINING.route) {
             ScreenScaffold(title = stringResource(R.string.nav_training)) {
@@ -187,12 +220,28 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
             val incoming by IncomingGpx.uri.collectAsStateWithLifecycle()
             RoutesRoute(
                 onOpenRoute = { navController.navigate(AppRoutes.routeDetail(it)) },
-                onOpenRouteMap = { navController.navigate(AppRoutes.routeMap(it)) },
+                onCreateRoute = { navController.navigate(AppRoutes.routePlanner()) { launchSingleTop = true } },
                 incomingUri = incoming,
                 onIncomingHandled = IncomingGpx::consumed,
                 tipContent = {
                     GuideTip(GuideTip.ROUTES, onLearnMore = { navController.navigate(AppRoutes.helpTopic(it)) })
                 },
+            )
+        }
+        composable(
+            AppRoutes.ROUTE_PLANNER,
+            arguments = listOf(optionalIdArgument(AppRoutes.ARG_ROUTE_ID)),
+        ) { entry ->
+            RoutePlannerRoute(
+                routeId = entry.optionalId(AppRoutes.ARG_ROUTE_ID),
+                onSaved = { routeId, isEdited ->
+                    navController.navigate(AppRoutes.routeDetail(routeId)) {
+                        // The page of the edited route shows its old line: a new one takes its place.
+                        popUpTo(if (isEdited) AppRoutes.ROUTE_DETAIL else AppRoutes.ROUTE_PLANNER) { inclusive = true }
+                    }
+                },
+                onBack = { navController.popBackStack() },
+                onOpenOfflineMaps = { navController.navigate(AppRoutes.OFFLINE_MAPS) { launchSingleTop = true } },
             )
         }
         composable(
@@ -221,11 +270,14 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
                     }
                 },
                 onDeleted = { navController.popBackStack() },
-                onRideRoute = { navController.navigate(AppRoutes.preRide(it)) },
+                onEditRoute = { navController.navigate(AppRoutes.routePlanner(it)) { launchSingleTop = true } },
+                onOpenRouteMap = { navController.navigate(AppRoutes.routeMap(it)) },
+                onRideRoute = { navController.navigate(AppRoutes.preRide(it, navController.workoutOfRouteChoice())) },
             )
         }
         composable(AppRoutes.SENSORS) {
             SensorsRoute(
+                onBack = { navController.popBackStack() },
                 onOpenWatchGuide = { navController.navigate(AppRoutes.helpTopic(GuideTopic.WATCHES)) },
                 tipContent = {
                     GuideTip(GuideTip.SENSORS, onLearnMore = { navController.navigate(AppRoutes.helpTopic(it)) })
@@ -320,6 +372,7 @@ private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
             },
             onOpenSensors = { navController.navigate(AppRoutes.SENSORS) },
             onOpenTraining = { navController.navigateToTopLevel(TopLevelDestination.TRAINING) },
+            onOpenMaps = { navController.navigate(AppRoutes.OFFLINE_MAPS) },
         )
     }
     preRideDestination(navController)
@@ -343,6 +396,12 @@ private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
     }
 }
 
+/** Pages about all rides together, opened from History. */
+private fun NavGraphBuilder.allRidesGraph(navController: NavHostController) {
+    composable(AppRoutes.YEAR_IN_RIDE) { YearInRideRoute(onBack = { navController.popBackStack() }) }
+    composable(AppRoutes.RIDE_HEATMAP) { RideHeatmapRoute(onBack = { navController.popBackStack() }) }
+}
+
 private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
     composable(TopLevelDestination.HISTORY.route) {
         HistoryRoute(
@@ -351,6 +410,7 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
             onOpenActivityMap = { id -> navController.navigate(AppRoutes.activityMap(id)) },
             onRestore = { navController.navigate(AppRoutes.BACKUP) },
             onOpenYearInRide = { navController.navigate(AppRoutes.YEAR_IN_RIDE) },
+            onOpenHeatmap = { navController.navigate(AppRoutes.RIDE_HEATMAP) },
             recordsContent = {
                 RecordsRoute(onOpenActivity = { id -> navController.navigate(AppRoutes.activityDetail(id)) })
             },
@@ -359,9 +419,7 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
             },
         )
     }
-    composable(AppRoutes.YEAR_IN_RIDE) {
-        YearInRideRoute(onBack = { navController.popBackStack() })
-    }
+    allRidesGraph(navController)
     composable(
         AppRoutes.ACTIVITY_MAP,
         arguments = listOf(navArgument(AppRoutes.ARG_ACTIVITY_ID) { type = NavType.LongType }),
@@ -376,6 +434,41 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
         arguments = listOf(navArgument(AppRoutes.ARG_ACTIVITY_ID) { type = NavType.LongType }),
     ) { entry ->
         ActivityDetail(entry.arguments?.getLong(AppRoutes.ARG_ACTIVITY_ID) ?: AppRoutes.NO_ACTIVITY, navController)
+    }
+    workoutResultGraph(navController)
+    compareRidesGraph(navController)
+}
+
+/** The workout of a ride against its plan (T23.4). */
+private fun NavGraphBuilder.workoutResultGraph(navController: NavHostController) {
+    composable(
+        AppRoutes.WORKOUT_RESULT,
+        arguments = listOf(navArgument(AppRoutes.ARG_ACTIVITY_ID) { type = NavType.LongType }),
+    ) { entry ->
+        WorkoutResultRoute(
+            activityId = entry.arguments?.getLong(AppRoutes.ARG_ACTIVITY_ID) ?: AppRoutes.NO_ACTIVITY,
+            onBack = { navController.popBackStack() },
+        )
+    }
+}
+
+/** Two rides over the same route next to each other (T29.2). */
+private fun NavGraphBuilder.compareRidesGraph(navController: NavHostController) {
+    composable(
+        AppRoutes.COMPARE_RIDES,
+        arguments = listOf(
+            navArgument(AppRoutes.ARG_ACTIVITY_ID) { type = NavType.LongType },
+            optionalIdArgument(AppRoutes.ARG_OTHER_ID),
+        ),
+    ) { entry ->
+        RideComparisonRoute(
+            args = RideComparisonArgs(
+                activityId = entry.arguments?.getLong(AppRoutes.ARG_ACTIVITY_ID) ?: AppRoutes.NO_ACTIVITY,
+                otherId = entry.optionalId(AppRoutes.ARG_OTHER_ID),
+            ),
+            onBack = { navController.popBackStack() },
+            onRideRoute = { navController.navigate(AppRoutes.preRide(it)) },
+        )
     }
 }
 
@@ -395,6 +488,9 @@ private fun ActivityDetail(id: Long, navController: NavHostController) {
         onCreateSegment = { navController.navigate(AppRoutes.newSegment(id)) },
         onShareCard = { navController.navigate(AppRoutes.shareCard(id)) },
         onOpenStravaSettings = { navController.navigate(AppRoutes.STRAVA) },
+        onOpenWorkoutResult = { navController.navigate(AppRoutes.workoutResult(id)) },
+        onCompare = { otherId -> navController.navigate(AppRoutes.compareRides(id, otherId)) },
+        onOpenMaps = { navController.navigate(AppRoutes.OFFLINE_MAPS) },
         resultsContent = {
             RideResultsCard(
                 id,
@@ -496,7 +592,106 @@ private fun TrainingTab(navController: NavHostController) {
     TrainingRoute(
         onOpenPlans = { navController.navigate(PlanRoutes.PLANS) },
         onOpenPlan = { navController.navigate(PlanRoutes.plan(it)) },
+        onOpenWorkouts = { navController.navigate(WorkoutRoutes.WORKOUTS) { launchSingleTop = true } },
     )
+}
+
+/** Structured workouts (T23.2b). */
+object WorkoutRoutes {
+    const val WORKOUTS = "workouts"
+    const val ARG_WORKOUT_ID = "workoutId"
+    const val ARG_TEMPLATE = "template"
+
+    /** Saved state key of the pre-ride check: the workout picked for it. */
+    const val KEY_PICKED = "pickedWorkoutId"
+
+    /** Saved state key of the routes tab: the workout of the pre-ride check that asked for a route. */
+    const val KEY_WAITING = "waitingWorkoutId"
+    private const val EDITOR_PATH = "workout_editor"
+    const val EDITOR = "$EDITOR_PATH?$ARG_WORKOUT_ID={$ARG_WORKOUT_ID}&$ARG_TEMPLATE={$ARG_TEMPLATE}"
+
+    /** A new workout. */
+    const val CREATE = EDITOR_PATH
+
+    fun edit(workoutId: Long): String = "$EDITOR_PATH?$ARG_WORKOUT_ID=$workoutId"
+
+    fun copyOf(template: BuiltInWorkout): String = "$EDITOR_PATH?$ARG_TEMPLATE=${template.name}"
+}
+
+/** Workout list and editor (T23.2b). */
+private fun NavGraphBuilder.workoutGraph(navController: NavHostController) {
+    // Single top: a quick double tap must not stack two editors of the same workout.
+    val openEditor = { route: String -> navController.navigate(route) { launchSingleTop = true } }
+    composable(WorkoutRoutes.WORKOUTS) {
+        WorkoutsRoute(
+            onOpenWorkout = { openEditor(WorkoutRoutes.edit(it)) },
+            onOpenTemplate = { openEditor(WorkoutRoutes.copyOf(it)) },
+            onCreate = { openEditor(WorkoutRoutes.CREATE) },
+            onRide = { navController.rideWorkout(it) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+    composable(
+        WorkoutRoutes.EDITOR,
+        arguments = listOf(
+            optionalIdArgument(WorkoutRoutes.ARG_WORKOUT_ID),
+            navArgument(WorkoutRoutes.ARG_TEMPLATE) {
+                type = NavType.StringType
+                nullable = true
+            },
+        ),
+    ) { entry ->
+        val templateName = entry.arguments?.getString(WorkoutRoutes.ARG_TEMPLATE)
+        WorkoutEditorRoute(
+            workoutId = entry.optionalId(WorkoutRoutes.ARG_WORKOUT_ID),
+            template = BuiltInWorkout.entries.firstOrNull { it.name == templateName },
+            onClose = { navController.popBackStack() },
+            onRide = { navController.rideWorkout(it) },
+        )
+    }
+}
+
+/**
+ * "Ride with this workout": back to the pre-ride check that asked for one, keeping its bike and route, or to a
+ * new check.
+ */
+private fun NavHostController.rideWorkout(workoutId: Long) {
+    if (popBackStack(AppRoutes.PRE_RIDE, inclusive = false)) {
+        currentBackStackEntry?.savedStateHandle?.set(WorkoutRoutes.KEY_PICKED, workoutId)
+    } else {
+        navigate(AppRoutes.preRide(workoutId = workoutId)) {
+            popUpTo(WorkoutRoutes.WORKOUTS)
+            launchSingleTop = true
+        }
+    }
+}
+
+/**
+ * From the pre-ride check to the routes to choose one. That ends in a new check, so the chosen workout waits with
+ * the routes list: it stays for a second look at another route, survives process death, and goes when the rider
+ * leaves the tab ([navigateToTopLevel]).
+ */
+private fun NavHostController.chooseRouteFor(workoutId: Long?) {
+    if (!popBackStack(TopLevelDestination.ROUTES.route, inclusive = false)) {
+        navigateToTopLevel(TopLevelDestination.ROUTES)
+    }
+    keepForNextRoute(workoutId)
+}
+
+/** Lets [workoutId] (null = none) wait with the routes list, when that is open. */
+private fun NavHostController.keepForNextRoute(workoutId: Long?) {
+    routesEntry()?.savedStateHandle?.set(WorkoutRoutes.KEY_WAITING, workoutId)
+}
+
+/** The workout that waits for a route, or null. */
+private fun NavHostController.workoutOfRouteChoice(): Long? =
+    routesEntry()?.savedStateHandle?.get<Long>(WorkoutRoutes.KEY_WAITING)
+
+/** The routes tab, when it is open. */
+private fun NavHostController.routesEntry(): NavBackStackEntry? = try {
+    getBackStackEntry(TopLevelDestination.ROUTES.route)
+} catch (_: IllegalArgumentException) {
+    null
 }
 
 /** Training plans (T7.4). */
@@ -548,8 +743,11 @@ private fun NavGraphBuilder.planGraph(navController: NavHostController) {
     }
 }
 
-/** Switches tab without stacking duplicates and keeps each tab's state. */
+/** Switches tab without stacking duplicates and keeps each tab's state, but not a workout waiting for a route. */
 fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
+    if (destination != TopLevelDestination.ROUTES) {
+        routesEntry()?.savedStateHandle?.remove<Long>(WorkoutRoutes.KEY_WAITING)
+    }
     navigate(destination.route) {
         popUpTo(graph.startDestinationId) { saveState = true }
         launchSingleTop = true
@@ -565,13 +763,28 @@ fun NavHostController.navigateClearingBackStack(route: String) {
     }
 }
 
-/** Pre-ride check, optionally with a route to follow (T3.6). */
+/** Pre-ride check, optionally with a route to follow (T3.6) and a workout to ride (T23.3b). */
 private fun NavGraphBuilder.preRideDestination(navController: NavHostController) {
-    composable(AppRoutes.PRE_RIDE, arguments = listOf(optionalIdArgument(AppRoutes.ARG_ROUTE_ID))) { entry ->
+    composable(
+        AppRoutes.PRE_RIDE,
+        arguments = listOf(
+            optionalIdArgument(AppRoutes.ARG_ROUTE_ID),
+            optionalIdArgument(WorkoutRoutes.ARG_WORKOUT_ID),
+        ),
+    ) { entry ->
+        val picked by entry.savedStateHandle.getStateFlow<Long?>(WorkoutRoutes.KEY_PICKED, null)
+            .collectAsStateWithLifecycle()
         PreRideRoute(
-            routeId = entry.optionalId(AppRoutes.ARG_ROUTE_ID),
+            args = PreRideArgs(
+                entry.optionalId(AppRoutes.ARG_ROUTE_ID),
+                entry.optionalId(WorkoutRoutes.ARG_WORKOUT_ID),
+            ),
+            pickedWorkoutId = picked,
+            onWorkoutTaken = { entry.savedStateHandle[WorkoutRoutes.KEY_PICKED] = null },
+            onChooseWorkout = { navController.navigate(WorkoutRoutes.WORKOUTS) { launchSingleTop = true } },
             onCancel = { navController.popBackStack() },
-            onChooseRoute = { navController.navigateToTopLevel(TopLevelDestination.ROUTES) },
+            onWorkoutChange = { navController.keepForNextRoute(it) },
+            onChooseRoute = { navController.chooseRouteFor(it) },
             onManageBikes = { navController.navigate(BikeRoutes.BIKES) },
             onOpenProfile = { navController.navigate(AppRoutes.PROFILE) },
             onOpenSensors = { navController.navigate(AppRoutes.SENSORS) },

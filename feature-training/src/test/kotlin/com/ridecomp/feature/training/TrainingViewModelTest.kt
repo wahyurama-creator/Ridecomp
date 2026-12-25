@@ -1,7 +1,12 @@
 package com.ridecomp.feature.training
 
+import com.ridecomp.core.config.WeatherConfig
 import com.ridecomp.core.engine.training.LoadMethod
+import com.ridecomp.core.engine.training.RainAdvice
 import com.ridecomp.core.engine.training.RideLoad
+import com.ridecomp.core.engine.weather.WeatherArea
+import com.ridecomp.core.engine.weather.WeatherForecast
+import com.ridecomp.core.engine.weather.WeatherHour
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.RideSample
@@ -10,18 +15,24 @@ import com.ridecomp.core.model.RiderProfile
 import com.ridecomp.core.model.TrainingGoalType
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
+import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
+import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeProfileRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeTrainingGoalRepository
 import com.ridecomp.core.testing.FakeTrainingPlanRepository
 import com.ridecomp.core.testing.FakeTrainingReminderScheduler
 import com.ridecomp.core.testing.FakeTrainingRepository
+import com.ridecomp.core.testing.FakeWeatherRepository
+import com.ridecomp.core.testing.FakeWeatherSource
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.ExtendTrainingToTodayUseCase
 import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
 import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
+import com.ridecomp.core.usecase.GetTrainingRainAdviceUseCase
+import com.ridecomp.core.usecase.GetWeatherUseCase
 import com.ridecomp.core.usecase.LoadWeekZonesUseCase
 import com.ridecomp.core.usecase.ObserveActivePlanUseCase
 import com.ridecomp.core.usecase.ObserveProfileChoiceUseCase
@@ -48,6 +59,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -68,6 +80,7 @@ class TrainingViewModelTest {
     private val dailyPlans = FakeDailyPlanRepository()
     private val settings = FakeSettingsRepository()
     private val scheduler = FakeTrainingReminderScheduler()
+    private val weather = FakeWeatherRepository()
 
     @BeforeTest
     fun setUp() {
@@ -93,7 +106,7 @@ class TrainingViewModelTest {
         ExtendTrainingToTodayUseCase(RecomputeTrainingUseCase(training, calendar, dispatchers), calendar),
         ObserveActivePlanUseCase(FakeTrainingPlanRepository(), calendar),
         TrainingCoachUseCases(
-            ObserveProfileChoiceUseCase(activityProfiles),
+            ObserveProfileChoiceUseCase(activityProfiles, FakeBikeRepository()),
             ObserveTrainingGoalUseCase(goals),
             GetTrainingDashboardUseCase(
                 dailyPlans,
@@ -101,9 +114,14 @@ class TrainingViewModelTest {
                 calendar,
             ),
             SetTrainingGoalUseCase(goals, clock),
-            GenerateDailyPlanUseCase(activityProfiles, goals, training, dailyPlans, calendar, dispatchers),
+            GenerateDailyPlanUseCase(activityProfiles, goals, training, dailyPlans, activities, calendar),
             ObserveTrainingReminderUseCase(settings),
             SetTrainingReminderUseCase(settings, scheduler),
+            GetTrainingRainAdviceUseCase(
+                GetWeatherUseCase(settings, weather, FakeWeatherSource(), FakeNetworkStatusSource(), clock),
+                weather,
+                clock,
+            ),
         ),
     )
 
@@ -135,6 +153,21 @@ class TrainingViewModelTest {
         vm.onEvent(TrainingUiEvent.SetGoal(TrainingGoalType.ENDURANCE, null))
 
         assertEquals(today, vm.uiState.value.todayPlan?.date)
+    }
+
+    @Test
+    fun `likely rain gives advice for today's ride, only while the forecast is switched on`() = runTest(dispatcher) {
+        val nowMs = clock.nowMs()
+        val rain = WeatherHour(nowMs, nowMs + WeatherConfig.FRESH_MS, 80, 1.0, 2.0, 4.0)
+        weather.stored = WeatherForecast(WeatherArea(-780, 11_037), nowMs, listOf(rain))
+        val vm = viewModel()
+        backgroundScope.launch { vm.rainAdvice.collect {} }
+        vm.onEvent(TrainingUiEvent.SetGoal(TrainingGoalType.ENDURANCE, null))
+        assertEquals(null, vm.rainAdvice.value)
+
+        settings.saveRideSettings(settings.getRideSettings().copy(isWeatherEnabled = true))
+
+        assertEquals(RainAdvice.RainingNow, vm.rainAdvice.value)
     }
 
     @Test

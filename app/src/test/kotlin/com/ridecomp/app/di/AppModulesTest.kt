@@ -1,5 +1,6 @@
 package com.ridecomp.app.di
 
+import androidx.lifecycle.SavedStateHandle
 import com.ridecomp.app.AppViewModel
 import com.ridecomp.core.engine.backup.BackupManifestCodec
 import com.ridecomp.core.engine.safety.IncidentManager
@@ -17,6 +18,7 @@ import com.ridecomp.core.repository.BestEffortRepository
 import com.ridecomp.core.repository.BikeComponentRepository
 import com.ridecomp.core.repository.BikeRepository
 import com.ridecomp.core.repository.DailyPlanRepository
+import com.ridecomp.core.repository.ElevationPackRepository
 import com.ridecomp.core.repository.GuideRepository
 import com.ridecomp.core.repository.IncidentRepository
 import com.ridecomp.core.repository.MapPackStateRepository
@@ -24,6 +26,7 @@ import com.ridecomp.core.repository.OfflineMapRepository
 import com.ridecomp.core.repository.ProfileRepository
 import com.ridecomp.core.repository.RidePositionRepository
 import com.ridecomp.core.repository.RouteRepository
+import com.ridecomp.core.repository.RouteRideRepository
 import com.ridecomp.core.repository.SafetyRepository
 import com.ridecomp.core.repository.SegmentRepository
 import com.ridecomp.core.repository.SettingsRepository
@@ -31,6 +34,8 @@ import com.ridecomp.core.repository.StravaUploadRepository
 import com.ridecomp.core.repository.TrainingGoalRepository
 import com.ridecomp.core.repository.TrainingPlanRepository
 import com.ridecomp.core.repository.TrainingRepository
+import com.ridecomp.core.repository.WeatherRepository
+import com.ridecomp.core.repository.WorkoutRepository
 import com.ridecomp.core.source.AccelerometerSource
 import com.ridecomp.core.source.AppLanguageStore
 import com.ridecomp.core.source.AppRestarter
@@ -51,7 +56,9 @@ import com.ridecomp.core.source.SafetyMessages
 import com.ridecomp.core.source.SmsGateway
 import com.ridecomp.core.source.StravaAccountStore
 import com.ridecomp.core.source.StravaApi
+import com.ridecomp.core.source.TerrainSource
 import com.ridecomp.core.source.TrainingReminderScheduler
+import com.ridecomp.core.source.WeatherSource
 import com.ridecomp.core.testing.FakeAccelerometerSource
 import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityProfileRepository
@@ -69,6 +76,7 @@ import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeBleScanner
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
+import com.ridecomp.core.testing.FakeElevationPackRepository
 import com.ridecomp.core.testing.FakeExportFileStore
 import com.ridecomp.core.testing.FakeExportedFileHandler
 import com.ridecomp.core.testing.FakeGpxDocumentSource
@@ -99,11 +107,15 @@ import com.ridecomp.core.testing.FakeSmsGateway
 import com.ridecomp.core.testing.FakeStravaAccountStore
 import com.ridecomp.core.testing.FakeStravaApi
 import com.ridecomp.core.testing.FakeStravaUploadRepository
+import com.ridecomp.core.testing.FakeTerrainSource
 import com.ridecomp.core.testing.FakeTrainingGoalRepository
 import com.ridecomp.core.testing.FakeTrainingPlanRepository
 import com.ridecomp.core.testing.FakeTrainingReminderScheduler
 import com.ridecomp.core.testing.FakeTrainingRepository
 import com.ridecomp.core.testing.FakeUpdateRepository
+import com.ridecomp.core.testing.FakeWeatherRepository
+import com.ridecomp.core.testing.FakeWeatherSource
+import com.ridecomp.core.testing.FakeWorkoutRepository
 import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.AppInfoSource
@@ -117,6 +129,9 @@ import com.ridecomp.core.usecase.ShareCardFiles
 import com.ridecomp.core.usecase.UpdateRepository
 import com.ridecomp.feature.history.viewmodel.ActivityDetailViewModel
 import com.ridecomp.feature.history.viewmodel.HistoryViewModel
+import com.ridecomp.feature.history.viewmodel.RideComparisonArgs
+import com.ridecomp.feature.history.viewmodel.RideComparisonViewModel
+import com.ridecomp.feature.history.viewmodel.WorkoutResultViewModel
 import com.ridecomp.feature.ride.viewmodel.ActivityProfileEditorViewModel
 import com.ridecomp.feature.ride.viewmodel.ActivityProfilesViewModel
 import com.ridecomp.feature.ride.viewmodel.BikeEditorViewModel
@@ -126,10 +141,12 @@ import com.ridecomp.feature.ride.viewmodel.ComponentEditorViewModel
 import com.ridecomp.feature.ride.viewmodel.ComponentTarget
 import com.ridecomp.feature.ride.viewmodel.DataPagesEditorViewModel
 import com.ridecomp.feature.ride.viewmodel.HomeViewModel
+import com.ridecomp.feature.ride.viewmodel.PreRideArgs
 import com.ridecomp.feature.ride.viewmodel.PreRideViewModel
 import com.ridecomp.feature.ride.viewmodel.RideViewModel
 import com.ridecomp.feature.ride.viewmodel.SummaryViewModel
 import com.ridecomp.feature.routes.viewmodel.RouteDetailViewModel
+import com.ridecomp.feature.routes.viewmodel.RoutePlannerViewModel
 import com.ridecomp.feature.routes.viewmodel.RoutesViewModel
 import com.ridecomp.feature.sensors.viewmodel.SensorsViewModel
 import com.ridecomp.feature.settings.viewmodel.AppUpdateViewModel
@@ -156,6 +173,9 @@ import com.ridecomp.feature.training.viewmodel.SegmentsViewModel
 import com.ridecomp.feature.training.viewmodel.ShareCardViewModel
 import com.ridecomp.feature.training.viewmodel.SharePhotoLoader
 import com.ridecomp.feature.training.viewmodel.TrainingViewModel
+import com.ridecomp.feature.training.viewmodel.WorkoutEditorArgs
+import com.ridecomp.feature.training.viewmodel.WorkoutEditorViewModel
+import com.ridecomp.feature.training.viewmodel.WorkoutsViewModel
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
@@ -187,6 +207,7 @@ class AppModulesTest {
         single<DispatcherProvider> { TestDispatcherProvider() }
         single<Logger> { RecordingLogger() }
         single<ActivityRepository> { FakeActivityRepository() }
+        single<RouteRideRepository> { FakeActivityRepository() }
         single<ActivityDayRepository> { FakeActivityRepository() }
         single<ProfileRepository> { FakeProfileRepository() }
         single<SettingsRepository> { FakeSettingsRepository() }
@@ -204,6 +225,7 @@ class AppModulesTest {
         single<BikeRepository> { FakeBikeRepository() }
         single<BikeComponentRepository> { FakeBikeComponentRepository() }
         single<TrainingPlanRepository> { FakeTrainingPlanRepository() }
+        single<WorkoutRepository> { FakeWorkoutRepository() }
         single<SafetyRepository> { FakeSafetyRepository() }
         single<SmsGateway> { FakeSmsGateway() }
         single<SafetyMessages> { FakeSafetyMessages() }
@@ -222,6 +244,9 @@ class AppModulesTest {
         single<OfflineMapRepository> { get<FakeOfflineMapRepository>() }
         single<MapPackDownloader> { FakeMapPackDownloader(get()) }
         single<MapRegionIndexSource> { FakeMapRegionIndexSource() }
+        single<MapRegionIndexSource>(ELEVATION_INDEX) { FakeMapRegionIndexSource() }
+        single<ElevationPackRepository> { FakeElevationPackRepository() }
+        single<TerrainSource> { FakeTerrainSource() }
         single<MapPackStateRepository> { FakeMapPackStateRepository() }
         single<RidePositionRepository> { FakeRidePositionRepository() }
         single<BestEffortRepository> { FakeBestEffortRepository(get()) }
@@ -231,6 +256,8 @@ class AppModulesTest {
         single<TrainingReminderScheduler> { FakeTrainingReminderScheduler() }
         single<DailyPlanRepository> { FakeDailyPlanRepository() }
         single<ShareCardFiles> { FakeShareCardFiles() }
+        single<WeatherSource> { FakeWeatherSource() }
+        single<WeatherRepository> { FakeWeatherRepository() }
         single<ReleaseSource> { FakeReleaseSource() }
         single<AppInfoSource> { FakeAppInfoSource() }
         single<UpdateRepository> { FakeUpdateRepository() }
@@ -271,8 +298,21 @@ class AppModulesTest {
         val koin = getKoin()
 
         assertNotNull(koin.get<PlansViewModel>())
+        assertNotNull(koin.get<WorkoutsViewModel>())
+        assertNotNull(koin.get<WorkoutEditorViewModel> { parametersOf(WorkoutEditorArgs()) })
         assertNotNull(koin.get<PlanDetailViewModel> { parametersOf(PlanRef.BuiltIn(BuiltInPlan.ZONE2_BASE)) })
         assertNotNull(koin.get<PlanBuilderViewModel> { parametersOf(null) })
+    }
+
+    @Test
+    fun `the ride comparison resolves from the app graph`() {
+        val args = RideComparisonArgs(1L, otherId = null)
+        assertNotNull(getKoin().get<RideComparisonViewModel> { parametersOf(args) })
+    }
+
+    @Test
+    fun `the route planner resolves from the app graph`() {
+        assertNotNull(getKoin().get<RoutePlannerViewModel> { parametersOf(SavedStateHandle()) })
     }
 
     @Test
@@ -281,7 +321,7 @@ class AppModulesTest {
 
         assertNotNull(koin.get<AppViewModel>())
         assertNotNull(koin.get<HomeViewModel>())
-        assertNotNull(koin.get<PreRideViewModel>())
+        assertNotNull(koin.get<PreRideViewModel> { parametersOf(PreRideArgs(), SavedStateHandle()) })
         assertNotNull(koin.get<RideViewModel>())
         assertNotNull(koin.get<SummaryViewModel>())
         assertNotNull(koin.get<ProfileViewModel>())
@@ -297,7 +337,7 @@ class AppModulesTest {
         assertNotNull(koin.get<SegmentDetailViewModel> { parametersOf(1L) })
         assertNotNull(koin.get<SegmentEditorViewModel> { parametersOf(1L) })
         assertNotNull(koin.get<RideSettingsViewModel>())
-        assertNotNull(koin.get<OnboardingViewModel>())
+        assertNotNull(koin.get<OnboardingViewModel> { parametersOf(SavedStateHandle()) })
         assertNotNull(koin.get<HistoryViewModel>())
         assertNotNull(koin.get<ActivityDetailViewModel> { parametersOf(1L) })
         assertNotNull(koin.get<SensorsViewModel>())
@@ -315,6 +355,11 @@ class AppModulesTest {
         assertNotNull(koin.get<BikesViewModel>())
         assertNotNull(koin.get<ComponentEditorViewModel> { parametersOf(ComponentTarget(1L)) })
         assertNotNull(koin.get<BikeEditorViewModel> { parametersOf(BikeTarget.Existing(1L)) })
+    }
+
+    @Test
+    fun `the workout result view model resolves from the app graph`() {
+        assertNotNull(getKoin().get<WorkoutResultViewModel> { parametersOf(1L) })
     }
 
     @Test

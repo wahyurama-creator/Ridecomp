@@ -13,4 +13,16 @@
     <string name="map_detail_fast">Cepat</string>
     <string name="map_detail_start">Mulai</string>
     <string name="map_detail_finish">Selesai</string>
+
+    <!-- Picking an earlier ride on a route (T29.1b, T29.2) -->
+    <string name="ride_pick_fastest">TERCEPAT</string>
+    <string name="ride_pick_hr">HR %1$d</string>
+    <string name="ride_pick_no_hr">tanpa HR</string>
+    <string name="link_no_app">Tidak ada app di HP ini yang bisa membuka tautan.</string>
+
+    <!-- Weather forecast (T26.1, T26.3) -->
+    <string name="weather_rain_now">Mungkin hujan sekarang</string>
+    <string name="weather_rain_at">Mungkin hujan sekitar %1$s</string>
+    <string name="weather_source">Data cuaca: Open-Meteo.com (CC BY 4.0)</string>
+    <string name="planner_map_locate">Lokasi saya</string>
 </resources>

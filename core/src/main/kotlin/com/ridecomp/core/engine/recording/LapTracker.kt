@@ -2,6 +2,7 @@ package com.ridecomp.core.engine.recording
 
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.metrics.AverageMax
+import com.ridecomp.core.engine.training.StepCut
 import com.ridecomp.core.model.Lap
 import com.ridecomp.core.model.LapTrigger
 import com.ridecomp.core.model.RideSample
@@ -62,9 +63,10 @@ public object LapConfig {
 /**
  * Manual laps and auto laps every [autoLapM] meters (01-PRD F-12). Auto laps are cut exactly at each
  * multiple of [autoLapM]; the overshoot belongs to the next lap. Feed [onTick] once per second while
- * recording.
+ * recording. No auto laps while [isAutoLapHeld] (a workout makes its own laps, T23.3a).
  */
-public class LapTracker(private val autoLapM: Double? = null) {
+public class LapTracker(private val autoLapM: Double? = null, private val isAutoLapHeld: () -> Boolean = { false }) {
+    private val activeAutoLapM: Double? get() = autoLapM.takeUnless { isAutoLapHeld() }
     private var index = 0
     private var start: RideProgress? = null
     private var maxSpeedMps = 0.0
@@ -74,6 +76,7 @@ public class LapTracker(private val autoLapM: Double? = null) {
     private var powerSeconds = 0L
     private var maxPowerW: Int? = null
     private var lastLap: Lap? = null
+    private var lastLapStartMovingMs = 0L
 
     /** Adds one moving second of sensor data to the running lap (power counts coasting zeros). */
     public fun onSensorSecond(heartRateBpm: Int?, cadenceRpm: Int?, powerW: Int?, hasPowerMeter: Boolean) {
@@ -89,6 +92,7 @@ public class LapTracker(private val autoLapM: Double? = null) {
     /** A stored second replayed after a crash/kill (a stored power value means a power meter). */
     public fun replaySecond(sample: RideSample) {
         onSensorSecond(sample.heartRateBpm, sample.cadenceRpm, sample.powerW, hasPowerMeter = sample.powerW != null)
+        sample.speedMps?.let { maxSpeedMps = maxOf(maxSpeedMps, it) }
     }
 
     /** Starts the first lap (or resumes after recovery with the given lap [startIndex]). */
@@ -98,11 +102,28 @@ public class LapTracker(private val autoLapM: Double? = null) {
         maxSpeedMps = 0.0
     }
 
+    /**
+     * Auto-pause set the ride clock back to [movingMs]: a lap that began within its delay begins there too.
+     * Returns the lap before it without those standing seconds, to be saved again; null when nothing changed.
+     */
+    public fun rewindTo(movingMs: Long): Lap? {
+        val begin = start?.takeIf { it.movingMs > movingMs } ?: return null
+        start = begin.copy(movingMs = movingMs)
+        lastLap = lastLap?.let { lap ->
+            val lapMovingMs = (movingMs - lastLapStartMovingMs).coerceAtLeast(0L)
+            lap.copy(
+                movingS = wholeSeconds(lastLapStartMovingMs, lastLapStartMovingMs + lapMovingMs),
+                avgSpeedMps = averageSpeedMps(lap.distanceM, lapMovingMs),
+            )
+        }
+        return lastLap
+    }
+
     /** Updates the running lap; returns a closed auto lap when its distance was reached. */
     public fun onTick(now: RideProgress, speedMps: Double?): Lap? {
         val begin = start
         if (begin != null && speedMps != null && speedMps > maxSpeedMps) maxSpeedMps = speedMps
-        val reachedLapM = autoLapM?.takeIf { begin != null && now.distanceM - begin.distanceM >= it }
+        val reachedLapM = activeAutoLapM?.takeIf { begin != null && now.distanceM - begin.distanceM >= it }
         // Cut exactly at the lap distance; the remainder starts the next lap.
         return if (begin != null && reachedLapM != null) {
             close(now.copy(distanceM = begin.distanceM + reachedLapM), LapTrigger.DISTANCE)
@@ -113,6 +134,9 @@ public class LapTracker(private val autoLapM: Double? = null) {
 
     /** Closes the running lap on the LAP button. */
     public fun manualLap(now: RideProgress): Lap? = start?.let { close(now, LapTrigger.MANUAL) }
+
+    /** Closes the running lap where its workout step ended (T23.3a). */
+    public fun closeStep(cut: StepCut): Lap? = start?.let { close(cut.end, cut.trigger) }
 
     /** Closes the final lap when the ride finishes; an empty final lap is dropped. */
     public fun finish(now: RideProgress): Lap? {
@@ -135,7 +159,7 @@ public class LapTracker(private val autoLapM: Double? = null) {
             avgPowerW = if (powerSeconds > 0) (powerSum / powerSeconds).roundToInt() else null,
             previousLapMs = lastLap?.let { it.endTimeMs - it.startTimeMs },
             previousLapDistanceM = lastLap?.distanceM,
-            autoLapM = autoLapM,
+            autoLapM = activeAutoLapM,
         )
     }
 
@@ -148,7 +172,7 @@ public class LapTracker(private val autoLapM: Double? = null) {
             startTimeMs = begin.timeMs,
             endTimeMs = end.timeMs,
             distanceM = distance,
-            movingS = movingMs / Units.MS_PER_SECOND,
+            movingS = wholeSeconds(begin.movingMs, end.movingMs),
             avgSpeedMps = averageSpeedMps(distance, movingMs),
             maxSpeedMps = maxSpeedMps,
             ascentM = end.ascentM - begin.ascentM,
@@ -162,6 +186,7 @@ public class LapTracker(private val autoLapM: Double? = null) {
         index++
         start = end
         lastLap = lap
+        lastLapStartMovingMs = begin.movingMs
         resetLapAggregates()
         return lap
     }
@@ -174,6 +199,9 @@ public class LapTracker(private val autoLapM: Double? = null) {
         powerSeconds = 0
         maxPowerW = null
     }
+
+    /** Whole seconds of the ride clock, so the laps add up to it and a recovered lap starts where it did. */
+    private fun wholeSeconds(fromMs: Long, toMs: Long): Long = toMs / Units.MS_PER_SECOND - fromMs / Units.MS_PER_SECOND
 
     private fun averageSpeedMps(distanceM: Double, movingMs: Long): Double =
         if (movingMs > 0) distanceM / (movingMs.toDouble() / Units.MS_PER_SECOND) else 0.0

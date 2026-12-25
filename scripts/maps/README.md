@@ -43,3 +43,7 @@ scripts/maps/build-regions index --release maps-2026-11
 
 ## Uji pertama (2026-11-20)
 DI Yogyakarta, build `20261118` (basemap v4.15.2): **21,3 MB**, ±22 detik, `pmtiles verify` lulus.
+
+## 38 provinsi (2026-12-24, T27.4)
+Build `20261224`, rilis `maps-2026-12`: 38 file, **1.327 MB**, terbesar Jawa Timur (114 MB), terkecil Gorontalo (6 MB). Salinan di Mac dan
+`pmtiles` sudah dihapus setelah SHA-256 di GitHub dicocokkan.

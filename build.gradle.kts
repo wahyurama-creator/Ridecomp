@@ -36,6 +36,21 @@ buildscript {
     configurations.classpath {
         resolutionStrategy.activateDependencyLocking()
     }
+    // SUP-10: raise vulnerable libraries that the plugins bring in; nothing here ships in the APK.
+    dependencies.constraints {
+        libs.bundles.build.tool.fixes.get().forEach { add("classpath", it) }
+    }
+}
+// The same for Android Lint and the KSP processors, which resolve per module.
+val buildToolFixes = libs.bundles.build.tool.fixes.get().associate { it.module to it.version }
+subprojects {
+    configurations.matching {
+        it.name == "androidLintTool" || it.name.endsWith("kspClasspath") || it.name.endsWith("KotlinProcessorClasspath")
+    }.configureEach {
+        resolutionStrategy.eachDependency {
+            buildToolFixes[requested.module]?.let { useVersion(it) }
+        }
+    }
 }
 
 // SUP-06: `./gradlew dependencyCheckAggregate`. Set NVD_API_KEY in the environment (never commit it)
@@ -44,6 +59,8 @@ dependencyCheck {
     failBuildOnCVSS = cveBlockingCvssScore
     formats = listOf("HTML", "JSON")
     skipTestGroups = true
+    // D-250: false positive terdokumentasi (build-tool classpath, CPE androidx.sqlite salah match).
+    suppressionFile = "${rootDir}/gradle/dependency-check-suppressions.xml"
     nvd {
         providers.environmentVariable("NVD_API_KEY").orNull?.let { apiKey = it }
     }

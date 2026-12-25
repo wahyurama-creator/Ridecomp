@@ -24,7 +24,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import com.ridecomp.ui.R
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
@@ -114,6 +116,8 @@ fun RideControlButtons(
     secondaryLabel: String,
     onSecondary: () -> Unit,
     modifier: Modifier = Modifier,
+    /** For a label of two words on two lines ("SKIP STEP"). */
+    secondaryStyle: TextStyle = RideCompTheme.typography.button,
 ) {
     val colors = RideCompTheme.colors
     val shape = RoundedCornerShape(RideCompDimens.cornerRadiusButton)
@@ -150,7 +154,7 @@ fun RideControlButtons(
                 contentColor = colors.textPrimary,
             ),
         ) {
-            Text(text = secondaryLabel, style = RideCompTheme.typography.button)
+            Text(text = secondaryLabel, style = secondaryStyle, textAlign = TextAlign.Center)
         }
     }
 }

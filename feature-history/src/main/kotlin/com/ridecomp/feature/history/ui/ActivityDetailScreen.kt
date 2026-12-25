@@ -31,66 +31,46 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.config.StravaConfig
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.model.Lap
-import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.StravaStatus
 import com.ridecomp.core.model.StravaUploadError
 import com.ridecomp.core.model.StravaUploadState
-import com.ridecomp.core.usecase.AnalysisSectionKind
-import com.ridecomp.core.usecase.AnalysisStatKind
 import com.ridecomp.core.usecase.ExportFormat
-import com.ridecomp.core.usecase.FtpEstimate
-import com.ridecomp.core.usecase.FtpSource
-import com.ridecomp.core.usecase.ZoneTimeSlice
-import com.ridecomp.core.usecase.isDuration
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.history.R
 import com.ridecomp.feature.history.viewmodel.ActivityDetailEffect
 import com.ridecomp.feature.history.viewmodel.ActivityDetailUiEvent
 import com.ridecomp.feature.history.viewmodel.ActivityDetailUiState
 import com.ridecomp.feature.history.viewmodel.ActivityDetailViewModel
-import com.ridecomp.feature.history.viewmodel.DetailPowerZones
-import com.ridecomp.feature.history.viewmodel.DetailSection
 import com.ridecomp.feature.history.viewmodel.FileMessage
 import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.component.AlertBanner
 import com.ridecomp.ui.component.AlertSeverity
-import com.ridecomp.ui.component.AnalysisCard
-import com.ridecomp.ui.component.AnalysisCardTexts
-import com.ridecomp.ui.component.AnalysisRow
 import com.ridecomp.ui.component.Badge
 import com.ridecomp.ui.component.BadgeTone
 import com.ridecomp.ui.component.BannerAction
 import com.ridecomp.ui.component.CardTone
-import com.ridecomp.ui.component.ChartValue
-import com.ridecomp.ui.component.ChartYScale
 import com.ridecomp.ui.component.ConfirmDialog
 import com.ridecomp.ui.component.ErrorState
 import com.ridecomp.ui.component.IconTile
-import com.ridecomp.ui.component.LinkText
 import com.ridecomp.ui.component.ListCard
 import com.ridecomp.ui.component.ListCardRow
-import com.ridecomp.ui.component.RideChart
-import com.ridecomp.ui.component.RideChartLabels
 import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SectionHeader
-import com.ridecomp.ui.component.StatGrid
-import com.ridecomp.ui.component.StatItem
 import com.ridecomp.ui.component.TipCard
 import com.ridecomp.ui.component.TrackSketch
 import com.ridecomp.ui.component.ValueTone
-import com.ridecomp.ui.component.ZoneBar
-import com.ridecomp.ui.component.ZoneBars
 import com.ridecomp.ui.map.MapSource
 import com.ridecomp.ui.map.RouteMap
 import com.ridecomp.ui.preview.RideCompPreview
@@ -102,11 +82,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
-import kotlin.math.roundToInt
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -128,11 +104,21 @@ fun ActivityDetailRoute(
     onOpenProfile: () -> Unit = {},
     /** The "Results" card (T11.7), from the app: shown below the totals. */
     resultsContent: (@Composable () -> Unit)? = null,
+    /** The workout against its plan (T23.4). */
+    onOpenWorkoutResult: () -> Unit = {},
+    /** Comparison with another ride on the route (T29.2); null when this is the only one. */
+    onCompare: (otherId: Long?) -> Unit = {},
+    /** Climb data is downloaded on the Maps screen (T27.3c). */
+    onOpenMaps: () -> Unit = {},
     viewModel: ActivityDetailViewModel = koinViewModel { parametersOf(activityId) },
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val mapSource by viewModel.mapSource.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        viewModel.onEvent(ActivityDetailUiEvent.Shown)
+        onPauseOrDispose {}
+    }
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             ActivityDetailEffect.Deleted -> onDeleted()
@@ -158,6 +144,9 @@ fun ActivityDetailRoute(
         onOpenSensors = onOpenSensors,
         onOpenProfile = onOpenProfile,
         resultsContent = resultsContent,
+        onOpenWorkoutResult = onOpenWorkoutResult,
+        onCompare = onCompare,
+        onOpenMaps = onOpenMaps,
         onOpenStravaActivity = { stravaId ->
             try {
                 context.startActivity(
@@ -195,13 +184,20 @@ fun ActivityDetailScreen(
     onOpenProfile: () -> Unit = {},
     /** The "Results" card (T11.7), from the app: shown below the totals. */
     resultsContent: (@Composable () -> Unit)? = null,
+    /** The workout against its plan (T23.4). */
+    onOpenWorkoutResult: () -> Unit = {},
+    /** Comparison with another ride on the route (T29.2); null when this is the only one. */
+    onCompare: (otherId: Long?) -> Unit = {},
+    /** Climb data is downloaded on the Maps screen (T27.3c). */
+    onOpenMaps: () -> Unit = {},
 ) {
     val activity = state.activity
     ScreenScaffold(
         modifier = modifier,
         title = activity?.name ?: stringResource(R.string.detail_title),
         subtitle = activity?.let {
-            START_FORMAT.format(Instant.ofEpochMilli(it.startedAtMs).atZone(ZoneId.systemDefault()))
+            START_FORMAT.withLocale(LocalConfiguration.current.locales[0])
+                .format(Instant.ofEpochMilli(it.startedAtMs).atZone(ZoneId.systemDefault()))
         },
         onBack = onBack,
         backLabel = stringResource(R.string.detail_back),
@@ -229,13 +225,15 @@ fun ActivityDetailScreen(
                     item(key = ITEM_HEADER) {
                         Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap)) {
                             if (state.route.size >= MIN_LINE_POINTS) RouteSketch(state, mapSource)
-                            Totals(activity.totals, format)
+                            RideHeadline(activity.totals, format)
+                            state.workoutResult?.let { WorkoutResultCard(it, onOpenWorkoutResult) }
+                            state.comparable?.let { RideComparisonEntry(it, format, onCompare) }
                             resultsContent?.invoke()
                         }
                     }
                     onShareCard?.let { item(key = ITEM_SHARE) { ShareCardEntry(it) } }
                     items(state.sections, key = { it.kind }) { section ->
-                        SectionItem(state, section, format, onOpenProfile)
+                        SectionCard(state, section, format, onEvent, onOpenProfile, onOpenMaps)
                     }
                     state.powerZones?.takeIf { it.isEstimatedPower }?.let { zones ->
                         item(key = ITEM_ESTIMATED_POWER_ZONES) { EstimatedPowerZonesCard(zones, format, onOpenProfile) }
@@ -304,96 +302,6 @@ private fun RouteSketch(state: ActivityDetailUiState, mapSource: MapSource) {
     )
 }
 
-/** Headline numbers; sensor values only when the ride has them. */
-@Composable
-private fun Totals(totals: RideTotals, format: UnitFormatter) {
-    val items = buildList {
-        add(
-            StatItem(
-                stringResource(R.string.detail_distance),
-                format.distance(totals.distanceM),
-                unit = format.distanceUnit,
-            ),
-        )
-        add(
-            StatItem(
-                stringResource(R.string.detail_moving_time),
-                format.duration(totals.movingS * Units.MS_PER_SECOND),
-            ),
-        )
-        add(
-            StatItem(
-                stringResource(R.string.detail_avg_speed),
-                format.speed(totals.avgSpeedMps),
-                unit = format.speedUnit,
-            ),
-        )
-        add(
-            StatItem(
-                stringResource(R.string.detail_max_speed),
-                format.speed(totals.maxSpeedMps),
-                unit = format.speedUnit,
-            ),
-        )
-        add(
-            StatItem(
-                stringResource(R.string.detail_ascent),
-                format.elevation(totals.ascentM),
-                unit = format.elevationUnit,
-            ),
-        )
-        add(
-            StatItem(
-                stringResource(R.string.detail_elapsed_time),
-                format.duration(totals.elapsedS * Units.MS_PER_SECOND),
-            ),
-        )
-        totals.avgHeartRateBpm?.let { bpm ->
-            val unit = stringResource(R.string.detail_unit_bpm)
-            add(
-                StatItem(
-                    label = stringResource(R.string.detail_avg_hr),
-                    value = format.integer(bpm),
-                    unit = unit,
-                    caption = totals.maxHeartRateBpm?.let {
-                        stringResource(R.string.detail_max_caption, withUnit(it.toString(), unit))
-                    },
-                ),
-            )
-        }
-        totals.avgPowerW?.let { watts ->
-            add(
-                StatItem(
-                    stringResource(R.string.detail_avg_power),
-                    format.integer(watts),
-                    unit = stringResource(R.string.detail_unit_watt),
-                ),
-            )
-        }
-        totals.avgCadenceRpm?.let { rpm ->
-            add(
-                StatItem(
-                    stringResource(R.string.detail_avg_cadence),
-                    format.integer(rpm),
-                    unit = stringResource(R.string.detail_unit_rpm),
-                ),
-            )
-        }
-        totals.calories?.let { kcal ->
-            add(
-                StatItem(
-                    stringResource(R.string.detail_calories),
-                    format.integer(kcal),
-                    unit = stringResource(R.string.detail_unit_kcal),
-                ),
-            )
-        }
-    }
-    StatGrid(items = items.toImmutableList())
-}
-
-private fun withUnit(value: String, unit: String): String = "$value $unit"
-
 /** "Bagikan sebagai gambar": the one highlighted action of the screen (13-UI-SCREENS #21). */
 @Composable
 private fun ShareCardEntry(onClick: () -> Unit) {
@@ -426,261 +334,6 @@ private fun ShareCardEntry(onClick: () -> Unit) {
     }
 }
 
-/** A section with what goes under its numbers: heart-rate zones (T11.5), power-meter zones (T11.6). */
-@Composable
-private fun SectionItem(
-    state: ActivityDetailUiState,
-    section: DetailSection,
-    format: UnitFormatter,
-    onOpenProfile: () -> Unit,
-) {
-    // Elevation in grey behind speed, as on printed ride summaries.
-    val background = state.sections.takeIf { section.kind == AnalysisSectionKind.SPEED }
-        ?.firstOrNull { it.kind == AnalysisSectionKind.ELEVATION }?.values
-    Section(section, background, format) {
-        when (section.kind) {
-            AnalysisSectionKind.HEART_RATE -> HeartRateZonesFooter(state, format, onOpenProfile)
-            AnalysisSectionKind.POWER -> state.powerZones?.takeUnless { it.isEstimatedPower }?.let {
-                PowerZonesBlock(it, format, hasHeading = true, onOpenProfile = onOpenProfile)
-            }
-            AnalysisSectionKind.ELEVATION -> if (state.isAscentEstimated) {
-                Text(
-                    text = stringResource(R.string.detail_ascent_estimated),
-                    style = RideCompTheme.typography.caption,
-                    color = RideCompTheme.colors.textSecondary,
-                )
-            }
-            AnalysisSectionKind.SPEED, AnalysisSectionKind.CADENCE -> Unit
-        }
-    }
-}
-
-/** A section of the analysis (T11.2): title with ⓘ, its chart, then its numbers. */
-@Composable
-private fun Section(
-    section: DetailSection,
-    background: ImmutableList<ChartValue>?,
-    format: UnitFormatter,
-    footer: @Composable () -> Unit = {},
-) {
-    val kind = section.kind
-    val unit = kind.unit(format)
-    val decimals = kind.decimals()
-    val distanceDecimals = if ((section.values.lastOrNull()?.x ?: 0.0) < SHORT_RIDE_DISTANCE) 2 else 1
-    val color = kind.color()
-    val title = stringResource(kind.titleRes())
-    val rows = section.stats.map { stat ->
-        AnalysisRow(
-            label = stringResource(stat.kind.labelRes(kind)),
-            value = if (stat.kind.isDuration) {
-                format.duration(stat.value.toLong() * Units.MS_PER_SECOND)
-            } else {
-                withUnit(number(stat.value, decimals), unit)
-            },
-            valueColor = color.takeIf { stat.kind == AnalysisStatKind.MAX },
-        )
-    }.toImmutableList()
-    AnalysisCard(
-        texts = AnalysisCardTexts(
-            title = title,
-            info = stringResource(kind.infoRes()),
-            infoLabel = stringResource(R.string.detail_section_info_label, title),
-        ),
-        rows = rows,
-        footer = footer,
-    ) {
-        RideChart(
-            values = section.values,
-            labels = RideChartLabels(
-                yUnit = unit,
-                xUnit = format.distanceUnit,
-                hint = stringResource(R.string.detail_chart_hint),
-                // Read aloud as "Speed, Average 20.9 km/h, Maximum 50.4 km/h" (14-PHASE11-PLAN T11.1).
-                description = (listOf(title) + rows.map { "${it.label} ${it.value}" }).joinToString(", "),
-            ),
-            formatX = { withUnit(number(it, distanceDecimals), format.distanceUnit) },
-            formatY = { withUnit(number(it, decimals), unit) },
-            color = color,
-            // Elevation shows its shape; the others start at zero.
-            yScale = if (kind == AnalysisSectionKind.ELEVATION) ChartYScale.DATA_RANGE else ChartYScale.FROM_ZERO,
-            background = background,
-            // Heart rate: its average as a dashed line (T11.5).
-            averageY = section.stats.firstOrNull { it.kind == AnalysisStatKind.AVG }
-                ?.value?.takeIf { kind == AnalysisSectionKind.HEART_RATE },
-        )
-    }
-}
-
-/**
- * Time in zones Z1..Z5 under the heart-rate numbers (T11.5) and the HR max it is based on, with a link to the
- * profile; without an HR max (nor birth year) only the invitation to fill it.
- */
-@Composable
-private fun HeartRateZonesFooter(state: ActivityDetailUiState, format: UnitFormatter, onOpenProfile: () -> Unit) {
-    val colors = RideCompTheme.colors
-    val zones = state.heartRateZones
-    if (zones == null && !state.isHrMaxMissing) return
-    Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
-        Text(
-            text = stringResource(R.string.detail_zones_title),
-            style = RideCompTheme.typography.bodyStrong,
-            color = colors.textPrimary,
-            modifier = Modifier.padding(top = RideCompDimens.spacingS),
-        )
-        if (zones != null) {
-            ZoneBars(zones = zoneBars(zones.zones, zones.totalSeconds, ZoneKind.HEART_RATE, format))
-            Text(
-                text = stringResource(
-                    if (zones.isEstimated) R.string.detail_zones_based_on_age else R.string.detail_zones_based_on,
-                    zones.hrMaxBpm,
-                ),
-                style = RideCompTheme.typography.caption,
-                color = colors.textSecondary,
-            )
-            LinkText(text = stringResource(R.string.detail_zones_edit_profile), onClick = onOpenProfile)
-        } else {
-            Text(
-                text = stringResource(R.string.detail_zones_missing_hr_max),
-                style = RideCompTheme.typography.body,
-                color = colors.textSecondary,
-            )
-            LinkText(text = stringResource(R.string.detail_zones_open_profile), onClick = onOpenProfile)
-        }
-    }
-}
-
-/** Heart-rate zones (bpm, Z1 below a bound) or power zones (W, Z1 up to and including its bound). */
-private enum class ZoneKind(val names: List<Int>) {
-    HEART_RATE(
-        listOf(
-            R.string.detail_zone_1,
-            R.string.detail_zone_2,
-            R.string.detail_zone_3,
-            R.string.detail_zone_4,
-            R.string.detail_zone_5,
-        ),
-    ),
-    POWER(
-        listOf(
-            R.string.detail_power_zone_1,
-            R.string.detail_power_zone_2,
-            R.string.detail_power_zone_3,
-            R.string.detail_power_zone_4,
-            R.string.detail_power_zone_5,
-            R.string.detail_power_zone_6,
-            R.string.detail_power_zone_7,
-        ),
-    ),
-}
-
-/** Bars of [slices] with their share of [totalSeconds], names (as the training plans, D-94) and ranges. */
-@Composable
-private fun zoneBars(
-    slices: ImmutableList<ZoneTimeSlice>,
-    totalSeconds: Long,
-    kind: ZoneKind,
-    format: UnitFormatter,
-): ImmutableList<ZoneBar> {
-    val colors = RideCompTheme.colors
-    val total = totalSeconds.coerceAtLeast(1)
-    return slices.map { slice ->
-        ZoneBar(
-            name = stringResource(kind.names[(slice.zone - 1).coerceIn(0, kind.names.lastIndex)]),
-            range = zoneRange(slice, kind),
-            fraction = slice.seconds.toFloat() / total,
-            percent = stringResource(
-                R.string.detail_zone_percent,
-                (slice.seconds * Units.PERCENT / total).roundToInt(),
-            ),
-            duration = format.duration(slice.seconds * Units.MS_PER_SECOND),
-            color = colors.zones[(slice.zone - 1).coerceIn(0, colors.zones.lastIndex)],
-        )
-    }.toImmutableList()
-}
-
-@Composable
-private fun zoneRange(slice: ZoneTimeSlice, kind: ZoneKind): String {
-    val high = slice.high
-    val isPower = kind == ZoneKind.POWER
-    return when {
-        high == null -> stringResource(
-            if (isPower) R.string.detail_power_zone_range_above else R.string.detail_zone_range_above,
-            slice.low,
-        )
-        slice.low == 0 && isPower -> stringResource(R.string.detail_power_zone_range_up_to, high)
-        slice.low == 0 -> stringResource(R.string.detail_zone_range_below, high + 1)
-        else -> stringResource(
-            if (isPower) R.string.detail_power_zone_range else R.string.detail_zone_range,
-            slice.low,
-            high,
-        )
-    }
-}
-
-/**
- * Time in power zones Z1..Z7 (T11.6) and the FTP it is based on, with a link to the profile. With a power
- * meter it sits under the power numbers ([hasHeading]); without, it is the "Perkiraan zona power" card.
- */
-@Composable
-private fun PowerZonesBlock(
-    zones: DetailPowerZones,
-    format: UnitFormatter,
-    hasHeading: Boolean,
-    onOpenProfile: () -> Unit,
-) {
-    val colors = RideCompTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
-        if (hasHeading) {
-            Text(
-                text = stringResource(R.string.detail_power_zones_title),
-                style = RideCompTheme.typography.bodyStrong,
-                color = colors.textPrimary,
-                modifier = Modifier.padding(top = RideCompDimens.spacingS),
-            )
-        }
-        ZoneBars(zones = zoneBars(zones.zones, zones.totalSeconds, ZoneKind.POWER, format))
-        Text(
-            text = ftpCaption(zones.ftp),
-            style = RideCompTheme.typography.caption,
-            color = colors.textSecondary,
-        )
-        LinkText(text = stringResource(R.string.detail_zones_edit_profile), onClick = onOpenProfile)
-    }
-}
-
-@Composable
-private fun ftpCaption(ftp: FtpEstimate): String = when (ftp.source) {
-    FtpSource.PROFILE -> stringResource(R.string.detail_ftp_profile, ftp.ftpW)
-    FtpSource.BEST_20_MIN -> stringResource(R.string.detail_ftp_best_20_min, ftp.ftpW)
-    // Whole kilograms without decimals ("70"), else one ("68,5").
-    FtpSource.WEIGHT -> stringResource(
-        R.string.detail_ftp_weight,
-        number(ftp.weightKg, if (ftp.weightKg % 1.0 == 0.0) 0 else 1),
-        ftp.ftpW,
-    )
-}
-
-/** Without a power meter: the zones of the estimated power, said so in the title and the ⓘ (T11.6). */
-@Composable
-private fun EstimatedPowerZonesCard(zones: DetailPowerZones, format: UnitFormatter, onOpenProfile: () -> Unit) {
-    val title = stringResource(R.string.detail_estimated_power_zones_title)
-    AnalysisCard(
-        texts = AnalysisCardTexts(
-            title = title,
-            info = stringResource(R.string.detail_info_estimated_power_zones),
-            infoLabel = stringResource(R.string.detail_section_info_label, title),
-        ),
-        rows = persistentListOf(),
-        footer = { PowerZonesBlock(zones, format, hasHeading = false, onOpenProfile = onOpenProfile) },
-    )
-}
-
-private fun number(value: Double, decimals: Int): String =
-    String.format(Locale.getDefault(), if (decimals == 0) NO_DECIMAL else "%.${decimals}f", value)
-
-/** Below this (km or mi) the distance axis shows two decimals. */
-private const val SHORT_RIDE_DISTANCE = 10.0
-
 /** A line needs two points; a lap table, two laps. */
 private const val MIN_LINE_POINTS = 2
 private const val MIN_LAPS = 2
@@ -694,7 +347,6 @@ private const val ITEM_ESTIMATED_POWER_ZONES = "estimated_power_zones"
 private const val ITEM_TIP = "tip"
 private const val ITEM_EXPORT = "export"
 private const val ITEM_MORE = "more"
-private const val NO_DECIMAL = "%.0f"
 
 /**
  * Lap list (Fase 18: one compact card per lap, replacing the dense table — 02-DESIGN §3.7,
@@ -1035,73 +687,3 @@ private fun ActivityDetailMissingPreview() {
         )
     }
 }
-
-@StringRes
-private fun AnalysisSectionKind.titleRes(): Int = when (this) {
-    AnalysisSectionKind.SPEED -> R.string.detail_section_speed
-    AnalysisSectionKind.ELEVATION -> R.string.detail_section_elevation
-    AnalysisSectionKind.HEART_RATE -> R.string.detail_section_heart_rate
-    AnalysisSectionKind.POWER -> R.string.detail_section_power
-    AnalysisSectionKind.CADENCE -> R.string.detail_section_cadence
-}
-
-@StringRes
-private fun AnalysisSectionKind.infoRes(): Int = when (this) {
-    AnalysisSectionKind.SPEED -> R.string.detail_info_speed
-    AnalysisSectionKind.ELEVATION -> R.string.detail_info_elevation
-    AnalysisSectionKind.HEART_RATE -> R.string.detail_info_heart_rate
-    AnalysisSectionKind.POWER -> R.string.detail_info_power
-    AnalysisSectionKind.CADENCE -> R.string.detail_info_cadence
-}
-
-@Composable
-private fun AnalysisSectionKind.color(): Color = when (this) {
-    AnalysisSectionKind.SPEED, AnalysisSectionKind.CADENCE -> RideCompTheme.colors.accent
-    AnalysisSectionKind.ELEVATION -> RideCompTheme.colors.track
-    AnalysisSectionKind.HEART_RATE -> RideCompTheme.colors.danger
-    AnalysisSectionKind.POWER -> RideCompTheme.colors.warnText
-}
-
-@StringRes
-private fun AnalysisStatKind.labelRes(section: AnalysisSectionKind): Int = when (this) {
-    // Speed averages only while moving (T11.3); said so, next to the moving time.
-    AnalysisStatKind.AVG -> if (section ==
-        AnalysisSectionKind.SPEED
-    ) {
-        R.string.detail_stat_avg_moving
-    } else {
-        R.string.detail_stat_avg
-    }
-    // Elevation names its numbers in full (T11.4): "Elevasi maks", not just "Maksimum".
-    AnalysisStatKind.MAX -> if (section ==
-        AnalysisSectionKind.ELEVATION
-    ) {
-        R.string.detail_stat_elevation_max
-    } else {
-        R.string.detail_stat_max
-    }
-    AnalysisStatKind.MIN -> if (section ==
-        AnalysisSectionKind.ELEVATION
-    ) {
-        R.string.detail_stat_elevation_min
-    } else {
-        R.string.detail_stat_min
-    }
-    AnalysisStatKind.ASCENT -> R.string.detail_stat_ascent
-    AnalysisStatKind.DESCENT -> R.string.detail_stat_descent
-    AnalysisStatKind.NORMALIZED -> R.string.detail_stat_normalized
-    AnalysisStatKind.MOVING_TIME -> R.string.detail_moving_time
-    AnalysisStatKind.ELAPSED_TIME -> R.string.detail_elapsed_time
-}
-
-@Composable
-private fun AnalysisSectionKind.unit(format: UnitFormatter): String = when (this) {
-    AnalysisSectionKind.SPEED -> format.speedUnit
-    AnalysisSectionKind.ELEVATION -> format.elevationUnit
-    AnalysisSectionKind.HEART_RATE -> stringResource(R.string.detail_unit_bpm)
-    AnalysisSectionKind.CADENCE -> stringResource(R.string.detail_unit_rpm)
-    AnalysisSectionKind.POWER -> stringResource(R.string.detail_unit_watt)
-}
-
-/** Speed reads to 0.1; the others are whole numbers. */
-private fun AnalysisSectionKind.decimals(): Int = if (this == AnalysisSectionKind.SPEED) 1 else 0

@@ -9,7 +9,7 @@ Related: PHASE-PLAN.md §11 (T16.1), T16.2 (domain, selanjutnya)
 
 **Tanggal:** 2026-12-09
 **Branch:** `feature/T16.1-schema-db-v11`
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 Menambah dua tabel Room (skema v10→v11, hanya skema, tanpa perilaku pengguna baru di versi ini): `training_goals` (objektif latihan aktif per profil aktivitas) dan `daily_plans` (rencana harian: jenis hari + durasi target, disimpan per tanggal per profil supaya kartu review nanti bisa bandingkan rencana vs aktual walau app ditutup di antaranya). Murni fondasi data untuk T16.2+ (use case) — belum ada DAO, domain model, atau UI.

@@ -55,7 +55,18 @@ interface TrackPointDao {
             "GROUP BY t / :bucketMs ORDER BY t / :bucketMs ASC",
     )
     suspend fun getRoutePreview(activityId: Long, bucketMs: Long): List<LatLonRow>
+
+    /** Like [getRoutePreview] with the number of each slice, so a stretch without GPS shows (T27.1). */
+    @Query(
+        "SELECT t / :bucketMs AS bucket, AVG(lat) AS lat, AVG(lon) AS lon FROM ${DbNames.TABLE_TRACK_POINTS} " +
+            "WHERE activity_id = :activityId AND lat IS NOT NULL AND lon IS NOT NULL " +
+            "GROUP BY t / :bucketMs ORDER BY t / :bucketMs ASC",
+    )
+    suspend fun getBucketedLine(activityId: Long, bucketMs: Long): List<BucketLatLonRow>
 }
+
+/** Average position in one slice of time. */
+data class BucketLatLonRow(val bucket: Long, val lat: Double, val lon: Double)
 
 /** A position read without the rest of the track point. */
 data class LatLonRow(val lat: Double, val lon: Double)

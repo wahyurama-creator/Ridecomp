@@ -1,6 +1,7 @@
 package com.ridecomp.core.usecase
 
 import com.ridecomp.core.config.ActivityConfig
+import com.ridecomp.core.engine.ghost.RouteTimeline
 import com.ridecomp.core.engine.route.ClimbDetector
 import com.ridecomp.core.engine.route.RouteClimb
 import com.ridecomp.core.engine.route.RoutePoint
@@ -9,10 +10,12 @@ import com.ridecomp.core.engine.segments.Segment
 import com.ridecomp.core.engine.segments.SegmentBuilder
 import com.ridecomp.core.engine.segments.SegmentError
 import com.ridecomp.core.engine.segments.SegmentMatcher
+import com.ridecomp.core.engine.segments.SegmentPaceBuilder
 import com.ridecomp.core.engine.segments.SegmentSource
 import com.ridecomp.core.engine.segments.TrackProfile
 import com.ridecomp.core.engine.track.RideTrack
 import com.ridecomp.core.model.Activity
+import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.RouteRepository
 import com.ridecomp.core.repository.SegmentEffort
 import com.ridecomp.core.repository.SegmentEffortView
@@ -25,6 +28,7 @@ import com.ridecomp.core.util.asFailure
 import com.ridecomp.core.util.asSuccess
 import kotlin.math.ceil
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /**
@@ -183,5 +187,29 @@ public class LoadTrackOutlineUseCase(
 public class GetLiveSegmentsUseCase(private val segments: SegmentRepository) {
     public suspend operator fun invoke(): List<LiveSegment> = segments.getAll().map { segment ->
         LiveSegment(segment, segments.bestBefore(segment.id, Long.MAX_VALUE))
+    }
+}
+
+/**
+ * How the record over a segment was ridden (T29.3); null without a record or without its ride. CPU work: the caller
+ * runs it on the default dispatcher.
+ */
+public class LoadSegmentPaceUseCase(
+    private val segments: SegmentRepository,
+    private val activities: ActivityRepository,
+) {
+    public suspend operator fun invoke(target: LiveSegment): RouteTimeline? {
+        val best = segments.observeEfforts(target.segment.id).first().firstOrNull()?.effort
+        // Without a record there is none; another one since the ride began would not fit the time on screen.
+        if (best == null || best.match.elapsedS != target.prElapsedS) return null
+        val builder = SegmentPaceBuilder(target.segment.lengthM, best.match)
+        var afterMs = best.match.startMs - 1
+        while (afterMs < best.match.endMs) {
+            val page = activities.getSamples(best.activityId, afterMs, ActivityConfig.TRACK_CHUNK_SIZE)
+            if (page.isEmpty()) break
+            page.forEach(builder::add)
+            afterMs = page.last().timeMs
+        }
+        return builder.build()
     }
 }

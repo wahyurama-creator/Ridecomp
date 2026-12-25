@@ -92,14 +92,32 @@ Detail semua fitur bertanda § ada di `12-FEATURE-SPECS.md`.
 | S-01 | Panduan upload manual file FIT ke Strava (di dalam app) | P0 (masuk Fase 1) |
 | S-02 | Upload otomatis via Strava API (OAuth). Hanya aktif bila pengguna punya langganan Strava + app API terdaftar | P2 |
 
+### 4.3b Fitur setelah MVP (Fase 7–31)
+
+| ID | Fitur | Fase | Rincian |
+|---|---|---|---|
+| X-01 | Pengumuman suara, kembali ke start, komponen sepeda, rencana latihan | 7 | `phase/phase07-advanced-features/` |
+| X-02 | Smart trainer (FTMS, mode ERG), widget | 9 | `phase/phase09-trainer-widget/` |
+| X-03 | Tema terang, peta offline per provinsi, usaha terbaik | 11, 27 | `phase/phase11-ux-analysis-maps/` |
+| X-04 | Detak jantung dari smartwatch | 12 | `phase/phase12-smartwatch-hr/` |
+| X-05 | Coach latihan: target harian dari tujuan dan form, pengingat | 16 | `12-FEATURE-SPECS.md` §10.4 |
+| X-06 | Peta detail interaktif, warna garis menurut kecepatan | 19 | `phase/phase19-map-detail/` |
+| X-07 | Jam tiba, matahari terbenam, pengingat lampu, tile Quick Settings | 21 | `phase/phase21-ride-assist/` |
+| X-08 | Ride jadi rute, garasi dan servis sepeda, Year in Ride, tantangan bulanan | 22 | `phase/phase22-post-ride/` |
+| X-09 | Workout terstruktur dengan panduan saat ride | 23 | `phase/phase23-structured-workout/` |
+| X-10 | Ramalan cuaca (mati secara bawaan) dan peringatan hujan | 26 | `phase/phase26-weather/` |
+| X-11 | Jalur balik ke rute, peta semua ride, koreksi tanjakan dari data ketinggian | 27 | `phase/phase27-advanced-maps/` |
+| X-12 | Jeda GPS adaptif untuk ride panjang | 28 | `12-FEATURE-SPECS.md` §3.1 |
+| X-13 | Lawan ride lama (ghost) dan bandingkan dua ride | 29 | `phase/phase29-advanced-analysis/` |
+| X-14 | Buat dan ubah rute sendiri di peta, bagikan GPX | 31 | `phase/phase31-route-builder/` |
+
 ### 4.4 Di luar ruang lingkup (tidak dikerjakan)
 
-- Turn-by-turn navigation dengan routing engine (yang ada: peringatan belokan dari geometri rute, N-09).
-- LiveTrack/group ride real-time (butuh server), cuaca live, radar belakang.
+- Turn-by-turn navigation dengan routing engine (yang ada: peringatan belokan dari geometri rute, N-09, dan jalur balik ke rute saat keluar jalur, D-261, dan membuat rute sendiri di peta, D-266, keduanya dari paket peta offline).
+- LiveTrack/group ride real-time lewat server. Mode grup dan radar belakang lewat BLE lokal direncanakan di Fase 25.
 - Fitur sosial online (feed, kudos, leaderboard, segmen Strava resmi). Segmen yang ada hanya segmen pribadi offline (L-02).
 - ANT+ (mayoritas HP tidak mendukung).
-- Kontrol smart trainer, workout terstruktur (bisa jadi ide fase lanjut).
-- Server/backend milik sendiri. Semua data disimpan lokal di HP.
+- Server/backend untuk data pengguna. Semua data disimpan lokal di HP; satu-satunya server adalah penukar token Strava, yang tidak menyimpan data (D-82).
 
 ## 5. Persyaratan non-fungsional
 

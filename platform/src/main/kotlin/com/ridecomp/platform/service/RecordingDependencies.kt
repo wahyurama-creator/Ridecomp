@@ -19,9 +19,15 @@ import com.ridecomp.core.source.Logger
 import com.ridecomp.core.source.PressureSource
 import com.ridecomp.core.usecase.ExportFitUseCase
 import com.ridecomp.core.usecase.GetLiveSegmentsUseCase
+import com.ridecomp.core.usecase.GetRideForecastUseCase
 import com.ridecomp.core.usecase.GetRideProfileUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetSelectedBikeUseCase
+import com.ridecomp.core.usecase.GetWorkoutUseCase
+import com.ridecomp.core.usecase.LoadGhostUseCase
+import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
+import com.ridecomp.core.usecase.LoadSegmentPaceUseCase
+import com.ridecomp.core.usecase.ResolveRideStartUseCase
 import com.ridecomp.core.usecase.RideSessionUseCase
 import com.ridecomp.platform.device.AlertPlayer
 
@@ -51,11 +57,17 @@ interface RecordingDependencies {
     /** Activity profile of a ride (default when the id is unknown or null). */
     val getRideProfile: GetRideProfileUseCase
 
+    /** Checks the profile and route the screen asked for. */
+    val resolveRideStart: ResolveRideStartUseCase
+
     /** Bike picked before the ride: its weight and wheel size (D-89). */
     val getSelectedBike: GetSelectedBikeUseCase
 
     /** Today's planned session the ride is measured against (T7.4b). */
     val rideSession: RideSessionUseCase
+
+    /** Saved workout the ride follows (T23.3a). */
+    val getWorkout: GetWorkoutUseCase
 
     /** Smart trainer ERG target (T9.1). */
     val trainerControl: TrainerControl
@@ -75,6 +87,14 @@ interface RecordingDependencies {
 
     /** Personal segments with their records, for live segments (T4.3). */
     val getLiveSegments: GetLiveSegmentsUseCase
+
+    /** Earlier ride to race on the route (T29.1a). */
+    val loadGhost: LoadGhostUseCase
+    val loadRouteTimeline: LoadRouteTimelineUseCase
+    val loadSegmentPace: LoadSegmentPaceUseCase
+
+    /** Forecast on the way, for the rain alert (T26.2). */
+    val getRideForecast: GetRideForecastUseCase
 
     /** Notifies parts of the ridden bike that just crossed their service limit (T22.2). */
     suspend fun checkComponentServiceDue(activityId: Long)

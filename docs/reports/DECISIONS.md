@@ -17,19 +17,25 @@ Dipecah per fase (164 keputusan, D-01–D-164) agar tiap file tetap ringkas. **T
 | 5 — Strava API | [decisions/phase05-strava.md](decisions/phase05-strava.md) | D-79–D-85 |
 | 7 — Fitur lanjutan | [decisions/phase07-advanced-features.md](decisions/phase07-advanced-features.md) | D-91–D-94 |
 | 9 — Trainer & widget | [decisions/phase09-trainer-widget.md](decisions/phase09-trainer-widget.md) | D-95–D-96 |
-| 10 — Rilis beta & masukan pengguna (termasuk Fase 8) | [decisions/phase10-beta-release.md](decisions/phase10-beta-release.md) | D-97–D-108 |
+| 10 — Rilis beta & masukan pengguna (termasuk Fase 8) | [decisions/phase10-beta-release.md](decisions/phase10-beta-release.md) | D-97–D-108, D-265, D-269–D-270 |
 | 11 — Analisa ride, usaha terbaik, tema & peta offline | [decisions/phase11-ux-analysis-maps.md](decisions/phase11-ux-analysis-maps.md) | D-109–D-133 |
 | 12 — Detak jantung dari smartwatch | [decisions/phase12-smartwatch-hr.md](decisions/phase12-smartwatch-hr.md) | D-114–D-139 |
 | 13 — Tampilan responsif layar kecil | [decisions/phase13-small-screen.md](decisions/phase13-small-screen.md) | D-124–D-147 |
 | 14 — Akurasi perhitungan fisik | [decisions/phase14-physics-accuracy.md](decisions/phase14-physics-accuracy.md) | D-152–D-153 |
 | 15 — Strava webhook & deauthorization | [decisions/phase15-strava-webhook.md](decisions/phase15-strava-webhook.md) | D-154 |
-| 16 — Latihan: rekomendasi & pengingat (coach) | [decisions/phase16-training-coach.md](decisions/phase16-training-coach.md) | D-155–D-170 |
+| 16 — Latihan: rekomendasi & pengingat (coach) | [decisions/phase16-training-coach.md](decisions/phase16-training-coach.md) | D-155–D-171, D-262–D-263 |
 | 17 — Live Update Notification | [decisions/phase17-live-update-notification.md](decisions/phase17-live-update-notification.md) | D-172–D-174, D-176 |
 | 18 — Redesign UI (Riwayat, Latihan, Rute, Setelan) | [decisions/phase18-ui-redesign.md](decisions/phase18-ui-redesign.md) | D-175, D-181 |
 | 19 — Halaman peta detail interaktif | [decisions/phase19-map-detail.md](decisions/phase19-map-detail.md) | D-177–D-179 |
 | 20 — Redesign layar ride & ikon tab Ride | [decisions/phase20-ride-screen-redesign.md](decisions/phase20-ride-screen-redesign.md) | D-180 |
-| 21–22 — Bantuan saat ride & Setelah ride | [decisions/phase21-22-ride-assist-post-ride.md](decisions/phase21-22-ride-assist-post-ride.md) | D-182–D-187 |
-| 23 — Workout terstruktur | [decisions/phase23-structured-workout.md](decisions/phase23-structured-workout.md) | D-191–D-199 |
+| 21–22 — Bantuan saat ride & Setelah ride | [decisions/phase21-22-ride-assist-post-ride.md](decisions/phase21-22-ride-assist-post-ride.md) | D-182–D-187, D-264 |
+| 23 — Workout terstruktur | [decisions/phase23-structured-workout.md](decisions/phase23-structured-workout.md) | D-191–D-199, D-201–D-218, D-250 |
+| 24 — Integrasi intervals.icu (dibatalkan) | [decisions/phase24-intervals-icu.md](decisions/phase24-intervals-icu.md) | D-219 |
+| 26 — Cuaca | [decisions/phase26-weather.md](decisions/phase26-weather.md) | D-244–D-246, D-248–D-249, D-251 |
+| 27 — Peta lanjutan | [decisions/phase27-advanced-maps.md](decisions/phase27-advanced-maps.md) | D-241–D-243, D-247, D-252–D-261 |
+| 28 — Baterai adaptif ride panjang | [decisions/phase28-adaptive-battery.md](decisions/phase28-adaptive-battery.md) | D-235–D-240 |
+| 29 — Analisis lanjutan | [decisions/phase29-advanced-analysis.md](decisions/phase29-advanced-analysis.md) | D-220–D-234 |
+| 31 — Buat rute sendiri | [decisions/phase31-route-builder.md](decisions/phase31-route-builder.md) | D-266–D-268 |
 | Lintas-fase & lainnya | [decisions/cross-cutting.md](decisions/cross-cutting.md) | U0–U3a, TB/TL/TM/TU.*, bugfix lintas-fase, dll. |
 
 Rentang D- di atas **tumpang tindih antar fase** (fix/keputusan belakangan kadang menyebut task fase sebelumnya) — cari nomor spesifik dengan `grep -rn "D-NNN" docs/reports/decisions/` bila tidak yakin filenya.

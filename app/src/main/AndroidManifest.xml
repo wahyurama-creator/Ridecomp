@@ -4,7 +4,8 @@
 
     <!--
       INTERNET: the optional Strava upload (Phase 5, D-79) and the online map (D-90), HTTPS only
-      (SEC-NET-01): www.strava.com, api-v3.strava.com, the token server and tiles.openfreemap.org.
+      (SEC-NET-01): www.strava.com, api-v3.strava.com, the token server, tiles.openfreemap.org,
+      api.github.com (update check, D-103) and api.open-meteo.com (forecast, off by default, D-244).
       ACCESS_NETWORK_STATE comes from :platform (online map, D-90).
       ACCESS_WIFI_STATE from MapLibre stays removed: not needed.
     -->
@@ -28,11 +29,13 @@
         <!--
             Exported: launcher activity (SEC-PLT-01). singleTask so the Strava redirect returns to the
             running app (onNewIntent) instead of opening a second copy on top of the browser.
+            Empty taskAffinity: on Android 10 and older another app cannot put its screen into this task.
         -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
+            android:taskAffinity=""
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

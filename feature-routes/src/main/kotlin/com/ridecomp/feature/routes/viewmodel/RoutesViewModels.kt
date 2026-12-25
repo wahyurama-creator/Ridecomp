@@ -14,9 +14,11 @@ import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.usecase.CreateSegmentFromClimbUseCase
 import com.ridecomp.core.usecase.DeleteRouteUseCase
+import com.ridecomp.core.usecase.GetEditableRouteUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
 import com.ridecomp.core.usecase.ImportGpxUseCase
+import com.ridecomp.core.usecase.ObserveLiveRideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
@@ -51,6 +53,8 @@ data class RoutesUiState(
     val isImporting: Boolean = false,
     val importError: GpxError? = null,
     val isLoaded: Boolean = false,
+    /** The planner is closed during a ride: a second map could slow the recording on a small phone (D-266). */
+    val isRiding: Boolean = false,
 )
 
 sealed interface RoutesUiEvent {
@@ -68,21 +72,18 @@ sealed interface RoutesEffect {
 class RoutesViewModel(
     observeRoutes: ObserveRoutesUseCase,
     observeSettings: ObserveRideSettingsUseCase,
-    observeMapTiles: ObserveMapTilesUseCase,
+    observeLive: ObserveLiveRideUseCase,
     private val importGpx: ImportGpxUseCase,
 ) : UdfViewModel<RoutesUiState, RoutesUiEvent, RoutesEffect>(RoutesUiState()) {
-    /** Whether a card's map snapshot (Fase 18 lanjutan) may use online tiles or the tile cache;
-     * watched only while the list is shown (same pattern as [ActivityDetailViewModel]). */
-    val mapSource: StateFlow<MapSource> = observeMapTiles()
-        .map { MapSource(isOnline = it.isOnline, isCached = it.hasCache) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(MAP_SOURCE_STOP_TIMEOUT_MS), MapSource())
-
     init {
         viewModelScope.launch {
             combine(observeRoutes(), observeSettings()) { routes, settings -> routes to settings.unitSystem }
                 .collect { (routes, units) ->
                     updateState { copy(routes = routes.toImmutableList(), unitSystem = units, isLoaded = true) }
                 }
+        }
+        viewModelScope.launch {
+            observeLive.activeActivityId().collect { updateState { copy(isRiding = it != null) } }
         }
     }
 
@@ -120,12 +121,15 @@ data class RouteDetailUseCases(
     val delete: DeleteRouteUseCase,
     val makeSegment: CreateSegmentFromClimbUseCase,
     val observeMapTiles: ObserveMapTilesUseCase,
+    val getEditable: GetEditableRouteUseCase,
 )
 
 @Immutable
 data class RouteDetailUiState(
     val route: Route? = null,
     val isMissing: Boolean = false,
+    /** Drawn in the planner and its points can still be read (T31.6). */
+    val canEdit: Boolean = false,
     /** Elevation (m or ft) against distance (km or mi); empty when the route has no elevation. */
     val elevation: ImmutableList<ChartValue> = persistentListOf(),
     /** Climbs found at import (T3.11), in route order. */
@@ -203,6 +207,10 @@ class RouteDetailViewModel(
             val climbs = useCases.getGuidance(routeId).climbs.toImmutableList()
             updateState { copy(climbs = climbs) }
         }
+        viewModelScope.launch {
+            val canEdit = useCases.getEditable(routeId) != null
+            updateState { copy(canEdit = canEdit) }
+        }
     }
 
     override fun onEvent(event: RouteDetailUiEvent) {
@@ -239,6 +247,3 @@ internal fun List<RoutePoint>.elevationChart(units: UnitSystem): ImmutableList<C
         .map { ChartValue(it.cumDistanceM / distanceDivisor, it.elevationM?.div(elevationDivisor)) }
         .toImmutableList()
 }
-
-/** Keeps the network watch across quick configuration changes only (CO-07). */
-private const val MAP_SOURCE_STOP_TIMEOUT_MS = 5_000L

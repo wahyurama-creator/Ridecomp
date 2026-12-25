@@ -2,6 +2,7 @@ package com.ridecomp.core.engine.route
 
 import com.ridecomp.core.config.ElevationConfig
 import com.ridecomp.core.engine.geo.GeoMath
+import com.ridecomp.core.engine.planner.SavedPlan
 import kotlin.math.cos
 import kotlin.math.hypot
 
@@ -21,7 +22,8 @@ public data class RoutePoint(val latDeg: Double, val lonDeg: Double, val elevati
 /**
  * A saved route (05-DATA-MODEL `routes`); [sourceLabel] is the original file name, text only (SEC-IN-04).
  * [sourceRideId] is the ride it was derived from (T22.1, "Jadikan rute"), null for GPX imports and reversed
- * copies; no foreign key, a deleted ride does not take its derived route with it.
+ * copies; no foreign key, a deleted ride does not take its derived route with it. [isDrawn]: made in the planner,
+ * so it can be edited there again (T31.5).
  */
 public data class Route(
     val id: Long,
@@ -31,6 +33,7 @@ public data class Route(
     val ascentM: Double,
     val createdAtMs: Long,
     val sourceRideId: Long? = null,
+    val isDrawn: Boolean = false,
 )
 
 public data class NewRoute(
@@ -43,6 +46,7 @@ public data class NewRoute(
     val climbs: List<RouteClimb> = emptyList(),
     val turns: List<RouteTurn> = emptyList(),
     val sourceRideId: Long? = null,
+    val plan: SavedPlan? = null,
 ) {
     public val hasElevation: Boolean get() = points.any { it.elevationM != null }
 
@@ -156,6 +160,16 @@ public fun List<RoutePoint>.riddenUntil(distanceAlongM: Double): List<RoutePoint
         -1 -> this
         0 -> emptyList()
         else -> subList(0, next) + pointBetween(this[next - 1], this[next], distanceAlongM)
+    }
+}
+
+/** The place [distanceAlongM] along the route, e.g. the ghost on the map (T29.1b); its ends beyond them. */
+public fun List<RoutePoint>.pointAt(distanceAlongM: Double): RoutePoint? {
+    val next = indexOfFirst { it.cumDistanceM > distanceAlongM }
+    return when (next) {
+        -1 -> lastOrNull()
+        0 -> first()
+        else -> pointBetween(this[next - 1], this[next], distanceAlongM)
     }
 }
 

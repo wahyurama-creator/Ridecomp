@@ -1,6 +1,8 @@
 package com.ridecomp.ui.map
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.drawable.Drawable
 import android.view.MotionEvent
 import android.view.View
 import androidx.annotation.StringRes
@@ -17,6 +19,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -77,6 +81,10 @@ fun RouteMap(
     onUserMoved: () -> Unit = {},
     /** A green dot, e.g. the start to ride back to (T7.2). */
     marker: MapPoint? = null,
+    /** The ride being raced: a blue ghost (T29.1b). */
+    ghost: MapPoint? = null,
+    /** Over roads back to [route], dashed, with a dot where it ends (T27.0). */
+    wayBack: ImmutableList<MapPoint> = persistentListOf(),
     isCached: Boolean = false,
     /** Lines of [route] drawn without GPS (index i = point i to i + 1), dashed (D-149). */
     gaps: ImmutableList<Int> = persistentListOf(),
@@ -117,6 +125,8 @@ fun RouteMap(
         isFollowing = isFollowing,
         onUserMoved = onUserMoved,
         marker = marker,
+        ghost = ghost,
+        wayBack = wayBack,
         gaps = gaps,
         isDragExclusive = isDragExclusive,
     )
@@ -138,6 +148,10 @@ private fun PreparedRouteMap(
     onUserMoved: () -> Unit = {},
     /** A green dot, e.g. the start to ride back to (T7.2). */
     marker: MapPoint? = null,
+    /** The ride being raced: a blue ghost (T29.1b). */
+    ghost: MapPoint? = null,
+    /** Over roads back to [route], dashed, with a dot where it ends (T27.0). */
+    wayBack: ImmutableList<MapPoint> = persistentListOf(),
     gaps: ImmutableList<Int> = persistentListOf(),
     isDragExclusive: Boolean = false,
 ) {
@@ -175,7 +189,9 @@ private fun PreparedRouteMap(
         // Offline: cached tiles and regions are local, so no tile or telemetry request leaves the phone.
         MapLibre.setConnected(isOnline)
         style = null
-        loaded.setStyle(Style.Builder().fromJson(styleJson)) { style = it }
+        val builder = Style.Builder().fromJson(styleJson)
+        ghostIcon(context, colors.bg)?.let { builder.withImage(MapImageIds.GHOST, it) }
+        loaded.setStyle(builder) { style = it }
     }
     LaunchedEffect(style, route, gaps) {
         val ready = style ?: return@LaunchedEffect
@@ -187,6 +203,8 @@ private fun PreparedRouteMap(
     }
     LaunchedEffect(style, ridden) { style?.geoJson(MapSourceIds.RIDDEN)?.setGeoJson(ridden.toLine()) }
     LaunchedEffect(style, marker) { style?.geoJson(MapSourceIds.MARKER)?.setGeoJson(marker.toPointCollection()) }
+    LaunchedEffect(style, ghost) { style?.geoJson(MapSourceIds.GHOST)?.setGeoJson(ghost.toPointCollection()) }
+    LaunchedEffect(style, wayBack) { style?.geoJson(MapSourceIds.WAY_BACK)?.setGeoJson(wayBack.toWayBack()) }
     LaunchedEffect(style, position, isFollowing) {
         val ready = style ?: return@LaunchedEffect
         ready.geoJson(MapSourceIds.POSITION)?.setGeoJson(position.toPointCollection())
@@ -203,6 +221,9 @@ private fun PreparedRouteMap(
         )
     }
 }
+
+private fun ghostIcon(context: Context, color: Color): Drawable? =
+    context.getDrawable(R.drawable.ic_ghost)?.mutate()?.apply { setTint(color.toArgb()) }
 
 /** Credits of what is drawn (T11.14): online/cached OpenFreeMap tiles, offline Protomaps regions, or both. */
 @StringRes
@@ -265,7 +286,7 @@ internal fun MapPoint.toPoint(): Point = Point.fromLngLat(lonDeg, latDeg)
 
 internal fun MapPoint.toLatLng(): LatLng = LatLng(latDeg, lonDeg)
 
-private fun MapPoint?.toPointCollection(): FeatureCollection =
+internal fun MapPoint?.toPointCollection(): FeatureCollection =
     this?.let { FeatureCollection.fromFeature(Feature.fromGeometry(it.toPoint())) }
         ?: FeatureCollection.fromFeatures(emptyList())
 
@@ -274,6 +295,11 @@ private fun List<MapPoint>.toLine(): FeatureCollection = if (size < 2) {
 } else {
     FeatureCollection.fromFeature(Feature.fromGeometry(LineString.fromLngLats(map { it.toPoint() })))
 }
+
+/** The line and the point where it ends. */
+private fun List<MapPoint>.toWayBack(): FeatureCollection = FeatureCollection.fromFeatures(
+    toLine().features().orEmpty() + lastOrNull().toPointCollection().features().orEmpty(),
+)
 
 internal fun List<List<MapPoint>>.toLines(): FeatureCollection = FeatureCollection.fromFeatures(
     filter { it.size >= 2 }.map { part -> Feature.fromGeometry(LineString.fromLngLats(part.map { it.toPoint() })) },

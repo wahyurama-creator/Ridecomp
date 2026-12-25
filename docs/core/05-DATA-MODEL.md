@@ -4,6 +4,8 @@ Semua nilai disimpan dalam satuan SI. Waktu disimpan sebagai epoch milidetik UTC
 
 ## 1. Skema database (Room / SQLite)
 
+Versi sekarang: **v18**. Skema lengkap per versi ada di `data/schemas/`. Kolom yang murni internal (`analysis_version`, `lap_index`, kotak batas segmen, `notified_due`) hanya tercatat di sana.
+
 ### `profile` (1 baris)
 | Kolom | Tipe | Keterangan |
 |---|---|---|
@@ -82,7 +84,7 @@ PK komposit `(activity_id, t)`. Insert batch tiap 5 detik.
 `activity_id, index, start_t, end_t, distance_m, moving_s, avg_speed, max_speed, avg_hr, max_hr, avg_cadence, avg_power, max_power, ascent_m, trigger` (`manual`/`distance`).
 
 ### `routes` & `route_points`
-- `routes`: `id, name, source_file, distance_m, ascent_m, created_at`
+- `routes`: `id, name, source_file, distance_m, ascent_m, created_at, source_ride_id?, plan_json?`. `plan_json` (v18) = titik ketukan rute buatan sendiri, NULL untuk rute lain (T31.5, D-268)
 - `route_points`: `route_id, seq, lat, lon, ele?, cum_dist_m` (index `route_id, seq`)
 
 ### `settings` (key-value)
@@ -101,10 +103,13 @@ Satuan, bahasa, sumber cadence prioritas, ambang mode baterai (§BM), setting ke
 Tanpa perubahan tabel: migrasi 9→10 hanya menambah baris profil bawaan `FOLDING` (sepeda lipat) di `activity_profiles` untuk instalasi lama; instalasi baru mendapat semua profil di `onCreate`. Migrasi 2→3 hanya mengisi lima profil awal agar tidak ada duplikat.
 
 ### `bike_components` (skema v9, T7.3, D-93)
-`id, bike_id (FK bikes, CASCADE), type (chain|tires|brake_pads|cassette|service|other), name, installed_at, initial_distance_m, limit_m?`. Jarak komponen = `initial_distance_m` + jumlah `distance_m` ride `finished` dengan `activities.bike_id` = sepedanya dan `started_at >= installed_at` (dihitung di SQL, tidak disimpan; menghapus ride ikut mengurangi). "Baru diganti" = `installed_at` sekarang, `initial_distance_m` 0. `activities.bike_id` (v9, tanpa FK, berindeks) = sepeda ride; ride sebelum v9 diberi sepeda pertama.
+`id, bike_id (FK bikes, CASCADE), type (chain|tires|brake_pads|cassette|service|other), name, installed_at, initial_distance_m, limit_m?`. Jarak komponen = `initial_distance_m` + jumlah `distance_m` ride `finished` dengan `activities.bike_id` = sepedanya dan `started_at >= installed_at` (dihitung di SQL, tidak disimpan; menghapus ride ikut mengurangi). "Baru diganti" = `installed_at` sekarang, `initial_distance_m` 0. `activities.bike_id` (v9, tanpa FK, berindeks) = sepeda ride; ride sebelum v9 diberi sepeda pertama. `activities.workout_json` (v15, nullable) = salinan workout yang diikuti ride itu (nama + step, JSON berversi); lap ke-n = step ke-n (D-207, D-209). `activities.ghost_activity_id` (v16, nullable, tanpa FK) = ride lama yang dilawan sebagai ghost (T29.1a); ride itu boleh sudah dihapus. `activities.route_moving_ms` (v16, nullable) = waktu bergerak di rute yang diikuti; NULL = belum dihitung, negatif = rute tidak ditempuh penuh (D-228). `activities.gps_ascent_m`, `activities.gps_descent_m` (v17, nullable) = tanjakan dan penurunan asli dari GPS; terisi hanya setelah `ascent_m`/`descent_m` diganti angka dari data ketinggian (T27.3c, D-252).
+
+### `workouts` (skema v14, T23.2a)
+`id, name, items_json, updated_at_ms`. Workout terstruktur milik pengguna; langkahnya disimpan sebagai JSON (`WorkoutsJson`). Bawaan aplikasi tidak disimpan di sini.
 
 ### `training_goals` (skema v11, T16.1)
-`id, activity_profile_id (FK activity_profiles, CASCADE, unique)`, `goal (endurance|performance|weight_loss|event_prep), event_date? (epoch ms, hanya event_prep), updated_at`. Satu baris per profil aktivitas (index unik); mengganti objektif menimpa baris, bukan riwayat baris baru.
+`id, activity_profile_id (FK activity_profiles, CASCADE, unique)`, `goal (endurance|performance|weight_loss|event_prep), event_date? (epoch ms, hanya event_prep), updated_at`. Satu baris per profil aktivitas (index unik); mengganti objektif menimpa baris, bukan riwayat baris baru. Profil tanpa baris sendiri memakai baris dengan `updated_at` terbaru (T10.17, D-269).
 
 ### `daily_plans` (skema v11, T16.1)
 `id, activity_profile_id (FK activity_profiles, CASCADE)`, `date_epoch_day, day_type (rest|easy|tempo|interval), target_duration_s, reason?, generated_at`. Satu baris per hari per profil (index unik `date_epoch_day, activity_profile_id`); dihitung ulang tiap ride baru/terhapus (12-FEATURE-SPECS §10), baris lama tetap tersimpan untuk kartu review (bandingkan rencana vs aktual) walau app ditutup di antaranya.

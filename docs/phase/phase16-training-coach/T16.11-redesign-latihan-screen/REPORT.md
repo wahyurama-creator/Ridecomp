@@ -9,7 +9,7 @@ Related: D-169
 
 **Tanggal:** 2026-12-10
 **Branch:** `feature/T16.11-redesign-latihan-screen`
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 Pemilik menilai layar Latihan (T16.6) terasa membosankan: semua kartu (Hari ini, Besok, Review, Pengingat, Rencana latihan) berformat sama persis, flat, tanpa hierarki visual. Brainstorming menghasilkan 3 opsi; pemilik memilih **approach B ("hero + ringkas")**: kartu "Hari ini" jadi fokus utama (hero, warna sesuai jenis hari), "Besok"/"Review" diringkas jadi baris compact, "Ganti tujuan"+"Pengingat harian" dikelompokkan sebagai satu seksi "Pengaturan" terpisah dari rekomendasi. Plus nada tulisan (`PlanReason`/`ReviewInsight`) ditulis ulang jadi lebih hangat/coach-like.

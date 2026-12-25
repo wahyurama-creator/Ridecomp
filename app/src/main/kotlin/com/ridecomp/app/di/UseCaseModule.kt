@@ -1,5 +1,9 @@
 package com.ridecomp.app.di
 
+import com.ridecomp.core.engine.planner.LegFinder
+import com.ridecomp.core.engine.planner.RoutePlanner
+import com.ridecomp.core.repository.ElevationPackRepository
+import com.ridecomp.core.repository.OfflineMapRepository
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.usecase.AddEmergencyContactUseCase
 import com.ridecomp.core.usecase.AddPickedContactUseCase
@@ -13,8 +17,10 @@ import com.ridecomp.core.usecase.CheckGpsAvailabilityUseCase
 import com.ridecomp.core.usecase.CheckStravaConnectionUseCase
 import com.ridecomp.core.usecase.ClearMapCacheUseCase
 import com.ridecomp.core.usecase.ClearShareCardsUseCase
+import com.ridecomp.core.usecase.CompareRidesUseCase
 import com.ridecomp.core.usecase.CompleteOnboardingUseCase
 import com.ridecomp.core.usecase.CompleteStravaAuthUseCase
+import com.ridecomp.core.usecase.CorrectRideClimbUseCase
 import com.ridecomp.core.usecase.CreateBackupUseCase
 import com.ridecomp.core.usecase.CreateSegmentFromActivityUseCase
 import com.ridecomp.core.usecase.CreateSegmentFromClimbUseCase
@@ -27,6 +33,7 @@ import com.ridecomp.core.usecase.DeleteMapRegionUseCase
 import com.ridecomp.core.usecase.DeleteOfflineMapUseCase
 import com.ridecomp.core.usecase.DeleteRouteUseCase
 import com.ridecomp.core.usecase.DeleteSegmentUseCase
+import com.ridecomp.core.usecase.DeleteWorkoutUseCase
 import com.ridecomp.core.usecase.DisconnectStravaUseCase
 import com.ridecomp.core.usecase.DismissMapRegionOfferUseCase
 import com.ridecomp.core.usecase.DismissTipUseCase
@@ -42,43 +49,60 @@ import com.ridecomp.core.usecase.ExportGpxUseCase
 import com.ridecomp.core.usecase.ExportedFileHandler
 import com.ridecomp.core.usecase.ExtendTrainingToTodayUseCase
 import com.ridecomp.core.usecase.FindDueComponentsUseCase
+import com.ridecomp.core.usecase.FindPositionUseCase
 import com.ridecomp.core.usecase.ForgetSensorUseCase
 import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
 import com.ridecomp.core.usecase.GetActivityKindUseCase
 import com.ridecomp.core.usecase.GetAppLanguageUseCase
 import com.ridecomp.core.usecase.GetBikeUseCase
+import com.ridecomp.core.usecase.GetComparableRidesUseCase
 import com.ridecomp.core.usecase.GetComponentUseCase
 import com.ridecomp.core.usecase.GetCustomPlanUseCase
+import com.ridecomp.core.usecase.GetEditableRouteUseCase
 import com.ridecomp.core.usecase.GetFreeStorageUseCase
+import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
 import com.ridecomp.core.usecase.GetLapsUseCase
 import com.ridecomp.core.usecase.GetLiveSegmentsUseCase
 import com.ridecomp.core.usecase.GetLoadInputsUseCase
 import com.ridecomp.core.usecase.GetMapCacheInfoUseCase
+import com.ridecomp.core.usecase.GetPlannerStartUseCase
 import com.ridecomp.core.usecase.GetRecoverableRideUseCase
+import com.ridecomp.core.usecase.GetRideForecastUseCase
 import com.ridecomp.core.usecase.GetRideProfileUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
+import com.ridecomp.core.usecase.GetRouteProfileUseCase
 import com.ridecomp.core.usecase.GetSelectedBikeUseCase
 import com.ridecomp.core.usecase.GetShareTargetsUseCase
 import com.ridecomp.core.usecase.GetStravaAccessTokenUseCase
 import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
 import com.ridecomp.core.usecase.GetTrainingGoalUseCase
+import com.ridecomp.core.usecase.GetTrainingRainAdviceUseCase
 import com.ridecomp.core.usecase.GetTrainingReminderContentUseCase
+import com.ridecomp.core.usecase.GetUsualSpeedUseCase
+import com.ridecomp.core.usecase.GetWeatherUseCase
+import com.ridecomp.core.usecase.GetWorkoutUseCase
 import com.ridecomp.core.usecase.GetYearSummaryUseCase
 import com.ridecomp.core.usecase.HandleRecoveredRideUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.HasProfileUseCase
 import com.ridecomp.core.usecase.ImportGpxUseCase
 import com.ridecomp.core.usecase.ImportOfflineMapUseCase
+import com.ridecomp.core.usecase.ListZoneTargetsUseCase
 import com.ridecomp.core.usecase.LoadActivityAnalysisUseCase
+import com.ridecomp.core.usecase.LoadGhostUseCase
 import com.ridecomp.core.usecase.LoadMapRegionIndexUseCase
 import com.ridecomp.core.usecase.LoadRideChartUseCase
+import com.ridecomp.core.usecase.LoadRideHeatmapUseCase
 import com.ridecomp.core.usecase.LoadRideTrailUseCase
 import com.ridecomp.core.usecase.LoadRoutePreviewUseCase
+import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
+import com.ridecomp.core.usecase.LoadSegmentPaceUseCase
 import com.ridecomp.core.usecase.LoadShareCardUseCase
 import com.ridecomp.core.usecase.LoadTrackOutlineUseCase
 import com.ridecomp.core.usecase.LoadWeekZonesUseCase
 import com.ridecomp.core.usecase.LoadWidgetSummaryUseCase
+import com.ridecomp.core.usecase.LoadWorkoutResultUseCase
 import com.ridecomp.core.usecase.MapLimitCheck
 import com.ridecomp.core.usecase.MapPackDownloads
 import com.ridecomp.core.usecase.MarkComponentsNotifiedUseCase
@@ -91,8 +115,10 @@ import com.ridecomp.core.usecase.ObserveAvailableUpdateUseCase
 import com.ridecomp.core.usecase.ObserveBackupReminderUseCase
 import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
 import com.ridecomp.core.usecase.ObserveBikeDistanceUseCase
+import com.ridecomp.core.usecase.ObserveClimbDataUseCase
 import com.ridecomp.core.usecase.ObserveComponentWearUseCase
 import com.ridecomp.core.usecase.ObserveDataPagesUseCase
+import com.ridecomp.core.usecase.ObserveElevationRegionsUseCase
 import com.ridecomp.core.usecase.ObserveGpsStatusUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
 import com.ridecomp.core.usecase.ObserveHasProfileUseCase
@@ -111,6 +137,7 @@ import com.ridecomp.core.usecase.ObservePersonalRecordsUseCase
 import com.ridecomp.core.usecase.ObservePlansUseCase
 import com.ridecomp.core.usecase.ObserveProfileChoiceUseCase
 import com.ridecomp.core.usecase.ObserveProfileUseCase
+import com.ridecomp.core.usecase.ObserveProvincesUseCase
 import com.ridecomp.core.usecase.ObserveRecordKindsUseCase
 import com.ridecomp.core.usecase.ObserveRideResultsUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
@@ -129,9 +156,12 @@ import com.ridecomp.core.usecase.ObserveTrainingGoalUseCase
 import com.ridecomp.core.usecase.ObserveTrainingReminderUseCase
 import com.ridecomp.core.usecase.ObserveTrainingUseCase
 import com.ridecomp.core.usecase.ObserveUpdateSettingsUseCase
+import com.ridecomp.core.usecase.ObserveWayBackUseCase
+import com.ridecomp.core.usecase.ObserveWorkoutsUseCase
 import com.ridecomp.core.usecase.PairSensorUseCase
 import com.ridecomp.core.usecase.PerformIncidentActionUseCase
 import com.ridecomp.core.usecase.PerformRideActionUseCase
+import com.ridecomp.core.usecase.PrepareWorkoutUseCase
 import com.ridecomp.core.usecase.PreviewNewRecordsUseCase
 import com.ridecomp.core.usecase.ProbeSensorUseCase
 import com.ridecomp.core.usecase.ProcessStravaUploadsUseCase
@@ -141,6 +171,7 @@ import com.ridecomp.core.usecase.ReadBackupSummaryUseCase
 import com.ridecomp.core.usecase.ReadBatteryUseCase
 import com.ridecomp.core.usecase.ReadRideTrackUseCase
 import com.ridecomp.core.usecase.RearmTrainingReminderUseCase
+import com.ridecomp.core.usecase.RecalculateRideClimbUseCase
 import com.ridecomp.core.usecase.RecomputeTrainingUseCase
 import com.ridecomp.core.usecase.RemoveEmergencyContactUseCase
 import com.ridecomp.core.usecase.RenameActivityUseCase
@@ -149,6 +180,7 @@ import com.ridecomp.core.usecase.ReplaceComponentUseCase
 import com.ridecomp.core.usecase.RequestReanalysisUseCase
 import com.ridecomp.core.usecase.ResetDataPagesUseCase
 import com.ridecomp.core.usecase.ResetTipsUseCase
+import com.ridecomp.core.usecase.ResolveRideStartUseCase
 import com.ridecomp.core.usecase.RestartAfterRestoreUseCase
 import com.ridecomp.core.usecase.RestoreBackupUseCase
 import com.ridecomp.core.usecase.ReverseRouteUseCase
@@ -160,14 +192,15 @@ import com.ridecomp.core.usecase.SaveBikeUseCase
 import com.ridecomp.core.usecase.SaveComponentUseCase
 import com.ridecomp.core.usecase.SaveCustomPlanUseCase
 import com.ridecomp.core.usecase.SaveDataPagesUseCase
+import com.ridecomp.core.usecase.SaveDrawnRouteUseCase
 import com.ridecomp.core.usecase.SaveProfileUseCase
 import com.ridecomp.core.usecase.SaveRideAsRouteUseCase
 import com.ridecomp.core.usecase.SaveRideSettingsUseCase
 import com.ridecomp.core.usecase.SaveRiderNameUseCase
 import com.ridecomp.core.usecase.SaveShareCardUseCase
+import com.ridecomp.core.usecase.SaveWorkoutUseCase
 import com.ridecomp.core.usecase.ScanSensorsUseCase
 import com.ridecomp.core.usecase.SegmentsStep
-import com.ridecomp.core.usecase.SelectActivityProfileUseCase
 import com.ridecomp.core.usecase.SelectBikeUseCase
 import com.ridecomp.core.usecase.SendTestSmsUseCase
 import com.ridecomp.core.usecase.SetAppLanguageUseCase
@@ -175,6 +208,7 @@ import com.ridecomp.core.usecase.SetAppThemeUseCase
 import com.ridecomp.core.usecase.SetAutoUpdateCheckUseCase
 import com.ridecomp.core.usecase.SetMapCacheLimitUseCase
 import com.ridecomp.core.usecase.SetMapMobileDataUseCase
+import com.ridecomp.core.usecase.SetOnboardingGoalUseCase
 import com.ridecomp.core.usecase.SetRiderLevelUseCase
 import com.ridecomp.core.usecase.SetSafetyEnabledUseCase
 import com.ridecomp.core.usecase.SetStravaAutoUploadUseCase
@@ -184,6 +218,7 @@ import com.ridecomp.core.usecase.SetTrainingReminderUseCase
 import com.ridecomp.core.usecase.ShareActivityFileUseCase
 import com.ridecomp.core.usecase.ShareCardFiles
 import com.ridecomp.core.usecase.ShareCardImageUseCase
+import com.ridecomp.core.usecase.ShareDrawnRouteUseCase
 import com.ridecomp.core.usecase.SnoozeBackupReminderUseCase
 import com.ridecomp.core.usecase.StartPlanUseCase
 import com.ridecomp.core.usecase.StartRideUseCase
@@ -192,6 +227,8 @@ import com.ridecomp.core.usecase.StopPlanUseCase
 import com.ridecomp.core.usecase.StravaUploadRequests
 import com.ridecomp.core.usecase.SuggestBackupFileNameUseCase
 import com.ridecomp.core.usecase.SuggestExportFileNameUseCase
+import com.ridecomp.core.usecase.SuggestWorkoutUseCase
+import com.ridecomp.core.usecase.SummarizeWorkoutUseCase
 import com.ridecomp.core.usecase.TrainingCalendar
 import com.ridecomp.core.usecase.TrainingLoadStep
 import com.ridecomp.platform.export.AndroidExportFileStore
@@ -202,7 +239,11 @@ import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
+
+/** The index of climb data next to the one of province maps (T27.3b). */
+internal val ELEVATION_INDEX = named("elevation")
 
 /** Use cases are stateless (ARCH-04): a new instance per injection is fine. */
 val useCaseModule = module {
@@ -222,7 +263,11 @@ val useCaseModule = module {
     factory { DeleteActivityUseCase(get(), get(), get()) }
     factory { LoadRideChartUseCase(get()) }
     factory { LoadRoutePreviewUseCase(get()) }
+    factory { GetWeatherUseCase(get(), get(), get(), get(), get()) }
+    factory { GetRideForecastUseCase(get(), get(), get(), get()) }
+    factory { LoadRideHeatmapUseCase(get(), get()) }
     factory { LoadActivityAnalysisUseCase(get(), get(), get(), get(), get()) }
+    factory { LoadWorkoutResultUseCase(get()) }
     factory { HasBarometerUseCase(get()) }
     factory { EstimateFtpUseCase(get(), get(), get(), get()) }
     factory { ExportFitUseCase(get(), get(), get(), get(), get()) }
@@ -260,11 +305,21 @@ val useCaseModule = module {
     factory { GetRouteGuidanceUseCase(get(), get()) }
     factory { ObserveOfflineMapsUseCase(get()) }
     factory { ObserveMapTilesUseCase(get(), get(), get()) }
+    factory { ObserveWayBackUseCase(get(), get(), get(), get(), get()) }
+    factory { GetPlannerStartUseCase(get(), get(), get()) }
+    factory { FindPositionUseCase(get()) }
+    factory { GetRouteProfileUseCase(get(), get(), get()) }
+    factory { GetUsualSpeedUseCase(get()) }
+    factory { GetEditableRouteUseCase(get()) }
+    factory { SaveDrawnRouteUseCase(get(), get(), get(), get()) }
+    factory { ShareDrawnRouteUseCase(get(), get(), get()) }
+    // One per planner screen: it holds the roads around the route until the screen is gone (T31.3).
+    factory { RoutePlanner(LegFinder(get(), get())) }
     factory { GetMapCacheInfoUseCase(get(), get()) }
     factory { SetMapCacheLimitUseCase(get()) }
     factory { ClearMapCacheUseCase(get(), get()) }
     // One owner of pack downloads for the whole app, with its own scope (paused when the app leaves, T11.12).
-    factory { MapLimitCheck(get(), get()) }
+    factory { MapLimitCheck(get(), get(), get()) }
     single {
         MapPackDownloads(
             get(),
@@ -278,14 +333,26 @@ val useCaseModule = module {
         )
     }
     factory { LoadMapRegionIndexUseCase(get()) }
-    factory { ObserveMapRegionsUseCase(get(), get(), get(), get(), get()) }
+    factory { ObserveMapRegionsUseCase(get(), get<OfflineMapRepository>(), get(), get(), get()) }
+    factory {
+        ObserveElevationRegionsUseCase(
+            ObserveMapRegionsUseCase(
+                LoadMapRegionIndexUseCase(get(ELEVATION_INDEX)),
+                get<ElevationPackRepository>(),
+                get(),
+                get(),
+                get(),
+            ),
+        )
+    }
+    factory { ObserveProvincesUseCase(get(), get()) }
     factory { ObserveMapRegionOfferUseCase(get(), get(), get()) }
     factory { DismissMapRegionOfferUseCase(get()) }
-    factory { DeleteMapRegionUseCase(get(), get()) }
+    factory { DeleteMapRegionUseCase(get(), get(), get()) }
     factory { ObserveMapMobileDataUseCase(get()) }
     factory { SetMapMobileDataUseCase(get()) }
     factory { LoadRideTrailUseCase(get()) }
-    factory { ImportOfflineMapUseCase(get(), get()) }
+    factory { ImportOfflineMapUseCase(get(), get(), get()) }
     factory { DeleteOfflineMapUseCase(get()) }
     factory { GetFreeStorageUseCase(get()) }
     factory { RenameRouteUseCase(get()) }
@@ -305,9 +372,8 @@ val useCaseModule = module {
     factory { SaveDataPagesUseCase(get(), get()) }
     factory { ResetDataPagesUseCase(get(), get()) }
     factory { ObserveActivityProfilesUseCase(get()) }
-    factory { ObserveProfileChoiceUseCase(get()) }
-    factory { SelectActivityProfileUseCase(get()) }
-    factory { GetRideProfileUseCase(get()) }
+    factory { ObserveProfileChoiceUseCase(get(), get()) }
+    factory { GetRideProfileUseCase(get(), get()) }
     factory { ObserveActivityProfileUseCase(get()) }
     factory { SaveActivityProfileUseCase(get()) }
     factory { DuplicateActivityProfileUseCase(get()) }
@@ -315,6 +381,12 @@ val useCaseModule = module {
     factory { DeleteBikeUseCase(get()) }
     factory { GetBikeUseCase(get()) }
     factory { GetSelectedBikeUseCase(get()) }
+    factory { ResolveRideStartUseCase(get(), get(), get()) }
+    factory { GetGhostCandidatesUseCase(get(), get(), get()) }
+    factory { LoadGhostUseCase(get()) }
+    factory { LoadRouteTimelineUseCase(get()) }
+    factory { GetComparableRidesUseCase(get(), get(), get()) }
+    factory { CompareRidesUseCase(get(), get(), get(), get()) }
     factory { ObserveBikeChoiceUseCase(get()) }
     factory { SaveBikeUseCase(get()) }
     factory { SelectBikeUseCase(get()) }
@@ -328,6 +400,14 @@ val useCaseModule = module {
     factory { StopPlanUseCase(get()) }
     factory { SaveCustomPlanUseCase(get()) }
     factory { DeleteCustomPlanUseCase(get()) }
+    factory { ObserveWorkoutsUseCase(get()) }
+    factory { GetWorkoutUseCase(get()) }
+    factory { SaveWorkoutUseCase(get()) }
+    factory { PrepareWorkoutUseCase(get(), get()) }
+    factory { DeleteWorkoutUseCase(get()) }
+    factory { SuggestWorkoutUseCase(get(), get(), get()) }
+    factory { SummarizeWorkoutUseCase() }
+    factory { ListZoneTargetsUseCase() }
     factory { RideSessionUseCase(get(), get()) }
     factory { ObserveComponentWearUseCase(get()) }
     factory { ObserveBikeDistanceUseCase(get()) }
@@ -347,6 +427,10 @@ val useCaseModule = module {
     factory { GetActivityKindUseCase(get()) }
     factory { ReadRideTrackUseCase(get(), get()) }
     factory { EvaluateBestEffortsUseCase(get(), get(), get()) }
+    factory { BestEffortsStep(get(), get(), get()) }
+    factory { CorrectRideClimbUseCase(get(), get(), get()) }
+    factory { RecalculateRideClimbUseCase(get(), get(), get(), get(), get()) }
+    factory { ObserveClimbDataUseCase(get()) }
     // Singles: one request channel and one mutex keep a single analysis running at a time.
     single { AnalysisRequests() }
     factory { RequestReanalysisUseCase(get(), get()) }
@@ -355,12 +439,13 @@ val useCaseModule = module {
             analysis = get(),
             readTrack = get(),
             steps = listOf(
-                BestEffortsStep(get(), get(), get()),
+                get<BestEffortsStep>(),
                 SegmentsStep(get(), get()),
                 TrainingLoadStep(get(), get(), get(), get(), get(), get()),
             ),
             requests = get(),
             logger = get(),
+            correctClimb = get(),
         )
     }
     factory { PreviewNewRecordsUseCase(get(), get(), get()) }
@@ -372,11 +457,13 @@ val useCaseModule = module {
     factory { DeleteSegmentUseCase(get()) }
     factory { LoadTrackOutlineUseCase(get(), get()) }
     factory { GetLiveSegmentsUseCase(get()) }
+    factory { LoadSegmentPaceUseCase(get(), get()) }
     factory { TrainingCalendar(get()) }
     factory { RecomputeTrainingUseCase(get(), get(), get()) }
     factory { GenerateDailyPlanUseCase(get(), get(), get(), get(), get(), get()) }
     factory { ReviewTrainingDayUseCase(get(), get(), get()) }
     factory { GetTrainingDashboardUseCase(get(), get(), get()) }
+    factory { GetTrainingRainAdviceUseCase(get(), get(), get()) }
     factory { ObserveTrainingReminderUseCase(get()) }
     factory { SetTrainingReminderUseCase(get(), get()) }
     factory { RearmTrainingReminderUseCase(get(), get()) }
@@ -384,6 +471,7 @@ val useCaseModule = module {
     factory { GetTrainingGoalUseCase(get()) }
     factory { ObserveTrainingGoalUseCase(get()) }
     factory { SetTrainingGoalUseCase(get(), get()) }
+    factory { SetOnboardingGoalUseCase(get(), get(), get()) }
     factory { ObserveTrainingUseCase(get(), get()) }
     factory { LoadWeekZonesUseCase(get(), get(), get(), get(), get(), get()) }
     factory { ExtendTrainingToTodayUseCase(get(), get()) }

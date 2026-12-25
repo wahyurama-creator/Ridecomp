@@ -3,6 +3,7 @@ package com.ridecomp.core.usecase
 import app.cash.turbine.test
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.RideAction
+import com.ridecomp.core.engine.weather.WeatherArea
 import com.ridecomp.core.model.LocationFix
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.repository.NewActivity
@@ -27,6 +28,21 @@ class RideControlUseCasesTest {
 
         assertEquals(listOf(FakeRideController.START, "LAP"), controller.commands)
         assertEquals(3, controller.startedProfileId)
+        assertNull(controller.startedWorkoutId)
+    }
+
+    @Test
+    fun `a chosen workout is passed to the controller`() {
+        StartRideUseCase(controller)(profileId = null, workoutId = 9)
+
+        assertEquals(9, controller.startedWorkoutId)
+    }
+
+    @Test
+    fun `a chosen ghost is passed to the controller`() {
+        StartRideUseCase(controller)(profileId = null, routeId = 2, ghostActivityId = 7)
+
+        assertEquals(7, controller.startedGhostId)
     }
 
     @Test
@@ -86,7 +102,7 @@ class RideControlUseCasesTest {
             source.fixesFlow.emit(LocationFix(0, -7.0, 110.0, null, 80.0, null))
             assertEquals(GpsStatus.Searching(80.0), awaitItem())
             source.fixesFlow.emit(LocationFix(1, -7.0, 110.0, null, 6.0, null))
-            assertEquals(GpsStatus.Ready(6.0), awaitItem())
+            assertEquals(GpsStatus.Ready(6.0, WeatherArea(-700, 11_000)), awaitItem())
             assertEquals(1, source.activeCollectors)
             cancelAndIgnoreRemainingEvents()
         }

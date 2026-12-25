@@ -6,11 +6,12 @@ import com.ridecomp.core.repository.TrainingGoalRepository
 import com.ridecomp.data.db.dao.TrainingGoalDao
 import com.ridecomp.data.db.entity.TrainingGoalEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /** Room implementation of [TrainingGoalRepository]; one row per `activity_profile_id` (unique index). */
 class TrainingGoalRepositoryImpl(private val dao: TrainingGoalDao) : TrainingGoalRepository {
-    override suspend fun get(activityProfileId: Long): TrainingGoal? = dao.get(activityProfileId)?.toDomain()
+    override suspend fun get(activityProfileId: Long): TrainingGoal? = observe(activityProfileId).first()
 
     override fun observe(activityProfileId: Long): Flow<TrainingGoal?> =
         dao.observe(activityProfileId).map { it?.toDomain() }

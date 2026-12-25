@@ -9,7 +9,7 @@ Related: T17.2 (redesign RecordingNotification)
 
 **Tanggal:** 2026-12-10
 **Branch:** (tidak ada branch/commit — POC riset, kode percobaan ditulis lalu dihapus setelah diverifikasi; tidak ada perubahan source permanen)
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 POC untuk memastikan `androidx.core.app.NotificationCompat.ProgressStyle` bisa dipakai menggantikan `RecordingNotification.kt` (T17.2), tanpa perlu menaikkan versi dependency. Notifikasi percobaan (progress bar + teks durasi/jarak/kecepatan) berhasil diposting dan dirender di device fisik Android 15. Ditemukan satu keterbatasan: dari 3 `Point` yang ditambahkan, hanya 2 yang muncul di extras sistem — perlu diperhitungkan di desain T17.2.

@@ -5,6 +5,7 @@ import com.ridecomp.core.engine.recording.BatteryStatus
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.RideAction
 import com.ridecomp.core.engine.safety.IncidentAction
+import com.ridecomp.core.engine.weather.WeatherArea
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.source.BatteryLevelSource
@@ -19,9 +20,15 @@ import kotlinx.coroutines.flow.onStart
 
 /** Starts a new ride (foreground service). */
 public class StartRideUseCase(private val controller: RideController) {
-    /** Starts a ride with the chosen activity profile (12-FEATURE-SPECS §4). */
-    public operator fun invoke(profileId: Long?, routeId: Long? = null, withSession: Boolean = false) {
-        controller.start(profileId, routeId, withSession)
+    /** Starts a ride with the chosen activity profile (12-FEATURE-SPECS §4), following a workout or not (T23.3a). */
+    public operator fun invoke(
+        profileId: Long?,
+        routeId: Long? = null,
+        withSession: Boolean = false,
+        workoutId: Long? = null,
+        ghostActivityId: Long? = null,
+    ) {
+        controller.start(profileId, routeId, withSession, workoutId, ghostActivityId)
     }
 }
 
@@ -72,7 +79,8 @@ public sealed interface GpsStatus {
     /** The selected profile records without GPS (Indoor). */
     public data object NotUsed : GpsStatus
 
-    public data class Ready(val accuracyM: Double?) : GpsStatus
+    /** [area] is where the ride starts, rounded: for the forecast (T26.1). */
+    public data class Ready(val accuracyM: Double?, val area: WeatherArea? = null) : GpsStatus
 }
 
 /**
@@ -89,7 +97,7 @@ public class ObserveGpsStatusUseCase(private val locationSource: LocationSource)
                 if (accuracy == null ||
                     accuracy <= GpsConfig.MAX_ACCURACY_M
                 ) {
-                    GpsStatus.Ready(accuracy)
+                    GpsStatus.Ready(accuracy, WeatherArea.of(fix.latDeg, fix.lonDeg))
                 } else {
                     GpsStatus.Searching(accuracy)
                 }

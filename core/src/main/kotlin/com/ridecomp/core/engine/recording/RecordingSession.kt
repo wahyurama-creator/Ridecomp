@@ -1,13 +1,17 @@
 package com.ridecomp.core.engine.recording
 
 import com.ridecomp.core.config.ActivityConfig
+import com.ridecomp.core.config.AdaptiveGpsConfig
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.ghost.Ghost
+import com.ridecomp.core.engine.ghost.RouteTimeline
 import com.ridecomp.core.engine.metrics.AltitudeSource
 import com.ridecomp.core.engine.route.RouteClimb
 import com.ridecomp.core.engine.route.RoutePoint
 import com.ridecomp.core.engine.route.RouteTurn
 import com.ridecomp.core.engine.segments.LiveSegment
 import com.ridecomp.core.engine.sensors.SensorReading
+import com.ridecomp.core.engine.weather.WeatherForecast
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.LocationFix
@@ -15,6 +19,7 @@ import com.ridecomp.core.model.RideEventType
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.model.RiderProfile
+import com.ridecomp.core.model.Workout
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.source.IdGenerator
@@ -44,6 +49,10 @@ public data class RideSetup(
     val routeTurns: List<RouteTurn> = emptyList(),
     /** Personal segments for live segments (T4.3); empty for indoor rides. */
     val segments: List<LiveSegment> = emptyList(),
+    /** Workout to follow (T23.3a); a copy is stored on the activity. */
+    val workout: Workout? = null,
+    /** Earlier ride to race (T29.1a); stored on the activity, read after the start ([RecordingSession.attachGhost]). */
+    val ghostActivityId: Long? = null,
 )
 
 /** Why a session command could not run. */
@@ -70,6 +79,7 @@ public class RecordingSession(
 ) {
     private var recorder: RideRecorder? = null
     private val buffer = TrackPointBuffer()
+    private val spreader = SampleSpreader()
 
     /** Id of the ride being recorded, null when none. */
     public var activityId: Long? = null
@@ -95,6 +105,8 @@ public class RecordingSession(
                         setup.profileId,
                         setup.routeId,
                         setup.bikeId,
+                        setup.workout,
+                        setup.ghostActivityId,
                     ),
                 )
             persist(started, nowMs)
@@ -105,14 +117,21 @@ public class RecordingSession(
     public suspend fun resume(activity: Activity, setup: RideSetup, resumeAs: RideStatus, nowMs: Long) {
         val restored = setup.newRecorder()
         val totals = activity.totals
-        val laps = repository.getLaps(activity.id)
-        val hasLightReminderFired = repository.getEvents(activity.id).any { it.type == RideEventType.REMINDER_LIGHT }
-        // The running lap began where the saved laps end (their sums), or at the ride start.
+        val events = repository.getEvents(activity.id)
+        // The lap FINISH closed goes on with the ride: its row is replaced when it closes again, and a workout
+        // stays in the step it was in.
+        val laps = repository.getLaps(activity.id).let { all ->
+            val lastEndMs = all.lastOrNull()?.endTimeMs
+            val isFinishLap = events.any { it.type == RideEventType.STOP && it.timeMs == lastEndMs }
+            if (isFinishLap) all.dropLast(1) else all
+        }
+        // The running lap began where the saved laps end (their sums), or at the ride start. Laps are saved at
+        // once but totals only every few seconds, so never ahead of the totals.
         val lapStart = RideProgress(
             timeMs = laps.lastOrNull()?.endTimeMs ?: activity.startedAtMs,
-            distanceM = laps.sumOf { it.distanceM },
-            movingMs = laps.sumOf { it.movingS } * Units.MS_PER_SECOND,
-            ascentM = laps.sumOf { it.ascentM },
+            distanceM = laps.sumOf { it.distanceM }.coerceAtMost(totals.distanceM),
+            movingMs = laps.sumOf { it.movingS }.coerceAtMost(totals.movingS) * Units.MS_PER_SECOND,
+            ascentM = laps.sumOf { it.ascentM }.coerceAtMost(totals.ascentM),
         )
         restored.restore(
             startedAtMs = activity.startedAtMs,
@@ -127,7 +146,7 @@ public class RecordingSession(
             ),
             resumeAs = resumeAs,
             nowMs = nowMs,
-            hasLightReminderFired = hasLightReminderFired,
+            logged = events.mapTo(mutableSetOf()) { it.type },
         )
         replayStoredSeconds(activity.id, restored, lapStart.timeMs)
         recorder = restored
@@ -163,6 +182,21 @@ public class RecordingSession(
         recorder?.onBattery(batteryStatus, nowMs)
     }
 
+    /** Sets the ghost once it is read; [own] is this ride before a recovery, null for a new one (T29.1a). */
+    public fun attachGhost(ghost: Ghost, own: RouteTimeline?) {
+        recorder?.attachGhost(ghost, own)
+    }
+
+    /** Newer forecast for the rain alert (T26.2). */
+    public fun onForecast(forecast: WeatherForecast, nowMs: Long) {
+        recorder?.onForecast(forecast, nowMs)
+    }
+
+    /** Sets how the record of a segment was ridden, once it is read (T29.3). */
+    public fun attachSegmentPace(segmentId: Long, pace: RouteTimeline) {
+        recorder?.attachSegmentPace(segmentId, pace)
+    }
+
     /** GPS interval the service should request now (BAT-03). */
     public fun desiredGpsIntervalMs(nowMs: Long, defaultMs: Long): Long =
         recorder?.desiredGpsIntervalMs(nowMs) ?: defaultMs
@@ -190,17 +224,24 @@ public class RecordingSession(
         }
     }
 
-    /** Battery ≤ 5 %: write everything now so the ride survives the phone dying (12-FEATURE-SPECS §3). */
+    /**
+     * Battery ≤ 5 %: write now so the ride survives the phone dying (12-FEATURE-SPECS §3). With a slow GPS up to
+     * [AdaptiveGpsConfig.MAX_HELD_SAMPLES] seconds still wait for a fix and are not included (D-240).
+     */
     public suspend fun emergencyCheckpoint(nowMs: Long) {
+        // The seconds that still wait for a fix follow with it: stored now they would be a jump in the ride.
         flush(nowMs)
     }
 
     private suspend fun persist(output: RecorderOutput, nowMs: Long) {
         val id = activityId ?: return
-        output.sample?.let(buffer::add)
+        output.sample?.let { spreader.add(it, output.isSampleHeld).forEach(buffer::add) }
+        if (output.live.status != RideStatus.RECORDING) spreader.release().forEach(buffer::add)
         if (output.events.isNotEmpty()) safely("events") { repository.appendEvents(id, output.events) }
-        output.laps.forEach { lap -> safely("lap") { repository.saveLap(id, lap) } }
-        if (buffer.isFlushDue(nowMs)) flush(nowMs)
+        val laps = listOfNotNull(output.correctedLap) + output.laps
+        laps.forEach { lap -> safely("lap") { repository.saveLap(id, lap) } }
+        // The totals go with a lap, so a recovered ride finds both at the same point.
+        if (laps.isNotEmpty() || buffer.isFlushDue(nowMs)) flush(nowMs)
     }
 
     /** Writes pending points then the checkpoint. On failure points stay buffered for the next try. */
@@ -232,6 +273,7 @@ public class RecordingSession(
     private fun end() {
         recorder = null
         activityId = null
+        spreader.release()
         buffer.onFlushed(buffer.size, 0L)
     }
 
@@ -246,7 +288,7 @@ public class RecordingSession(
         altitudeSource,
         profile,
         ageYears,
-        RideContext(profileId, isGpsEnabled, routeId, routePoints, routeClimbs, routeTurns, segments),
+        RideContext(profileId, isGpsEnabled, routeId, routePoints, routeClimbs, routeTurns, segments, workout),
     )
 
     private fun RideStatus.toActivityStatus(): ActivityStatus = when (this) {

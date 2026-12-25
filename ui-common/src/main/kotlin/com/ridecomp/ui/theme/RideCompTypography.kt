@@ -54,7 +54,7 @@ data class RideCompTypography(
         lineHeight = RideCompDimens.displayLineHeight,
     ),
 
-    /** The speed on the welcome's sample ride card. */
+    /** The big number of an onboarding picture. */
     val welcomeSpeed: TextStyle = TextStyle(
         fontWeight = FontWeight.Black,
         fontFeatureSettings = TABULAR_NUMBERS,

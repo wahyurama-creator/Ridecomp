@@ -1,6 +1,7 @@
 package com.ridecomp.core.engine.export
 
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.route.RoutePoint
 import com.ridecomp.core.model.RideSample
 import java.time.Instant
 import java.util.Locale
@@ -25,15 +26,29 @@ public class GpxWriter(private val sink: ByteSink) {
         )
     }
 
+    /** A route to follow: no time, nobody rode it yet (T31.5). */
+    public fun beginRoute(name: String) {
+        write(
+            "$XML_DECLARATION\n<gpx version=\"1.1\" creator=\"$CREATOR\" xmlns=\"$GPX_NS\">\n" +
+                "<trk><name>${escape(name)}</name><type>$TRACK_TYPE</type><trkseg>\n",
+        )
+    }
+
+    public fun addPoint(point: RoutePoint) {
+        write(
+            buildString {
+                appendPosition(point.latDeg, point.lonDeg, point.elevationM)
+                append("</trkpt>\n")
+            },
+        )
+    }
+
     /** Adds a point; samples without a position (e.g. GPS lost) are skipped. */
     public fun addPoint(sample: RideSample) {
         val lat = sample.latDeg ?: return
         val lon = sample.lonDeg ?: return
         val point = buildString {
-            append("<trkpt lat=\"").append(coordinate(lat)).append("\" lon=\"").append(coordinate(lon)).append("\">")
-            sample.altitudeM?.let {
-                append("<ele>").append(String.format(Locale.ROOT, ONE_DECIMAL, it)).append("</ele>")
-            }
+            appendPosition(lat, lon, sample.altitudeM)
             append("<time>").append(isoTime(sample.timeMs)).append("</time>")
             val hr = sample.heartRateBpm
             val cadence = sample.cadenceRpm
@@ -50,6 +65,12 @@ public class GpxWriter(private val sink: ByteSink) {
 
     public fun end() {
         write("</trkseg></trk>\n</gpx>\n")
+    }
+
+    /** Opens the point; the caller closes it. */
+    private fun StringBuilder.appendPosition(lat: Double, lon: Double, elevationM: Double?) {
+        append("<trkpt lat=\"").append(coordinate(lat)).append("\" lon=\"").append(coordinate(lon)).append("\">")
+        elevationM?.let { append("<ele>").append(String.format(Locale.ROOT, ONE_DECIMAL, it)).append("</ele>") }
     }
 
     private fun write(text: String) {

@@ -53,6 +53,8 @@
     <string name="ride_settings_light_reminder">Light reminder</string>
     <string name="ride_settings_light_reminder_description">Alerts once per ride near or after sunset.</string>
     <string name="ride_settings_light_reminder_minutes">Minutes before sunset</string>
+    <string name="ride_settings_weather">Weather forecast</string>
+    <string name="ride_settings_weather_description">Shown before a ride and in Training, with one alert during a ride when rain is likely. Your approximate location (±1 km) is sent to Open-Meteo when you prepare a ride or open Training, and about once an hour while you ride.</string>
     <string name="ride_settings_minutes">%1$d min</string>
     <string name="ride_settings_reminder_by_time">Time</string>
     <string name="ride_settings_reminder_by_distance">Distance</string>
@@ -63,6 +65,9 @@
     <string name="ride_settings_screen_off">Off (data in notification)</string>
     <string name="ride_settings_battery_saver">Battery saver at 20 %</string>
     <string name="ride_settings_battery_saver_description">Critical (10 %) and emergency (5 %) modes always stay on.</string>
+    <string name="ride_settings_long_ride">Long ride</string>
+    <string name="ride_settings_long_ride_description">How long you plan to ride. If the battery would not last, GPS is read every 3–5 seconds. The track gets coarser in corners and segment times can be a few seconds off. Applies from the next ride.</string>
+    <string name="ride_settings_hours">%1$d h</string>
     <string name="ride_settings_volume_buttons">Volume buttons</string>
     <string name="ride_settings_volume_buttons_description">During a ride: Volume Up = lap, Volume Down = pause/resume.</string>
     <string name="ride_settings_units">Units</string>
@@ -72,7 +77,6 @@
     <string name="onboarding_next">Continue</string>
     <string name="onboarding_location_title">Location</string>
     <string name="onboarding_notifications_title">Notifications</string>
-    <string name="onboarding_profile_title">Rider profile</string>
 
     <string name="battery_help_title">My phone kills the app</string>
     <string name="battery_help_intro">Your phone: %1$s. Do the steps below once so long rides are not stopped.</string>
@@ -148,42 +152,28 @@
     <string name="backup_error_ride">Finish the current ride first.</string>
     <string name="backup_error_write">The file could not be written or read. Try another location.</string>
     <string name="onboarding_step">Step %1$d of %2$d</string>
-    <string name="onboarding_permissions_title">Turn your phone into a cycling computer</string>
-    <string name="onboarding_permissions_text">RideComp needs a few permissions so recording never stops mid-ride. All data stays on your phone.</string>
-    <string name="onboarding_location_reason">For GPS, distance &amp; speed</string>
+    <string name="onboarding_permissions_title">So recording never stops</string>
+    <string name="onboarding_permissions_text">Only location is required. Your data stays on your phone.</string>
+    <string name="onboarding_location_reason">Distance, speed, route</string>
     <string name="onboarding_nearby_title">Nearby devices</string>
-    <string name="onboarding_nearby_reason">For HR, cadence and power sensors</string>
-    <string name="onboarding_notifications_reason">Ride data shows while the screen is off</string>
-    <string name="onboarding_granted">Allowed</string>
-    <string name="onboarding_allow">Allow</string>
-    <string name="onboarding_location_required">Only location is required. Sensors and notifications can wait.</string>
-    <string name="onboarding_battery_card_title">Don\'t let your phone kill RideComp</string>
+    <string name="onboarding_nearby_reason">HR, cadence, power sensors</string>
+    <string name="onboarding_notifications_reason">Ride data on the lock screen</string>
     <string name="onboarding_battery_detected">Detected: %1$s. %2$s</string>
-    <string name="onboarding_battery_open">Open battery settings</string>
-    <string name="onboarding_battery_done">Already allowed · open again</string>
-    <string name="onboarding_profile_text">Used for calories, estimated power and heart rate zones.</string>
-    <string name="onboarding_ready_title">Almost ready to ride</string>
-    <string name="onboarding_ready_text">Connect sensors now or later. Without sensors RideComp still records GPS, distance, speed and elevation.</string>
-    <string name="onboarding_sensors_title">Connect sensors</string>
-    <string name="onboarding_sensors_text">HR, cadence, power (optional)</string>
-    <string name="onboarding_scan">Scan</string>
-    <string name="onboarding_gps_title">GPS test</string>
-    <string name="onboarding_gps_searching">Searching for a signal…</string>
-    <string name="onboarding_gps_wait">Wait</string>
-    <string name="onboarding_gps_ready">Signal found · accuracy ±%1$d m</string>
-    <string name="onboarding_gps_ready_unknown">Signal found</string>
-    <string name="onboarding_gps_ok">OK</string>
-    <string name="onboarding_gps_unavailable">Location denied or switched off</string>
-    <string name="onboarding_gps_fail">Failed</string>
-    <string name="onboarding_tips_title">Phone mounting tips</string>
-    <string name="onboarding_tips">• Use a sturdy handlebar mount\n• Bring a power bank for rides over 3 hours\n• Choose the \"Auto dim\" screen mode to save battery</string>
+    <string name="onboarding_ready_title">Ready to ride</string>
+    <string name="onboarding_ready_text">These two are optional. You can also do them later in Settings.</string>
+    <string name="onboarding_sensors_title">Sensors</string>
+    <string name="onboarding_sensors_text">Heart rate, cadence, power</string>
+    <string name="onboarding_scan">Search</string>
+    <string name="onboarding_gps_searching">Searching for GPS…</string>
+    <string name="onboarding_gps_ready">GPS ready, accuracy %1$d m</string>
+    <string name="onboarding_gps_ready_unknown">GPS ready</string>
+    <string name="onboarding_gps_unavailable">Location is off or not allowed</string>
+    <string name="onboarding_tips">Riding over 3 hours? Bring a power bank and use the Auto dim screen mode.</string>
     <string name="onboarding_finish">Start using RideComp</string>
     <string name="profile_hand_position">Hand position</string>
     <string name="profile_hand_tops">Tops</string>
     <string name="profile_hand_hoods">Hoods</string>
     <string name="profile_hand_drops">Drops</string>
-    <string name="profile_later_note">Age, resting HR and sex can be added later in Settings.</string>
-    <string name="profile_save_next">Save &amp; continue</string>
     <string name="onboarding_back_label">Back</string>
     <string name="settings_auto_pause">Auto pause &amp; resume</string>
     <string name="settings_reminders">Drink &amp; eat reminders</string>
@@ -249,12 +239,16 @@
     <!-- Open source licenses (D-65). Component and license names are proper names. -->
     <string name="settings_licenses">Open source licenses</string>
     <string name="licenses_title">Open source licenses</string>
-    <string name="licenses_intro">RideComp is built with these open source projects and map data. Tap one to read its license.</string>
+    <string name="licenses_intro">RideComp is built with these open source projects and open data. Tap one to read its license.</string>
     <string name="licenses_maplibre_native" translatable="false">MapLibre Native (Android SDK)</string>
     <string name="licenses_maplibre_components">MapLibre Native bundled components</string>
     <string name="licenses_maplibre_gestures" translatable="false">MapLibre Android Gestures</string>
-    <string name="licenses_apache_libraries">AndroidX, Jetpack Compose, Room, Kotlin, kotlinx, Koin, MapLibre Java, OkHttp, Okio, Gson, Timber</string>
+    <string name="licenses_apache_libraries">AndroidX, Jetpack Compose, Room, Kotlin, kotlinx, Koin, MapLibre Java, OkHttp, Okio, Gson, Timber, Stately, JSpecify</string>
     <string name="licenses_openstreetmap">OpenStreetMap map data</string>
+    <string name="licenses_copernicus">Copernicus climb data</string>
+    <string name="licenses_open_meteo">Open-Meteo weather data</string>
+    <string name="licenses_copernicus_dem" translatable="false">Copernicus WorldDEM-30</string>
+    <string name="licenses_cc_by_4" translatable="false">Creative Commons Attribution 4.0 (CC BY 4.0)</string>
     <string name="licenses_bsd_2" translatable="false">BSD 2-Clause License</string>
     <string name="licenses_apache_2" translatable="false">Apache License 2.0</string>
     <string name="licenses_odbl" translatable="false">Open Database License (ODbL) 1.0</string>
@@ -303,8 +297,6 @@
     <string name="guide_gps_signal_summary">In a forest, a tunnel or between tall buildings.</string>
     <string name="guide_gps_signal_body" formatted="false">In dense forest, tunnels, valleys or between tall buildings the phone can lose the satellites. RideComp keeps recording:\n• \"GPS signal lost · still recording\" shows and the time keeps running.\n• When the signal is back and you are following a GPX route, the missed distance is measured along the route. Without a route it is joined in a straight line from the last point, so on a winding trail it can come out a little short.\n• On the ride detail map, the part without signal is drawn dashed.\n\nFor a steadier signal:\n• Mount the phone on the handlebar facing the sky, not in a bag or pocket.\n• Wait for \"GPS ready\" before riding into the forest or a tunnel.\n• Turn off battery saving for RideComp (Battery topic). On many phones the GPS seems lost because the app is held back with the screen off, not because of the signal.\n• Use a Bluetooth wheel speed sensor: speed and distance stay right even with no GPS at all.</string>
     <!-- Rider level, tips and Help (Phase 4G) -->
-    <string name="guide_level_title">How long have you been cycling?</string>
-    <string name="guide_level_text">RideComp shows more or fewer tips depending on your experience. You can change this later in Settings → Help.</string>
     <string name="guide_level_beginner">Beginner</string>
     <string name="guide_level_beginner_hint">New to cycling or less than 1 year. Tips on every screen.</string>
     <string name="guide_level_intermediate">Intermediate</string>
@@ -360,17 +352,11 @@
     <string name="strava_benefit_private_title">Upload permission only</string>
     <string name="strava_benefit_private_text">RideComp cannot see your other Strava data</string>
     <string name="strava_powered_by" translatable="false">Powered by Strava</string>
-    <string name="onboarding_allow_all">Allow &amp; continue</string>
-    <string name="onboarding_required">Required</string>
-    <string name="onboarding_optional">Optional</string>
-    <string name="profile_advanced_title">Advanced settings (optional)</string>
-    <string name="profile_advanced_subtitle">HR max, FTP, hand position: defaults work fine</string>
+    <string name="onboarding_allow_all">Allow all &amp; continue</string>
     <string name="language_title">Language</string>
     <string name="language_back">Back</string>
     <string name="language_system">Follow phone language</string>
     <string name="language_system_hint">Uses the language set on this phone</string>
-    <string name="onboarding_language_title">Choose your language</string>
-    <string name="onboarding_language_text">Pilih bahasa · Choose a language. You can change it later in Settings.</string>
     <string name="language_indonesian" translatable="false">Bahasa Indonesia</string>
     <string name="language_english" translatable="false">English</string>
 
@@ -380,8 +366,6 @@
         <item quantity="one">%1$d bike</item>
         <item quantity="other">%1$d bikes</item>
     </plurals>
-    <string name="onboarding_bike_title">Your bike</string>
-    <string name="onboarding_bike_text">Save the bike you usually ride. Before each ride you just pick it; more bikes can be added in Settings → My bikes.</string>
 
     <!-- Online map (D-90) -->
     <string name="maps_online_label">Online map</string>
@@ -394,22 +378,24 @@
     <string name="maps_cache_clear">Clear map cache</string>
     <string name="maps_cache_clear_title">Clear the map cache?</string>
     <string name="maps_cache_clear_message">Maps seen before no longer show without internet until you view them online again. Rides, routes and offline map files stay.</string>
-    <string name="maps_regions_header">Province maps</string>
+    <string name="maps_regions_header">Maps per province</string>
     <string name="maps_regions_here">Your region · %1$s</string>
-    <string name="maps_regions_not_installed">%1$s · not downloaded</string>
-    <string name="maps_regions_installed">%1$s · on this phone</string>
-    <string name="maps_regions_update">%1$s · newer map data</string>
+    <string name="maps_regions_not_installed">map %1$s</string>
     <string name="maps_regions_downloading">Downloading %1$s of %2$s</string>
     <string name="maps_regions_paused">%1$s · paused, tap to continue</string>
     <string name="maps_regions_failed">%1$s · stopped, tap to try again</string>
-    <string name="maps_regions_download">Download map %1$s</string>
+    <string name="maps_regions_download">Download %1$s</string>
     <string name="maps_regions_cancel">Cancel download %1$s</string>
     <string name="maps_regions_mobile_data">Also download on mobile data</string>
-    <string name="maps_regions_mobile_data_hint">When off, province maps download over Wi‑Fi only.</string>
+    <string name="maps_regions_mobile_data_hint">When off, province maps and climb data download over Wi‑Fi only.</string>
     <string name="offline_maps_error_limit">The offline map limit is full. Delete a map or raise the limit.</string>
     <string name="offline_maps_low_space">Less than 500 MB free on the phone: rides need space too.</string>
     <string name="offline_maps_limit_label">Offline maps limit</string>
-    <string name="offline_maps_limit_hint">Imported and province maps together. A map that does not fit is not saved.</string>
+    <string name="offline_maps_limit_hint">Imported maps, province maps and climb data together. What does not fit is not saved.</string>
+    <string name="maps_regions_needs_wifi">%1$s · needs Wi‑Fi, or turn on \"Also download on mobile data\"</string>
+    <string name="maps_regions_riding">%1$s · not during a ride, download after you finish</string>
+    <string name="maps_regions_no_network">%1$s · no internet</string>
+    <string name="maps_regions_no_space">%1$s · not enough space on the phone</string>
     <string name="maps_regions_limit">%1$s · does not fit the offline map limit</string>
     <string name="maps_offline_header">Offline maps (optional)</string>
     <string name="settings_maps_online_value">Online: %1$s</string>
@@ -431,19 +417,10 @@
     <string name="update_how">Install the new APK over this app: rides, bikes and settings stay. Never uninstall first.</string>
     <string name="settings_update">App updates</string>
     <string name="welcome_app_name" translatable="false">RideComp</string>
-    <string name="welcome_title_start">Turn your phone into a</string>
-    <string name="welcome_title_accent">bike computer.</string>
-    <string name="welcome_text">Record every ride, follow routes and train smarter, even without a signal and on an affordable phone.</string>
-    <string name="welcome_sample_rec" translatable="false">REC</string>
     <string name="welcome_sample_speed_unit">km/h</string>
-    <string name="welcome_sample_line">18.6 km · 142 bpm · 210 W</string>
-    <string name="welcome_feature_record">GPS and Bluetooth sensors, screen off</string>
-    <string name="welcome_feature_navigate">Routes, maps and training plans</string>
-    <string name="welcome_feature_free">Free, no account, open source</string>
+    <string name="welcome_feature_free">Free, no account, open source.</string>
     <string name="welcome_start">Get started</string>
-    <string name="welcome_footnote">Takes about a minute. You can skip personal details.</string>
     <string name="onboarding_skip">Skip</string>
-    <string name="onboarding_skip_hint">Optional. Skip it and fill it in later before a ride or in Settings.</string>
     <string name="guide_tip_heart_rate_zones">Pair a heart rate sensor to see the time in each heart rate zone on the ride page.</string>
     <!-- Display (T11.9) -->
     <string name="display_title">Display</string>
@@ -454,4 +431,102 @@
     <string name="display_theme_light_hint">Often easier to read in bright sun.</string>
     <string name="display_theme_system">Follow phone</string>
     <string name="display_theme_system_hint">Dark or light as your phone is set.</string>
+
+    <!-- T27.3b -->
+    <string name="elevation_source" translatable="false">Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</string>
+    <string name="elevation_source_label">Climb data source: Copernicus</string>
+    <string name="elevation_search">Search province or city</string>
+    <string name="elevation_search_clear">Clear search</string>
+    <string name="elevation_search_none">No province or city with that name. Try the name of the province.</string>
+    <string name="elevation_less">Show fewer</string>
+    <string name="elevation_barometer_hint">This phone has a barometer, so rides do not need climb data. Download it if you create your own routes.</string>
+
+    <!-- T27.4 -->
+    <string name="province_climbs_only">climb data %1$s</string>
+    <string name="province_both_stored">Map and climb data on this phone</string>
+    <string name="province_map_stored">Map on this phone</string>
+    <string name="province_climbs_stored">Climb data on this phone</string>
+    <string name="province_update">%1$s · newer data available</string>
+    <string name="province_delete_label">Delete %1$s</string>
+    <string name="province_delete_title">Delete data of %1$s?</string>
+    <string name="province_delete_message">The map and climb data of this province are removed from this phone. Rides, routes and history stay.</string>
+    <string name="province_add_map">+ Map (%1$s)</string>
+    <string name="province_add_climbs">+ Climb data (%1$s)</string>
+    <string name="province_choice_title">Download %1$s</string>
+    <string name="province_choice_text">Pick what to download.</string>
+    <string name="province_choice_both">Map and climb data</string>
+    <string name="province_choice_both_hint">The climbing of a ride is more accurate than from GPS.</string>
+    <string name="province_choice_map">Map only</string>
+    <string name="province_choice_map_hint">The climbing of a ride comes from GPS, which is often off.</string>
+    <string name="province_choice_climbs">Climb data only</string>
+    <string name="province_choice_climbs_hint">If the online map is enough for you.</string>
+    <string name="province_choice_download">Download %1$s</string>
+    <plurals name="elevation_more">
+        <item quantity="one">Show %1$d other province</item>
+        <item quantity="other">Show %1$d other provinces</item>
+    </plurals>
+    <plurals name="elevation_all">
+        <item quantity="one">Show %1$d province</item>
+        <item quantity="other">Show %1$d provinces</item>
+    </plurals>
+    <string name="onboarding_permissions_art">Sample lock screen: RideComp keeps recording with the screen off</string>
+    <string name="onboarding_location_blocked">Location was denied. Open the app settings and allow precise location.</string>
+    <string name="onboarding_open_settings">Open app settings</string>
+    <string name="onboarding_battery_title">Unrestricted battery</string>
+    <string name="onboarding_battery_reason">Your phone won\'t stop RideComp</string>
+    <string name="onboarding_lock_recording">RideComp is recording</string>
+    <string name="onboarding_lock_distance">18.6 km</string>
+    <string name="onboarding_lock_speed">27.4 km/h</string>
+    <string name="onboarding_lock_note">Screen off, still recording</string>
+    <string name="onboarding_about_title">About you</string>
+    <string name="onboarding_about_text">Your weight is used for calories and power.</string>
+    <string name="onboarding_weight_less">Lower weight</string>
+    <string name="onboarding_weight_more">Raise weight</string>
+    <string name="onboarding_weight_value">%1$d kg</string>
+    <string name="onboarding_level_question">How long have you been riding?</string>
+    <string name="onboarding_level_note">The newer you are, the more tips you see.</string>
+    <string name="onboarding_level_long">Veteran</string>
+    <string name="onboarding_level_beginner_time">under 1 year</string>
+    <string name="onboarding_level_intermediate_time">1 to 3 years</string>
+    <string name="onboarding_level_long_time">over 3 years</string>
+    <string name="onboarding_goal_title">What is your goal?</string>
+    <string name="onboarding_goal_text">The daily target follows your rides. You can change it any time.</string>
+    <string name="onboarding_goal_art">Sample training week for this goal</string>
+    <string name="onboarding_goal_week">A sample week</string>
+    <string name="onboarding_goal_week_event">A sample last week before the event</string>
+    <string name="onboarding_goal_minutes">Numbers = minutes</string>
+    <string name="onboarding_goal_rest">Rest</string>
+    <string name="onboarding_goal_easy">Easy</string>
+    <string name="onboarding_goal_tempo">Tempo</string>
+    <string name="onboarding_goal_interval">Intervals</string>
+    <string name="onboarding_goal_endurance">Endurance</string>
+    <string name="onboarding_goal_endurance_hint">Ride longer</string>
+    <string name="onboarding_goal_performance">Performance</string>
+    <string name="onboarding_goal_performance_hint">Faster, more power</string>
+    <string name="onboarding_goal_weight_loss">Lose weight</string>
+    <string name="onboarding_goal_weight_loss_hint">More easy riding</string>
+    <string name="onboarding_goal_event">Event</string>
+    <string name="onboarding_goal_event_hint">Pick the date</string>
+    <string name="onboarding_goal_date_confirm">Select</string>
+    <string name="onboarding_maps_title">Offline maps</string>
+    <string name="onboarding_maps_text">See the roads without a signal</string>
+    <string name="onboarding_maps_pick">Pick a province</string>
+    <string name="language_current">English</string>
+    <string name="tour_page">Screen %1$d of %2$d</string>
+    <string name="tour_navigate_title">Find your way, even offline</string>
+    <string name="tour_navigate_text">Turn directions, climb info and a way back when you leave the route.</string>
+    <string name="tour_navigate_art">Sample map with a route and a turn direction</string>
+    <string name="tour_turn_distance">120 m</string>
+    <string name="tour_turn">Turn right onto Jalan Dago</string>
+    <string name="tour_train_title">Know what to train today</string>
+    <string name="tour_train_text">Pick your goal. RideComp sets a daily target that follows your last rides.</string>
+    <string name="tour_train_art">Sample target: %1$d of %2$d min</string>
+    <string name="tour_minutes_left">min left</string>
+    <string name="tour_train_type">Tempo ride</string>
+    <string name="tour_train_target">Today\'s target: %1$d min</string>
+    <string name="tour_results_title">See how far you\'ve come</string>
+    <string name="tour_results_text">Analyse each ride, compare it with others, see your year and send it to Strava.</string>
+    <string name="tour_results_art">Sample distance per month</string>
+    <string name="tour_km">km</string>
+    <string name="tour_year_rides">86 rides in a year</string>
 </resources>

@@ -39,10 +39,24 @@ public class FakeRideController : RideController {
     public var startedWithSession: Boolean = false
         private set
 
-    override fun start(profileId: Long?, routeId: Long?, withSession: Boolean) {
+    public var startedWorkoutId: Long? = null
+        private set
+
+    public var startedGhostId: Long? = null
+        private set
+
+    override fun start(
+        profileId: Long?,
+        routeId: Long?,
+        withSession: Boolean,
+        workoutId: Long?,
+        ghostActivityId: Long?,
+    ) {
         startedProfileId = profileId
         startedRouteId = routeId
         startedWithSession = withSession
+        startedWorkoutId = workoutId
+        startedGhostId = ghostActivityId
         commands += START
     }
 

@@ -17,6 +17,10 @@ import com.ridecomp.feature.training.viewmodel.ShareCardViewModel
 import com.ridecomp.feature.training.viewmodel.SharePhotoLoader
 import com.ridecomp.feature.training.viewmodel.TrainingCoachUseCases
 import com.ridecomp.feature.training.viewmodel.TrainingViewModel
+import com.ridecomp.feature.training.viewmodel.WorkoutDisplayUseCases
+import com.ridecomp.feature.training.viewmodel.WorkoutEditorUseCases
+import com.ridecomp.feature.training.viewmodel.WorkoutEditorViewModel
+import com.ridecomp.feature.training.viewmodel.WorkoutsViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -27,12 +31,16 @@ val trainingFeatureModule = module {
     viewModel { params -> NewRecordsViewModel(params.get(), get(), get()) }
     viewModel { params -> RideResultsViewModel(params.get(), get(), get()) }
     viewModel { SegmentsViewModel(get(), get()) }
-    factory { TrainingCoachUseCases(get(), get(), get(), get(), get(), get(), get()) }
+    factory { TrainingCoachUseCases(get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { TrainingViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { PlansViewModel(get(), get()) }
     factory { PlanDetailUseCases(get(), get(), get(), get(), get()) }
     viewModel { params -> PlanDetailViewModel(params.get(), get()) }
     viewModel { params -> PlanBuilderViewModel(params.getOrNull(), get(), get()) }
+    viewModel { WorkoutsViewModel(get(), get(), get(), get(), get(), get()) }
+    factory { WorkoutEditorUseCases(get(), get(), get(), get(), get(), get()) }
+    factory { WorkoutDisplayUseCases(get(), get()) }
+    viewModel { params -> WorkoutEditorViewModel(params.get(), get(), get()) }
     factory<SharePhotoLoader> { AndroidSharePhotoLoader(androidContext(), get()) }
     factory { ShareCardUseCases(get(), get(), get(), get(), get(), get()) }
     viewModel { params -> ShareCardViewModel(params.get(), get(), get(), get()) }

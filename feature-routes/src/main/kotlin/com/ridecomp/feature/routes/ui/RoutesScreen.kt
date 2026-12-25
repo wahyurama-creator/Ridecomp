@@ -3,56 +3,49 @@ package com.ridecomp.feature.routes.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.engine.route.GpxError
 import com.ridecomp.core.engine.route.Route
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.routes.R
-import com.ridecomp.feature.routes.viewmodel.RouteSnapshotPointsViewModel
+import com.ridecomp.feature.routes.viewmodel.RouteShapeViewModel
 import com.ridecomp.feature.routes.viewmodel.RoutesEffect
 import com.ridecomp.feature.routes.viewmodel.RoutesUiEvent
 import com.ridecomp.feature.routes.viewmodel.RoutesUiState
 import com.ridecomp.feature.routes.viewmodel.RoutesViewModel
 import com.ridecomp.ui.component.AlertBanner
 import com.ridecomp.ui.component.AlertSeverity
-import com.ridecomp.ui.component.Badge
-import com.ridecomp.ui.component.BadgeTone
 import com.ridecomp.ui.component.BannerAction
 import com.ridecomp.ui.component.BigButton
+import com.ridecomp.ui.component.BigButtonSize
+import com.ridecomp.ui.component.BigButtonStyle
 import com.ridecomp.ui.component.EmptyState
-import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.TrackSketch
-import com.ridecomp.ui.map.MapSource
-import com.ridecomp.ui.map.rememberRouteSnapshot
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
@@ -82,7 +75,7 @@ private val GPX_MIME_TYPES = arrayOf(
 @Composable
 fun RoutesRoute(
     onOpenRoute: (Long) -> Unit,
-    onOpenRouteMap: (Long) -> Unit,
+    onCreateRoute: () -> Unit,
     modifier: Modifier = Modifier,
     incomingUri: String? = null,
     onIncomingHandled: () -> Unit = {},
@@ -90,7 +83,6 @@ fun RoutesRoute(
     viewModel: RoutesViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val mapSource by viewModel.mapSource.collectAsStateWithLifecycle()
     val fallbackName = stringResource(R.string.routes_unnamed)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.onEvent(RoutesUiEvent.Import(it.toString(), fallbackName)) }
@@ -108,10 +100,9 @@ fun RoutesRoute(
     }
     RoutesScreen(
         state = state,
-        mapSource = mapSource,
         onImport = { picker.launch(GPX_MIME_TYPES) },
         onOpenRoute = onOpenRoute,
-        onOpenRouteMap = onOpenRouteMap,
+        onCreateRoute = onCreateRoute,
         onErrorShown = { viewModel.onEvent(RoutesUiEvent.ErrorShown) },
         modifier = modifier,
         tipContent = tipContent,
@@ -125,8 +116,7 @@ fun RoutesScreen(
     onOpenRoute: (Long) -> Unit,
     onErrorShown: () -> Unit,
     modifier: Modifier = Modifier,
-    onOpenRouteMap: (Long) -> Unit = {},
-    mapSource: MapSource = MapSource(),
+    onCreateRoute: () -> Unit = {},
     tipContent: (@Composable () -> Unit)? = null,
 ) {
     ScreenScaffold(
@@ -156,127 +146,131 @@ fun RoutesScreen(
                         end = RideCompDimens.screenPaddingHorizontal,
                         bottom = RideCompDimens.screenPaddingBottom,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap),
                 ) {
                     items(state.routes, key = { it.id }) { route ->
-                        RouteCard(route, format, mapSource, onOpenMap = {
-                            onOpenRouteMap(route.id)
-                        }) { onOpenRoute(route.id) }
+                        RouteRow(route, format) { onOpenRoute(route.id) }
                     }
                 }
             }
         }
-        BigButton(
-            text = stringResource(if (state.isImporting) R.string.routes_importing else R.string.routes_import_action),
-            onClick = onImport,
-            isEnabled = !state.isImporting,
-            modifier = Modifier.fillMaxWidth().padding(RideCompDimens.spacingM),
-        )
+        RouteActions(state, onImport, onCreateRoute)
     }
 }
 
-/**
- * Route card (Fase 18 redesign — 13-UI-SCREENS §3.9, map thumbnail T18.2 lanjutan): name, a map
- * snapshot of the route, then distance/elevation as [Badge]s.
- */
 @Composable
-private fun RouteCard(
-    route: Route,
-    format: UnitFormatter,
-    mapSource: MapSource,
-    onOpenMap: () -> Unit,
-    onClick: () -> Unit,
-) {
-    RideCompCard(onClick = onClick) {
-        Text(text = route.name, style = RideCompTheme.typography.cardTitle, color = RideCompTheme.colors.textPrimary)
-        RouteCardMap(routeId = route.id, mapSource = mapSource, onOpenMap = onOpenMap)
+private fun RouteActions(state: RoutesUiState, onImport: () -> Unit, onCreateRoute: () -> Unit) {
+    Column(
+        modifier = Modifier.padding(RideCompDimens.spacingM),
+        verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS),
+    ) {
+        if (state.isRiding) {
+            Text(
+                text = stringResource(R.string.routes_create_riding),
+                style = RideCompTheme.typography.body,
+                color = RideCompTheme.colors.textSecondary,
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
-            Badge(text = "${format.distance(route.distanceM)} ${format.distanceUnit}", tone = BadgeTone.NEUTRAL)
-            Badge(
-                text = "↑ ${format.elevation(route.ascentM)} ${format.elevationUnit}",
-                tone = BadgeTone.NEUTRAL,
+            BigButton(
+                text = stringResource(
+                    if (state.isImporting) R.string.routes_importing else R.string.routes_import_action,
+                ),
+                onClick = onImport,
+                isEnabled = !state.isImporting,
+                style = BigButtonStyle.SECONDARY,
+                size = BigButtonSize.TERTIARY,
+                modifier = Modifier.weight(1f),
+            )
+            BigButton(
+                text = stringResource(R.string.routes_create),
+                onClick = onCreateRoute,
+                isEnabled = !state.isRiding,
+                size = BigButtonSize.TERTIARY,
+                modifier = Modifier.weight(1f),
             )
         }
     }
 }
 
-/**
- * A still map of the route (T18.2 lanjutan — explicit owner choice over the lighter [TrackSketch]
- * line used in Riwayat: a real map per row costs a tile snapshot render per card). [rememberRouteSnapshot]
- * already cancels its render when the card leaves composition (scrolled off), so this never holds a
- * snapshotter running for an off-screen row. Falls back to [TrackSketch] when there are no tiles to
- * show (offline, no cached/downloaded region) — same rule as the ride detail screen's route sketch.
- */
+/** One line per route (T31.5): its shape, name, numbers and where it came from. The map is on its page. */
 @Composable
-private fun RouteCardMap(routeId: Long, mapSource: MapSource, onOpenMap: () -> Unit) {
-    val pointsViewModel: RouteSnapshotPointsViewModel =
-        koinViewModel(key = "routeMap$routeId") { parametersOf(routeId) }
-    val pointsState by pointsViewModel.uiState.collectAsStateWithLifecycle()
-    val trail = pointsState.points
-    val modifier = Modifier
-        .fillMaxWidth()
-        .height(RideCompDimens.cardTrackPlaceholderHeight)
-        .clip(RoundedCornerShape(RideCompDimens.cornerRadiusCard))
-        // The map opens the interactive page (Fase 19); the rest of the card still opens the route.
-        .clickable(
-            enabled = trail.size >= MIN_SNAPSHOT_POINTS,
-            onClickLabel = stringResource(R.string.route_open_map),
-            onClick = onOpenMap,
-        )
-    if (trail.size < MIN_SNAPSHOT_POINTS) {
-        Box(modifier = modifier.background(RideCompTheme.colors.surfaceAlt))
-        return
-    }
-    if (!mapSource.hasTiles) {
-        TrackSketch(points = trail, description = "", hasEndpoints = true, modifier = modifier)
-        return
-    }
-    val density = LocalDensity.current
-    val isDark = RideCompTheme.colors.isDark
-    val snapshot = rememberRouteSnapshot(
-        trail = trail,
-        isOnline = mapSource.isOnline,
-        regionPaths = persistentListOf(),
-        widthPx = with(density) { ROUTE_CARD_SNAPSHOT_WIDTH_DP.dp.roundToPx() },
-        heightPx = with(density) { RideCompDimens.cardTrackPlaceholderHeight.roundToPx() },
-        isDark = isDark,
-    )
-    if (snapshot == null) {
-        Box(modifier = modifier.background(RideCompTheme.colors.surfaceAlt))
+private fun RouteRow(route: Route, format: UnitFormatter, onClick: () -> Unit) {
+    val colors = RideCompTheme.colors
+    val distance = "${format.distance(route.distanceM)}$NO_BREAK${format.distanceUnit}"
+    // Without heights the stored climb is 0: not shown (case 46).
+    val numbers = if (route.ascentM < MIN_ASCENT_M) {
+        distance
     } else {
-        val accent = RideCompTheme.colors.accent
-        Box(modifier = modifier) {
-            Image(
-                bitmap = snapshot.image,
-                contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                modifier = Modifier.fillMaxSize(),
-            )
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val path = Path()
-                snapshot.line.forEachIndexed { index, point ->
-                    val x = point.x * size.width
-                    val y = point.y * size.height
-                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                drawPath(
-                    path,
-                    accent,
-                    style = Stroke(width = RideCompDimens.chartStroke.toPx() * ROUTE_LINE_STROKE_SCALE),
+        stringResource(
+            R.string.routes_row_numbers,
+            distance,
+            "${format.elevation(route.ascentM)}$NO_BREAK${format.elevationUnit}",
+        )
+    }
+    Column(modifier = Modifier.clickable(role = Role.Button, onClick = onClick)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = RideCompDimens.spacingSm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingM),
+        ) {
+            RouteShape(route)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = route.name,
+                    style = RideCompTheme.typography.cardTitle,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                Text(text = numbers, style = RideCompTheme.typography.body, color = colors.textPrimary)
+                route.originRes()?.let {
+                    Text(
+                        text = stringResource(it),
+                        style = RideCompTheme.typography.caption,
+                        color = colors.textSecondary,
+                    )
+                }
             }
+            Icon(
+                painter = painterResource(com.ridecomp.ui.R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = colors.textSecondary,
+                modifier = Modifier.size(RideCompDimens.iconSize),
+            )
         }
+        HorizontalDivider(thickness = RideCompDimens.dividerThickness, color = colors.divider)
     }
 }
 
-/** Thicker than the elevation chart's line stroke ([RideCompDimens.chartStroke]) — this one is the
- * whole point of the card, not a secondary detail. */
-private const val ROUTE_LINE_STROKE_SCALE = 1.5f
+/** Read only for rows on the screen (case 47); an empty box of the same size meanwhile. */
+@Composable
+private fun RouteShape(route: Route) {
+    // An edited route has another length: read its new line.
+    val key = "routeShape${route.id}/${route.distanceM}"
+    val viewModel: RouteShapeViewModel = koinViewModel(key = key) { parametersOf(route.id) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    TrackSketch(
+        points = state.points,
+        description = "",
+        modifier = Modifier.size(RideCompDimens.touchTargetMin),
+        lineColor = RideCompTheme.colors.accent,
+        contentPadding = RideCompDimens.spacingS,
+    )
+}
 
-/** A route card is as wide as the screen minus its padding; this is a fixed render size, not measured
- * per device (the share card picks its snapshot size the same way). */
-private const val ROUTE_CARD_SNAPSHOT_WIDTH_DP = 400
-private const val MIN_SNAPSHOT_POINTS = 2
+/** Null for a reversed copy, which says so in its name. */
+@StringRes
+private fun Route.originRes(): Int? = when {
+    isDrawn -> R.string.routes_origin_drawn
+    sourceRideId != null -> R.string.routes_origin_ride
+    sourceLabel != null -> R.string.routes_origin_gpx
+    else -> null
+}
+
+private const val MIN_ASCENT_M = 1.0
+
+/** Keeps the unit on the line of its number. */
+private const val NO_BREAK = "\u00A0"
 
 @StringRes
 internal fun GpxError.messageRes(): Int = when (this) {

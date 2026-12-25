@@ -104,6 +104,8 @@ class MappersTest {
             unitSystem = UnitSystem.IMPERIAL,
             isLightReminderEnabled = true,
             lightReminderMinutesBefore = 45,
+            longRideHours = 16,
+            isWeatherEnabled = true,
         )
 
         assertEquals(settings, settings.toEntities().toRideSettings())
@@ -115,6 +117,7 @@ class MappersTest {
             SettingEntity(SettingsKeys.AUTO_PAUSE_DELAY_S, "abc"),
             SettingEntity(SettingsKeys.SCREEN_MODE, "hologram"),
             SettingEntity(SettingsKeys.AUTO_PAUSE_SPEED_MPS, "NaN"),
+            SettingEntity(SettingsKeys.LONG_RIDE_HOURS, "7"),
         )
 
         assertEquals(RideSettings(), stored.toRideSettings())

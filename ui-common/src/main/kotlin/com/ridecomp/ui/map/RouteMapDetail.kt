@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +55,7 @@ import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.withContext
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLngBounds
@@ -92,28 +94,41 @@ fun RouteMapDetailScreen(
         backLabel = stringResource(R.string.map_detail_back),
     ) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            DetailMap(route, speedsMps, mapSource, regionPaths, title, Modifier.matchParentSize())
+            DetailMap(DetailLines(route, speedsMps), mapSource, regionPaths, title, Modifier.matchParentSize())
             if (!mapSource.hasTiles && regionPaths.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.map_detail_no_tiles),
-                    style = RideCompTheme.typography.bodyStrong,
-                    color = RideCompTheme.colors.textSecondary,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(RideCompDimens.spacingM)
-                        .clip(RoundedCornerShape(RideCompDimens.cornerRadiusSmall))
-                        .background(RideCompTheme.colors.surface)
-                        .padding(RideCompDimens.spacingSm),
-                )
+                MapNote(stringResource(R.string.map_detail_no_tiles), Modifier.align(Alignment.TopCenter))
             }
         }
     }
 }
 
+/** A line of text on top of the map. */
 @Composable
-private fun DetailMap(
-    route: ImmutableList<MapPoint>,
-    speedsMps: ImmutableList<Double>,
+internal fun MapNote(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = RideCompTheme.typography.bodyStrong,
+        color = RideCompTheme.colors.textSecondary,
+        modifier = modifier
+            .padding(RideCompDimens.spacingM)
+            .clip(RoundedCornerShape(RideCompDimens.cornerRadiusSmall))
+            .background(RideCompTheme.colors.surface)
+            .padding(RideCompDimens.spacingSm),
+    )
+}
+
+/** What the detail map draws: one [route] with its speeds, or many rides ([heat]) opened on [focus]. */
+@Immutable
+internal data class DetailLines(
+    val route: ImmutableList<MapPoint> = persistentListOf(),
+    val speedsMps: ImmutableList<Double> = persistentListOf(),
+    val heat: ImmutableList<ImmutableList<MapPoint>> = persistentListOf(),
+    val focus: ImmutableList<MapPoint> = route,
+)
+
+@Composable
+internal fun DetailMap(
+    lines: DetailLines,
     mapSource: MapSource,
     regionPaths: ImmutableList<String>,
     description: String,
@@ -130,15 +145,14 @@ private fun DetailMap(
         Box(modifier = modifier.semantics { contentDescription = description })
         return
     }
-    PreparedDetailMap(ready, route, speedsMps, mapSource, regionPaths, description, modifier)
+    PreparedDetailMap(ready, lines, mapSource, regionPaths, description, modifier)
 }
 
 @Composable
 @Suppress("LongMethod", "LongParameterList") // One MapView with its lifecycle, effects and overlay controls.
 private fun PreparedDetailMap(
     options: MapLibreMapOptions,
-    route: ImmutableList<MapPoint>,
-    speedsMps: ImmutableList<Double>,
+    lines: DetailLines,
     mapSource: MapSource,
     regionPaths: ImmutableList<String>,
     description: String,
@@ -150,7 +164,9 @@ private fun PreparedDetailMap(
     val styleJson = remember(mapSource, regionPaths, colors) {
         OfflineMapStyle.json(mapSource.isOnline, mapSource.isCached, regionPaths, colors, isDetail = true)
     }
-    val stops = remember(route, speedsMps) { SpeedGradient.stops(route, speedsMps) }
+    val route = lines.route
+    val stops = remember(route, lines.speedsMps) { SpeedGradient.stops(route, lines.speedsMps) }
+    val io = LocalMapIoContext.current
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
     var isTilted by rememberSaveable { mutableStateOf(false) }
@@ -186,12 +202,18 @@ private fun PreparedDetailMap(
         style = null
         loaded.setStyle(Style.Builder().fromJson(styleJson)) { style = it }
     }
-    LaunchedEffect(style, route, stops, isCompact) {
+    LaunchedEffect(style, lines.heat) {
+        val ready = style ?: return@LaunchedEffect
+        val features = withContext(io) { lines.heat.toFeatures() }
+        // The style may have been replaced meanwhile (theme change): then this effect runs again with the new one.
+        if (style === ready) ready.geoJson(MapSourceIds.HEAT)?.setGeoJson(features)
+    }
+    LaunchedEffect(style, route, lines.focus, stops, isCompact) {
         val ready = style ?: return@LaunchedEffect
         ready.showRoute(route, stops, colors)
         ready.geoJson(MapSourceIds.ENDPOINTS)?.setGeoJson(route.endpoints())
         map?.let { loaded ->
-            mapView.afterLayout { loaded.fitTo(route, tiltDeg(isTilted), insets, animate = false) }
+            mapView.afterLayout { loaded.fitTo(lines.focus, tiltDeg(isTilted), insets, animate = false) }
         }
     }
     LaunchedEffect(style, isTilted) {
@@ -205,7 +227,7 @@ private fun PreparedDetailMap(
         MapControls(
             isTilted = isTilted,
             onToggleTilt = { isTilted = !isTilted },
-            onRecenter = { map?.fitTo(route, tiltDeg(isTilted), insets, animate = true) },
+            onRecenter = { map?.fitTo(lines.focus, tiltDeg(isTilted), insets, animate = true) },
             onZoomIn = { map?.animateCamera(CameraUpdateFactory.zoomIn()) },
             onZoomOut = { map?.animateCamera(CameraUpdateFactory.zoomOut()) },
             isCompact = isCompact,
@@ -259,12 +281,12 @@ private fun MapControls(
 }
 
 @Composable
-private fun MapControlIcon(drawable: Int) {
+internal fun MapControlIcon(drawable: Int) {
     Icon(painter = painterResource(drawable), contentDescription = null, tint = RideCompTheme.colors.textPrimary)
 }
 
 @Composable
-private fun MapControlButton(label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+internal fun MapControlButton(label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
             .size(RideCompDimens.touchTargetMin)
@@ -333,7 +355,7 @@ private const val TILTED_PADDING_FACTOR = 2
 private const val SHORT_PADDING_PX = 24
 private const val MID_LEVEL = 0.5f
 
-private fun attributionRes(source: MapSource, hasRegions: Boolean): Int = when {
+internal fun attributionRes(source: MapSource, hasRegions: Boolean): Int = when {
     source.isOnline -> R.string.map_attribution_online
     source.isCached && hasRegions -> R.string.map_attribution_both
     source.isCached -> R.string.map_attribution_online
@@ -420,6 +442,10 @@ private fun Style.showRoute(route: List<MapPoint>, stops: List<SpeedStop>?, colo
         getLayerAs<LineLayer>(MapLayerIds.ROUTE)?.setProperties(PropertyFactory.visibility(Property.VISIBLE))
     }
 }
+
+private fun List<List<MapPoint>>.toFeatures(): FeatureCollection = FeatureCollection.fromFeatures(
+    map { line -> Feature.fromGeometry(LineString.fromLngLats(line.map { it.toPoint() })) },
+)
 
 /** Start and finish as two points of the endpoints source (the "kind" property picks the color). */
 private fun List<MapPoint>.endpoints(): FeatureCollection {

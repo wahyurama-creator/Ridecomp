@@ -5,6 +5,8 @@ import com.ridecomp.core.util.asFailure
 import com.ridecomp.core.util.asSuccess
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.max
+import kotlin.math.min
 
 /** Offline map limits (T3.4, 04-INTEGRATIONS §D, D-64). */
 public object OfflineMapConfig {
@@ -21,16 +23,16 @@ public object OfflineMapConfig {
     public const val LOW_SPACE_WARNING_BYTES: Long = 500L * BYTES_PER_MB
 }
 
-/** Most space all offline maps together may use: imports and province maps (T11.14, D-131). */
+/** Most space all offline maps together may use: imports, province maps and climb data (T11.14, D-131). */
 public enum class OfflineMapLimit(public val bytes: Long) {
     SMALL(500L * BYTES_PER_MB),
     MEDIUM(1_000L * BYTES_PER_MB),
     LARGE(2_000L * BYTES_PER_MB),
     ;
 
-    /** Space left for a map named [name] when [maps] are stored (a map of the same name is replaced). */
-    public fun roomFor(name: String, maps: List<OfflineMap>): Long =
-        (bytes - maps.filterNot { it.name == name }.sumOf { it.sizeBytes }).coerceAtLeast(0)
+    /** Space left for a map named [name] when [packs] are stored (a map of the same name is replaced). */
+    public fun roomFor(name: String, packs: List<StoredPack>): Long =
+        (bytes - packs.filterNot { it.name == name }.sumOf { it.sizeBytes }).coerceAtLeast(0)
 
     public companion object {
         public val DEFAULT: OfflineMapLimit = MEDIUM
@@ -43,21 +45,41 @@ private const val BYTES_PER_MB = 1_000_000L
 /** Geographic box in degrees. */
 public data class MapBounds(val minLon: Double, val minLat: Double, val maxLon: Double, val maxLat: Double) {
     public fun contains(latDeg: Double, lonDeg: Double): Boolean = latDeg in minLat..maxLat && lonDeg in minLon..maxLon
+
+    public fun touches(other: MapBounds): Boolean =
+        minLat <= other.maxLat && maxLat >= other.minLat && minLon <= other.maxLon && maxLon >= other.minLon
+
+    public companion object {
+        /** The box around two positions. */
+        public fun around(a: TrailPoint, b: TrailPoint): MapBounds = MapBounds(
+            minLon = min(a.lonDeg, b.lonDeg),
+            minLat = min(a.latDeg, b.latDeg),
+            maxLon = max(a.lonDeg, b.lonDeg),
+            maxLat = max(a.latDeg, b.latDeg),
+        )
+    }
 }
 
 /** What the PMTiles header says about a region file. */
 public data class PmTilesInfo(val bounds: MapBounds, val minZoom: Int, val maxZoom: Int)
 
+/** A file that counts towards the [OfflineMapLimit]. */
+public interface StoredPack {
+    /** File name without extension; also the id. */
+    public val name: String
+    public val sizeBytes: Long
+}
+
 /** An imported offline map region (one PMTiles file in internal storage, SEC-STO-01). */
 public data class OfflineMap(
     /** File name without extension; also the id. */
-    val name: String,
-    val sizeBytes: Long,
+    override val name: String,
+    override val sizeBytes: Long,
     val info: PmTilesInfo,
     val importedAtMs: Long,
     /** Absolute path of the file in internal storage, for the map renderer. */
     val path: String,
-)
+) : StoredPack
 
 /** Why a file could not be imported. */
 public enum class MapImportError {

@@ -1,12 +1,102 @@
 {
  "schema": 1,
- "version": "maps-2026-11",
- "build": "20261118.pmtiles",
+ "version": "maps-2026-12",
+ "build": "20261224.pmtiles",
  "basemapVersion": "4.15.2",
  "maxZoom": 14,
  "attribution": "© OpenStreetMap contributors, Protomaps",
  "license": "ODbL-1.0 (OpenStreetMap data)",
  "regions": [
+  {
+   "id": "aceh",
+   "name": "Aceh",
+   "bbox": [
+    94.7717,
+    1.4587,
+    98.6867,
+    6.2744
+   ],
+   "files": [
+    {
+     "name": "aceh.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/aceh.pmtiles",
+     "sizeBytes": 39657126,
+     "sha256": "0a8f7c1c801d5a151be0a99dd3c7868f6464baa4fe3edb98996ef2a3e52154b1"
+    }
+   ]
+  },
+  {
+   "id": "bali",
+   "name": "Bali",
+   "bbox": [
+    114.4127,
+    -9.0502,
+    115.8324,
+    -7.4628
+   ],
+   "files": [
+    {
+     "name": "bali.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/bali.pmtiles",
+     "sizeBytes": 16356143,
+     "sha256": "7a2e6d405364e6ab8b5b5a0d81623e93dacd13fcd5cf7e7ca57405819edf9e6e"
+    }
+   ]
+  },
+  {
+   "id": "bangka-belitung",
+   "name": "Kepulauan Bangka Belitung",
+   "bbox": [
+    104.9996,
+    -4.9994,
+    109.3898,
+    -0.2733
+   ],
+   "files": [
+    {
+     "name": "bangka-belitung.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/bangka-belitung.pmtiles",
+     "sizeBytes": 13456904,
+     "sha256": "04d649f1b83208d6ba3a126beb7ce4a4281e1658dc106fcb94b7ba52645ecbc8"
+    }
+   ]
+  },
+  {
+   "id": "banten",
+   "name": "Banten",
+   "bbox": [
+    104.6513,
+    -7.4566,
+    106.78,
+    -5.4996
+   ],
+   "files": [
+    {
+     "name": "banten.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/banten.pmtiles",
+     "sizeBytes": 33175595,
+     "sha256": "b5a4fa72ef49739d75578f6123015432364f9b36fadc2dbb761d007c27867586"
+    }
+   ]
+  },
+  {
+   "id": "bengkulu",
+   "name": "Bengkulu",
+   "bbox": [
+    100.6205,
+    -5.719,
+    103.7811,
+    -2.2887
+   ],
+   "files": [
+    {
+     "name": "bengkulu.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/bengkulu.pmtiles",
+     "sizeBytes": 15819851,
+     "sha256": "172a83cfae6e36936520ece2e00f028ab426d46f5f4fcf67e9df6b6bdb2b5476"
+    }
+   ]
+  },
   {
    "id": "di-yogyakarta",
    "name": "DI Yogyakarta",
@@ -19,9 +109,585 @@
    "files": [
     {
      "name": "di-yogyakarta.pmtiles",
-     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-11/di-yogyakarta.pmtiles",
-     "sizeBytes": 21295529,
-     "sha256": "6335245d4704321b434bc2043fa93be9f7085c53c091de46baf5f16a49e9774b"
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/di-yogyakarta.pmtiles",
+     "sizeBytes": 21313810,
+     "sha256": "6c470c0f8f156c3885f7e61e009cfad32c186431b374c61d49fb379c6aa9df8d"
+    }
+   ]
+  },
+  {
+   "id": "dki-jakarta",
+   "name": "DKI Jakarta",
+   "bbox": [
+    106.3147,
+    -6.3745,
+    106.974,
+    -4.9994
+   ],
+   "files": [
+    {
+     "name": "dki-jakarta.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/dki-jakarta.pmtiles",
+     "sizeBytes": 23314747,
+     "sha256": "176453f14e3702495cfe922f7cd475a5050f450b7c50d4163609513503922bde"
+    }
+   ]
+  },
+  {
+   "id": "gorontalo",
+   "name": "Gorontalo",
+   "bbox": [
+    121.1612,
+    -0.0666,
+    123.5519,
+    1.3647
+   ],
+   "files": [
+    {
+     "name": "gorontalo.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/gorontalo.pmtiles",
+     "sizeBytes": 5945042,
+     "sha256": "cc2d2ebe9b08b5d1f1c9432a02961cc2962ea97dd99f82b09076e283f0ad4c60"
+    }
+   ]
+  },
+  {
+   "id": "jambi",
+   "name": "Jambi",
+   "bbox": [
+    101.1306,
+    -2.7701,
+    105.0122,
+    -0.6436
+   ],
+   "files": [
+    {
+     "name": "jambi.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/jambi.pmtiles",
+     "sizeBytes": 23623794,
+     "sha256": "cfa3bda4503b3e733725b29b2a30b804e75350aa38b429090ddce076cbaf161a"
+    }
+   ]
+  },
+  {
+   "id": "jawa-barat",
+   "name": "Jawa Barat",
+   "bbox": [
+    106.051,
+    -8.0207,
+    109.0698,
+    -4.0388
+   ],
+   "files": [
+    {
+     "name": "jawa-barat.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/jawa-barat.pmtiles",
+     "sizeBytes": 101055238,
+     "sha256": "fc529bc63935f1b0f794b406762c5cd7c4a940cc1d93630e1569d32eff0a2fc4"
+    }
+   ]
+  },
+  {
+   "id": "jawa-tengah",
+   "name": "Jawa Tengah",
+   "bbox": [
+    108.5559,
+    -8.4412,
+    111.869,
+    -4.0388
+   ],
+   "files": [
+    {
+     "name": "jawa-tengah.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/jawa-tengah.pmtiles",
+     "sizeBytes": 106484504,
+     "sha256": "8f2cc23d0c994415270df63784e02d003506c6815edf82e83a97da58b3c09d8f"
+    }
+   ]
+  },
+  {
+   "id": "jawa-timur",
+   "name": "Jawa Timur",
+   "bbox": [
+    110.8816,
+    -9.0301,
+    116.4842,
+    -4.8927
+   ],
+   "files": [
+    {
+     "name": "jawa-timur.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/jawa-timur.pmtiles",
+     "sizeBytes": 113995892,
+     "sha256": "7ca29f7555812ce692edd65efc84ae3944228dbe4d780b3eda6a65176fbf5caf"
+    }
+   ]
+  },
+  {
+   "id": "kalimantan-barat",
+   "name": "Kalimantan Barat",
+   "bbox": [
+    108.1387,
+    -4.7153,
+    114.2054,
+    2.3149
+   ],
+   "files": [
+    {
+     "name": "kalimantan-barat.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/kalimantan-barat.pmtiles",
+     "sizeBytes": 55114182,
+     "sha256": "26a5879d53adc2337921005ea6c4b758e3003665bc402ea86acd438d9f0f5a86"
+    }
+   ]
+  },
+  {
+   "id": "kalimantan-selatan",
+   "name": "Kalimantan Selatan",
+   "bbox": [
+    113.9911,
+    -5.4139,
+    117.6466,
+    -1.3126
+   ],
+   "files": [
+    {
+     "name": "kalimantan-selatan.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/kalimantan-selatan.pmtiles",
+     "sizeBytes": 21033804,
+     "sha256": "2cddbcd0af20ae22002cea994413460fdb5a38d4b02c80da028dec27fc6b5298"
+    }
+   ]
+  },
+  {
+   "id": "kalimantan-tengah",
+   "name": "Kalimantan Tengah",
+   "bbox": [
+    110.6795,
+    -5.1883,
+    115.8494,
+    0.791
+   ],
+   "files": [
+    {
+     "name": "kalimantan-tengah.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/kalimantan-tengah.pmtiles",
+     "sizeBytes": 44614173,
+     "sha256": "236729688f6070476ad5aaed220891701fa856dae31140350a7ba6f94e81fdc7"
+    }
+   ]
+  },
+  {
+   "id": "kalimantan-timur",
+   "name": "Kalimantan Timur",
+   "bbox": [
+    113.8343,
+    -2.454,
+    119.6681,
+    2.569
+   ],
+   "files": [
+    {
+     "name": "kalimantan-timur.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/kalimantan-timur.pmtiles",
+     "sizeBytes": 40639889,
+     "sha256": "c296ba2c1d0be5ab865a90774fa1a78c4c0cdc09f05d7932d6e9305ec43b1955"
+    }
+   ]
+  },
+  {
+   "id": "kalimantan-utara",
+   "name": "Kalimantan Utara",
+   "bbox": [
+    114.5652,
+    1.114,
+    118.7651,
+    4.4078
+   ],
+   "files": [
+    {
+     "name": "kalimantan-utara.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/kalimantan-utara.pmtiles",
+     "sizeBytes": 19976519,
+     "sha256": "2dc44018aaf7077fc38b917bbb6ae94ee2fb67b69d22516fdc4400e5cdab8daa"
+    }
+   ]
+  },
+  {
+   "id": "kepulauan-riau",
+   "name": "Kepulauan Riau",
+   "bbox": [
+    103.0646,
+    -1.5138,
+    109.7135,
+    4.9966
+   ],
+   "files": [
+    {
+     "name": "kepulauan-riau.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/kepulauan-riau.pmtiles",
+     "sizeBytes": 53280802,
+     "sha256": "ae7cd98d0545e3c047cafa697d8b1fae88fe8e32ed3d15af7e3157fb44ac93ea"
+    }
+   ]
+  },
+  {
+   "id": "lampung",
+   "name": "Lampung",
+   "bbox": [
+    103.5069,
+    -6.455,
+    106.8467,
+    -3.7237
+   ],
+   "files": [
+    {
+     "name": "lampung.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/lampung.pmtiles",
+     "sizeBytes": 46720134,
+     "sha256": "17a8241709211f6056000caf01bdb7a0fd2d471147036bcb322cc4a79dcf8086"
+    }
+   ]
+  },
+  {
+   "id": "maluku",
+   "name": "Maluku",
+   "bbox": [
+    124.9518,
+    -8.5523,
+    135.5899,
+    -2.2664
+   ],
+   "files": [
+    {
+     "name": "maluku.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/maluku.pmtiles",
+     "sizeBytes": 22588483,
+     "sha256": "7dcaf497921ec0fac8bb23ff4438cd4c1f108f2e6f354923ad16769652ff0ea9"
+    }
+   ]
+  },
+  {
+   "id": "maluku-utara",
+   "name": "Maluku Utara",
+   "bbox": [
+    123.9232,
+    -2.7956,
+    130.0686,
+    3.4076
+   ],
+   "files": [
+    {
+     "name": "maluku-utara.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/maluku-utara.pmtiles",
+     "sizeBytes": 22078773,
+     "sha256": "569e3cd640b6fdcc798e1c38dea4dc2e501a6634d3c64aa9af9100e1b0bc981c"
+    }
+   ]
+  },
+  {
+   "id": "nusa-tenggara-barat",
+   "name": "Nusa Tenggara Barat",
+   "bbox": [
+    115.57,
+    -9.3098,
+    119.4887,
+    -7.512
+   ],
+   "files": [
+    {
+     "name": "nusa-tenggara-barat.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/nusa-tenggara-barat.pmtiles",
+     "sizeBytes": 16449952,
+     "sha256": "c9db232335c244f264af6baa879ca14e6ee97c5fd286521e97ce20e213442021"
+    }
+   ]
+  },
+  {
+   "id": "nusa-tenggara-timur",
+   "name": "Nusa Tenggara Timur",
+   "bbox": [
+    118.371,
+    -11.2086,
+    125.5501,
+    -6.7574
+   ],
+   "files": [
+    {
+     "name": "nusa-tenggara-timur.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/nusa-tenggara-timur.pmtiles",
+     "sizeBytes": 39407578,
+     "sha256": "f50aef811b7da0397be3ab4ba3d9dfc5a31904abe6908df1bbdfb6375c0bde28"
+    }
+   ]
+  },
+  {
+   "id": "papua",
+   "name": "Papua",
+   "bbox": [
+    133.5218,
+    -3.9567,
+    141.013,
+    1.1369
+   ],
+   "files": [
+    {
+     "name": "papua.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/papua.pmtiles",
+     "sizeBytes": 20997963,
+     "sha256": "712a1e6d5a5a56f3c9d88039f3268213e013d6013b40dcba3d96fd9daaac5e88"
+    }
+   ]
+  },
+  {
+   "id": "papua-barat",
+   "name": "Papua Barat",
+   "bbox": [
+    131.2767,
+    -4.8517,
+    135.3342,
+    0.5605
+   ],
+   "files": [
+    {
+     "name": "papua-barat.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/papua-barat.pmtiles",
+     "sizeBytes": 13427958,
+     "sha256": "c4cd1bafd632046caf95a5fc77dd3f7e3711b06dd5ce11c3e0d7a59a70c13bbf"
+    }
+   ]
+  },
+  {
+   "id": "papua-barat-daya",
+   "name": "Papua Barat Daya",
+   "bbox": [
+    129.0848,
+    -2.9766,
+    133.5218,
+    1.2874
+   ],
+   "files": [
+    {
+     "name": "papua-barat-daya.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/papua-barat-daya.pmtiles",
+     "sizeBytes": 11767728,
+     "sha256": "d71977fa459a186f68587f4010e1d4743b3dc68ce0e039d753aaa67a9b78ff5b"
+    }
+   ]
+  },
+  {
+   "id": "papua-pegunungan",
+   "name": "Papua Pegunungan",
+   "bbox": [
+    137.827,
+    -5.2648,
+    141.0,
+    -3.107
+   ],
+   "files": [
+    {
+     "name": "papua-pegunungan.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/papua-pegunungan.pmtiles",
+     "sizeBytes": 11854867,
+     "sha256": "a615dbd15815f3c1842d4a1a8c06e603ae09ad934d1182cf3d1e9590ac17230e"
+    }
+   ]
+  },
+  {
+   "id": "papua-selatan",
+   "name": "Papua Selatan",
+   "bbox": [
+    137.4156,
+    -9.3861,
+    141.0194,
+    -4.5413
+   ],
+   "files": [
+    {
+     "name": "papua-selatan.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/papua-selatan.pmtiles",
+     "sizeBytes": 12173094,
+     "sha256": "8e88f3a28c3dbaccfbb23abeb693f31f251173c57e5946dbdee3dd517f4f36d2"
+    }
+   ]
+  },
+  {
+   "id": "papua-tengah",
+   "name": "Papua Tengah",
+   "bbox": [
+    134.5853,
+    -5.46,
+    138.3018,
+    -2.1825
+   ],
+   "files": [
+    {
+     "name": "papua-tengah.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/papua-tengah.pmtiles",
+     "sizeBytes": 12484565,
+     "sha256": "6ab47116b0180700f3316c26dffd043abb1e3f98d9bee64110e78f22b04c067b"
+    }
+   ]
+  },
+  {
+   "id": "riau",
+   "name": "Riau",
+   "bbox": [
+    100.0248,
+    -1.1282,
+    103.952,
+    3.2269
+   ],
+   "files": [
+    {
+     "name": "riau.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/riau.pmtiles",
+     "sizeBytes": 87427433,
+     "sha256": "d6d09e6a930fceea7724a89f49a8dc8e15a2a45708dc96de66d1a81af81571d0"
+    }
+   ]
+  },
+  {
+   "id": "sulawesi-barat",
+   "name": "Sulawesi Barat",
+   "bbox": [
+    116.9905,
+    -3.9747,
+    119.8748,
+    -0.2275
+   ],
+   "files": [
+    {
+     "name": "sulawesi-barat.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/sulawesi-barat.pmtiles",
+     "sizeBytes": 16080236,
+     "sha256": "7b4d696c3288d469bba033571afaa4a5337469248d2b60da30aa31ee93cc8600"
+    }
+   ]
+  },
+  {
+   "id": "sulawesi-selatan",
+   "name": "Sulawesi Selatan",
+   "bbox": [
+    116.3438,
+    -7.9722,
+    122.2749,
+    -1.8906
+   ],
+   "files": [
+    {
+     "name": "sulawesi-selatan.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/sulawesi-selatan.pmtiles",
+     "sizeBytes": 44415901,
+     "sha256": "d148fa75e3cc6a496f9a04dd3dbe48fecf8c79794c54ce5f9047b7329710b686"
+    }
+   ]
+  },
+  {
+   "id": "sulawesi-tengah",
+   "name": "Sulawesi Tengah",
+   "bbox": [
+    118.8772,
+    -3.6514,
+    124.9619,
+    1.5836
+   ],
+   "files": [
+    {
+     "name": "sulawesi-tengah.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/sulawesi-tengah.pmtiles",
+     "sizeBytes": 42616310,
+     "sha256": "7dc036f0a7e696bd2bc741f5b9b9215eb2a86cc0c0489a001b95f44e13d2ee1c"
+    }
+   ]
+  },
+  {
+   "id": "sulawesi-tenggara",
+   "name": "Sulawesi Tenggara",
+   "bbox": [
+    120.6399,
+    -6.9673,
+    125.5962,
+    -2.7733
+   ],
+   "files": [
+    {
+     "name": "sulawesi-tenggara.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/sulawesi-tenggara.pmtiles",
+     "sizeBytes": 14361271,
+     "sha256": "30506eab3db08e546965ca0146870690e0de91e34c907a423cb714917a2f72c5"
+    }
+   ]
+  },
+  {
+   "id": "sulawesi-utara",
+   "name": "Sulawesi Utara",
+   "bbox": [
+    123.0963,
+    -0.5534,
+    127.754,
+    5.764
+   ],
+   "files": [
+    {
+     "name": "sulawesi-utara.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/sulawesi-utara.pmtiles",
+     "sizeBytes": 15030390,
+     "sha256": "0945639cad6b3ec0e20586f8138717445a480241020ea363d17c1c6b0ece174e"
+    }
+   ]
+  },
+  {
+   "id": "sumatera-barat",
+   "name": "Sumatera Barat",
+   "bbox": [
+    98.2364,
+    -3.884,
+    101.8929,
+    0.9067
+   ],
+   "files": [
+    {
+     "name": "sumatera-barat.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/sumatera-barat.pmtiles",
+     "sizeBytes": 31599782,
+     "sha256": "08a4ed29c2766a25a7144a32f7df4a454ab3641463499baf76c021e2734b4dc7"
+    }
+   ]
+  },
+  {
+   "id": "sumatera-selatan",
+   "name": "Sumatera Selatan",
+   "bbox": [
+    102.0639,
+    -4.9242,
+    106.6026,
+    -1.5138
+   ],
+   "files": [
+    {
+     "name": "sumatera-selatan.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/sumatera-selatan.pmtiles",
+     "sizeBytes": 43244220,
+     "sha256": "4756fd31ca5c386e4f667c2231dff14b8a13ec562c7ab8f8b17b0cf127fc3249"
+    }
+   ]
+  },
+  {
+   "id": "sumatera-utara",
+   "name": "Sumatera Utara",
+   "bbox": [
+    96.7204,
+    -1.0336,
+    100.5496,
+    4.4395
+   ],
+   "files": [
+    {
+     "name": "sumatera-utara.pmtiles",
+     "url": "https://github.com/wahyurama-creator/Ridecomp/releases/download/maps-2026-12/sumatera-utara.pmtiles",
+     "sizeBytes": 53819193,
+     "sha256": "cbd3dd6f888f6379d05b07739206745d1df2f83936e70c28baced7f8283de3ff"
     }
    ]
   }

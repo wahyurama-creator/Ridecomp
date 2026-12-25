@@ -15,6 +15,7 @@ import com.ridecomp.data.db.dao.EventDao
 import com.ridecomp.data.db.dao.LapDao
 import com.ridecomp.data.db.dao.TrackPointDao
 import com.ridecomp.data.db.entity.ActivityEntity
+import com.ridecomp.data.json.WorkoutsJson
 import com.ridecomp.data.mapper.toDb
 import com.ridecomp.data.mapper.toDomain
 import com.ridecomp.data.mapper.toEntity
@@ -42,6 +43,8 @@ class ActivityRepositoryImpl(
             profileId = activity.profileId,
             routeId = activity.routeId,
             bikeId = activity.bikeId,
+            workoutJson = activity.workout?.let(WorkoutsJson::encodeSnapshot),
+            ghostActivityId = activity.ghostActivityId,
         ),
     )
 
@@ -80,14 +83,18 @@ class ActivityRepositoryImpl(
     }
 
     override suspend fun rename(activityId: Long, name: String) {
-        modify(activityId) { it.copy(name = name) }
+        activityDao.setName(activityId, name)
     }
 
     override suspend fun markFitExported(activityId: Long, fitPath: String, atMs: Long) {
-        modify(activityId) { it.copy(fitPath = fitPath, fitExportedAt = atMs) }
+        activityDao.setFitExported(activityId, fitPath, atMs)
     }
 
-    override suspend fun get(activityId: Long): Activity? = activityDao.getById(activityId)?.toDomain()
+    override suspend fun get(activityId: Long): Activity? = withContext(dispatchers.default) {
+        activityDao.getById(activityId)?.let { row ->
+            row.toDomain()?.copy(workout = WorkoutsJson.decodeSnapshot(row.workoutJson))
+        }
+    }
 
     override fun observe(activityId: Long): Flow<Activity?> = activityDao.observeById(activityId).map { it?.toDomain() }
 
@@ -113,6 +120,7 @@ class ActivityRepositoryImpl(
 
     override suspend fun getSampleCount(activityId: Long): Int = trackPointDao.count(activityId)
 
+    /** Only while the ride is recorded: nothing else writes to it then. */
     private suspend fun modify(activityId: Long, change: (ActivityEntity) -> ActivityEntity) {
         activityDao.getById(activityId)?.let { activityDao.update(change(it)) }
     }

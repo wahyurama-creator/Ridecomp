@@ -1,5 +1,6 @@
 package com.ridecomp.ui.theme
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.lang.reflect.Modifier
 import kotlin.test.Test
@@ -23,9 +24,10 @@ class WindowWidthClassTest {
         assertEquals(RideCompDimens.gpsWaitOuter, regular.gpsWaitOuter)
         assertEquals(RideCompDimens.gpsWaitInner, regular.gpsWaitInner)
         assertEquals(RideCompDimens.countdownRing, regular.countdownRing)
-        assertEquals(RideCompDimens.displaySize, regular.displaySize)
-        assertEquals(RideCompDimens.displayLineHeight, regular.displayLineHeight)
         assertEquals(RideCompDimens.none, regular.statColumnGap)
+        assertEquals(Dp.Unspecified, regular.setupArtMaxHeight)
+        assertEquals(RideCompDimens.hugeNumberSize, regular.setupNumberSize)
+        assertEquals(RideCompDimens.rulerHeight, regular.rulerHeight)
     }
 
     @Test
@@ -41,9 +43,10 @@ class WindowWidthClassTest {
         assertTrue(compact.gpsWaitInner > RideCompDimens.iconSizeLarge)
         // The countdown (96 sp) and "seconds" still fit inside the ring.
         assertTrue(compact.countdownRing < regular.countdownRing && compact.countdownRing >= COUNTDOWN_RING_MIN)
-        assertTrue(compact.displaySize.value < regular.displaySize.value)
-        assertTrue(compact.displayLineHeight.value >= compact.displaySize.value)
         assertTrue(compact.statColumnGap > regular.statColumnGap)
+        assertTrue(compact.setupArtMaxHeight < RideCompDimens.setupArtHeight)
+        assertTrue(compact.setupNumberSize.value < regular.setupNumberSize.value)
+        assertTrue(compact.rulerHeight < regular.rulerHeight)
     }
 
     @Test
@@ -54,7 +57,7 @@ class WindowWidthClassTest {
     }
 
     private companion object {
-        const val TOKEN_COUNT = 9
+        const val TOKEN_COUNT = 10
         val COUNTDOWN_RING_MIN = 160.dp
     }
 }

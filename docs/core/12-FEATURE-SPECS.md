@@ -21,6 +21,13 @@ Fitur-fitur ini dipilih pemilik proyek dengan referensi Garmin Edge, Wahoo, dan 
 | TM | Tema terang/gelap | 11 | `phase/phase11-ux-analysis-maps/PHASE-PLAN.md` §5 (T11.9–T11.10) |
 | PO | Peta tanpa internet (cache, unduh rute/area) | 11 | `phase/phase11-ux-analysis-maps/PHASE-PLAN.md` §5 (T11.11–T11.14) |
 | SW | Detak jantung dari smartwatch (broadcast HR, Wear OS, jam tangan eksperimental) | 12 | `phase/phase12-smartwatch-hr/PHASE-PLAN.md` §5 (T12.1–T12.5) |
+| GP | Jeda GPS adaptif untuk ride panjang | 28 | §3.1 |
+| CO | Coach latihan: tujuan, target harian, pengingat | 16 | §10.4 |
+| WO | Workout terstruktur | 23 | `phase/phase23-structured-workout/PHASE-PLAN.md` |
+| CU | Ramalan cuaca & peringatan hujan | 26 | `phase/phase26-weather/PHASE-PLAN.md` |
+| PL | Jalur balik, peta semua ride, data ketinggian, peta 38 provinsi | 27 | `phase/phase27-advanced-maps/PHASE-PLAN.md` |
+| GH | Ghost & bandingkan dua ride | 29 | `phase/phase29-advanced-analysis/PHASE-PLAN.md` |
+| BR | Buat rute sendiri (daftar kasus lengkap) | 31 | `phase/phase31-route-builder/PHASE-PLAN.md` |
 
 ---
 
@@ -80,6 +87,21 @@ Tujuan utama: **ride tidak pernah hilang karena HP mati**.
 - Level dibaca dari `BatteryManager` (sticky broadcast `ACTION_BATTERY_CHANGED` dibaca saat tick, bukan receiver permanen) maksimal tiap 30 detik.
 - Pengguna dapat menonaktifkan mode Hemat (bukan Kritis/Darurat checkpoint).
 - Setiap perubahan mode dicatat sebagai event.
+
+### 3.1 Ride panjang (jeda GPS adaptif, Fase 28)
+- Setting **"Ride panjang"**: Mati (default) / 6 / 10 / 16 / 24 jam, yaitu perkiraan lama ride.
+- Laju baterai diukur dari ride yang sedang berjalan, minimal 20 menit. Daya tahan = (persen − 10) ÷ laju; dibandingkan
+  dengan sisa waktu ride (minimal 1 jam).
+- Daya tahan kurang dari sisa waktu → jeda GPS naik satu tingkat (1 → 3 → 5 detik; paling lama 3 detik bila mengikuti
+  rute). Lebih dari 1,3× sisa waktu → turun satu tingkat. HP diisi → langsung 1 detik. Jeda ride ≥ 5 menit tidak ikut
+  diukur.
+- Rekaman tetap satu titik per detik: posisi dan jarak di antara dua fix dibagi rata sebelum disimpan. Kecepatan maksimum
+  dari satu fix harus didukung jarak yang ditempuh sejak fix sebelumnya.
+- Perubahan diumumkan 15 detik di layar ride, jedanya tetap terlihat di bar status, dan dicatat sebagai event. Berlaku
+  juga di mode Kritis; tanpa setting ini GPS tetap 1 Hz di semua mode.
+- Akibatnya jejak di tikungan lebih kasar, waktu segmen bisa meleset beberapa detik, dan segmen live yang dilewati di atas
+  ±36 km/jam pada jeda 5 detik bisa tidak muncul; disebutkan di setting. Geseran pendek di antrean (berhenti di dua fix
+  berurutan, kurang dari 3× akurasi) tidak dihitung sebagai jarak.
 
 ---
 
@@ -227,7 +249,7 @@ Alternatif offline untuk Strava segments (segmen resmi Strava tidak tersedia unt
 
 ### 9.3 Live segment (saat ride)
 - Saat mendekati START segmen (≤ 50 m) di arah benar: banner "Segmen: Tanjakan Kampung · mulai".
-- Selama segmen: halaman/field **"Segmen"**: waktu berjalan, jarak tersisa, **selisih vs PR** (+/− detik, diperkirakan dari progres jarak).
+- Selama segmen: halaman/field **"Segmen"**: waktu berjalan, jarak tersisa, **selisih vs PR** (+/− detik, dibanding waktu rekor di titik yang sama menurut laju rekor yang sebenarnya, waktu berhenti ikut dihitung; bila rekamannya tidak terbaca, laju rekor dianggap rata — D-233).
 - Selesai: banner hasil "1:42 · PR baru!" atau "+0:08 dari PR".
 - Hanya mengecek segmen di sekitar posisi (indeks spasial/bounding box sederhana) agar ringan.
 
