@@ -35,7 +35,7 @@ Dipecah per fase (164 keputusan, D-01–D-164) agar tiap file tetap ringkas. **T
 | 27 — Peta lanjutan | [decisions/phase27-advanced-maps.md](decisions/phase27-advanced-maps.md) | D-241–D-243, D-247, D-252–D-261 |
 | 28 — Baterai adaptif ride panjang | [decisions/phase28-adaptive-battery.md](decisions/phase28-adaptive-battery.md) | D-235–D-240 |
 | 29 — Analisis lanjutan | [decisions/phase29-advanced-analysis.md](decisions/phase29-advanced-analysis.md) | D-220–D-234 |
-| 31 — Buat rute sendiri | [decisions/phase31-route-builder.md](decisions/phase31-route-builder.md) | D-266–D-267 |
+| 31 — Buat rute sendiri | [decisions/phase31-route-builder.md](decisions/phase31-route-builder.md) | D-266–D-268 |
 | Lintas-fase & lainnya | [decisions/cross-cutting.md](decisions/cross-cutting.md) | U0–U3a, TB/TL/TM/TU.*, bugfix lintas-fase, dll. |
 
 Rentang D- di atas **tumpang tindih antar fase** (fix/keputusan belakangan kadang menyebut task fase sebelumnya) — cari nomor spesifik dengan `grep -rn "D-NNN" docs/reports/decisions/` bila tidak yakin filenya.

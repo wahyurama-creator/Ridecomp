@@ -102,19 +102,22 @@ fun RoutePlannerMap(
         value = MapEngine.prepareView(context, io)
     }
     val ready = options
+    if (ready == null) {
+        // Replaced as a whole: a MapView added to a box that is already there may stay empty (see RouteMap).
+        Box(modifier = modifier.semantics { contentDescription = description })
+        return
+    }
     Box(modifier = modifier.semantics { contentDescription = description }) {
-        if (ready != null) {
-            PreparedPlannerMap(
-                ready,
-                drawing,
-                camera,
-                mapSource,
-                regionPaths,
-                actions,
-                touched,
-                Modifier.matchParentSize(),
-            )
-        }
+        PreparedPlannerMap(
+            ready,
+            drawing,
+            camera,
+            mapSource,
+            regionPaths,
+            actions,
+            touched,
+            Modifier.matchParentSize(),
+        )
         MapAttribution(
             text = stringResource(attributionRes(mapSource, regionPaths.isNotEmpty())),
             modifier = Modifier.align(Alignment.BottomStart),
@@ -304,7 +307,11 @@ private fun MapLibreMap.show(camera: PlannerCamera) {
                 LatLngBounds.Builder().include(
                     camera.southWest.toLatLng(),
                 ).include(camera.northEast.toLatLng()).build(),
-                0,
+                // Clear of the header above and the button below.
+                (width * AREA_SIDE).toInt(),
+                (height * AREA_TOP).toInt(),
+                (width * AREA_SIDE).toInt(),
+                (height * AREA_SIDE).toInt(),
             )
             PlannerCamera.Country -> CameraUpdateFactory.newLatLngZoom(INDONESIA.toLatLng(), COUNTRY_ZOOM)
         },
@@ -329,6 +336,8 @@ private fun MapLibreMap.meters(at: MapPoint, px: Float): Double {
 
 private const val START_ZOOM = 14.0
 private const val RESIZE_MS = 150L
+private const val AREA_SIDE = 0.12f
+private const val AREA_TOP = 0.28f
 private const val COUNTRY_ZOOM = 4.0
 private val INDONESIA = MapPoint(-2.5, 118.0)
 

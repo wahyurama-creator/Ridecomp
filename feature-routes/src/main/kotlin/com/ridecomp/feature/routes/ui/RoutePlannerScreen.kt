@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,14 +71,18 @@ import com.ridecomp.ui.theme.WindowWidthClass
 import com.ridecomp.ui.udf.ObserveEffects
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /** The rider draws a route (T31.3). GPS runs only after a tap on the position button, and stops with the screen. */
 @Composable
 fun RoutePlannerRoute(
     onBack: () -> Unit,
     onOpenOfflineMaps: () -> Unit,
+    /** The route is stored; true = in the place of the one that was edited. */
+    onSaved: (routeId: Long, isEdited: Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: RoutePlannerViewModel = koinViewModel(),
+    routeId: Long? = null,
+    viewModel: RoutePlannerViewModel = koinViewModel { parametersOf(routeId) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val mapSource by viewModel.mapSource.collectAsStateWithLifecycle()
@@ -89,22 +94,37 @@ fun RoutePlannerRoute(
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             RoutePlannerEffect.Leave -> onBack()
+            is RoutePlannerEffect.Saved -> onSaved(effect.routeId, effect.isEdited)
         }
     }
     BackHandler { viewModel.onEvent(RoutePlannerUiEvent.Back) }
-    RoutePlannerScreen(
-        state = state,
-        mapSource = mapSource,
-        onEvent = viewModel::onEvent,
-        onLocate = {
-            permission.launch(
-                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+    // One map at a time; the planner's view and the typed name are still there when the rider switches.
+    val pages = rememberSaveableStateHolder()
+    val isSaving = state.isSaveOpen && !state.isRiding
+    if (isSaving) {
+        pages.SaveableStateProvider(PAGE_SAVE) {
+            SaveRoutePage(state, mapSource, viewModel::onEvent, onOpenOfflineMaps, modifier)
+        }
+    } else {
+        pages.SaveableStateProvider(PAGE_MAP) {
+            RoutePlannerScreen(
+                state = state,
+                mapSource = mapSource,
+                onEvent = viewModel::onEvent,
+                onLocate = {
+                    permission.launch(
+                        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                    )
+                },
+                onOpenOfflineMaps = onOpenOfflineMaps,
+                modifier = modifier,
             )
-        },
-        onOpenOfflineMaps = onOpenOfflineMaps,
-        modifier = modifier,
-    )
+        }
+    }
 }
+
+private const val PAGE_SAVE = "save"
+private const val PAGE_MAP = "map"
 
 @Composable
 fun RoutePlannerScreen(
@@ -152,14 +172,20 @@ fun RoutePlannerScreen(
         }
     }
     if (state.isLeaving) {
+        val isEdit = state.editedName != null
         RideCompDialog(
             onDismissRequest = { onEvent(RoutePlannerUiEvent.Stay) },
-            title = stringResource(R.string.planner_leave_title),
+            title = stringResource(if (isEdit) R.string.planner_leave_edit_title else R.string.planner_leave_title),
             confirmLabel = stringResource(R.string.planner_discard),
             onConfirm = { onEvent(RoutePlannerUiEvent.Discard) },
             dismissLabel = stringResource(R.string.planner_stay),
             isConfirmDestructive = true,
-        ) { Text(stringResource(R.string.planner_leave_text), style = RideCompTheme.typography.body) }
+        ) {
+            Text(
+                text = stringResource(if (isEdit) R.string.planner_leave_edit_text else R.string.planner_leave_text),
+                style = RideCompTheme.typography.body,
+            )
+        }
     }
 }
 
@@ -226,7 +252,15 @@ private fun PlannerHeader(state: RoutePlannerUiState, onEvent: (RoutePlannerUiEv
             onEvent(RoutePlannerUiEvent.Back)
         }, label = back, icon = com.ridecomp.ui.R.drawable.ic_arrow_back) {
             Text(
-                text = stringResource(R.string.planner_title),
+                text = stringResource(
+                    if (state.editedName ==
+                        null
+                    ) {
+                        R.string.planner_title
+                    } else {
+                        R.string.planner_edit_title
+                    },
+                ),
                 style = RideCompTheme.typography.cardTitle,
                 color = RideCompTheme.colors.textPrimary,
                 modifier = Modifier.semantics { heading() },

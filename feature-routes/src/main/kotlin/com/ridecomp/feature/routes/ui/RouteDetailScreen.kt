@@ -56,6 +56,8 @@ fun RouteDetailRoute(
     onOpenRoute: (Long) -> Unit,
     onDeleted: () -> Unit,
     onRideRoute: (Long) -> Unit,
+    onEditRoute: (Long) -> Unit,
+    onOpenRouteMap: (Long) -> Unit,
     modifier: Modifier = Modifier,
     onOpenOfflineMaps: () -> Unit = {},
     onBack: () -> Unit = {},
@@ -73,6 +75,8 @@ fun RouteDetailRoute(
         state = state,
         onEvent = viewModel::onEvent,
         onRide = { onRideRoute(routeId) },
+        onEdit = { onEditRoute(routeId) },
+        onOpenMap = { onOpenRouteMap(routeId) },
         onOpenOfflineMaps = onOpenOfflineMaps,
         onBack = onBack,
         modifier = modifier,
@@ -86,6 +90,8 @@ fun RouteDetailScreen(
     onEvent: (RouteDetailUiEvent) -> Unit,
     onRide: () -> Unit,
     modifier: Modifier = Modifier,
+    onEdit: () -> Unit = {},
+    onOpenMap: () -> Unit = {},
     onOpenOfflineMaps: () -> Unit = {},
     onBack: () -> Unit = {},
     mapSource: MapSource = MapSource(),
@@ -100,7 +106,16 @@ fun RouteDetailScreen(
     ) {
         when {
             state.isMissing -> EmptyState(message = stringResource(R.string.route_missing))
-            route != null -> RouteContent(route, state, onEvent, onRide, onOpenOfflineMaps, mapSource)
+            route != null -> RouteContent(
+                route,
+                state,
+                onEvent,
+                onRide,
+                onEdit,
+                onOpenMap,
+                onOpenOfflineMaps,
+                mapSource,
+            )
         }
     }
 }
@@ -148,6 +163,8 @@ private fun RouteContent(
     state: RouteDetailUiState,
     onEvent: (RouteDetailUiEvent) -> Unit,
     onRide: () -> Unit,
+    onEdit: () -> Unit,
+    onOpenMap: () -> Unit,
     onOpenOfflineMaps: () -> Unit,
     mapSource: MapSource,
 ) {
@@ -162,14 +179,30 @@ private fun RouteContent(
         Column(
             modifier = Modifier.padding(horizontal = RideCompDimens.screenPaddingHorizontal),
             verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap),
-        ) { RouteMapSection(state, mapSource, onOpenOfflineMaps) }
+        ) {
+            RouteMapSection(state, mapSource, onOpenOfflineMaps)
+            LinkText(stringResource(R.string.route_open_map), onClick = onOpenMap)
+        }
         BigButton(
             text = stringResource(R.string.route_ride),
             onClick = onRide,
             modifier = Modifier.fillMaxWidth().padding(horizontal = RideCompDimens.spacingM),
         )
+        if (route.isDrawn) {
+            BigButton(
+                text = stringResource(R.string.planner_edit_title),
+                onClick = onEdit,
+                style = BigButtonStyle.SECONDARY,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = RideCompDimens.spacingM),
+            )
+        }
         StatRow(stringResource(R.string.route_distance), "${format.distance(route.distanceM)} ${format.distanceUnit}")
-        StatRow(stringResource(R.string.route_ascent), "${format.elevation(route.ascentM)} ${format.elevationUnit}")
+        if (state.elevation.isNotEmpty() || route.ascentM > 0) {
+            StatRow(
+                stringResource(R.string.route_ascent),
+                "${format.elevation(route.ascentM)} ${format.elevationUnit}",
+            )
+        }
         route.sourceLabel?.let { StatRow(stringResource(R.string.route_source), it) }
         if (state.elevation.isEmpty()) {
             Text(

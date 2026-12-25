@@ -1,7 +1,6 @@
 package com.ridecomp.core.engine.planner
 
 import com.ridecomp.core.engine.map.TrailPoint
-import com.ridecomp.core.engine.route.GpxLimits
 import com.ridecomp.core.engine.wayback.TilePlane
 import com.ridecomp.core.engine.wayback.partNearest
 import kotlin.math.hypot
@@ -28,8 +27,8 @@ public data class PlannedRoute(
     /** Of the legs that are known. */
     public val distanceM: Double get() = legs.sumOf { it?.distanceM ?: 0.0 }
 
-    /** More than a route may have (the GPX limit). */
-    public val isTooLong: Boolean get() = legs.sumOf { it?.points?.size ?: 0 } > GpxLimits.MAX_POINTS
+    /** More than a route may have (the GPX limit, with room for heights). */
+    public val isTooLong: Boolean get() = legs.sumOf { it?.points?.size ?: 0 } > PlannerConfig.MAX_LINE_POINTS
 
     public val canSave: Boolean get() = isComplete && !isTooLong && distanceM > 0
 

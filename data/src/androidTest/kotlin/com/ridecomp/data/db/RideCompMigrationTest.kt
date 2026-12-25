@@ -6,9 +6,19 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ridecomp.core.config.ProfileDefaults
+import com.ridecomp.core.engine.map.TrailPoint
+import com.ridecomp.core.engine.planner.LegKind
+import com.ridecomp.core.engine.planner.PlanPoint
+import com.ridecomp.core.engine.planner.RoutePlan
+import com.ridecomp.core.engine.planner.SavedLeg
+import com.ridecomp.core.engine.planner.SavedPlan
+import com.ridecomp.core.engine.route.NewRoute
+import com.ridecomp.core.engine.route.RoutePoint
+import com.ridecomp.data.repository.RouteRepositoryImpl
 import com.ridecomp.data.repository.RouteRideRepositoryImpl
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -385,6 +395,44 @@ class RideCompMigrationTest {
         assertEquals(listOf("Renamed", "ride.fit", 9L), listOf(after?.name, after?.fitPath, after?.fitExportedAt))
     }
 
+    @Test
+    fun migrate_17_to_18_keeps_routes_and_a_drawn_one_can_be_replaced() = runTest {
+        helper.createDatabase(TEST_DB_18, 17).apply {
+            execSQL("INSERT INTO routes (id, name, distance_m, ascent_m, created_at) VALUES (1, 'Old', 900.0, 5.0, 7)")
+            execSQL(
+                "INSERT INTO activities (id, uuid, name, status, started_at, elapsed_s, moving_s, distance_m, " +
+                    "ascent_m, descent_m, avg_speed, max_speed, last_checkpoint_at, analysis_version, route_id, " +
+                    "route_moving_ms) VALUES (1, 'u', 'Ride', 'finished', 1, 60, 60, 900.0, 5.0, 5.0, 8.3, 9.0, 1, " +
+                    "4, 1, 42000)",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB_18, 18, true, RideCompMigrations.MIGRATION_17_18).close()
+
+        val db = openLatest(TEST_DB_18)
+        val routes = RouteRepositoryImpl(db.routeDao())
+        val before = routes.observe(1).first()
+        val plan = SavedPlan(
+            RoutePlan(listOf(PlanPoint(TrailPoint(1.0, 1.0)), PlanPoint(TrailPoint(1.0, 1.01)))),
+            listOf(SavedLeg(LegKind.ROAD, 1)),
+        )
+        val points = listOf(RoutePoint(1.0, 1.0, 3.0, 0.0), RoutePoint(1.0, 1.01, 4.0, 1_112.0))
+        val route = NewRoute("New", null, points, 1_112.0, 1.0, createdAtMs = 99, plan = plan)
+        repeat(2) { routes.replace(1, route) }
+        val after = routes.observe(1).first()
+        val stored = listOf(routes.getPoints(1), routes.getPlan(1))
+        val time = db.activityDao().getById(1)?.routeMovingMs
+        db.close()
+
+        assertEquals(listOf("Old", false), listOf(before?.name, before?.isDrawn))
+        assertEquals(
+            listOf("New", true, 7L, 1_112.0),
+            listOf(after?.name, after?.isDrawn, after?.createdAtMs, after?.distanceM),
+        )
+        assertEquals(listOf(points, plan), stored)
+        assertEquals(null, time)
+    }
+
     /** Opens a migrated database with the DAOs of the newest version, whatever version the test went to. */
     private fun openLatest(name: String): RideCompDatabase = Room.databaseBuilder(
         InstrumentationRegistry.getInstrumentation().targetContext,
@@ -428,5 +476,6 @@ class RideCompMigrationTest {
         const val TEST_DB_15 = "migration-15-test.db"
         const val TEST_DB_16 = "migration-16-test.db"
         const val TEST_DB_17 = "migration-17-test.db"
+        const val TEST_DB_18 = "migration-18-test.db"
     }
 }

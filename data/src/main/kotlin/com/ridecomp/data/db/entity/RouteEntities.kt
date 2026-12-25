@@ -10,7 +10,8 @@ import com.ridecomp.data.db.DbNames
 /**
  * Imported route (schema v5, 05-DATA-MODEL `routes`). `source_file` is a label only (SEC-IN-04).
  * `source_ride_id` (v12, T22.1) is the ride a route was derived from ("Jadikan rute"); no foreign key —
- * deleting the ride keeps the route, it only stops pointing back to it.
+ * deleting the ride keeps the route, it only stops pointing back to it. `plan_json` (v18, T31.5): the planner's
+ * points of a route drawn here, null for any other.
  */
 @Entity(tableName = DbNames.TABLE_ROUTES, indices = [Index(value = ["source_ride_id"])])
 data class RouteEntity(
@@ -21,6 +22,7 @@ data class RouteEntity(
     @ColumnInfo(name = "ascent_m") val ascentM: Double,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "source_ride_id") val sourceRideId: Long? = null,
+    @ColumnInfo(name = "plan_json") val planJson: String? = null,
 )
 
 @Entity(

@@ -3,97 +3,29 @@ package com.ridecomp.feature.routes
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.ridecomp.core.engine.elevation.TerrainHeights
-import com.ridecomp.core.engine.planner.LegFinder
 import com.ridecomp.core.engine.planner.LegKind
-import com.ridecomp.core.engine.planner.RoutePlanner
 import com.ridecomp.core.model.LocationFix
-import com.ridecomp.core.testing.FakeActivityRepository
-import com.ridecomp.core.testing.FakeElevationPackRepository
-import com.ridecomp.core.testing.FakeLocationSource
-import com.ridecomp.core.testing.FakeNetworkStatusSource
-import com.ridecomp.core.testing.FakeOfflineMapRepository
-import com.ridecomp.core.testing.FakeRideController
-import com.ridecomp.core.testing.FakeRoadTileSource
-import com.ridecomp.core.testing.FakeRouteRepository
-import com.ridecomp.core.testing.FakeSettingsRepository
-import com.ridecomp.core.testing.FakeTerrainSource
-import com.ridecomp.core.testing.RecordingLogger
-import com.ridecomp.core.testing.TestDispatcherProvider
-import com.ridecomp.core.usecase.FindPositionUseCase
-import com.ridecomp.core.usecase.GetPlannerStartUseCase
-import com.ridecomp.core.usecase.GetRouteProfileUseCase
-import com.ridecomp.core.usecase.GetUsualSpeedUseCase
-import com.ridecomp.core.usecase.ObserveLiveRideUseCase
-import com.ridecomp.core.usecase.ObserveMapTilesUseCase
-import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
-import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.feature.routes.viewmodel.PlannerNotice
 import com.ridecomp.feature.routes.viewmodel.PlannerPanel
 import com.ridecomp.feature.routes.viewmodel.RoutePlannerEffect
 import com.ridecomp.feature.routes.viewmodel.RoutePlannerUiEvent
-import com.ridecomp.feature.routes.viewmodel.RoutePlannerUseCases
-import com.ridecomp.feature.routes.viewmodel.RoutePlannerViewModel
 import com.ridecomp.ui.map.MapPoint
 import com.ridecomp.ui.map.PlannerCamera
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 
-/** Without roads every leg is straight, the search itself is tested in :core. The numbers are cases of PHASE-PLAN. */
+/** The numbers are cases of PHASE-PLAN. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class RoutePlannerViewModelTest {
-    private val dispatcher = StandardTestDispatcher()
-    private val maps = FakeOfflineMapRepository().apply { add("here", sizeBytes = 1) }
-    private val roads = FakeRoadTileSource()
-    private val location = FakeLocationSource()
-    private val settings = FakeSettingsRepository()
-    private val saved = SavedStateHandle()
-    private val rides = FakeRideController()
-    private val terrain = FakeTerrainSource()
-    private val packs = FakeElevationPackRepository()
-
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(dispatcher)
-
-    @AfterTest
-    fun tearDown() = Dispatchers.resetMain()
-
-    private fun viewModel(savedState: SavedStateHandle = saved) = RoutePlannerViewModel(
-        planner = RoutePlanner(LegFinder(roads, TestDispatcherProvider(dispatcher))),
-        useCases = RoutePlannerUseCases(
-            GetPlannerStartUseCase(FakeActivityRepository(), FakeRouteRepository(), maps),
-            FindPositionUseCase(location),
-            ObserveOfflineMapsUseCase(maps),
-            ObserveMapTilesUseCase(FakeNetworkStatusSource(), settings, maps),
-            ObserveRideSettingsUseCase(settings),
-            ObserveLiveRideUseCase(rides),
-            GetRouteProfileUseCase(terrain, packs, RecordingLogger()),
-            GetUsualSpeedUseCase(FakeActivityRepository()),
-        ),
-        savedState = savedState,
-    )
-
-    private fun at(index: Int) = MapPoint(0.5, 0.5 + index * STEP_DEG)
-
-    private fun RoutePlannerViewModel.tap(vararg indexes: Int) =
-        indexes.forEach { onEvent(RoutePlannerUiEvent.Tap(at(it), RADIUS_M)) }
-
-    private val RoutePlannerViewModel.state get() = uiState.value
-
+class RoutePlannerViewModelTest : RoutePlannerTestBase() {
     @Test
     fun `7 - fast taps show at once, the lines follow`() = runTest(dispatcher) {
         val planner = viewModel()
@@ -369,10 +301,4 @@ class RoutePlannerViewModelTest {
 
     private fun fix(accuracyM: Double) =
         LocationFix(0, 0.4, 0.4, altitudeM = null, accuracyM = accuracyM, speedMps = null)
-
-    private companion object {
-        const val STEP_DEG = 0.005
-        const val STEP_M = 556.0
-        const val RADIUS_M = 100.0
-    }
 }

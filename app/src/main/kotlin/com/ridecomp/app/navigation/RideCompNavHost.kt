@@ -122,7 +122,11 @@ object AppRoutes {
     fun routeDetail(routeId: Long): String = "route/$routeId"
 
     /** The rider draws a route (T31.3). */
-    const val ROUTE_PLANNER = "route_planner"
+    private const val ROUTE_PLANNER_PATH = "route_planner"
+    const val ROUTE_PLANNER = "$ROUTE_PLANNER_PATH?$ARG_ROUTE_ID={$ARG_ROUTE_ID}"
+
+    /** [routeId]: a drawn route to edit (T31.5). */
+    fun routePlanner(routeId: Long? = null): String = "$ROUTE_PLANNER_PATH?$ARG_ROUTE_ID=${routeId ?: NO_ID}"
     const val ROUTE_MAP = "route_map/{$ARG_ROUTE_ID}"
 
     fun routeMap(routeId: Long): String = "route_map/$routeId"
@@ -216,8 +220,7 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
             val incoming by IncomingGpx.uri.collectAsStateWithLifecycle()
             RoutesRoute(
                 onOpenRoute = { navController.navigate(AppRoutes.routeDetail(it)) },
-                onOpenRouteMap = { navController.navigate(AppRoutes.routeMap(it)) },
-                onCreateRoute = { navController.navigate(AppRoutes.ROUTE_PLANNER) { launchSingleTop = true } },
+                onCreateRoute = { navController.navigate(AppRoutes.routePlanner()) { launchSingleTop = true } },
                 incomingUri = incoming,
                 onIncomingHandled = IncomingGpx::consumed,
                 tipContent = {
@@ -225,8 +228,18 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
                 },
             )
         }
-        composable(AppRoutes.ROUTE_PLANNER) {
+        composable(
+            AppRoutes.ROUTE_PLANNER,
+            arguments = listOf(optionalIdArgument(AppRoutes.ARG_ROUTE_ID)),
+        ) { entry ->
             RoutePlannerRoute(
+                routeId = entry.optionalId(AppRoutes.ARG_ROUTE_ID),
+                onSaved = { routeId, isEdited ->
+                    navController.navigate(AppRoutes.routeDetail(routeId)) {
+                        // The page of the edited route shows its old line: a new one takes its place.
+                        popUpTo(if (isEdited) AppRoutes.ROUTE_DETAIL else AppRoutes.ROUTE_PLANNER) { inclusive = true }
+                    }
+                },
                 onBack = { navController.popBackStack() },
                 onOpenOfflineMaps = { navController.navigate(AppRoutes.OFFLINE_MAPS) { launchSingleTop = true } },
             )
@@ -257,6 +270,8 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
                     }
                 },
                 onDeleted = { navController.popBackStack() },
+                onEditRoute = { navController.navigate(AppRoutes.routePlanner(it)) { launchSingleTop = true } },
+                onOpenRouteMap = { navController.navigate(AppRoutes.routeMap(it)) },
                 onRideRoute = { navController.navigate(AppRoutes.preRide(it, navController.workoutOfRouteChoice())) },
             )
         }

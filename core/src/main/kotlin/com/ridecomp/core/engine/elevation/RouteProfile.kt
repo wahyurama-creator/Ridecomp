@@ -33,6 +33,21 @@ public data class RouteProfile(
             .minByOrNull { abs(it.cumDistanceM - distanceM) }
     }
 
+    /** The height at [distanceM] from the start, between the two points around it. */
+    public fun heightM(distanceM: Double): Double? {
+        val found = points.binarySearch { it.cumDistanceM.compareTo(distanceM) }
+        val next = if (found >= 0) found else -found - 1
+        val before = points.getOrNull(next - 1)
+        val after = points.getOrNull(next)
+        val low = before?.elevationM
+        val high = after?.elevationM
+        return if (low == null || high == null) {
+            low ?: high
+        } else {
+            low + (high - low) * (distanceM - before.cumDistanceM) / (after.cumDistanceM - before.cumDistanceM)
+        }
+    }
+
     /** At most [maxCount] equal parts with their grade, none shorter than 100 m unless the route is. */
     public fun sections(maxCount: Int): List<ProfileSection> {
         val lengthM = points.lastOrNull()?.cumDistanceM ?: 0.0
