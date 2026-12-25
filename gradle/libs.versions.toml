@@ -1,7 +1,7 @@
 # All dependency versions are pinned here (DEP-01, SUP-02). No dynamic versions.
 # Approved by the project owner on 2026-11-12 (T0.8).
 [versions]
-agp = "9.5.1"
+agp = "9.5.3"
 # Android / JVM levels used by every module (single source of truth).
 compileSdk = "37"
 targetSdk = "37"
@@ -32,12 +32,22 @@ detekt = "1.23.8"
 # Kotlin compiler that detekt 1.23.8 was built with; detekt runs on its own isolated classpath.
 detektKotlin = "2.0.21"
 kover = "0.9.11"
-dependencyCheck = "13.0.0"
-licenseReport = "3.1.5"
+dependencyCheck = "13.1.0"
+licenseReport = "3.1.6"
 # Offline vector map (T3.3, D-64): OpenGL ES build so phones without Vulkan can install the app.
 maplibre = "13.7.1"
 # The OkHttp MapLibre already ships; declared to give it a client with tagged sockets (D-132). Keep equal.
 okhttp = "4.12.0"
+# Build tools only (SUP-10): first clean versions of libraries the plugins above still bring in with
+# High/Critical advisories. Remove an entry once the plugins ship a fixed version themselves.
+bouncycastle = "1.87"
+jackson = "2.23.1"
+httpclient5 = "5.7"
+freemarker = "2.3.35"
+guava = "33.8.0-jre"
+jose4j = "0.9.7"
+jdom2 = "2.0.6.1"
+jsoup = "1.24.1"
 
 [libraries]
 maplibre-android = { group = "org.maplibre.gl", name = "android-sdk-opengl", version.ref = "maplibre" }
@@ -89,6 +99,22 @@ androidx-test-runner = { group = "androidx.test", name = "runner", version.ref =
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 org-json = { group = "org.json", name = "json", version.ref = "orgJson" }
+
+# Build tools only: see the versions above
+fix-bcprov = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "bouncycastle" }
+fix-bcpkix = { group = "org.bouncycastle", name = "bcpkix-jdk18on", version.ref = "bouncycastle" }
+fix-bcutil = { group = "org.bouncycastle", name = "bcutil-jdk18on", version.ref = "bouncycastle" }
+fix-jackson-core = { group = "com.fasterxml.jackson.core", name = "jackson-core", version.ref = "jackson" }
+fix-jackson-databind = { group = "com.fasterxml.jackson.core", name = "jackson-databind", version.ref = "jackson" }
+fix-httpclient5 = { group = "org.apache.httpcomponents.client5", name = "httpclient5", version.ref = "httpclient5" }
+fix-freemarker = { group = "org.freemarker", name = "freemarker", version.ref = "freemarker" }
+fix-guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
+fix-jose4j = { group = "org.bitbucket.b_c", name = "jose4j", version.ref = "jose4j" }
+fix-jdom2 = { group = "org.jdom", name = "jdom2", version.ref = "jdom2" }
+fix-jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
+
+[bundles]
+build-tool-fixes = ["fix-bcprov", "fix-bcpkix", "fix-bcutil", "fix-jackson-core", "fix-jackson-databind", "fix-httpclient5", "fix-freemarker", "fix-guava", "fix-jose4j", "fix-jdom2", "fix-jsoup"]
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
