@@ -39,7 +39,7 @@ Tabel di `docs/core/09-RELIABILITY-RULES.md` §1 diperbarui.
 Layar stateless, teks di `strings.xml` dua bahasa, angka di `PlannerConfig` atau konstanta file.
 
 ## 6. Hasil testing
-`./gradlew ktlintCheck detekt lint test koverVerify assembleDebug`: lulus. Tes baru: `RoutePlannerViewModelTest` (12), `PlannerDrawingTest` (2), `GetPlannerStartUseCaseTest` (1), dan kasus 38 di `RoutesViewModelsTest`.
+`./gradlew ktlintCheck detekt lint test koverVerify assembleDebug`: lulus. Tes baru: `RoutePlannerViewModelTest` (14), `PlannerDrawingTest` (2), `GetPlannerStartUseCaseTest` (1), dan kasus 38 di `RoutesViewModelsTest`.
 
 Dicoba di emulator dengan peta DI Yogyakarta:
 
@@ -51,7 +51,7 @@ Dicoba di emulator dengan peta DI Yogyakarta:
 | 23 | Mode pesawat dengan cache peta: tombol garis lurus tetap ada karena petanya terlihat. Dengan cache kosong belum dicoba. |
 | 29 | Ditanya dulu sebelum rute dibuang. |
 | 30 | Aplikasi dimatikan Android dan layar diputar: titik, garis, dan posisi peta kembali. |
-| 38 | Tombol mati selama merekam, dengan keterangan. |
+| 38 | Tombol mati selama merekam, dengan keterangan. Ride yang dimulai dari widget saat layar terbuka menyembunyikan peta. |
 | 42, 43 | GPS lepas setelah posisi didapat. Tanpa izin, izin diminta dan titik tetap bisa dipasang. |
 | 320 dp, huruf 1,3× | Semua tombol terjangkau. |
 

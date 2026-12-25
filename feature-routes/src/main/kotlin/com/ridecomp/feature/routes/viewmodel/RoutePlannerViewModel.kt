@@ -17,6 +17,7 @@ import com.ridecomp.core.engine.planner.TapTarget
 import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.usecase.FindPositionUseCase
 import com.ridecomp.core.usecase.GetPlannerStartUseCase
+import com.ridecomp.core.usecase.ObserveLiveRideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
@@ -95,6 +96,8 @@ data class RoutePlannerUiState(
     val regionPaths: ImmutableList<String> = persistentListOf(),
     /** No downloaded map where the map opens, and the rider has not chosen straight lines. */
     val isMapMissing: Boolean = false,
+    /** A ride started from outside, e.g. the tile: no second map beside it (case 38). The points stay. */
+    val isRiding: Boolean = false,
     val unitSystem: UnitSystem = UnitSystem.METRIC,
 )
 
@@ -147,6 +150,7 @@ data class RoutePlannerUseCases(
     val observeMaps: ObserveOfflineMapsUseCase,
     val observeMapTiles: ObserveMapTilesUseCase,
     val observeSettings: ObserveRideSettingsUseCase,
+    val observeLive: ObserveLiveRideUseCase,
 )
 
 /** "Create route" (T31.3): the rider taps points, the line follows the roads. */
@@ -172,10 +176,18 @@ class RoutePlannerViewModel(
             useCases.observeSettings().collect { updateState { copy(unitSystem = it.unitSystem) } }
         }
         viewModelScope.launch {
+            useCases.observeLive.activeActivityId().collect { id ->
+                if (id != null) stopLocating()
+                updateState { copy(isRiding = id != null) }
+            }
+        }
+        viewModelScope.launch {
             val start = useCases.getStart()
             // After Android closed the app the route is still here: open there.
             val first = history.plan.points.firstOrNull()?.tap
-            updateState { copy(camera = first?.let { PlannerCamera.Place(it.toMapPoint()) } ?: start.toCamera()) }
+            val opening = first?.let { PlannerCamera.Place(it.toMapPoint()) } ?: start.toCamera()
+            // The position button may have been faster.
+            updateState { copy(camera = camera ?: opening) }
             observeMaps(first?.let { PlannerStart.Place(it) } ?: start)
         }
     }
@@ -213,8 +225,9 @@ class RoutePlannerViewModel(
             RoutePlannerUiEvent.ToggleLoop -> edit { if (it.isLoop) it.opened() else it.closed() }
             RoutePlannerUiEvent.Clear -> edit(PlannerNotice.Cleared) { RoutePlan() }
             RoutePlannerUiEvent.Undo -> {
+                val before = history.plan
                 history = history.undo()
-                changed()
+                changed(before)
             }
             RoutePlannerUiEvent.Locate -> locate()
             RoutePlannerUiEvent.StopLocating -> stopLocating()
@@ -291,18 +304,19 @@ class RoutePlannerViewModel(
     private fun edit(notice: PlannerNotice? = null, change: (RoutePlan) -> RoutePlan) {
         val next = history.edit(change)
         if (next == history) return
+        val before = history.plan
         history = next
-        changed()
+        changed(before)
         updateState { copy(notice = notice) }
     }
 
-    private fun changed() {
+    private fun changed(before: RoutePlan) {
         savedState.writePlan(history.plan)
         show()
-        // The point may be gone after an undo.
+        // After undo or reverse the number may be another point's, or nobody's.
         val panel = currentState.panel
-        val isPointGone = panel is PlannerPanel.Point && panel.index !in history.plan.points.indices
-        if (isPointGone || panel is PlannerPanel.Insert || history.plan.points.isEmpty()) open(PlannerPanel.Summary)
+        val isOtherPoint = panel is PlannerPanel.Point && !history.plan.hasSamePoint(before, panel.index)
+        if (isOtherPoint || panel is PlannerPanel.Insert || history.plan.points.isEmpty()) open(PlannerPanel.Summary)
         findRoads()
     }
 
@@ -380,6 +394,14 @@ class RoutePlannerViewModel(
         const val STOP_TIMEOUT_MS = 5_000L
         const val KEY_STRAIGHT = "straight"
     }
+}
+
+/** True when number [index] is still the same point, perhaps moved. */
+private fun RoutePlan.hasSamePoint(before: RoutePlan, index: Int): Boolean {
+    val now = points.getOrNull(index) ?: return false
+    val isOnlyOneMoved = points.size == before.points.size &&
+        points.indices.all { it == index || points[it] == before.points[it] }
+    return now == before.points.getOrNull(index) || isOnlyOneMoved
 }
 
 private fun Double.toSnapM() = coerceIn(PlannerConfig.MIN_TO_ROAD_M, PlannerConfig.MAX_TO_ROAD_M)

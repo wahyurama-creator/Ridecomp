@@ -10,12 +10,14 @@ import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeLocationSource
 import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeOfflineMapRepository
+import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeRoadTileSource
 import com.ridecomp.core.testing.FakeRouteRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.FindPositionUseCase
 import com.ridecomp.core.usecase.GetPlannerStartUseCase
+import com.ridecomp.core.usecase.ObserveLiveRideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
@@ -54,6 +56,7 @@ class RoutePlannerViewModelTest {
     private val location = FakeLocationSource()
     private val settings = FakeSettingsRepository()
     private val saved = SavedStateHandle()
+    private val rides = FakeRideController()
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -69,6 +72,7 @@ class RoutePlannerViewModelTest {
             ObserveOfflineMapsUseCase(maps),
             ObserveMapTilesUseCase(FakeNetworkStatusSource(), settings, maps),
             ObserveRideSettingsUseCase(settings),
+            ObserveLiveRideUseCase(rides),
         ),
         savedState = savedState,
     )
@@ -289,6 +293,44 @@ class RoutePlannerViewModelTest {
         assertEquals(PlannerNotice.NoPermission, planner.state.notice)
         planner.tap(0)
         assertEquals(1, planner.state.points.size)
+    }
+
+    @Test
+    fun `19, 20 - the panel closes when the number becomes another point`() = runTest(dispatcher) {
+        val planner = viewModel()
+        planner.tap(0, 1, 2)
+        planner.onEvent(RoutePlannerUiEvent.Select(0))
+        planner.onEvent(RoutePlannerUiEvent.Reverse)
+        assertEquals(PlannerPanel.Summary, planner.state.panel)
+
+        // A moved point is still the same one.
+        planner.onEvent(RoutePlannerUiEvent.Select(1))
+        planner.onEvent(RoutePlannerUiEvent.Move(1, at(5), RADIUS_M))
+        planner.onEvent(RoutePlannerUiEvent.Undo)
+        assertEquals(PlannerPanel.Point(1), planner.state.panel)
+        planner.onEvent(RoutePlannerUiEvent.Undo)
+        assertEquals(PlannerPanel.Point(1), planner.state.panel)
+
+        planner.onEvent(RoutePlannerUiEvent.Select(0))
+        planner.onEvent(RoutePlannerUiEvent.Undo)
+        assertEquals(PlannerPanel.Point(0), planner.state.panel)
+    }
+
+    @Test
+    fun `38 - a ride started elsewhere stops GPS and hides the map, the points stay`() = runTest(dispatcher) {
+        val planner = viewModel()
+        planner.tap(0, 1)
+        planner.onEvent(RoutePlannerUiEvent.Locate)
+        runCurrent()
+        rides.activityId.value = 1L
+        runCurrent()
+        assertTrue(planner.state.isRiding)
+        assertEquals(0, location.activeCollectors)
+
+        rides.activityId.value = null
+        runCurrent()
+        assertFalse(planner.state.isRiding)
+        assertEquals(2, planner.state.points.size)
     }
 
     private fun fix(accuracyM: Double) =

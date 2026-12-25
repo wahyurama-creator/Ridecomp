@@ -8,7 +8,6 @@ import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.OfflineMapRepository
 import com.ridecomp.core.repository.RouteRepository
 import com.ridecomp.core.source.LocationSource
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withTimeoutOrNull
@@ -66,11 +65,16 @@ public class FindPositionUseCase(private val location: LocationSource) {
     public suspend operator fun invoke(): PositionResult = when {
         !location.isPermissionGranted() -> PositionResult.NoPermission
         !location.isGpsEnabled() -> PositionResult.GpsOff
-        else -> withTimeoutOrNull(PlannerConfig.POSITION_TIMEOUT_MS) {
-            location.fixes(GpsConfig.INTERVAL_MS)
-                // The permission can be taken away meanwhile: then no fix comes.
-                .catch { }
-                .firstOrNull { fix -> fix.accuracyM.let { it == null || it <= GpsConfig.MAX_ACCURACY_M } }
-        }?.let { PositionResult.Found(TrailPoint(it.latDeg, it.lonDeg)) } ?: PositionResult.NotFound
+        else -> try {
+            firstGoodFix()
+        } catch (_: SecurityException) {
+            // Taken away since the check above.
+            PositionResult.NoPermission
+        }
     }
+
+    private suspend fun firstGoodFix(): PositionResult = withTimeoutOrNull(PlannerConfig.POSITION_TIMEOUT_MS) {
+        location.fixes(GpsConfig.INTERVAL_MS)
+            .firstOrNull { fix -> fix.accuracyM.let { it == null || it <= GpsConfig.MAX_ACCURACY_M } }
+    }?.let { PositionResult.Found(TrailPoint(it.latDeg, it.lonDeg)) } ?: PositionResult.NotFound
 }

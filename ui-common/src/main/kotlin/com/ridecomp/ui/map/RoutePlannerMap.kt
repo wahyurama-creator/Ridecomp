@@ -234,6 +234,7 @@ private fun MapView.listen(
             onDrag(at)
         },
         onDrop = { at -> drawing().selected?.let { actions().onMove(it, at, map.meters(at, radiusPx)) } },
+        onTap = { at -> actions().onTap(at, map.meters(at, radiusPx)) },
     )
     setOnTouchListener { _, event -> drag.onTouch(event) }
     map.addOnMapClickListener { at ->

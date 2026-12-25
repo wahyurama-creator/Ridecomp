@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -113,7 +114,9 @@ fun RoutePlannerScreen(
 ) {
     val map: @Composable (Modifier) -> Unit = { PlannerMapArea(state, mapSource, onEvent, onLocate, it) }
     val panel: @Composable (Modifier) -> Unit = { panelModifier ->
-        if (state.isMapMissing) {
+        if (state.isRiding) {
+            Spacer(panelModifier)
+        } else if (state.isMapMissing) {
             NoMapPanel(
                 // Without any map to see, straight lines could not be placed.
                 canUseStraight = mapSource.hasTiles || state.regionPaths.isNotEmpty(),
@@ -160,7 +163,7 @@ private fun PlannerMapArea(
 ) {
     var isDragging by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
-        state.camera?.let { camera ->
+        state.camera?.takeIf { !state.isRiding }?.let { camera ->
             RoutePlannerMap(
                 drawing = PlannerDrawing(
                     points = state.points,
@@ -183,15 +186,20 @@ private fun PlannerMapArea(
                 isLocating = state.isLocating,
             )
         }
-        if (state.isMapMissing) NoMapCard(Modifier.matchParentSize())
+        if (state.isMapMissing && !state.isRiding) NoMapCard(Modifier.matchParentSize())
         Column(
             modifier = Modifier.fillMaxWidth().padding(RideCompDimens.spacingSm),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
         ) {
             PlannerHeader(state, onEvent)
-            val tip = if (isDragging) stringResource(R.string.planner_tip_drop) else state.tip()
-            if (tip != null && !state.isMapMissing) MapTip(tip)
+            val tip = when {
+                state.isRiding -> stringResource(R.string.routes_create_riding)
+                state.isMapMissing -> null
+                isDragging -> stringResource(R.string.planner_tip_drop)
+                else -> state.tip()
+            }
+            if (tip != null) MapTip(tip)
         }
     }
 }
@@ -211,7 +219,7 @@ private fun PlannerHeader(state: RoutePlannerUiState, onEvent: (RoutePlannerUiEv
                 modifier = Modifier.semantics { heading() },
             )
         }
-        if (state.points.isNotEmpty()) {
+        if (state.points.isNotEmpty() && !state.isRiding) {
             HeaderChip(
                 onClick = { onEvent(RoutePlannerUiEvent.ShowPoints) },
                 label = showPoints,
