@@ -13,6 +13,7 @@ import com.ridecomp.core.usecase.CheckForUpdateUseCase
 import com.ridecomp.core.usecase.CheckGpsAvailabilityUseCase
 import com.ridecomp.core.usecase.DismissMapRegionOfferUseCase
 import com.ridecomp.core.usecase.DismissUpdateUseCase
+import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
 import com.ridecomp.core.usecase.GetRecoverableRideUseCase
 import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
 import com.ridecomp.core.usecase.GpsAvailability
@@ -123,6 +124,7 @@ data class HomeTrainingUseCases(
     val observeProfileChoice: ObserveProfileChoiceUseCase,
     val observeGoal: ObserveTrainingGoalUseCase,
     val getDashboard: GetTrainingDashboardUseCase,
+    val generateDailyPlan: GenerateDailyPlanUseCase,
 )
 
 /** The region map offer (T11.12). */
@@ -158,7 +160,7 @@ class HomeViewModel(private val useCases: HomeUseCases) :
                     goal
                 }.collectLatest { goal ->
                     updateState { copy(trainingGoal = goal) }
-                    val dashboard = if (goal != null) useCases.training.getDashboard(profileId) else null
+                    val dashboard = if (goal != null) dashboard(profileId) else null
                     updateState { copy(trainingDashboard = dashboard) }
                 }
             }
@@ -186,6 +188,14 @@ class HomeViewModel(private val useCases: HomeUseCases) :
                 }
             }
         }
+    }
+
+    /** Another bike type, or days without a ride: today has no plan yet. */
+    private suspend fun dashboard(profileId: Long): TrainingDashboard {
+        val found = useCases.training.getDashboard(profileId)
+        if (found.todayPlan != null) return found
+        useCases.training.generateDailyPlan()
+        return useCases.training.getDashboard(profileId)
     }
 
     override fun onEvent(event: HomeUiEvent) {

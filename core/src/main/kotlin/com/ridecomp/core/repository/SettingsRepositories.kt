@@ -149,7 +149,10 @@ public interface TrainingPlanRepository {
     public suspend fun setRideTarget(session: PlanSession?)
 }
 
-/** The active [TrainingGoal] per activity profile (`training_goals`, T16.1). */
+/**
+ * The active [TrainingGoal] per activity profile (`training_goals`, T16.1). A profile without its own goal gets the
+ * one set last for any profile, so another bike does not lose the target (T10.17).
+ */
 public interface TrainingGoalRepository {
     public suspend fun get(activityProfileId: Long): TrainingGoal?
 

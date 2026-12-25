@@ -201,7 +201,6 @@ import com.ridecomp.core.usecase.SaveShareCardUseCase
 import com.ridecomp.core.usecase.SaveWorkoutUseCase
 import com.ridecomp.core.usecase.ScanSensorsUseCase
 import com.ridecomp.core.usecase.SegmentsStep
-import com.ridecomp.core.usecase.SelectActivityProfileUseCase
 import com.ridecomp.core.usecase.SelectBikeUseCase
 import com.ridecomp.core.usecase.SendTestSmsUseCase
 import com.ridecomp.core.usecase.SetAppLanguageUseCase
@@ -373,9 +372,8 @@ val useCaseModule = module {
     factory { SaveDataPagesUseCase(get(), get()) }
     factory { ResetDataPagesUseCase(get(), get()) }
     factory { ObserveActivityProfilesUseCase(get()) }
-    factory { ObserveProfileChoiceUseCase(get()) }
-    factory { SelectActivityProfileUseCase(get()) }
-    factory { GetRideProfileUseCase(get()) }
+    factory { ObserveProfileChoiceUseCase(get(), get()) }
+    factory { GetRideProfileUseCase(get(), get()) }
     factory { ObserveActivityProfileUseCase(get()) }
     factory { SaveActivityProfileUseCase(get()) }
     factory { DuplicateActivityProfileUseCase(get()) }
@@ -473,7 +471,7 @@ val useCaseModule = module {
     factory { GetTrainingGoalUseCase(get()) }
     factory { ObserveTrainingGoalUseCase(get()) }
     factory { SetTrainingGoalUseCase(get(), get()) }
-    factory { SetOnboardingGoalUseCase(get(), get(), get(), get(), get()) }
+    factory { SetOnboardingGoalUseCase(get(), get(), get()) }
     factory { ObserveTrainingUseCase(get(), get()) }
     factory { LoadWeekZonesUseCase(get(), get(), get(), get(), get(), get()) }
     factory { ExtendTrainingToTodayUseCase(get(), get()) }

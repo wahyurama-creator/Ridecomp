@@ -2,12 +2,11 @@ package com.ridecomp.core.usecase
 
 import com.ridecomp.core.engine.training.DailyPlan
 import com.ridecomp.core.model.TrainingReminderSettings
-import com.ridecomp.core.repository.ActivityProfileRepository
 import com.ridecomp.core.repository.DailyPlanRepository
 import com.ridecomp.core.repository.SettingsRepository
 import com.ridecomp.core.source.TrainingReminderScheduler
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.first
 
 /** Reads the current reminder toggle+time (Fase 16 §7), for the Training screen. */
 public class ObserveTrainingReminderUseCase(private val repository: SettingsRepository) {
@@ -42,12 +41,12 @@ public class RearmTrainingReminderUseCase(
  * active activity profile; null when there is no active profile or no plan for today yet.
  */
 public class GetTrainingReminderContentUseCase(
-    private val activityProfiles: ActivityProfileRepository,
+    private val observeProfileChoice: ObserveProfileChoiceUseCase,
     private val dailyPlans: DailyPlanRepository,
     private val calendar: TrainingCalendar,
 ) {
     public suspend operator fun invoke(): DailyPlan? {
-        val profileId = activityProfiles.observeLastUsedId().firstOrNull() ?: return null
+        val profileId = observeProfileChoice().first().selected?.id ?: return null
         return dailyPlans.get(profileId, calendar.today())
     }
 }

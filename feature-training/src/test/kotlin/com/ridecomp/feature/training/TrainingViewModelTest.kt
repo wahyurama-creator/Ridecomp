@@ -15,6 +15,7 @@ import com.ridecomp.core.model.RiderProfile
 import com.ridecomp.core.model.TrainingGoalType
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
+import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakeNetworkStatusSource
@@ -105,7 +106,7 @@ class TrainingViewModelTest {
         ExtendTrainingToTodayUseCase(RecomputeTrainingUseCase(training, calendar, dispatchers), calendar),
         ObserveActivePlanUseCase(FakeTrainingPlanRepository(), calendar),
         TrainingCoachUseCases(
-            ObserveProfileChoiceUseCase(activityProfiles),
+            ObserveProfileChoiceUseCase(activityProfiles, FakeBikeRepository()),
             ObserveTrainingGoalUseCase(goals),
             GetTrainingDashboardUseCase(
                 dailyPlans,

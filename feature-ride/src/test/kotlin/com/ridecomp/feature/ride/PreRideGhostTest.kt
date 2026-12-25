@@ -105,7 +105,7 @@ class PreRideGhostTest {
                 PreRideBikeUseCases(
                     ObserveBikeChoiceUseCase(bikes),
                     SelectBikeUseCase(bikes),
-                    ObserveProfileChoiceUseCase(FakeActivityProfileRepository()),
+                    ObserveProfileChoiceUseCase(FakeActivityProfileRepository(), bikes),
                     ObserveComponentWearUseCase(FakeBikeComponentRepository()),
                 ),
                 ObserveRouteUseCase(routes),

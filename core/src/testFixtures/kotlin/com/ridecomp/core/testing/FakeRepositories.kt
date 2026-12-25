@@ -462,17 +462,19 @@ public class FakeTrainingPlanRepository : TrainingPlanRepository {
     }
 }
 
-/** In-memory [TrainingGoalRepository]; one goal per `activityProfileId`. */
+/** In-memory [TrainingGoalRepository]; one goal per `activityProfileId`, else the one set last. */
 public class FakeTrainingGoalRepository : TrainingGoalRepository {
     private val goals = MutableStateFlow<Map<Long, TrainingGoal>>(emptyMap())
 
-    override suspend fun get(activityProfileId: Long): TrainingGoal? = goals.value[activityProfileId]
+    override suspend fun get(activityProfileId: Long): TrainingGoal? = goals.value.pick(activityProfileId)
 
-    override fun observe(activityProfileId: Long): Flow<TrainingGoal?> = goals.map { it[activityProfileId] }
+    override fun observe(activityProfileId: Long): Flow<TrainingGoal?> = goals.map { it.pick(activityProfileId) }
 
     override suspend fun set(goal: TrainingGoal) {
         goals.value = goals.value + (goal.activityProfileId to goal)
     }
+
+    private fun Map<Long, TrainingGoal>.pick(id: Long) = this[id] ?: values.maxByOrNull { it.updatedAtMs }
 }
 
 /** In-memory [DailyPlanRepository]; keyed by profile id + date. */
