@@ -32,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -64,6 +66,7 @@ import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
+import com.ridecomp.ui.theme.WindowWidthClass
 import com.ridecomp.ui.udf.ObserveEffects
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.androidx.compose.koinViewModel
@@ -112,7 +115,11 @@ fun RoutePlannerScreen(
     onOpenOfflineMaps: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val map: @Composable (Modifier) -> Unit = { PlannerMapArea(state, mapSource, onEvent, onLocate, it) }
+    var touchedM by remember { mutableStateOf<Double?>(null) }
+    val touch = ChartTouch(touchedM) { touchedM = it }
+    val map: @Composable (Modifier) -> Unit = {
+        PlannerMapArea(state, mapSource, touchedM, onEvent, onLocate, it)
+    }
     val panel: @Composable (Modifier) -> Unit = { panelModifier ->
         if (state.isRiding) {
             Spacer(panelModifier)
@@ -125,7 +132,7 @@ fun RoutePlannerScreen(
                 modifier = panelModifier,
             )
         } else {
-            PlannerPanelContent(state, onEvent, onOpenOfflineMaps, panelModifier)
+            PlannerPanelContent(state, touch, onEvent, onOpenOfflineMaps, panelModifier)
         }
     }
     val background = modifier.fillMaxSize().background(RideCompTheme.colors.bg)
@@ -138,7 +145,10 @@ fun RoutePlannerScreen(
         Column(modifier = background) {
             map(Modifier.weight(1f).fillMaxWidth())
             // The same height for most panels: the map must not jump under the finger.
-            panel(Modifier.fillMaxWidth().heightIn(min = PANEL_MIN_HEIGHT))
+            val maxHeight = with(LocalDensity.current) {
+                (LocalWindowInfo.current.containerSize.height * PANEL_MAX_PART).toDp()
+            }
+            panel(Modifier.fillMaxWidth().heightIn(min = minOf(PANEL_MIN_HEIGHT, maxHeight), max = maxHeight))
         }
     }
     if (state.isLeaving) {
@@ -157,6 +167,7 @@ fun RoutePlannerScreen(
 private fun PlannerMapArea(
     state: RoutePlannerUiState,
     mapSource: MapSource,
+    touchedM: Double?,
     onEvent: (RoutePlannerUiEvent) -> Unit,
     onLocate: () -> Unit,
     modifier: Modifier,
@@ -184,6 +195,7 @@ private fun PlannerMapArea(
                 ),
                 modifier = Modifier.matchParentSize(),
                 isLocating = state.isLocating,
+                touched = touchedM?.let { state.profile?.at(it) }?.let { MapPoint(it.latDeg, it.lonDeg) },
             )
         }
         if (state.isMapMissing && !state.isRiding) NoMapCard(Modifier.matchParentSize())
@@ -196,6 +208,7 @@ private fun PlannerMapArea(
             val tip = when {
                 state.isRiding -> stringResource(R.string.routes_create_riding)
                 state.isMapMissing -> null
+                touchedM != null -> stringResource(R.string.planner_tip_chart)
                 isDragging -> stringResource(R.string.planner_tip_drop)
                 else -> state.tip()
             }
@@ -284,6 +297,8 @@ private fun RoutePlannerUiState.tip(): String? {
         panel is PlannerPanel.Insert -> stringResource(R.string.planner_tip_line)
         panel == PlannerPanel.Points -> null
         straight != null -> stringResource(straight.kind.straightRes(), straight.fromNumber, straight.toNumber)
+        // At 320 dp the map needs the room; by then the rider knows.
+        points.size > 1 && RideCompTheme.widthClass == WindowWidthClass.COMPACT -> null
         else -> stringResource(R.string.planner_tip_add)
     }
 }
@@ -340,7 +355,12 @@ private fun NoMapCard(modifier: Modifier) {
 }
 
 private const val COVER_ALPHA = 0.8f
-private val PANEL_MIN_HEIGHT = RideCompDimens.touchTargetMin * 4
+
+/** Numbers, chart, legend and buttons: the summary, which the others match. */
+private val PANEL_MIN_HEIGHT = RideCompDimens.chartHeight + RideCompDimens.touchTargetMin * 3 + RideCompDimens.spacingSm
+
+/** On a low screen the panel scrolls, the map stays usable. */
+private const val PANEL_MAX_PART = 0.5f
 
 @ThemePreviews
 @Composable

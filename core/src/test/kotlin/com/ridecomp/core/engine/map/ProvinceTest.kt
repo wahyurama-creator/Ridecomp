@@ -11,26 +11,23 @@ class ProvinceTest {
     private val climbs = part("elevation-bali", MB, "Kota Denpasar")
 
     private fun province(map: MapRegionState? = this.map, climbs: MapRegionState? = this.climbs) =
-        Province.pair(listOfNotNull(map), listOfNotNull(climbs), hasBarometer = false).single()
+        Province.pair(listOfNotNull(map), listOfNotNull(climbs)).single()
 
     @Test
     fun `map and climb data of a province are one item, the rider's province first`() {
         val here = part("jawa-timur", MB).copy(isHere = true)
-        val all = Province.pair(listOf(map, here), listOf(climbs), hasBarometer = false)
+        val all = Province.pair(listOf(map, here), listOf(climbs))
 
         assertEquals(listOf("jawa-timur", "bali"), all.map { it.id })
         assertEquals(Province("bali", "bali", listOf("Kota Denpasar"), isHere = false, map, climbs), all.last())
     }
 
     @Test
-    fun `a barometer hides climb data unless it is stored, cities still find the province`() {
-        val hidden = Province.pair(listOf(map), listOf(climbs), hasBarometer = true).single()
-        assertNull(hidden.climbs)
-        assertEquals(listOf("Kota Denpasar"), hidden.places)
-        assertEquals(listOf(map), hidden.nextDownload)
-
-        val stored = climbs.copy(status = MapRegionStatus.INSTALLED)
-        assertEquals(stored, Province.pair(listOf(map), listOf(stored), hasBarometer = true).single().climbs)
+    fun `a province with only climb data is offered too`() {
+        val only = Province.pair(emptyList(), listOf(climbs)).single()
+        assertNull(only.map)
+        assertEquals(climbs, only.climbs)
+        assertEquals(listOf("Kota Denpasar"), only.places)
     }
 
     @Test

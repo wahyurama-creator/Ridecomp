@@ -4,8 +4,8 @@ package com.ridecomp.core.engine.map
 public enum class ProvinceDownload { MAP_AND_CLIMBS, MAP, CLIMBS }
 
 /**
- * A province's map and climb data as one item (T27.4, D-258). [climbs] is null where it is not offered: on a
- * phone with a barometer, unless it is already there.
+ * A province's map and climb data as one item (T27.4, D-258). [climbs] is null where there is none. Also offered on
+ * a phone with a barometer: the route planner needs it (T31.4, D-267).
  */
 public data class Province(
     val id: String,
@@ -69,22 +69,15 @@ public data class Province(
         private val TOO_BIG = setOf(MapPackError.TOTAL_LIMIT, MapPackError.NO_SPACE)
 
         /** One item per province, the rider's first, then by name. */
-        public fun pair(
-            maps: List<MapRegionState>,
-            climbs: List<MapRegionState>,
-            hasBarometer: Boolean,
-        ): List<Province> {
+        public fun pair(maps: List<MapRegionState>, climbs: List<MapRegionState>): List<Province> {
             val mapById = maps.associateBy { it.region.id }
             val climbsById = climbs.associateBy { it.region.id.removePrefix(CLIMBS_ID_PREFIX) }
             return (mapById.keys + climbsById.keys).mapNotNull { id ->
                 val map = mapById[id]
                 val climb = climbsById[id]
-                val offered = climb?.takeIf {
-                    !hasBarometer || it.status != MapRegionStatus.NOT_INSTALLED || it.download != null
-                }
-                val region = (map ?: offered)?.region ?: return@mapNotNull null
+                val region = (map ?: climb)?.region ?: return@mapNotNull null
                 val places = climb?.region?.places ?: region.places
-                Province(id, region.name, places, (map ?: climb)?.isHere == true, map, offered)
+                Province(id, region.name, places, (map ?: climb)?.isHere == true, map, climb)
             }.sortedWith(compareByDescending<Province> { it.isHere }.thenBy { it.name })
         }
     }

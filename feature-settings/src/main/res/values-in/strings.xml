@@ -416,7 +416,7 @@
     <string name="elevation_search_clear">Hapus pencarian</string>
     <string name="elevation_search_none">Tidak ada provinsi atau kota dengan nama itu. Coba nama provinsinya.</string>
     <string name="elevation_less">Tampilkan lebih sedikit</string>
-    <string name="elevation_barometer_hint">HP ini punya barometer, jadi data tanjakan tidak perlu diunduh.</string>
+    <string name="elevation_barometer_hint">HP ini punya barometer, jadi ride tidak butuh data tanjakan. Unduh kalau kamu membuat rute sendiri.</string>
 
     <!-- T27.4 -->
     <string name="province_climbs_only">data tanjakan %1$s</string>

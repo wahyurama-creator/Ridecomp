@@ -123,7 +123,6 @@ class OfflineMapsViewModelTest {
                         downloads,
                     ),
                 ),
-                HasBarometerUseCase(FakePressureSource()),
             ),
             downloads,
             DeleteMapRegionUseCase(repository, elevation, packState),

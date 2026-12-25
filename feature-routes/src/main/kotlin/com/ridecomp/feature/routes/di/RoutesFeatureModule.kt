@@ -13,7 +13,7 @@ import org.koin.dsl.module
 /** ViewModels of the routes feature; use cases come from the app graph. */
 val routesFeatureModule = module {
     viewModel { RoutesViewModel(get(), get(), get(), get(), get()) }
-    factory { RoutePlannerUseCases(get(), get(), get(), get(), get(), get()) }
+    factory { RoutePlannerUseCases(get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { RoutePlannerViewModel(planner = get(), useCases = get(), savedState = get()) }
     factory { RouteDetailUseCases(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { params -> RouteDetailViewModel(routeId = params.get(), useCases = get(), dispatchers = get()) }

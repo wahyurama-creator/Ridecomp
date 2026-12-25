@@ -88,7 +88,7 @@ public data class RouteTurn(
 )
 
 /** Elevation and position along the route at regular distances (linear interpolation). */
-private fun List<RoutePoint>.resample(stepM: Double): List<RoutePoint> {
+internal fun List<RoutePoint>.resample(stepM: Double): List<RoutePoint> {
     if (size < 2) return this
     val total = last().cumDistanceM
     val result = ArrayList<RoutePoint>((total / stepM).toInt() + 2)

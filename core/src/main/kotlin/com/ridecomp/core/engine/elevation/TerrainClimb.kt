@@ -94,7 +94,7 @@ private class Stretch(capacity: Int) {
 }
 
 /** Adds up climbs and descents of at least [TerrainConfig.HYSTERESIS_M], from turning point to turning point. */
-private class ClimbCounter {
+internal class ClimbCounter {
     var ascentM = 0.0
         private set
     var descentM = 0.0

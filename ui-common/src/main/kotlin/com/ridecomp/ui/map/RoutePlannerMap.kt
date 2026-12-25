@@ -93,6 +93,8 @@ fun RoutePlannerMap(
     actions: PlannerMapActions,
     modifier: Modifier = Modifier,
     isLocating: Boolean = false,
+    /** The place touched in the climb chart. */
+    touched: MapPoint? = null,
 ) {
     val context = LocalContext.current
     val io = LocalMapIoContext.current
@@ -102,7 +104,16 @@ fun RoutePlannerMap(
     val ready = options
     Box(modifier = modifier.semantics { contentDescription = description }) {
         if (ready != null) {
-            PreparedPlannerMap(ready, drawing, camera, mapSource, regionPaths, actions, Modifier.matchParentSize())
+            PreparedPlannerMap(
+                ready,
+                drawing,
+                camera,
+                mapSource,
+                regionPaths,
+                actions,
+                touched,
+                Modifier.matchParentSize(),
+            )
         }
         MapAttribution(
             text = stringResource(attributionRes(mapSource, regionPaths.isNotEmpty())),
@@ -132,6 +143,7 @@ private fun PreparedPlannerMap(
     mapSource: MapSource,
     regionPaths: ImmutableList<String>,
     actions: PlannerMapActions,
+    touched: MapPoint?,
     modifier: Modifier,
 ) {
     val context = LocalContext.current
@@ -201,6 +213,19 @@ private fun PreparedPlannerMap(
         }
     }
     val hold = dragged?.let { at -> drawing.selected?.let { it to at } }
+    DrawPlan(style, pins, drawing, hold, touched)
+    AndroidView(factory = { mapView }, modifier = modifier.onSizeChanged { size = it })
+}
+
+/** Keeps the sources of [style] in step with the plan. */
+@Composable
+private fun DrawPlan(
+    style: Style?,
+    pins: PlannerPins,
+    drawing: PlannerDrawing,
+    hold: Pair<Int, MapPoint>?,
+    touched: MapPoint?,
+) {
     LaunchedEffect(style, drawing.lines, hold?.first) {
         val roads = drawing.lines.filterIndexed { i, line -> line.isRoad && !drawing.touches(i, hold?.first) }
         style?.geoJson(MapSourceIds.ROUTE)?.setGeoJson(roads.map { it.points }.toLines())
@@ -211,7 +236,7 @@ private fun PreparedPlannerMap(
         pins.show(ready, drawing, hold)
         ready.geoJson(MapSourceIds.MARKER)?.setGeoJson(drawing.position.toPointCollection())
     }
-    AndroidView(factory = { mapView }, modifier = modifier.onSizeChanged { size = it })
+    LaunchedEffect(style, touched) { style?.let { pins.showTouched(it, touched) } }
 }
 
 /** Taps, drags of the chosen point, and where the rider leaves the map. */

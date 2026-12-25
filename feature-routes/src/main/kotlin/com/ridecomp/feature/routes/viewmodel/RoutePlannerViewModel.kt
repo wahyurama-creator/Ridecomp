@@ -3,6 +3,7 @@ package com.ridecomp.feature.routes.viewmodel
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.ridecomp.core.engine.elevation.RouteProfile
 import com.ridecomp.core.engine.map.OfflineMap
 import com.ridecomp.core.engine.map.TrailPoint
 import com.ridecomp.core.engine.map.covering
@@ -17,6 +18,8 @@ import com.ridecomp.core.engine.planner.TapTarget
 import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.usecase.FindPositionUseCase
 import com.ridecomp.core.usecase.GetPlannerStartUseCase
+import com.ridecomp.core.usecase.GetRouteProfileUseCase
+import com.ridecomp.core.usecase.GetUsualSpeedUseCase
 import com.ridecomp.core.usecase.ObserveLiveRideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
@@ -34,6 +37,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -82,6 +86,10 @@ data class RoutePlannerUiState(
     val distancesM: ImmutableList<Double?> = persistentListOf(),
     /** The whole route; null = still searched. */
     val distanceM: Double? = 0.0,
+    /** Heights of the last whole route; the one before it while a change is worked out ([isMeasuring]). */
+    val profile: RouteProfile? = null,
+    val isMeasuring: Boolean = false,
+    val usualSpeedMps: Double? = null,
     val isLoop: Boolean = false,
     val canUndo: Boolean = false,
     val straight: StraightLeg? = null,
@@ -151,6 +159,8 @@ data class RoutePlannerUseCases(
     val observeMapTiles: ObserveMapTilesUseCase,
     val observeSettings: ObserveRideSettingsUseCase,
     val observeLive: ObserveLiveRideUseCase,
+    val getProfile: GetRouteProfileUseCase,
+    val getUsualSpeed: GetUsualSpeedUseCase,
 )
 
 /** "Create route" (T31.3): the rider taps points, the line follows the roads. */
@@ -169,11 +179,24 @@ class RoutePlannerViewModel(
     private var locating: Job? = null
     private var isMapsChanged = false
 
+    /** What the profile was made for; null when it must be made again. */
+    private var measured: RoutePlan? = null
+
     init {
         show()
         findRoads()
         viewModelScope.launch {
             useCases.observeSettings().collect { updateState { copy(unitSystem = it.unitSystem) } }
+        }
+        viewModelScope.launch {
+            val speedMps = useCases.getUsualSpeed()
+            updateState { copy(usualSpeedMps = speedMps) }
+        }
+        viewModelScope.launch {
+            useCases.getProfile.observeData().drop(1).collect {
+                measured = null
+                findRoads()
+            }
         }
         viewModelScope.launch {
             useCases.observeLive.activeActivityId().collect { id ->
@@ -328,11 +351,22 @@ class RoutePlannerViewModel(
                 if (isMapsChanged) {
                     isMapsChanged = false
                     planner.retryStraight()
+                    measured = null
                 }
                 val isFound = planner.findNext(history.plan)
                 show()
-            } while (isFound || isMapsChanged)
+                if (!isFound && !isMapsChanged) measure()
+            } while (isFound || isMapsChanged || measured != history.plan)
         }
+    }
+
+    /** The heights of the whole route; [findRoads] comes back when it was changed meanwhile. */
+    private suspend fun measure() {
+        val plan = history.plan
+        if (measured == plan) return
+        measured = plan
+        val profile = if (route.distanceM > 0) useCases.getProfile(route.line()) else null
+        updateState { copy(profile = profile, isMeasuring = measured != history.plan) }
     }
 
     private fun show() {
@@ -360,6 +394,7 @@ class RoutePlannerViewModel(
                     StraightLeg(straight + 1, (straight + 1) % plan.points.size + 1, it.kind)
                 },
                 isTooLong = planned.isTooLong,
+                isMeasuring = measured != plan,
             )
         }
     }
