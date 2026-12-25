@@ -18,6 +18,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 - [x] T10.16 Onboarding baru: tur 3 layar beranimasi, penyiapan bergambar, tujuan latihan (D-265).
 - [x] T10.17 Jenis sepeda aktif untuk Latihan (D-269).
 - [x] T10.18 Lisensi lengkap di aplikasi dan README bergambar.
+- [ ] T10.19 Persiapan rilis 0.12.0 (Phase Gate gabungan, D-270).
 
 ## DoD
 (Roadmap tidak mencantumkan DoD untuk fase ini.)

@@ -26,8 +26,8 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
   `gradle/verification-metadata.xml`.
 - [x] Tinjauan threat model: entri baru "Workout terstruktur (Fase 23, DB v14→v15)" ditambah di
   `core/11-SECURITY-RULES.md` §E (D-250) — tanpa komponen/IPC/izin baru, data tetap di DB internal.
-- [ ] Perbarui tooling build yang punya temuan High/Critical (SUP-10): belum.
-- [ ] Cek update dependency, MobSF atas APK release: belum.
+- [x] Perbarui tooling build yang punya temuan High/Critical (SUP-10): [T10.19](../phase10-beta-release/T10.19-persiapan-rilis/REPORT.md).
+- [x] Cek update dependency, MobSF (diganti `mobsfscan`): [T10.19](../phase10-beta-release/T10.19-persiapan-rilis/REPORT.md).
 - [x] Uji di HP fisik: **sebagian**, 2026-12-23, realme RMX3830 (Android 15), build debug `development` (`./gradlew :app:installDebug`).
   Dicek: app jalan tanpa crash (logcat bersih, tidak ada FATAL EXCEPTION), card "Latihan hari ini" tampil di Home,
   editor/daftar workout (`T23.2b`) tampil normal, pilih template "4×4 menit Z4 HR" → "Mulai ride dengan workout ini" →

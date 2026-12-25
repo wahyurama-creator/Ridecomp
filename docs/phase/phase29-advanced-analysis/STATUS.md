@@ -11,4 +11,4 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T29.3 Laju rekor sebenarnya di segmen live. · Status: di-merge atas delegasi pemilik 2026-12-24, belum dicek pemilik · [Report](T29.3-laju-rekor-segmen/REPORT.md) · [BUGS](T29.3-laju-rekor-segmen/BUGS.md)
 
 ## Phase Gate
-- [ ] Pemeriksaan akhir fase (CVE, lisensi, update dependency, MobSF, threat model): digabung dengan Phase Gate Fase 23, wajib sebelum rilis.
+- [x] Pemeriksaan akhir fase (CVE, lisensi, update dependency, MobSF, threat model): [T10.19](../phase10-beta-release/T10.19-persiapan-rilis/REPORT.md).

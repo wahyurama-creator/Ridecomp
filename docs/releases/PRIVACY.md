@@ -1,6 +1,6 @@
 # Kebijakan Privasi RideComp / RideComp Privacy Policy
 
-**Berlaku sejak / Effective:** 18 November 2026 · versi aplikasi 0.9.1
+**Berlaku sejak / Effective:** 25 Desember 2026 · versi aplikasi 0.12.0
 
 ## Bahasa Indonesia
 
