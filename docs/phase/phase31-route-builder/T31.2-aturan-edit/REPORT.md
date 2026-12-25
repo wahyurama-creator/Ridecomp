@@ -1,6 +1,6 @@
 ---
 Phase: phase31-route-builder
-Status: in-progress
+Status: done
 Depends on: T31.1
 Related: D-266
 ---
@@ -9,7 +9,7 @@ Related: D-266
 
 **Tanggal:** 2026-12-25
 **Branch:** `feature/T31.2-aturan-edit`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-25
 
 ## 1. Ringkasan
 Semua aturan mengubah rute ada di `:core`: tambah, sisip, geser, hapus, balik arah, tutup dan buka putaran, hapus semua, urungkan. Rute hanya berisi daftar titik dan tanda putaran. Garisnya dihitung dari situ dan disimpan per pasangan titik, jadi hasil pencarian lama tidak bisa menimpa yang baru. Belum ada tampilan.
