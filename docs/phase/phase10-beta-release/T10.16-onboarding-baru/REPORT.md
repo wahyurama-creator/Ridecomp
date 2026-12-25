@@ -1,6 +1,6 @@
 ---
 Phase: phase10-beta-release
-Status: in-progress
+Status: done
 Depends on: T10.12
 Related: T16.12, T27.6
 ---
@@ -9,7 +9,7 @@ Related: T16.12, T27.6
 
 **Tanggal:** 2026-12-25
 **Branch:** `feature/T10.16-onboarding-baru`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-25
 
 ## 1. Ringkasan
 Pembuka diganti tur 3 layar beranimasi: navigasi, latihan, hasil gowes. Bahasa dipilih dari tombol di layar pembuka. Setelah itu ada 5 langkah bergambar: izin, tentang kamu, sepeda, tujuan latihan, siap. Gambar ikut berubah saat pilihan diganti: angka berat bergulir, sepeda berubah bentuk sesuai jenisnya, batang jadwal naik turun sesuai tujuan. Hanya muncul di pemasangan baru.
