@@ -94,7 +94,7 @@ Detail semua fitur bertanda § ada di `12-FEATURE-SPECS.md`.
 
 ### 4.4 Di luar ruang lingkup (tidak dikerjakan)
 
-- Turn-by-turn navigation dengan routing engine (yang ada: peringatan belokan dari geometri rute, N-09, dan jalur balik ke rute saat keluar jalur dari paket peta offline, D-261).
+- Turn-by-turn navigation dengan routing engine (yang ada: peringatan belokan dari geometri rute, N-09, dan jalur balik ke rute saat keluar jalur, D-261, dan membuat rute sendiri di peta, D-266, keduanya dari paket peta offline).
 - LiveTrack/group ride real-time (butuh server), cuaca live, radar belakang.
 - Fitur sosial online (feed, kudos, leaderboard, segmen Strava resmi). Segmen yang ada hanya segmen pribadi offline (L-02).
 - ANT+ (mayoritas HP tidak mendukung).
