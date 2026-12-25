@@ -348,7 +348,6 @@
     <string name="bike_wheel_common">Ukuran ban umum</string>
     <string name="bike_error_invalid">Periksa nilai ini</string>
     <string name="bike_save">Simpan</string>
-    <string name="bike_save_next">Simpan &amp; lanjut</string>
     <string name="bike_delete">Hapus sepeda</string>
     <string name="bike_delete_title">Hapus %1$s?</string>
     <string name="bike_delete_message">Hanya data sepeda ini yang dihapus; riwayat ride tetap ada.</string>
@@ -523,4 +522,10 @@
     <plurals name="pre_ride_ghost_pick_text">
         <item quantity="other">%1$d ride di %2$s. Waktu bergerak, tanpa waktu berhenti.</item>
     </plurals>
+    <string name="bike_step_title">Sepedamu</string>
+    <string name="bike_step_text">Jenisnya menentukan halaman data dan GPS saat gowes.</string>
+    <string name="bike_step_next">Lanjut</string>
+    <string name="bike_step_details">Berat dan ban</string>
+    <string name="bike_step_details_value">%1$s kg, %2$s</string>
+    <string name="bike_step_wheel_mm">%1$s mm</string>
 </resources>

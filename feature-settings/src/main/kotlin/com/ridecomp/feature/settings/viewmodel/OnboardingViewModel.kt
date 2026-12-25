@@ -2,9 +2,11 @@ package com.ridecomp.feature.settings.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.model.RiderLevel
+import com.ridecomp.core.model.TrainingGoalType
 import com.ridecomp.core.usecase.CompleteOnboardingUseCase
 import com.ridecomp.core.usecase.GpsStatus
 import com.ridecomp.core.usecase.ObserveGpsStatusUseCase
+import com.ridecomp.core.usecase.SetOnboardingGoalUseCase
 import com.ridecomp.core.usecase.SetRiderLevelUseCase
 import com.ridecomp.ui.udf.UdfViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -18,39 +20,42 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * Onboarding steps in order (02-DESIGN §3.1, 13-UI-SCREENS #1, #2, #22): WELCOME introduces the app
- * (T10.12); LANGUAGE first of the setup so every later text is in the rider's language (D-88); LEVEL
- * (Phase 4G) asks how experienced the rider is; BIKE saves the first bike, picked later before each ride
- * (D-89). [isSkippable] steps can be left for later (D-105): defaults are used until the rider fills them.
+ * Onboarding steps in order (02-DESIGN §3.1, 13-UI-SCREENS #1, #2, #22, D-265): TOUR shows what the app does and picks
+ * the language; ABOUT asks experience and weight; BIKE saves the first bike, picked later before each ride (D-89);
+ * GOAL sets the daily target for that bike's type. [isSkippable] steps can be left for later (D-105): defaults are
+ * used until the rider fills them.
  */
 enum class OnboardingStep(val isSkippable: Boolean = false) {
-    WELCOME,
-    LANGUAGE,
+    TOUR,
     PERMISSIONS,
-    LEVEL(isSkippable = true),
-    PROFILE(isSkippable = true),
+    ABOUT(isSkippable = true),
     BIKE(isSkippable = true),
+    GOAL(isSkippable = true),
     READY,
     ;
 
-    /** Setup steps after the welcome, numbered "Langkah n dari 6". */
+    /** Setup steps after the tour, one progress bar each. */
     companion object {
-        val SETUP: List<OnboardingStep> = entries - WELCOME
+        val SETUP: List<OnboardingStep> = entries - TOUR
     }
 }
 
+/** Events name the step they come from: a double tap during the change of screen must not skip the next step. */
 sealed interface OnboardingUiEvent {
-    data object Next : OnboardingUiEvent
+    data class Next(val from: OnboardingStep) : OnboardingUiEvent
 
     data object Back : OnboardingUiEvent
 
-    /** The rider's experience (Phase 4G): stored, then the next step. */
-    data class ChooseLevel(val level: RiderLevel) : OnboardingUiEvent
-
     /** "Lewati" on a skippable step: nothing is saved, defaults stay (D-105). */
-    data object Skip : OnboardingUiEvent
+    data class Skip(val from: OnboardingStep) : OnboardingUiEvent
 
-    /** "Mulai pakai RideComp" or "Lewati" on the last step. */
+    /** The rider's experience (Phase 4G); the weight beside it is saved by the profile. */
+    data class SaveLevel(val level: RiderLevel) : OnboardingUiEvent
+
+    /** Stored with today's plan, then the next step. [eventDateEpochMs] only for an event. */
+    data class SaveGoal(val goal: TrainingGoalType, val eventDateEpochMs: Long?) : OnboardingUiEvent
+
+    /** "Mulai pakai RideComp" on the last step. */
     data object Finished : OnboardingUiEvent
 }
 
@@ -67,7 +72,8 @@ class OnboardingViewModel(
     private val completeOnboarding: CompleteOnboardingUseCase,
     observeGps: ObserveGpsStatusUseCase,
     private val setRiderLevel: SetRiderLevelUseCase,
-) : UdfViewModel<OnboardingStep, OnboardingUiEvent, OnboardingEffect>(OnboardingStep.WELCOME) {
+    private val setGoal: SetOnboardingGoalUseCase,
+) : UdfViewModel<OnboardingStep, OnboardingUiEvent, OnboardingEffect>(OnboardingStep.TOUR) {
     val gpsStatus: StateFlow<GpsStatus?> = uiState
         .map { it == OnboardingStep.READY }
         .distinctUntilChanged()
@@ -76,21 +82,23 @@ class OnboardingViewModel(
 
     override fun onEvent(event: OnboardingUiEvent) {
         when (event) {
-            OnboardingUiEvent.Next -> updateState { OnboardingStep.entries.getOrElse(ordinal + 1) { this } }
+            is OnboardingUiEvent.Next -> advance(event.from)
             OnboardingUiEvent.Back -> updateState { OnboardingStep.entries.getOrElse(ordinal - 1) { this } }
-            OnboardingUiEvent.Skip -> updateState {
-                if (isSkippable) OnboardingStep.entries.getOrElse(ordinal + 1) { this } else this
-            }
-            is OnboardingUiEvent.ChooseLevel -> viewModelScope.launch {
-                setRiderLevel(event.level)
-                // A double tap must not skip the profile step.
-                updateState { if (this == OnboardingStep.LEVEL) OnboardingStep.PROFILE else this }
+            is OnboardingUiEvent.Skip -> if (event.from.isSkippable) advance(event.from)
+            is OnboardingUiEvent.SaveLevel -> viewModelScope.launch { setRiderLevel(event.level) }
+            is OnboardingUiEvent.SaveGoal -> viewModelScope.launch {
+                setGoal(event.goal, event.eventDateEpochMs)
+                advance(OnboardingStep.GOAL)
             }
             OnboardingUiEvent.Finished -> viewModelScope.launch {
                 completeOnboarding()
                 sendEffect(OnboardingEffect.Done)
             }
         }
+    }
+
+    private fun advance(from: OnboardingStep) = updateState {
+        if (this == from) OnboardingStep.entries.getOrElse(ordinal + 1) { this } else this
     }
 
     private companion object {

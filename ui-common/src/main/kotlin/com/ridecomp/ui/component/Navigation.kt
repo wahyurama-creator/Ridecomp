@@ -1,12 +1,14 @@
 package com.ridecomp.ui.component
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -22,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -242,23 +245,32 @@ fun PageIndicator(count: Int, current: Int, description: String, modifier: Modif
     }
 }
 
-/** OnboardingProgress (13-UI-SCREENS §2): one 4 dp bar per step, filled up to [step], plus "LANGKAH n DARI m". */
+/** Onboarding progress: one bar per step, filled one after the other; [label] says it in words (TalkBack). */
 @Composable
 fun OnboardingProgress(step: Int, total: Int, label: String, modifier: Modifier = Modifier) {
     val colors = RideCompTheme.colors
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
-            repeat(total) { index ->
+    val shown by animateFloatAsState(step.toFloat(), label = "onboardingProgress")
+    val shape = RoundedCornerShape(RideCompDimens.onboardingProgressHeight)
+    Row(
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = label },
+        horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS),
+    ) {
+        repeat(total) { index ->
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(RideCompDimens.onboardingProgressHeight)
+                    .clip(shape)
+                    .background(colors.divider),
+            ) {
                 Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .height(RideCompDimens.onboardingProgressHeight)
-                        .clip(RoundedCornerShape(RideCompDimens.onboardingProgressHeight))
-                        .background(if (index < step) colors.accent else colors.divider),
+                        .fillMaxHeight()
+                        .fillMaxWidth((shown - index).coerceIn(0f, 1f))
+                        .background(colors.accent),
                 )
             }
         }
-        Text(text = label, style = RideCompTheme.typography.dataLabel, color = colors.textSecondary)
     }
 }
 

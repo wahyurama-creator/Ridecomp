@@ -100,10 +100,23 @@ object RideCompDimens {
     val routeSketchHeight = 180.dp
     val onboardingProgressHeight = 4.dp
 
-    /** Onboarding welcome (T10.12): the RideComp mark, the step icon circle and the sample ride card. */
-    val welcomeMarkSize = 56.dp
-    val stepIconCircle = 56.dp
-    val welcomeFeatureIcon = 40.dp
+    /** Icon of a riding level (T10.12). */
+    val levelIcon = 40.dp
+
+    /** Onboarding illustrations (D-265): the card width and heights they are drawn for; `ArtBox` scales them. */
+    val artWidth = 408.dp
+    val tourArtHeight = 380.dp
+    val setupArtHeight = 236.dp
+    val weekArtHeight = 262.dp
+    val tourRing = 210.dp
+    val tourRingStroke = 20.dp
+    val tourChartHeight = 190.dp
+    val weekChartHeight = 170.dp
+    val rulerHeight = 72.dp
+
+    /** Bars that stand for a riding level. */
+    val levelBarWidth = 9.dp
+    val levelBarStep = 9.dp
     val gpsWaitOuter = 200.dp
     val gpsWaitInner = 140.dp
     val emptyIllustrationWidth = 140.dp

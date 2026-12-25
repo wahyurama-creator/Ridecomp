@@ -5,6 +5,7 @@ import com.ridecomp.core.model.TrainingGoalType
 import com.ridecomp.core.repository.TrainingGoalRepository
 import com.ridecomp.core.source.Clock
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 public class GetTrainingGoalUseCase(private val repository: TrainingGoalRepository) {
     public suspend operator fun invoke(activityProfileId: Long): TrainingGoal? = repository.get(activityProfileId)
@@ -26,5 +27,26 @@ public class SetTrainingGoalUseCase(private val repository: TrainingGoalReposito
                 updatedAtMs = clock.nowMs(),
             ),
         )
+    }
+}
+
+/**
+ * The goal picked during onboarding (T10.16). Goals belong to an activity profile, so it goes to the type of the bike
+ * just saved, which also becomes the active profile: Home and Training then show it. Today's plan is ready right away.
+ */
+public class SetOnboardingGoalUseCase(
+    private val observeBikes: ObserveBikeChoiceUseCase,
+    private val observeProfiles: ObserveProfileChoiceUseCase,
+    private val selectProfile: SelectActivityProfileUseCase,
+    private val setGoal: SetTrainingGoalUseCase,
+    private val generateDailyPlan: GenerateDailyPlanUseCase,
+) {
+    public suspend operator fun invoke(goal: TrainingGoalType, eventDateEpochMs: Long?) {
+        val profiles = observeProfiles().first()
+        val bikeProfileId = observeBikes().first().selected?.profileId
+        val profile = profiles.profiles.firstOrNull { it.id == bikeProfileId } ?: profiles.selected ?: return
+        selectProfile(profile.id)
+        setGoal(profile.id, goal, eventDateEpochMs)
+        generateDailyPlan()
     }
 }

@@ -15,6 +15,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 - [x] T10.9 Cek pembaruan dalam aplikasi dari GitHub Releases (D-103); T10.14 kartu pembaruan didesain ulang (D-107).
 - [x] T10.12 Onboarding baru: layar sambutan, langkah bisa dilewati, pengingat profil (D-105).
 - [x] Rilis **0.9.1** (D-104), **0.9.2** (D-106, uji ujung-ke-ujung pembaruan), **0.9.3** (D-108). Catatan rilis: `docs/releases/`.
+- [ ] T10.16 Onboarding baru: tur 3 layar beranimasi, penyiapan bergambar, tujuan latihan (D-265).
 
 ## DoD
 (Roadmap tidak mencantumkan DoD untuk fase ini.)

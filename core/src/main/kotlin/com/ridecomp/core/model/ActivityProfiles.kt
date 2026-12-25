@@ -133,12 +133,13 @@ public object BuiltInProfiles {
     public val FOLDING: List<ActivityProfile> = ALL.filter { it.kind == ActivityKind.FOLDING }
 }
 
-/** The wheel a new bike of this kind starts with (D-102): small wheels for a folding bike. */
+/** The wheel a new bike of this kind starts with (D-102): 700x40c, 29x2.2, 700x35c or small folding wheels. */
 public fun ActivityKind.defaultWheelMm(): Int = when (this) {
     ActivityKind.FOLDING -> ProfileDefaults.FOLDING_WHEEL_CIRCUMFERENCE_MM
-    ActivityKind.ROAD, ActivityKind.GRAVEL, ActivityKind.MTB, ActivityKind.INDOOR, ActivityKind.COMMUTE,
-    ActivityKind.CUSTOM,
-    -> ProfileDefaults.WHEEL_CIRCUMFERENCE_MM
+    ActivityKind.GRAVEL -> ProfileDefaults.GRAVEL_WHEEL_CIRCUMFERENCE_MM
+    ActivityKind.MTB -> ProfileDefaults.MTB_WHEEL_CIRCUMFERENCE_MM
+    ActivityKind.COMMUTE -> ProfileDefaults.COMMUTE_WHEEL_CIRCUMFERENCE_MM
+    ActivityKind.ROAD, ActivityKind.INDOOR, ActivityKind.CUSTOM -> ProfileDefaults.WHEEL_CIRCUMFERENCE_MM
 }
 
 /** MTB: elevation and heart rate first (12-FEATURE-SPECS §4). */

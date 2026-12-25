@@ -18,16 +18,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -71,6 +65,7 @@ import com.ridecomp.ui.component.Badge
 import com.ridecomp.ui.component.BadgeTone
 import com.ridecomp.ui.component.ChartSeries
 import com.ridecomp.ui.component.EmptyState
+import com.ridecomp.ui.component.FutureDatePicker
 import com.ridecomp.ui.component.IconTile
 import com.ridecomp.ui.component.LineStyle
 import com.ridecomp.ui.component.ListCard
@@ -93,7 +88,6 @@ import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import com.ridecomp.ui.util.clockTime
 import java.time.LocalDate
-import java.time.ZoneOffset
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -442,37 +436,16 @@ private fun GoalSheet(current: TrainingGoalType?, onPick: (TrainingGoalType, Lon
         }
     }
     if (isDatePickerOpen) {
-        val todayStartMs = remember { LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = pendingEventDateMs,
-            selectableDates = remember(todayStartMs) {
-                object : SelectableDates {
-                    override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= todayStartMs
-                }
+        FutureDatePicker(
+            initialMs = pendingEventDateMs,
+            confirmLabel = stringResource(R.string.training_goal_save),
+            onPick = {
+                pendingEventDateMs = it
+                isDatePickerOpen = false
+                onPick(TrainingGoalType.EVENT_PREP, it)
             },
+            onDismiss = { isDatePickerOpen = false },
         )
-        DatePickerDialog(
-            onDismissRequest = { isDatePickerOpen = false },
-            shape = RoundedCornerShape(RideCompDimens.cornerRadiusCard),
-            colors = DatePickerDefaults.colors(containerColor = RideCompTheme.colors.surface),
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        pendingEventDateMs = datePickerState.selectedDateMillis
-                        datePickerState.selectedDateMillis?.let { onPick(TrainingGoalType.EVENT_PREP, it) }
-                        isDatePickerOpen = false
-                    },
-                ) { Text(stringResource(R.string.training_goal_save), color = RideCompTheme.colors.accent) }
-            },
-            dismissButton = {
-                TextButton(onClick = { isDatePickerOpen = false }) { Text(stringResource(android.R.string.cancel)) }
-            },
-        ) {
-            DatePicker(
-                state = datePickerState,
-                colors = DatePickerDefaults.colors(containerColor = RideCompTheme.colors.surface),
-            )
-        }
     }
 }
 

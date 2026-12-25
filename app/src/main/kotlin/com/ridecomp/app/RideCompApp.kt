@@ -69,7 +69,8 @@ fun RideCompApp(modifier: Modifier = Modifier, viewModel: AppViewModel = koinVie
     Scaffold(
         modifier = modifier,
         containerColor = RideCompTheme.colors.bg,
-        bottomBar = { if (route !in AppRoutes.FULL_SCREEN) RideCompBottomBar(navController, route) },
+        // Maps and sensors opened from onboarding must lead back to it, not to another tab.
+        bottomBar = { if (done && route !in AppRoutes.FULL_SCREEN) RideCompBottomBar(navController, route) },
     ) { innerPadding ->
         RideCompNavHost(
             navController = navController,

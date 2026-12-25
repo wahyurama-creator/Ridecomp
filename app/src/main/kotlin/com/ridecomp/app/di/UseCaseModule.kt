@@ -201,6 +201,7 @@ import com.ridecomp.core.usecase.SetAppThemeUseCase
 import com.ridecomp.core.usecase.SetAutoUpdateCheckUseCase
 import com.ridecomp.core.usecase.SetMapCacheLimitUseCase
 import com.ridecomp.core.usecase.SetMapMobileDataUseCase
+import com.ridecomp.core.usecase.SetOnboardingGoalUseCase
 import com.ridecomp.core.usecase.SetRiderLevelUseCase
 import com.ridecomp.core.usecase.SetSafetyEnabledUseCase
 import com.ridecomp.core.usecase.SetStravaAutoUploadUseCase
@@ -454,6 +455,7 @@ val useCaseModule = module {
     factory { GetTrainingGoalUseCase(get()) }
     factory { ObserveTrainingGoalUseCase(get()) }
     factory { SetTrainingGoalUseCase(get(), get()) }
+    factory { SetOnboardingGoalUseCase(get(), get(), get(), get(), get()) }
     factory { ObserveTrainingUseCase(get(), get()) }
     factory { LoadWeekZonesUseCase(get(), get(), get(), get(), get(), get()) }
     factory { ExtendTrainingToTodayUseCase(get(), get()) }

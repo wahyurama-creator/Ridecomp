@@ -248,6 +248,11 @@ public object ProfileDefaults {
     /** 700x25c. */
     public const val WHEEL_CIRCUMFERENCE_MM: Int = 2_105
 
+    /** Usual tyres of the other types: 700x40c, 29x2.2 and 700x35c (T10.16). */
+    public const val GRAVEL_WHEEL_CIRCUMFERENCE_MM: Int = 2_200
+    public const val MTB_WHEEL_CIRCUMFERENCE_MM: Int = 2_273
+    public const val COMMUTE_WHEEL_CIRCUMFERENCE_MM: Int = 2_168
+
     /** 20x1.75 (ISO 406), the most common folding bike wheel (D-102). */
     public const val FOLDING_WHEEL_CIRCUMFERENCE_MM: Int = 1_515
     public const val MIN_WEIGHT_KG: Double = 20.0
