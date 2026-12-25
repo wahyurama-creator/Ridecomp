@@ -1,5 +1,6 @@
 package com.ridecomp.core.usecase
 
+import com.ridecomp.core.engine.map.MapBounds
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.route.PolylineSimplifier
 import com.ridecomp.core.engine.route.RoutePoint
@@ -83,7 +84,9 @@ public class ObserveWayBackUseCase(
         private suspend fun search(latDeg: Double, lonDeg: Double, live: LiveRide): WayPath? {
             val progress = live.route ?: return null
             val ready = finder?.takeIf { it.covers(latDeg, lonDeg, progress.distanceFromRouteM) }
-                ?: roads.read(latDeg, lonDeg) { WayBackFinder.load(latDeg, lonDeg, progress.distanceFromRouteM, it) }
+                ?: roads.read(MapBounds(lonDeg, latDeg, lonDeg, latDeg)) {
+                    WayBackFinder.load(latDeg, lonDeg, progress.distanceFromRouteM, it)
+                }
             finder = ready
             return ready?.find(latDeg, lonDeg, route, progress.distanceAlongM)
         }

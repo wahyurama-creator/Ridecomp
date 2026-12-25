@@ -131,46 +131,52 @@ internal fun partNearest(x: Double, y: Double, ax: Double, ay: Double, bx: Doubl
     return if (squared == 0.0) 0.0 else (((x - ax) * dx + (y - ay) * dy) / squared).coerceIn(0.0, 1.0)
 }
 
-/** Pieces by the squares they pass, so only neighbours are compared. */
+/** Pieces by the squares they pass, so only neighbours are compared. Plain arrays: there may be 100,000 pieces. */
 private class PieceGrid(private val pieces: List<RoadPiece>) {
     private val left = pieces.minOfOrNull { min(it.from.x, it.to.x) } ?: 0.0
     private val top = pieces.minOfOrNull { min(it.from.y, it.to.y) } ?: 0.0
-    private val columns = pieces.maxOfOrNull { cell(max(it.from.x, it.to.x) - left) }?.plus(1) ?: 0
-    private val cells = HashMap<Int, MutableList<Int>>()
+    private val width = (pieces.maxOfOrNull { lastCell(it.from.x, it.to.x, left) } ?: 0) + 1
+    private val height = (pieces.maxOfOrNull { lastCell(it.from.y, it.to.y, top) } ?: 0) + 1
 
     private fun cell(offsetM: Double): Int = ((offsetM + 2 * WayBackConfig.JOIN_END_M) / CELL_M).toInt()
 
-    private fun columnsOf(piece: RoadPiece): IntRange = range(piece.from.x - left, piece.to.x - left)
+    private fun firstCell(a: Double, b: Double, origin: Double) = cell(min(a, b) - origin - WayBackConfig.JOIN_END_M)
 
-    private fun rowsOf(piece: RoadPiece): IntRange = range(piece.from.y - top, piece.to.y - top)
+    private fun lastCell(a: Double, b: Double, origin: Double) = cell(max(a, b) - origin + WayBackConfig.JOIN_END_M)
 
-    private fun range(a: Double, b: Double): IntRange =
-        cell(min(a, b) - WayBackConfig.JOIN_END_M)..cell(max(a, b) + WayBackConfig.JOIN_END_M)
+    private inline fun forEachCell(piece: RoadPiece, action: (Int) -> Unit) {
+        val columns = firstCell(piece.from.x, piece.to.x, left)..lastCell(piece.from.x, piece.to.x, left)
+        for (row in firstCell(piece.from.y, piece.to.y, top)..lastCell(piece.from.y, piece.to.y, top)) {
+            for (column in columns) action(row * width + column)
+        }
+    }
 
     /** Every pair that shares a square, once. */
     fun forEachPair(action: (Int, Int) -> Unit) {
-        val width = columns + 1
-        pieces.forEachIndexed { i, piece ->
-            for (row in rowsOf(piece)) {
-                for (column in columnsOf(piece)) cells.getOrPut(row * width + column) { mutableListOf() } += i
-            }
-        }
-        cells.forEach { (cell, inside) ->
-            if (inside.size <= WayBackConfig.MAX_PIECES_PER_SQUARE) {
-                forEachPairOf(inside) { i, j -> if (firstShared(i, j, width) == cell) action(i, j) }
+        // The pieces of square c are inside[starts[c]] until inside[starts[c + 1]].
+        val starts = IntArray(width * height + 1)
+        pieces.forEach { piece -> forEachCell(piece) { starts[it + 1]++ } }
+        for (cell in 1..starts.lastIndex) starts[cell] += starts[cell - 1]
+        val inside = IntArray(starts.last())
+        val next = starts.copyOf()
+        pieces.forEachIndexed { i, piece -> forEachCell(piece) { inside[next[it]++] = i } }
+        for (cell in 0 until width * height) {
+            if (starts[cell + 1] - starts[cell] > WayBackConfig.MAX_PIECES_PER_SQUARE) continue
+            for (a in starts[cell] until starts[cell + 1]) {
+                pairsOf(inside, a, starts[cell + 1], cell, action)
             }
         }
     }
 
-    private inline fun forEachPairOf(items: List<Int>, action: (Int, Int) -> Unit) {
-        for (a in items.indices) {
-            for (b in a + 1 until items.size) action(items[a], items[b])
+    private inline fun pairsOf(inside: IntArray, a: Int, end: Int, cell: Int, action: (Int, Int) -> Unit) {
+        for (b in a + 1 until end) {
+            if (firstShared(pieces[inside[a]], pieces[inside[b]]) == cell) action(inside[a], inside[b])
         }
     }
 
-    private fun firstShared(i: Int, j: Int, width: Int): Int =
-        max(rowsOf(pieces[i]).first, rowsOf(pieces[j]).first) * width +
-            max(columnsOf(pieces[i]).first, columnsOf(pieces[j]).first)
+    private fun firstShared(a: RoadPiece, b: RoadPiece): Int =
+        max(firstCell(a.from.y, a.to.y, top), firstCell(b.from.y, b.to.y, top)) * width +
+            max(firstCell(a.from.x, a.to.x, left), firstCell(b.from.x, b.to.x, left))
 
     private companion object {
         const val CELL_M = 30.0

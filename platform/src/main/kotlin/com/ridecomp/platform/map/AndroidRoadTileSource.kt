@@ -1,6 +1,6 @@
 package com.ridecomp.platform.map
 
-import com.ridecomp.core.engine.map.covering
+import com.ridecomp.core.engine.map.MapBounds
 import com.ridecomp.core.engine.wayback.FileBytes
 import com.ridecomp.core.engine.wayback.PmTilesReader
 import com.ridecomp.core.engine.wayback.RoadTiles
@@ -19,8 +19,8 @@ class AndroidRoadTileSource(
     private val dispatchers: DispatcherProvider,
     private val logger: Logger,
 ) : RoadTileSource {
-    override suspend fun <T : Any> read(latDeg: Double, lonDeg: Double, use: (RoadTiles) -> T?): T? {
-        val covering = maps.observeAll().first().covering(latDeg, lonDeg)
+    override suspend fun <T : Any> read(bounds: MapBounds, use: (RoadTiles) -> T?): T? {
+        val covering = maps.observeAll().first().filter { it.info.bounds.touches(bounds) }
         if (covering.isEmpty()) return null
         return withContext(dispatchers.io) {
             val files = mutableListOf<RandomAccessFile>()

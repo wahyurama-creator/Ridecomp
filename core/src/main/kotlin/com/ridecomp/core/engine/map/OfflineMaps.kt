@@ -5,6 +5,8 @@ import com.ridecomp.core.util.asFailure
 import com.ridecomp.core.util.asSuccess
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.max
+import kotlin.math.min
 
 /** Offline map limits (T3.4, 04-INTEGRATIONS §D, D-64). */
 public object OfflineMapConfig {
@@ -43,6 +45,19 @@ private const val BYTES_PER_MB = 1_000_000L
 /** Geographic box in degrees. */
 public data class MapBounds(val minLon: Double, val minLat: Double, val maxLon: Double, val maxLat: Double) {
     public fun contains(latDeg: Double, lonDeg: Double): Boolean = latDeg in minLat..maxLat && lonDeg in minLon..maxLon
+
+    public fun touches(other: MapBounds): Boolean =
+        minLat <= other.maxLat && maxLat >= other.minLat && minLon <= other.maxLon && maxLon >= other.minLon
+
+    public companion object {
+        /** The box around two positions. */
+        public fun around(a: TrailPoint, b: TrailPoint): MapBounds = MapBounds(
+            minLon = min(a.lonDeg, b.lonDeg),
+            minLat = min(a.latDeg, b.latDeg),
+            maxLon = max(a.lonDeg, b.lonDeg),
+            maxLat = max(a.latDeg, b.latDeg),
+        )
+    }
 }
 
 /** What the PMTiles header says about a region file. */
