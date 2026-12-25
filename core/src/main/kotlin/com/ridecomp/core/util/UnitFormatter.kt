@@ -36,6 +36,18 @@ public class UnitFormatter(private val unitSystem: UnitSystem, private val local
         String.format(locale, TWO_DECIMALS, it / if (isMetric) Units.METERS_PER_KM else Units.METERS_PER_MILE)
     } ?: NO_VALUE
 
+    /** A total over many rides: whole from 100 km/mi ("1,284"), one decimal below ("4.2"). */
+    public fun totalDistance(distanceM: Double): String {
+        val value = distanceM / if (isMetric) Units.METERS_PER_KM else Units.METERS_PER_MILE
+        return if (value < WHOLE_TOTAL_FROM) decimal(value) else grouped(value)
+    }
+
+    /** Climbing over many rides in whole m/ft ("9,840"). */
+    public fun totalElevation(ascentM: Double): String =
+        grouped(if (isMetric) ascentM else ascentM / Units.METERS_PER_FOOT)
+
+    private fun grouped(value: Double): String = NumberFormat.getIntegerInstance(locale).format(value.roundToInt())
+
     /** A planned distance to the metre, without trailing zeros ("0.125", "1"): what was typed is what shows. */
     public fun plannedDistance(distanceM: Double): String = NumberFormat.getNumberInstance(locale).apply {
         maximumFractionDigits = PLANNED_DECIMALS
@@ -106,6 +118,7 @@ public class UnitFormatter(private val unitSystem: UnitSystem, private val local
         private const val ONE_DECIMAL = "%.1f"
         private const val TWO_DECIMALS = "%.2f"
         private const val PLANNED_DECIMALS = 3
+        private const val WHOLE_TOTAL_FROM = 100
         private const val HOURS_FORMAT = "%d:%02d:%02d"
         private const val MINUTES_FORMAT = "%d:%02d"
         private const val EPSILON = 0.05
