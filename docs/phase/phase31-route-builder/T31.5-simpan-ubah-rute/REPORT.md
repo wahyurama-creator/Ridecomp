@@ -1,6 +1,6 @@
 ---
 Phase: phase31-route-builder
-Status: review
+Status: done
 Depends on: T31.2, T31.3, T31.4
 Related: D-228, D-266, D-268
 ---
@@ -9,7 +9,7 @@ Related: D-228, D-266, D-268
 
 **Tanggal:** 2026-12-25
 **Branch:** `feature/T31.5-simpan-rute`
-**Status:** Menunggu diterima pemilik
+**Status:** Diterima pemilik 2026-12-25
 
 ## 1. Ringkasan
 Rute buatan sendiri bisa diberi nama lalu disimpan, atau langsung dibagikan sebagai GPX. Rute yang sudah disimpan bisa dibuka lagi titik-titiknya lewat tombol "Ubah rute" dan disimpan di tempat yang sama. Daftar rute sekarang ringkas: bentuk garis, nama, jarak, nanjak, dan asal rute.
