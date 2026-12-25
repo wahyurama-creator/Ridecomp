@@ -9,7 +9,7 @@ Related: T16.6 (layar Latihan baru akan menggantikan isi tab "Latihan" yang seme
 
 **Tanggal:** 2026-12-10 (perbaikan tampilan FAB: 2026-12-10, branch `fix/T16.5-bottomnav-fab-alignment`)
 **Branch:** `feature/T16.5-bottomnav-redesign`
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 BottomNav diubah dari 5 tab rata jadi `[Riwayat] [Latihan]  ⬤RIDE  [Rute] [Setelan]`: tombol **Ride** sekarang FAB bulat warna accent yang naik di atas bar (bukan tab biasa), **Sensor** dikeluarkan permanen dari BottomNav (tetap ada fiturnya, diakses dari kartu Home dan dari layar persiapan ride/PreRide sebelum GPS waiting), dan tab baru **Latihan** ditambahkan (sementara reuse layar `TrainingRoute` yang sama dipakai sub-tab Riwayat, sampai T16.6 membuat layar barunya). SegmentedTabs Riwayat tetap punya tab "Latihan" untuk sementara (dihapus di T16.6 sesuai checklist fase).

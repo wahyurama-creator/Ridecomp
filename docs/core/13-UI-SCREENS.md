@@ -105,9 +105,10 @@ Tur 3 layar → #1 Izin → #2 Tentang kamu → Sepeda → Tujuan → #22 Siap g
  ├─ Sensor (kartu status) → #4
  └─ BottomNav (T16.5: Ride jadi FAB tengah, Sensor bukan tab)
      ├─ Riwayat → #11 (Aktivitas) / #28 (kosong) ─ item → #23 Detail aktivitas
-     │            tab Rekor → #20 ; tab Segmen → daftar segmen ; tab Latihan (sementara, sampai T16.6)
-     ├─ Latihan → #20 (sementara reuse grafik Fitness/Kelelahan/Form, sampai T16.6 gantikan total)
-     ├─ Rute → daftar rute → #12
+     │            tab Rekor → #20 ; tab Segmen → daftar segmen
+     ├─ Latihan → #20 + target hari ini, tujuan, rencana, workout
+     ├─ Rute → daftar rute → #12 → Ubah rute
+     │        └─ Buat rute → Simpan rute
      └─ Setelan → #13 → Profil aktivitas → #24 Editor halaman data
                        → Keselamatan → #19 · Peta offline → #26 · Backup → #27
                        → "HP saya mematikan app" → panduan per merek
@@ -267,6 +268,22 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 - **Catatan:** semua layar harus punya varian terang dengan token yang sama (`02-DESIGN.md` §4.1).
 
 ---
+
+### Layar tanpa nomor desain (ditambah sejak Fase 16)
+
+Desain canvas awal tidak memuat layar ini. Acuannya mockup dan laporan task masing-masing.
+
+| Layar | Asal | Acuan |
+|---|---|---|
+| Onboarding baru | T10.16 | [Report](../phase/phase10-beta-release/T10.16-onboarding-baru/REPORT.md) |
+| Kartu latihan & peta di Home | T16.12 | [Report](../phase/phase16-training-coach/T16.12-kartu-homepage/REPORT.md) |
+| Peta interaktif rute/ride | Fase 19 | [PHASE-PLAN](../phase/phase19-map-detail/PHASE-PLAN.md) |
+| Year in Ride | T22.5 | [Report](../phase/phase22-post-ride/T22.5-redesign-year-in-ride/REPORT.md) |
+| Daftar & editor workout, panduan live, hasil workout | Fase 23 | [PHASE-PLAN](../phase/phase23-structured-workout/PHASE-PLAN.md) |
+| Peta semua ride | T27.1 | [Report](../phase/phase27-advanced-maps/T27.1-peta-semua-ride/REPORT.md) |
+| Detail ride (menggantikan #23) | T27.5 | [Report](../phase/phase27-advanced-maps/T27.5-redesain-detail-ride/REPORT.md) |
+| Ghost & bandingkan ride | Fase 29 | [PHASE-PLAN](../phase/phase29-advanced-analysis/PHASE-PLAN.md) |
+| Buat rute, simpan rute, daftar rute ringkas | T31.3–T31.5 | [PHASE-PLAN](../phase/phase31-route-builder/PHASE-PLAN.md) |
 
 ## 5. Catatan ketidaksesuaian & hal yang belum digambar
 

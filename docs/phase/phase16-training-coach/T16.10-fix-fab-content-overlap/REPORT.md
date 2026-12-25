@@ -9,7 +9,7 @@ Related: T16.5-bottomnav-redesign/BUGS.md (BUG-fab-content-overlap, BUG-fab-caps
 
 **Tanggal:** 2026-12-10
 **Branch:** `feature/T16.10-fix-fab-content-overlap`
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 Dimulai dari uji manual sebagai user awam (setelah T16.9 mulai dikerjakan) yang menemukan bug konten ketutup FAB "Ride" (BottomNav, T16.5); berakhir dengan FAB didesain ulang total setelah pemilik melihat hasil perbaikan di device dan memberi arahan langsung. Tiga langkah berurutan (D-166, D-167, D-168), hasil akhir yang dipakai hanya D-168 (dua langkah sebelumnya superseded — tetap didokumentasikan di `T16.5-bottomnav-redesign/BUGS.md` untuk jejak keputusan):

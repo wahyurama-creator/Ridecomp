@@ -35,7 +35,7 @@ Kerjakan **berurutan**. **Setiap task** mengikuti alur di `10-FEATURE-CHECKLIST.
 | 30 | Backup otomatis Google Drive | Backup terenkripsi (pola sama Fase 2) otomatis terjadwal ke Google Drive pengguna (`phase/phase30-gdrive-backup/PHASE-PLAN.md`) | ⬜ Belum mulai (0/?) | [plan](../phase/phase30-gdrive-backup/PHASE-PLAN.md) · [status](../phase/phase30-gdrive-backup/STATUS.md) |
 | 31 | Buat rute sendiri | Ketuk peta offline untuk membuat rute yang mengikuti jalan, edit titik, grafik tanjakan, simpan, bagikan GPX (`phase/phase31-route-builder/PHASE-PLAN.md`) | ✅ Selesai (6/6) | [plan](../phase/phase31-route-builder/PHASE-PLAN.md) · [status](../phase/phase31-route-builder/STATUS.md) |
 
-Spesifikasi detail fitur tambahan: `12-FEATURE-SPECS.md`. Fase 23–30 baru berupa kerangka (judul + lingkup); rencana detail per task ditulis saat fase itu dimulai (tahap ① `10-FEATURE-CHECKLIST.md`), termasuk evaluasi dependency baru yang mungkin dibutuhkan (mis. geocoding/weather provider untuk Fase 26, data DEM untuk Fase 27) — wajib persetujuan pemilik sebelum ditambahkan (DEP-02).
+Spesifikasi detail fitur tambahan: `12-FEATURE-SPECS.md`. Fase 6, 25, dan 30 baru berupa kerangka (judul + lingkup); rencana detail per task ditulis saat fase itu dimulai (tahap ① `10-FEATURE-CHECKLIST.md`), termasuk evaluasi dependency baru yang mungkin dibutuhkan (mis. geocoding/weather provider untuk Fase 26, data DEM untuk Fase 27) — wajib persetujuan pemilik sebelum ditambahkan (DEP-02).
 
 **Status fase:** ✅ selesai · 🟡 berjalan · ⬜ belum mulai (angka = task selesai/total; perbarui saat mencentang).
 

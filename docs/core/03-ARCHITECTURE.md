@@ -46,7 +46,7 @@ WAKE_LOCK
 REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
 VIBRATE
 SEND_SMS                               (hanya bila deteksi insiden diaktifkan; diminta saat itu)
-INTERNET                               (peta & Strava)
+INTERNET, ACCESS_NETWORK_STATE         (peta, unduhan paket peta/ketinggian, Strava, cuaca, cek pembaruan)
 ```
 Catatan: lokasi cukup "saat app digunakan" karena foreground service dimulai saat app terbuka. Tidak perlu `ACCESS_BACKGROUND_LOCATION`. Verifikasi ini saat implementasi. Android 8–11: perhatikan BLE scan memerlukan izin lokasi aktif.
 
@@ -70,6 +70,13 @@ Proyek mengikuti **Clean Architecture** (aturan lengkap: `08-CODING-RULES.md` §
    │   ├─ route/     # ClimbDetector, TurnDetector, ClimbTracker, TurnAnnouncer
    │   ├─ training/  # BestEffortCalculator, SegmentMatcher, LiveSegmentTracker, TrainingLoadCalculator
    │   ├─ share/     # ShareCardLayout (model tata letak murni; render di :platform)
+   │   ├─ map/       # paket peta & ketinggian per provinsi, cakupan peta (MapPacks)
+   │   ├─ elevation/ # data ketinggian `.rcel`, hitung tanjakan, profil rute
+   │   ├─ wayback/   # jaringan jalan dari peta offline, jalur balik ke rute (D-261)
+   │   ├─ planner/   # buat rute: titik, pencari jalan, urungkan, rute tersimpan (D-266)
+   │   ├─ ghost/     # lawan ride lama, bandingkan dua ride
+   │   ├─ weather/   # ramalan & peringatan hujan
+   │   ├─ sun/       # matahari terbit & terbenam
    │   └─ export/    # FitWriter, GpxWriter (interface + implementasi Kotlin murni bila dipilih)
    └─ util/          # satuan, ring buffer, format
 :data            ← DATA. Android library: Room DB, DAO, entity Room, RepositoryImpl, mapper, DataStore
@@ -87,7 +94,6 @@ Proyek mengikuti **Clean Architecture** (aturan lengkap: `08-CODING-RULES.md` §
 :feature-routes  ← Compose: rute, peta, offline maps
 :feature-settings← Compose: profil, profil aktivitas, editor halaman data, keselamatan, pengaturan
 :feature-training← Compose: rekor, segmen, tren latihan, editor kartu share
-:feature-strava  ← Fase 5, opsional, terisolasi (hanya lewat interface ActivityUploader)
 :app             ← Application, navigasi, tema, DI root, i18n (values/ & values-in/)
 ```
 
@@ -170,7 +176,7 @@ Setiap transisi dicatat sebagai event (untuk FIT timer start/stop).
 
 ## 8. Modul Strava (Fase 5, opsional)
 
-`:feature-strava` hanya diakses lewat interface `ActivityUploader` yang didefinisikan di `:core`. Jika modul tidak dipakai, app tetap utuh. Disembunyikan di Pengaturan sampai diaktifkan pengguna.
+Tidak ada modul terpisah: klien HTTP dan penyimpanan token ada di `:platform` (paket `strava`), layarnya di `:feature-settings`, dan keduanya hanya diakses lewat interface di `:core`. Disembunyikan di Pengaturan sampai diaktifkan pengguna.
 
 ## 9. Jalur ke iOS (fase lanjut)
 

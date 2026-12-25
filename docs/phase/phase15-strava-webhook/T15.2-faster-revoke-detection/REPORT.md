@@ -9,7 +9,7 @@ Related: -
 
 **Tanggal:** 2026-12-09
 **Branch:** `feature/T15.2-faster-revoke-detection`
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 Saat app dibuka dan status Strava sudah `Connected`, sekali per sesi app, token yang tersimpan dipaksa refresh (bukan menunggu hampir kedaluwarsa). Bila Strava sudah menolak (revoke dari sisi pengguna), token lokal langsung dihapus seperti alur refresh biasa — jeda antara revoke dan app menyadarinya turun dari "sampai token hampir kedaluwarsa + app dibuka" (~6 jam) menjadi "app berikutnya dibuka". Tidak ada perilaku baru yang terlihat pengguna selain status Strava yang lebih cepat berubah ke "Not Connected" setelah revoke.

@@ -9,7 +9,7 @@ Related: T21.3 (pengingat lampu, memakai jam sunset dari task ini)
 
 **Tanggal:** 2026-12-21
 **Branch:** `feature/T21.2-eta-sunset`
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 Dua field data baru di kategori "Navigasi" pada editor halaman data: **Jam tiba** (ARRIVAL_ETA — jam

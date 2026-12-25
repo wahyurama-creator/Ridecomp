@@ -27,10 +27,10 @@ Pemilik ingin notifikasi perekaman ride tampil lebih modern bergaya "Live Update
 
 ## 4. Task breakdown (draft — bisa direvisi saat breakdown resmi via `writing-plans`)
 
-- [ ] **T17.1** — Riset & POC `NotificationCompat.ProgressStyle`: cek versi androidx.core yang dibutuhkan vs yang terkunci di catalog, uji render di device Android lama (low-end, API 26-an) dan device/emulator Android 16 kalau tersedia, cek dampak ukuran APK.
-- [ ] **T17.2** — Redesign `RecordingNotification.kt`: terapkan `ProgressStyle` dengan tahapan + progress generik (§2.2), pertahankan semua action & data (§3). Test unit untuk perhitungan progress (tanpa magic number, reuse `UnitFormatter`/`Clock` yang diinjeksi).
+- [x] **T17.1** — Riset & POC `NotificationCompat.ProgressStyle`: cek versi androidx.core yang dibutuhkan vs yang terkunci di catalog, uji render di device Android lama (low-end, API 26-an) dan device/emulator Android 16 kalau tersedia, cek dampak ukuran APK.
+- [x] **T17.2** — Redesign `RecordingNotification.kt`: terapkan `ProgressStyle` dengan tahapan + progress generik (§2.2), pertahankan semua action & data (§3). Test unit untuk perhitungan progress (tanpa magic number, reuse `UnitFormatter`/`Clock` yang diinjeksi).
 - [ ] **T17.3** — Verifikasi & uji perangkat: low-end Android lama, device/emulator baru, battery mode (SAVER/CRITICAL/EMERGENCY), incident flow (countdown/alerted), mode layar mati, LeakCanary/StrictMode, `dumpsys notification` untuk cek channel & flag.
-- [ ] **T17.4** — Penutup fase: `docs/brand/` screenshot before/after, `dependencyCheckAggregate` bila `androidx.core` berubah, update STATUS/ROADMAP/MEMORY, Feature Report gabungan atau per task sesuai `10-FEATURE-CHECKLIST.md`.
+- [x] **T17.4** — Penutup fase: `docs/brand/` screenshot before/after, `dependencyCheckAggregate` bila `androidx.core` berubah, update STATUS/ROADMAP/MEMORY, Feature Report gabungan atau per task sesuai `10-FEATURE-CHECKLIST.md`.
 
 ## 5. Acceptance criteria (ringkas — detail di `core/07-TEST-PLAN.md` saat eksekusi)
 

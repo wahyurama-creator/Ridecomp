@@ -9,7 +9,7 @@ Related: T16.8 (pengingat akan reuse goal/profil aktif yang sama)
 
 **Tanggal:** 2026-12-10
 **Branch:** `feature/T16.7-home-training-card`
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 Home (`feature-ride`) menampilkan kartu "Latihan hari ini" antara status tiles dan tombol MULAI RIDE: jenis hari + durasi target + alasan singkat + link "Lihat detail" yang membuka tab Latihan. Tanpa objektif latihan aktif, kartu diganti ajakan "Atur tujuan latihanmu" (juga membuka tab Latihan). Kartu ini **menggantikan total** `PlanSessionCard` (`ActivePlan`/T7.4b) di Home sesuai keputusan pemilik — satu sumber rekomendasi harian di Home, bukan dua kartu rencana yang tumpang tindih; fitur plan terstruktur T7.4 sendiri tidak dihapus (masih dipakai di PreRide dan layar Latihan).

@@ -9,7 +9,7 @@ Related: T2.13
 
 **Tanggal:** 2026-11-13
 **Branch:** satu branch per task, semua di-merge ke `main`. Ada 1 branch perbaikan: `fix/core-coverage-config-tests`.
-**Status:** Menunggu review pemilik. **Uji perangkat & lapangan belum dilakukan** (D-05).
+**Status:** Selesai. **Uji perangkat & lapangan belum dilakukan** (D-05).
 
 ## 1. Ringkasan
 RideComp kini bisa merekam ride GPS dari awal sampai akhir:

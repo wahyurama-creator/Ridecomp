@@ -1,6 +1,6 @@
 ---
 Phase: phase21-ride-assist
-Status: in-progress
+Status: done
 Depends on: -
 Related: T21.0 (mockup Fase 21)
 ---
@@ -9,7 +9,7 @@ Related: T21.0 (mockup Fase 21)
 
 **Tanggal:** 2026-12-21
 **Branch:** `feature/T21.1-alert-makan-minum`
-**Status:** Menunggu review pemilik (UI sudah diuji di perangkat fisik)
+**Status:** Selesai (UI sudah diuji di perangkat fisik)
 
 ## 1. Ringkasan
 Alert makan/minum berbasis **waktu** sudah ada sebelumnya di kode (`ReminderScheduler`, setelan

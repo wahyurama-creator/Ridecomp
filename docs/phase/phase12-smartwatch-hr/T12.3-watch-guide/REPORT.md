@@ -9,7 +9,7 @@ Related: T12.5b
 
 **Tanggal:** 2026-11-21
 **Branch:** `feature/T12.3-watch-guide`
-**Status:** Menunggu review pemilik (lewat Pull Request)
+**Status:** Selesai (lewat Pull Request)
 
 ## 1. Ringkasan
 Sensor yang namanya menunjukkan jam tangan atau gelang (mis. `HUAWEI WATCH HR-E57`, `Aolon GTR3`) kini tampil dengan **ikon jam** dan label **"Jam tangan · Detak jantung"**, baik di sensor tersimpan maupun hasil pindai. Bantuan punya topik baru **"Detak jantung dari jam tangan"**: cara menyalakan broadcast HR untuk Garmin, Polar, COROS, Suunto, Amazfit/Zepp, Xiaomi Smart Band, dan Huawei, serta catatan bahwa jam tanpa fitur ini (mis. Aolon/GloryFit) belum bisa dipakai. Pesan "Tidak ada sensor baru" dan "… tidak membagikan detak jantung" punya tautan **"Pakai jam tangan? Cara berbagi detak jantung"** ke topik itu.

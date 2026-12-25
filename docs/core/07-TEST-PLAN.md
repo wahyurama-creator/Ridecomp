@@ -109,6 +109,7 @@
 - **Fase 3:** tes route tracker, tanjakan & belokan lulus; S2, S3 lulus; L7, L8, L18 lulus.
 - **Fase 4:** tes best efforts, segmen, beban latihan, kartu share lulus; L19, S12 lulus.
 - **Fase 5:** upload otomatis + antrian offline berhasil 3x berturut-turut; S8, S9 lulus.
+- **Fase 7 ke atas:** kriteria ada di `PHASE-PLAN.md` fase masing-masing. Sebelum rilis: Phase Gate (`10-FEATURE-CHECKLIST.md`) dan uji upgrade dari rilis terakhir dengan data.
 - **Rilis MVP (akhir Fase 2):** L1–L6, L9–L17, L20, R1, R2, S1–S7, S10, S11, S13 lulus di HP low-end.
 
 ## 6. Pencatatan hasil uji lapangan

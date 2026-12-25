@@ -4,6 +4,8 @@ Semua nilai disimpan dalam satuan SI. Waktu disimpan sebagai epoch milidetik UTC
 
 ## 1. Skema database (Room / SQLite)
 
+Versi sekarang: **v18**. Skema lengkap per versi ada di `data/schemas/`. Kolom yang murni internal (`analysis_version`, `lap_index`, kotak batas segmen, `notified_due`) hanya tercatat di sana.
+
 ### `profile` (1 baris)
 | Kolom | Tipe | Keterangan |
 |---|---|---|
@@ -102,6 +104,9 @@ Tanpa perubahan tabel: migrasi 9→10 hanya menambah baris profil bawaan `FOLDIN
 
 ### `bike_components` (skema v9, T7.3, D-93)
 `id, bike_id (FK bikes, CASCADE), type (chain|tires|brake_pads|cassette|service|other), name, installed_at, initial_distance_m, limit_m?`. Jarak komponen = `initial_distance_m` + jumlah `distance_m` ride `finished` dengan `activities.bike_id` = sepedanya dan `started_at >= installed_at` (dihitung di SQL, tidak disimpan; menghapus ride ikut mengurangi). "Baru diganti" = `installed_at` sekarang, `initial_distance_m` 0. `activities.bike_id` (v9, tanpa FK, berindeks) = sepeda ride; ride sebelum v9 diberi sepeda pertama. `activities.workout_json` (v15, nullable) = salinan workout yang diikuti ride itu (nama + step, JSON berversi); lap ke-n = step ke-n (D-207, D-209). `activities.ghost_activity_id` (v16, nullable, tanpa FK) = ride lama yang dilawan sebagai ghost (T29.1a); ride itu boleh sudah dihapus. `activities.route_moving_ms` (v16, nullable) = waktu bergerak di rute yang diikuti; NULL = belum dihitung, negatif = rute tidak ditempuh penuh (D-228). `activities.gps_ascent_m`, `activities.gps_descent_m` (v17, nullable) = tanjakan dan penurunan asli dari GPS; terisi hanya setelah `ascent_m`/`descent_m` diganti angka dari data ketinggian (T27.3c, D-252).
+
+### `workouts` (skema v14, T23.2a)
+`id, name, items_json, updated_at_ms`. Workout terstruktur milik pengguna; langkahnya disimpan sebagai JSON (`WorkoutsJson`). Bawaan aplikasi tidak disimpan di sini.
 
 ### `training_goals` (skema v11, T16.1)
 `id, activity_profile_id (FK activity_profiles, CASCADE, unique)`, `goal (endurance|performance|weight_loss|event_prep), event_date? (epoch ms, hanya event_prep), updated_at`. Satu baris per profil aktivitas (index unik); mengganti objektif menimpa baris, bukan riwayat baris baru. Profil tanpa baris sendiri memakai baris dengan `updated_at` terbaru (T10.17, D-269).

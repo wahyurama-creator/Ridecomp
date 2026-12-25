@@ -9,7 +9,7 @@ Related: D-165
 
 **Tanggal:** 2026-12-10
 **Branch:** `feature/T16.8-pengingat-harian`
-**Status:** Menunggu review pemilik
+**Status:** Selesai
 
 ## 1. Ringkasan
 Toggle opt-in (default mati) + pemilih jam di layar Latihan. Saat dinyalakan, alarm lokal dijadwalkan

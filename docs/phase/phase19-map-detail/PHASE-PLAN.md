@@ -33,7 +33,7 @@ Kartu peta di Rute & Riwayat saat ini hanya snapshot statis (bitmap off-screen, 
 - [x] **T19.1** — Riset style/tile 3D building + opsi `line-gradient` MapLibre versi terkunci; lapor pilihan & dampak (biaya, lisensi, ukuran APK) ke pemilik sebelum lanjut.
 - [x] **T19.2** — Halaman `RouteMapDetailScreen` + navigasi dari kartu Rute & Riwayat, kontrol dasar (recenter, zoom, toggle 2D/3D).
 - [x] **T19.3** — Marker custom + garis rute gradient kecepatan + layer 3D (kalau T19.1 menemukan opsi yang layak).
-- [ ] **T19.4** — Verifikasi & uji perangkat (low-end, LeakCanary/StrictMode, lifecycle MapView, 320 dp, light/dark theme) + Feature Report + penutup fase.
+- [x] **T19.4** — Verifikasi & uji perangkat (low-end, LeakCanary/StrictMode, lifecycle MapView, 320 dp, light/dark theme) + Feature Report + penutup fase.
 
 ## 6. Acceptance criteria (ringkas)
 
