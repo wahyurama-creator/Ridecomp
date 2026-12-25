@@ -231,10 +231,12 @@
     <!-- Lisensi open source (D-65). -->
     <string name="settings_licenses">Lisensi open source</string>
     <string name="licenses_title">Lisensi open source</string>
-    <string name="licenses_intro">RideComp dibangun dengan proyek open source dan data peta berikut. Ketuk untuk membaca lisensinya.</string>
+    <string name="licenses_intro">RideComp dibangun dengan proyek open source dan data terbuka berikut. Ketuk untuk membaca lisensinya.</string>
     <string name="licenses_maplibre_components">Komponen bawaan MapLibre Native</string>
-    <string name="licenses_apache_libraries">AndroidX, Jetpack Compose, Room, Kotlin, kotlinx, Koin, MapLibre Java, OkHttp, Okio, Gson, Timber</string>
+    <string name="licenses_apache_libraries">AndroidX, Jetpack Compose, Room, Kotlin, kotlinx, Koin, MapLibre Java, OkHttp, Okio, Gson, Timber, Stately, JSpecify</string>
     <string name="licenses_openstreetmap">Data peta OpenStreetMap</string>
+    <string name="licenses_copernicus">Data tanjakan Copernicus</string>
+    <string name="licenses_open_meteo">Data cuaca Open-Meteo</string>
     <string name="licenses_various">BSD, MIT, Boost, FreeType, dan lainnya</string>
     <!-- Topik bantuan (Fase 4G, TG.2) -->
     <string name="guide_first_ride_title">Ride pertamamu</string>

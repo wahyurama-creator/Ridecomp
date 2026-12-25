@@ -1,37 +1,65 @@
-# RideComp
+<p align="center">
+  <img src="docs/brand/RideComp-banner.webp" alt="RideComp: your Android phone, now a bike computer. Ride data, map and route screens." width="100%">
+</p>
 
-<img src="docs/brand/RideComp-icon-1024.png" alt="RideComp" width="96" align="right">
-
-**RideComp turns an affordable Android phone into a bike computer, like a Garmin.** It records rides with GPS, reads Bluetooth sensors, guides you along routes you draw or import and makes FIT files ready for Strava. It is built for low-end phones (2–3 GB RAM), saves battery and works without internet.
-
-> 🇮🇩 **Bahasa Indonesia** — RideComp mengubah HP Android murah menjadi *cycling computer*. Aplikasi tersedia dalam Bahasa Indonesia dan English. Panduan singkat berbahasa Indonesia ada di bagian [Panduan singkat (ID)](#panduan-singkat-id).
-
-Distributed as an APK on [GitHub Releases](../../releases) (not on the Play Store yet).
-
-[![Latest release](https://img.shields.io/github/v/release/wahyurama-creator/Ridecomp?include_prereleases&label=release)](../../releases)
-[![Downloads](https://img.shields.io/github/downloads/wahyurama-creator/Ridecomp/total.svg?label=downloads)](../../releases)
-[![License](https://img.shields.io/github/license/wahyurama-creator/Ridecomp)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white)](#installation-apk)
-[![Stars](https://img.shields.io/github/stars/wahyurama-creator/Ridecomp?style=social)](../../stargazers)
+<h1 align="center">RideComp</h1>
 
 <p align="center">
-  <img src="docs/brand/RideComp-poster.png" alt="RideComp poster: the ride screen with speed, distance, time, heart rate and power, and six feature cards" width="540">
+  <b>Turns an affordable Android phone into a bike computer, like a Garmin.</b><br>
+  Records rides with GPS, reads Bluetooth sensors, guides you along routes you draw or import, and makes FIT files ready for Strava.<br>
+  Built for phones with 2–3 GB RAM. Saves battery and works without internet.
 </p>
+
+<p align="center">
+  <a href="../../releases"><img src="https://img.shields.io/github/v/release/wahyurama-creator/Ridecomp?include_prereleases&filter=v*&label=release" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/wahyurama-creator/Ridecomp" alt="License"></a>
+  <a href="#installation-apk"><img src="https://img.shields.io/badge/platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white" alt="Platform"></a>
+  <a href="../../stargazers"><img src="https://img.shields.io/github/stars/wahyurama-creator/Ridecomp?style=social" alt="Stars"></a>
+</p>
+
+<p align="center">
+  <a href="../../releases"><b>⬇️ Download APK</b></a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#using-ridecomp">How to use</a> ·
+  <a href="#building-from-source">Build</a> ·
+  <a href="#panduan-singkat-id">🇮🇩 Panduan Indonesia</a>
+</p>
+
+> [!NOTE]
+> RideComp is in beta and is distributed as an APK on [GitHub Releases](../../releases), not on the Play Store yet. The app is available in Indonesian and English.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/brand/screens/ride-data.webp" alt="Ride screen with speed, distance, time and estimated power" width="240"><br><b>Ride</b><br>Big numbers, with the fields you choose</td>
+    <td align="center" width="33%"><img src="docs/brand/screens/ride-map.webp" alt="Map page with the route and the ghost of an earlier ride" width="240"><br><b>Navigate</b><br>Follow a route and race an earlier ride</td>
+    <td align="center" width="33%"><img src="docs/brand/screens/create-route.webp" alt="Route drawn on the map with a climb chart coloured by grade" width="240"><br><b>Draw a route</b><br>See the climbs before you go</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/brand/screens/ride-ghost.webp" alt="Ghost page: 33 seconds ahead of an earlier ride" width="240"><br><b>Ghost</b><br>Know if you are faster than last time</td>
+    <td align="center"><img src="docs/brand/screens/ride-detail.webp" alt="Ride detail with map, distance, time and speed chart" width="240"><br><b>Analyse</b><br>Speed, climbing, heart rate and laps</td>
+    <td align="center"><img src="docs/brand/screens/year-in-ride.webp" alt="Year in Ride with distance per month" width="240"><br><b>Year in Ride</b><br>Your whole year on one screen</td>
+  </tr>
+</table>
+
+<sub>Screens show sample data.</sub>
 
 ## Features
 
 | | |
 |---|---|
-| **Ride recording** | GPS keeps recording with the screen off. Auto-pause, laps, and recovery after the phone kills the app. |
-| **Bluetooth sensors** | Heart rate, speed/cadence, power meter and **smart trainer (FTMS, ERG mode)**. |
-| **Data pages** | Customisable data fields, activity profiles, **saved bikes** with component wear reminders. |
-| **Navigation** | **Draw your own route** on the map or import a GPX file. Turn and climb guidance, a way back when you leave the route, and **back to start**. |
-| **Maps** | Online map (OpenFreeMap), **offline maps and climb data for all 38 Indonesian provinces**, and a map of every ride you made. |
-| **Training** | A daily target from your goal and form, **training plans**, **interval workouts** with live guidance, records, segments and training load. |
-| **Compare** | Ride against an earlier ride on the same route, or put two rides side by side. |
-| **Safety** | **Voice announcements**, drink/eat and light reminders, optional rain warnings, crash detection with an optional emergency SMS. |
-| **Sharing** | FIT/GPX export, a share card, optional **Strava upload** and encrypted backups. |
-| **Other** | Indonesian and English, light and dark theme, a **home screen widget** and a Quick Settings tile. |
+| 🔴 **Ride recording** | GPS keeps recording with the screen off. Auto-pause, laps, and recovery after the phone kills the app. |
+| 📡 **Bluetooth sensors** | Heart rate, speed/cadence, power meter and **smart trainer (FTMS, ERG mode)**. |
+| 📊 **Data pages** | Customisable data fields, activity profiles, **saved bikes** with component wear reminders. |
+| 🧭 **Navigation** | **Draw your own route** on the map or import a GPX file. Turn and climb guidance, a way back when you leave the route, and **back to start**. |
+| 🗺️ **Maps** | Online map (OpenFreeMap), **offline maps and climb data for all 38 Indonesian provinces**, and a map of every ride you made. |
+| 🎯 **Training** | A daily target from your goal and form, **training plans**, **interval workouts** with live guidance, records, segments and training load. |
+| 👻 **Compare** | Ride against an earlier ride on the same route, or put two rides side by side. |
+| 🛟 **Safety** | **Voice announcements**, drink/eat and light reminders, optional rain warnings, crash detection with an optional emergency SMS. |
+| 📤 **Sharing** | FIT/GPX export, a share card, optional **Strava upload** and encrypted backups. |
+| 📱 **Other** | Indonesian and English, light and dark theme, a **home screen widget** and a Quick Settings tile. |
 
 ## Installation (APK)
 
@@ -67,7 +95,8 @@ An APK signed with a different key is not an official build.
 7. **Training.** Set a goal in the **Training** tab to get a target for every day, or pick a training plan there. Today's session sets the target zone during the ride, and with a smart trainer it can also set ERG power.
 8. **Widget.** Long-press the home screen, choose **Widgets → RideComp** to see today's session, your weekly total and a quick Start button.
 
-Tip: some phones (Xiaomi, Oppo, Vivo, Samsung) stop apps in the background. If recording stops, set RideComp's battery mode to **"No restrictions"**. The app shows a reminder for this.
+> [!TIP]
+> Some phones (Xiaomi, Oppo, Vivo, Samsung) stop apps in the background. If recording stops, set RideComp's battery mode to **"No restrictions"**. The app shows a reminder for this.
 
 ## Privacy
 
@@ -137,4 +166,12 @@ Bila rekaman berhenti sendiri, ubah mode baterai RideComp menjadi **"Tanpa batas
 
 ## License
 
-[Apache License 2.0](LICENSE) © 2026 Wahyu Rama. Map data © OpenStreetMap contributors, tiles by OpenFreeMap.
+RideComp is licensed under the [Apache License 2.0](LICENSE), © 2026 Wahyu Rama.
+
+It is built with open source libraries (Apache 2.0 and BSD) and open data. The full notices are in the app under **Settings → Open source licenses**.
+
+| Data | Source | License |
+|---|---|---|
+| Maps | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, via [OpenFreeMap](https://openfreemap.org), [OpenMapTiles](https://openmaptiles.org) and [Protomaps](https://protomaps.com) | ODbL 1.0 |
+| Climb data | [Copernicus WorldDEM-30](feature-settings/src/main/res/raw/license_copernicus_dem.txt) © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved | Copernicus |
+| Weather | [Weather data by Open-Meteo.com](https://open-meteo.com/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |

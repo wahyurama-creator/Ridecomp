@@ -13,6 +13,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda. "done (no 
 - [x] Rilis **0.9.1** (D-104), **0.9.2** (D-106, uji ujung-ke-ujung pembaruan), **0.9.3** (D-108). Catatan rilis: `docs/releases/`. · Status: done (no report)
 - [x] T10.16 Onboarding baru: tur 3 layar beranimasi, penyiapan bergambar, tujuan latihan (D-265). · Status: diterima pemilik 2026-12-25 · [Report](T10.16-onboarding-baru/REPORT.md)
 - [x] T10.17 Jenis sepeda aktif untuk Latihan (D-269). · Status: diterima pemilik 2026-12-25 · [Report](T10.17-jenis-sepeda-aktif/REPORT.md)
+- [ ] T10.18 Lisensi lengkap di aplikasi dan README bergambar. · Status: menunggu review pemilik · [Report](T10.18-lisensi-readme/REPORT.md)
 
 **Tambahan dari Feature Report (tidak tercantum di checklist roadmap)**
 - [x] TL.1 Bahasa aplikasi + TB.1 sepeda tersimpan (TL.1 + TB.1) · Status: done · [Report](TL.1-TB.1-bikes-and-language/REPORT.md)
