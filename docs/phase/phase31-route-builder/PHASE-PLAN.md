@@ -18,10 +18,10 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 - Rute buatan sendiri disimpan sebagai rute biasa, jadi panduan ride, peringatan keluar jalur, ghost, dan jalur balik langsung berlaku.
 
 ## Daftar task
-- [ ] T31.1 Pencari jalan antara dua titik di `:core`, ditambah pengukuran.
+- [x] T31.1 Pencari jalan antara dua titik di `:core`, ditambah pengukuran.
   - Hasil per potongan: garis, jarak, dan jenisnya (ikut jalan atau garis lurus).
   - Ukur waktu dan memori untuk potongan 1, 5, 10, dan 20 km di desa, Yogyakarta, dan Jakarta. Batas panjang potongan ditetapkan dari hasil ini. Sasaran di HP low-end: potongan 5 km paling lama 1 detik. Kalau tidak tercapai, lapor pemilik sebelum lanjut.
-- [ ] T31.2 Aturan mengedit rute di `:core`: tambah, geser, hapus, sisip, balik arah, tutup dan buka putaran, hapus semua, urungkan. Tanpa UI, semua aturan di bawah punya unit test.
+- [x] T31.2 Aturan mengedit rute di `:core`: tambah, geser, hapus, sisip, balik arah, tutup dan buka putaran, hapus semua, urungkan. Tanpa UI, semua aturan di bawah punya unit test.
 - [ ] T31.3 Layar Buat rute: peta, lembar titik, daftar titik, peta belum diunduh.
 - [ ] T31.4 Grafik tanjakan: angka ketinggian dan kilometer, warna kemiringan, keterangan tanjakan, nomor titik, bisa disentuh.
 - [ ] T31.5 Simpan, bagikan GPX, dan ubah rute yang sudah disimpan. Room v18 menyimpan titik ketukan, dengan migrasi dan tesnya. Tombol "Buat rute" di tab Rute.
@@ -38,9 +38,9 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 | 3 | Tidak ada jalan yang nyambung (sungai, pulau lain) | Garis lurus putus-putus dan pemberitahuan, tidak diam-diam. |
 | 4 | Potongan lebih dari 20 km, atau lebih dari sekitar 10 km di kota padat (T31.1) | Sama seperti 3, dengan saran menambah titik di antaranya. |
 | 5 | Jalan satu arah | Dipatuhi. Tol, tangga, dan jalan pribadi tidak dipakai (aturan T27.0). |
-| 6 | Dua titik di tempat yang sama atau ketukan ganda | Titik kedua diabaikan. |
+| 6 | Dua titik di tempat yang sama atau ketukan ganda | Titik kedua diabaikan. Batasnya 10 m dari titik sebelum atau sesudahnya, berlaku juga saat menggeser (T31.2). |
 | 7 | Mengetuk cepat berkali-kali | Titik langsung muncul, garis menyusul sesuai urutan. Hasil lama tidak menimpa yang baru. |
-| 8 | Titik ke-101 | Ditolak dengan pemberitahuan. Batas 100 titik ketukan dan 50.000 titik garis (batas GPX). |
+| 8 | Titik ke-101 | Ditolak dengan pemberitahuan. Kalau garisnya lebih dari 50.000 titik (batas GPX), rute tidak bisa disimpan. |
 | 9 | Rute menyeberang batas provinsi | Jalan dibaca dari semua paket yang mencakupnya. Bagian tanpa paket jadi garis lurus. |
 
 ### Mengedit
