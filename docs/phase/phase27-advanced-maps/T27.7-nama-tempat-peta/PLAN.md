@@ -53,7 +53,7 @@ Related: D-129, D-258, D-271
 ## Task 1 — Pembuat file tempat
 **Hasil:** `places.py` dengan `normalize(name) -> str`, `is_same(a: Place, b: Place) -> bool`, `classify(source, tags_or_category, name) -> (tier, rank, kind) | None`,
 `merge(osm, overture) -> list[Place]`, `encode_tile(places) -> bytes`. `Place = (name, kind, tier, rank, lon, lat, confidence)`.
-Layer di file: `places_1`, `places_2`, `places_3`; atribut `name`, `kind`, `rank`; zoom 14 saja.
+Layer di file: `places` (satu layer sejak pengukuran Task 3, sebelumnya `places_1` sampai `places_3`), urut `rank`; atribut `name`, `kind`, `rank`; zoom 14 saja.
 
 `kind`: `bike, repair, shop, worship_muslim, worship_christian, worship_other, fuel, health, car_repair, food, school, lodging, money, park, other`.
 
@@ -100,7 +100,7 @@ data class MapLabels(val detail: MapDetail, val packs: List<PlacePack>)
 val LocalMapLabels = staticCompositionLocalOf<(suspend () -> MapLabels)?> { null }
 fun OfflineMapStyle.json(..., labels: MapLabels? = null): String   // null = tanpa teks
 ```
-Urutan lapisan, bawah ke atas: peta, bangunan 3D, nama jalan, `places_3`, `places_2`, `places_1`, desa, kecamatan, kota, lalu rute dan posisi.
+Urutan lapisan, bawah ke atas (D-272): peta, bangunan 3D, tempat, rute dan jejak, jalan kecil, jalan besar, bengkel, desa, kecamatan, kota, lalu posisi.
 Sumber nama: online `place`, `transportation_name`, `poi`; paket peta `places`, `roads`, `pois`. Zoom awal: kota 3, kecamatan 8, desa 12, jalan 13, tempat 14.
 Tempat dari peta online dan paket peta memakai filter `["!", ["within", …]]` atas kotak semua `PlacePack`, supaya tidak dobel.
 

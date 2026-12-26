@@ -2,13 +2,16 @@
 Phase: phase27-advanced-maps
 Status: in-progress
 Depends on: T27.4, T27.6
-Related: D-129, D-258, D-271
+Related: D-129, D-258, D-271, D-272
 ---
 
 # Ukur kelancaran — T27.7: nama daerah dan tempat di peta
 
-**Hasil: GAGAL di fps.** Nama di peta membuat geser peta jauh lebih lambat di emulator. Memori Ringan lulus, kebocoran tidak ada.
-Sesuai rencana, perbaikan (batasi tempat per kotak menurut `rank`, Tugas 1) belum dikerjakan; menunggu keputusan pemilik.
+**Hasil: masih GAGAL di fps, sudah jauh membaik.** Frame terlambat di tingkat Ringan turun dari 65,5% ke 15,8%, tetapi batasnya paling banyak
+2 poin di atas Mati (0,9%). Memori, peta diam, dan kebocoran lulus. Penyebabnya jumlah perintah gambar per frame, bukan jumlah tempat, jadi
+membatasi tempat tidak akan menolong. Menunggu keputusan pemilik; lihat [Pengukuran kedua](#pengukuran-kedua-setelah-perbaikan).
+
+# Pengukuran pertama (sebelum perbaikan)
 
 ## Perangkat dan cara
 - Emulator Pixel 10 Pro (Android 17, arm64, layar 1280x2856), dijalankan dengan `-memory 3072` (sistem melaporkan 4,0 GB). Mac M-series.
@@ -83,6 +86,86 @@ tidak ada objek tertahan dan tidak ada heap dump di logcat. StrictMode mencatat 
   hanya bisa diukur di HP.
 - Hanya Blok M (padat tempat), satu lokasi, satu skrip geser.
 
-## Kesimpulan
+## Kesimpulan pengukuran pertama
 Memori Ringan dan kebocoran aman, tetapi kelancaran tidak: dengan label, geser peta turun dari 59 ke 36 fps (Ringan) dan 30 fps (Lengkap) di emulator.
-Perlu keputusan pemilik: batasi jumlah tempat per kotak menurut `rank` (Tugas 1) lalu ukur ulang dengan skrip yang sama, dan idealnya ukur juga di HP asli.
+Usul waktu itu, membatasi jumlah tempat per kotak, ternyata salah arah; lihat di bawah.
+
+# Penyebab
+Dicari dengan membuang satu bagian gaya peta setiap kali, lalu menggeser peta 20 detik dengan skrip yang sama (1 run per baris, jadi selisih kecil tidak berarti).
+
+| Yang dibuang dari Ringan | fps | Terlambat |
+|---|---|---|
+| Tidak ada | 38,8 | 57,3% |
+| Tempat dari peta online | 38,0 | 61,2% |
+| Animasi muncul dan hilang | 38,2 | 58,3% |
+| Nama jalan | 40,3 | 52,1% |
+| Ikon | 43,3 | 42,0% |
+| Garis tepi huruf | 44,3 | 39,2% |
+| `symbol-sort-key` | 47,8 | 28,7% |
+| Semua tempat dari file | 53,5 | 14,9% |
+
+1. **Jumlah perintah gambar.** Tiap lapisan nama digambar terpisah untuk ikon, tepi huruf, dan huruf, di setiap kotak peta yang terlihat.
+   `symbol-sort-key` memecahnya lagi per nilai. Peta Ringan butuh 69 perintah per frame, tanpa nama 37. Menampilkan hanya 1 sampai 5 bengkel per kotak
+   sama beratnya dengan menampilkan semua tempat penting (19,9 dan 21,0 ms per frame). File dengan kotak lebih kecil (zoom 15 dan 16) juga tidak menolong:
+   perintahnya bertambah dan file menjadi 5,9 MB.
+2. **Kotak zoom 14 yang diperbesar.** Selama peta bergerak, MapLibre menganggap nama di luar layar selalu baru, lalu mengirim ulang semua data nama
+   di tiap frame. Pengaruhnya lebih kecil, sekitar 2 sampai 3 ms.
+
+**Mengikuti posisi.** Kamera melompat sekali per detik, tidak dianimasikan. Tanpa nama, MapLibre menggambar ulang gambar yang sama sampai 300 ms setelah
+lompatan. Dengan nama, sebab nomor 2 memendekkan masa itu menjadi 30 ms. Frame yang lebih sedikit bukan gerakan yang terpotong.
+
+# Perbaikan
+- `symbol-sort-key` dihapus. File tempat kini satu layer yang urut dari yang paling penting, jadi bengkel sepeda tetap menang antar tempat.
+- Ikon digambar sebagai bagian dari teks: satu lapisan, dua perintah per kotak.
+- Garis rute dan posisi dipotong dalam kotak yang lebih besar (zoom 13), dan tepi ganda pada warna hijau, taman, dan air dimatikan. Ini mempercepat
+  semua tingkat, termasuk peta tanpa nama.
+- Semua tempat tetap ada. File Jakarta dibuat ulang: 2.658.388 menjadi 2.618.414 byte. File Papua masih format lama dan harus dibuat ulang sebelum dipakai.
+- Urutan dan zoom awal nama mengikuti keputusan pemilik; pilihan di D-272.
+
+Perintah gambar per frame: NONE 37 menjadi 21, OFF 41 menjadi 25, LIGHT 69 menjadi 37, FULL 85 menjadi 43. MEDIUM sekarang 43.
+
+# Pengukuran kedua (setelah perbaikan)
+Perangkat, adegan, skrip, dan batas sama dengan pengukuran pertama. Median dan rentang dari 3 run 60 detik.
+
+| Tingkat | fps | Terlambat | Terlambat sebelumnya | p95 (ms) | PSS (MB) | CPU 60 dtk (dtk) |
+|---|---|---|---|---|---|---|
+| NONE | 59,9 (59,3-60,0) | 0,3% (0,2-1,2) | 1,8% | 20,1 | 108,7 (97-109) | 29,8 (29-35) |
+| OFF | 59,5 (59,4-59,8) | 0,9% (0,3-1,0) | 4,9% | 20,1 | 103,7 (100-108) | 33,4 (33-36) |
+| LIGHT | 52,3 (49,4-52,5) | 15,8% (15,1-22,4) | 65,5% | 33,7 | 118,1 (114-122) | 55,6 (55-58) |
+| MEDIUM | 43,3 (42,9-44,8) | 38,1% (34,6-39,9) | 85,6% | 37,5 | 144,3 (131-162) | 60,3 (59-61) |
+| FULL | 43,1 (42,9-43,4) | 40,3% (38,6-40,4) | 97,3% | 37,5 | 158,7 (135-162) | 60,4 (60-61) |
+
+| Mengikuti posisi, 60 dtk | NONE | LIGHT | FULL |
+|---|---|---|---|
+| Frame | 1283 (1281-1299) | 389 (384-391) | 590 (589-593) |
+| Terlambat di dalam gerakan (sebelumnya) | 2,2% (5,9%) | 19,7% (63,9%) | 19,8% (94,4%) |
+| CPU (dtk, sebelumnya) | 10,1 (15,4) | 5,7 (9,0) | 10,4 (16,6) |
+
+Peta diam: 0 frame di ketiga tingkat, CPU di bawah 0,1 detik per menit.
+
+| Syarat | Hasil | Putusan |
+|---|---|---|
+| Ringan paling banyak 2 poin di atas Mati | 14,9 poin | **Gagal** |
+| Memori Ringan paling banyak 40 MB di atas Mati | 14,4 MB | Lulus |
+| Mengikuti posisi semulus peta tanpa nama | 19,7% lawan 2,2% | **Belum** |
+| Peta diam tidak menggambar | 0 frame | Lulus |
+| Kebocoran, 30 kali buka dan tutup di tingkat Lengkap | PSS 76,8 (putaran 5), 78,5 (10), 79,6 (20), 79,9 MB (30); `Views` dan `Activities` 0 | Lulus |
+
+## Sisa biaya
+Biaya terbesar yang bisa dipilih adalah lapisan bengkel di atas nama jalan. Bila bengkel ikut kalah dari nama jalan, Ringan menjadi 7,3% (6,8-10,3),
+sedangkan gaya sekarang 15,3% (14,8-18,8) di sesi yang sama (3 run 60 detik, bergantian). Tetap tidak lulus, dan di luar pilihan pemilik, jadi tidak diterapkan.
+
+Percobaan lain di gaya baru, 20 detik per run, dengan Ringan 7,9 sampai 16,3% sebagai pembanding (bengkel masih di bawah nama jalan):
+- Tanpa nama jalan 2,8%, satu run. Jarak antarnama jalan dua kali lipat 7,4 dan 9,6%; nama jalan mendatar 8,0 dan 8,5%.
+- Tanpa garis tepi bangunan dan dengan dua lapisan jalan digabung 3,8 dan 5,0%, sedangkan Mati ikut turun ke 0,4%. Tetap tidak lulus, tepi bangunan
+  hilang, dan memori naik sekitar 10 MB, jadi tidak dipakai.
+
+Frame yang terlambat datang berkelompok. Sebabnya tidak ditemukan.
+
+## Batas pengukuran
+Di emulator tiap perintah gambar harus menunggu jawaban dari Mac, sehingga biayanya bisa jauh lebih besar daripada di HP. Mekanismenya sama di HP, tetapi
+besarnya tidak diketahui. Hanya Blok M yang diukur.
+
+## Kesimpulan
+Batas belum tercapai dan tidak ada lagi perbaikan gaya yang ditemukan tanpa mengurangi isi peta. Pilihan untuk pemilik: menerima angka ini, melepas nama jalan
+atau hak menang bengkel di tingkat Ringan, atau mengukur di HP asli sebelum memutuskan.
