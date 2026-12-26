@@ -205,7 +205,17 @@ Gabungkan belokan dalam 30 m; abaikan belokan di 50 m pertama/terakhir rute.
 - Peringatan pada jarak **≈ 150 m** dan **≈ 30 m** sebelum belokan (disesuaikan kecepatan: lebih awal bila > 30 km/h).
 - Banner atas: panah besar + teks "Belok kiri tajam · 150 m" + getar (pola beda untuk kiri/kanan opsional).
 - Field data baru: **"Belokan berikutnya"** (arah + jarak).
-- Tidak menampilkan nama jalan (data tidak tersedia offline tanpa routing). Saat keluar jalur, peringatan belokan dihentikan sampai kembali ke rute (off-route tetap prioritas).
+- Peringatan belokan tidak menyebut nama jalan (butuh routing). Nama jalan bisa dibaca di peta ride, sesuai "Detail peta" (T27.7):
+
+  | Detail peta | Nama yang tampil |
+  |---|---|
+  | Nama daerah | Kota, kecamatan, desa |
+  | Ringan | Ditambah jalan besar, jalan kecil saat peta diperbesar, bengkel (sepeda, motor, mobil), tambal ban, minimarket, SPBU, tempat ibadah, rumah sakit |
+  | Sedang | Ditambah semua nama jalan, warung, kafe, sekolah, hotel, bank, taman |
+  | Lengkap | Ditambah toko lain, kantor, jasa |
+
+  Aturan lengkap: [rancangan T27.7](../phase/phase27-advanced-maps/T27.7-nama-tempat-peta/DESIGN.md).
+- Saat keluar jalur, peringatan belokan dihentikan sampai kembali ke rute (off-route tetap prioritas).
 
 ---
 
