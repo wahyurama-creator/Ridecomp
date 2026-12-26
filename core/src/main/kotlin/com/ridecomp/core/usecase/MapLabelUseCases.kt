@@ -48,11 +48,25 @@ public class GetMapLabelsUseCase(
     }
 }
 
-/** Settings → Map: the memory of this phone and the level that suits it. */
-public class GetMapDetailAdviceUseCase(private val device: DeviceCapabilitySource) {
-    public operator fun invoke(): MapDetailAdvice {
-        val ramGb = MapDetailRule.nominalRamGb(device.totalRamBytes())
-        return MapDetailAdvice(ramGb, MapDetailRule.recommended(ramGb))
+/**
+ * Settings → Map: what this phone can handle, now. Never fails: without an answer the rider still picks a level, only
+ * the advice is missing.
+ */
+public class GetMapDetailAdviceUseCase(
+    private val device: DeviceCapabilitySource,
+    private val dispatchers: DispatcherProvider,
+    private val logger: Logger,
+) {
+    public suspend operator fun invoke(): MapDetailAdvice = withContext(dispatchers.default) {
+        runCatchingCancellable {
+            MapDetailAdvice(MapDetailRule.nominalRamGb(device.totalRamBytes()), device.isPowerSaveOn())
+        }
+            .onFailure { logger.error(TAG, it) { "Phone memory not read" } }
+            .getOrDefault(MapDetailAdvice(ramGb = null))
+    }
+
+    private companion object {
+        const val TAG = "MapDetailAdvice"
     }
 }
 

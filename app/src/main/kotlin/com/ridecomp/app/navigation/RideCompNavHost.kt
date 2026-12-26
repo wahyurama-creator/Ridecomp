@@ -55,6 +55,7 @@ import com.ridecomp.feature.settings.ui.GuideTip
 import com.ridecomp.feature.settings.ui.HelpRoute
 import com.ridecomp.feature.settings.ui.HelpTopicScreen
 import com.ridecomp.feature.settings.ui.LanguageRoute
+import com.ridecomp.feature.settings.ui.MapDetailRoute
 import com.ridecomp.feature.settings.ui.OfflineMapsRoute
 import com.ridecomp.feature.settings.ui.OnboardingLinks
 import com.ridecomp.feature.settings.ui.OnboardingRoute
@@ -107,6 +108,7 @@ object AppRoutes {
     const val SAFETY = "safety"
     const val BACKUP = "backup"
     const val OFFLINE_MAPS = "offline_maps"
+    const val MAP_DETAIL = "map_detail"
     const val LICENSES = "licenses"
     const val APP_UPDATE = "app_update"
     const val STRAVA = "strava"
@@ -306,11 +308,13 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
         composable(AppRoutes.OFFLINE_MAPS) {
             OfflineMapsRoute(
                 onBack = { navController.popBackStack() },
+                onOpenMapDetail = { navController.navigate(AppRoutes.MAP_DETAIL) { launchSingleTop = true } },
                 tipContent = {
                     GuideTip(GuideTip.OFFLINE_MAPS, onLearnMore = { navController.navigate(AppRoutes.helpTopic(it)) })
                 },
             )
         }
+        composable(AppRoutes.MAP_DETAIL) { MapDetailRoute(onBack = { navController.popBackStack() }) }
         composable(AppRoutes.LICENSES) { OssLicensesRoute(onBack = { navController.popBackStack() }) }
         composable(AppRoutes.APP_UPDATE) { AppUpdateRoute(onBack = { navController.popBackStack() }) }
         composable(AppRoutes.LANGUAGE) { LanguageRoute(onBack = { navController.popBackStack() }) }

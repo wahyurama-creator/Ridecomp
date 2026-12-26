@@ -31,7 +31,6 @@ import com.ridecomp.core.usecase.ObserveProvincesUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.SaveRideSettingsUseCase
 import com.ridecomp.core.usecase.SetMapCacheLimitUseCase
-import com.ridecomp.core.usecase.SetMapDetailUseCase
 import com.ridecomp.core.usecase.SetMapMobileDataUseCase
 import com.ridecomp.core.util.Outcome
 import com.ridecomp.ui.udf.NoEffect
@@ -64,7 +63,7 @@ data class OfflineMapsUiState(
     val isMobileDataAllowed: Boolean = false,
     /** How much the maps name (T27.7). */
     val mapDetail: MapDetailChoice = MapDetailChoice.DEFAULT,
-    /** What suits this phone; null until read. */
+    /** What this phone can handle; null until read. */
     val mapDetailAdvice: MapDetailAdvice? = null,
     /** Map, climb data and place names per province (T27.4, T27.7). */
     val provinces: ProvincesUiState = ProvincesUiState(),
@@ -126,7 +125,8 @@ sealed interface OfflineMapsUiEvent {
 
     data class OfflineLimit(val limit: OfflineMapLimit) : OfflineMapsUiEvent
 
-    data class Detail(val choice: MapDetailChoice) : OfflineMapsUiEvent
+    /** The screen is in front again: battery saver may have changed. */
+    data object Resumed : OfflineMapsUiEvent
 
     data object AskClearCache : OfflineMapsUiEvent
 
@@ -174,7 +174,6 @@ data class OfflineMapsUseCases(
     val setCacheLimit: SetMapCacheLimitUseCase,
     val clearCache: ClearMapCacheUseCase,
     val detailAdvice: GetMapDetailAdviceUseCase,
-    val setDetail: SetMapDetailUseCase,
     val regions: OfflineMapRegionUseCases,
 )
 
@@ -208,7 +207,7 @@ class OfflineMapsViewModel(private val useCases: OfflineMapsUseCases) :
                 }
             }
         }
-        updateState { copy(mapDetailAdvice = useCases.detailAdvice()) }
+        refreshDetailAdvice()
         refreshCache()
         viewModelScope.launch {
             useCases.observe().collect { maps ->
@@ -241,7 +240,7 @@ class OfflineMapsViewModel(private val useCases: OfflineMapsUseCases) :
             is OfflineMapsUiEvent.OfflineLimit -> viewModelScope.launch {
                 useCases.saveSettings(useCases.observeSettings().first().copy(offlineMapLimit = event.limit))
             }
-            is OfflineMapsUiEvent.Detail -> viewModelScope.launch { useCases.setDetail(event.choice) }
+            OfflineMapsUiEvent.Resumed -> refreshDetailAdvice()
             OfflineMapsUiEvent.AskClearCache -> updateState { copy(isClearCacheAsked = true) }
             OfflineMapsUiEvent.DismissClearCache -> updateState { copy(isClearCacheAsked = false) }
             OfflineMapsUiEvent.ConfirmClearCache -> clearCache()
@@ -316,6 +315,13 @@ class OfflineMapsViewModel(private val useCases: OfflineMapsUseCases) :
             useCases.clearCache()
             updateState { copy(isClearingCache = false) }
             refreshCache()
+        }
+    }
+
+    private fun refreshDetailAdvice() {
+        viewModelScope.launch {
+            val advice = useCases.detailAdvice()
+            updateState { copy(mapDetailAdvice = advice) }
         }
     }
 

@@ -30,7 +30,6 @@ internal fun RadioCard(
     onClick: () -> Unit,
     /** Short value at the right (a size). */
     value: String? = null,
-    warning: String? = null,
 ) {
     val colors = RideCompTheme.colors
     val shape = RoundedCornerShape(RideCompDimens.cornerRadiusCard)
@@ -57,9 +56,6 @@ internal fun RadioCard(
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = RideCompTheme.typography.bodyStrong, color = colors.textPrimary)
             Text(text = hint, style = RideCompTheme.typography.caption, color = colors.textSecondary)
-            if (warning != null) {
-                Text(text = warning, style = RideCompTheme.typography.caption, color = colors.warnText)
-            }
         }
         if (value != null) {
             Text(value, style = RideCompTheme.typography.bodyStrong, color = colors.textPrimary, maxLines = 1)

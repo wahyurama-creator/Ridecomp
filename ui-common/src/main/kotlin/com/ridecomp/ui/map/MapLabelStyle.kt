@@ -77,6 +77,19 @@ internal object MapLabelStyle {
         AREAS.forEach { area -> maps.forEach { add(areaNames(it, area, colors)) } }
     }
 
+    /** The kinds of places with a layer at [level]. */
+    fun kinds(level: MapLabelLevel): List<PlaceKind> {
+        if (level == MapLabelLevel.OFF) return emptyList()
+        val tiers = listOf(Tier.WORKSHOP, Tier.IMPORTANT) + lessImportantTiers(level)
+        // As in [mapPlaces]: worship is told by its class, and the last tier takes what no group holds.
+        val ungrouped = mapOf(Tier.IMPORTANT to PlaceKind.WORSHIP, Tier.OTHER to PlaceKind.OTHER)
+        return (
+            GROUPS.filter {
+                it.tier in tiers
+            }.map { it.kind } + tiers.mapNotNull(ungrouped::get)
+            ).distinct().sorted()
+    }
+
     private fun placeFiles(labels: MapLabelSources): List<PlaceSource> =
         if (labels.level == MapLabelLevel.OFF) emptyList() else labels.places
 
@@ -176,7 +189,7 @@ internal object MapLabelStyle {
 
     private fun kindOf(schema: LabelSchema): String {
         val cases = GROUPS.joinToString(",") { group ->
-            "[${group.values.joinToString(",") { quote(it) }}],${quote(group.kind)}"
+            "[${group.values.joinToString(",") { quote(it) }}],${quote(group.kind.icon)}"
         }
         return "[\"match\",[\"get\",\"${schema.placeKey}\"],$cases,\"other\"]"
     }
@@ -257,7 +270,7 @@ internal object MapLabelStyle {
     )
 
     /** OpenStreetMap values shown as one kind of place. */
-    private class PlaceGroup(val kind: String, val tier: Tier, val values: List<String>)
+    private class PlaceGroup(val kind: PlaceKind, val tier: Tier, val values: List<String>)
 
     private const val WORSHIP = "place_of_worship"
 
@@ -267,14 +280,14 @@ internal object MapLabelStyle {
 
     /** The same kinds and tiers as in the place files (scripts/places/places.py). */
     private val GROUPS = listOf(
-        PlaceGroup("bike", Tier.WORKSHOP, listOf("bicycle", "bicycle_repair_station")),
-        PlaceGroup("repair", Tier.WORKSHOP, listOf("motorcycle_repair", "tyres", "compressed_air")),
-        PlaceGroup("shop", Tier.IMPORTANT, listOf("convenience", "supermarket")),
-        PlaceGroup("fuel", Tier.IMPORTANT, listOf("fuel")),
-        PlaceGroup("health", Tier.IMPORTANT, listOf("hospital", "clinic")),
-        PlaceGroup("car_repair", Tier.IMPORTANT, listOf("car_repair")),
+        PlaceGroup(PlaceKind.BIKE, Tier.WORKSHOP, listOf("bicycle", "bicycle_repair_station")),
+        PlaceGroup(PlaceKind.REPAIR, Tier.WORKSHOP, listOf("motorcycle_repair", "tyres", "compressed_air")),
+        PlaceGroup(PlaceKind.SHOP, Tier.IMPORTANT, listOf("convenience", "supermarket")),
+        PlaceGroup(PlaceKind.FUEL, Tier.IMPORTANT, listOf("fuel")),
+        PlaceGroup(PlaceKind.HEALTH, Tier.IMPORTANT, listOf("hospital", "clinic")),
+        PlaceGroup(PlaceKind.CAR_REPAIR, Tier.IMPORTANT, listOf("car_repair")),
         PlaceGroup(
-            "food",
+            PlaceKind.FOOD,
             Tier.COMMON,
             listOf(
                 "restaurant",
@@ -288,17 +301,17 @@ internal object MapLabelStyle {
                 "coffee",
             ),
         ),
-        PlaceGroup("school", Tier.COMMON, listOf("school", "kindergarten", "college", "university")),
+        PlaceGroup(PlaceKind.SCHOOL, Tier.COMMON, listOf("school", "kindergarten", "college", "university")),
         PlaceGroup(
-            "lodging",
+            PlaceKind.LODGING,
             Tier.COMMON,
             listOf("hotel", "guest_house", "hostel", "motel", "apartment", "chalet", "camp_site"),
         ),
-        PlaceGroup("money", Tier.COMMON, listOf("bank", "atm")),
-        PlaceGroup("health", Tier.COMMON, listOf("pharmacy")),
-        PlaceGroup("shop", Tier.COMMON, listOf("marketplace")),
-        PlaceGroup("park", Tier.COMMON, listOf("park", "garden", "nature_reserve", "national_park")),
-        PlaceGroup("other", Tier.COMMON, listOf("police", "bus_station", "station", "halt")),
+        PlaceGroup(PlaceKind.MONEY, Tier.COMMON, listOf("bank", "atm")),
+        PlaceGroup(PlaceKind.HEALTH, Tier.COMMON, listOf("pharmacy")),
+        PlaceGroup(PlaceKind.SHOP, Tier.COMMON, listOf("marketplace")),
+        PlaceGroup(PlaceKind.PARK, Tier.COMMON, listOf("park", "garden", "nature_reserve", "national_park")),
+        PlaceGroup(PlaceKind.PUBLIC, Tier.COMMON, listOf("police", "bus_station", "station", "halt")),
     )
 
     /** Named in the tiles but nothing to ride to; the place files leave them out too. */

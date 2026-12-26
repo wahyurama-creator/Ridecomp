@@ -2,7 +2,6 @@ package com.ridecomp.feature.settings
 
 import com.ridecomp.core.engine.map.MapBounds
 import com.ridecomp.core.engine.map.MapCacheLimit
-import com.ridecomp.core.engine.map.MapDetail
 import com.ridecomp.core.engine.map.MapDetailAdvice
 import com.ridecomp.core.engine.map.MapDetailChoice
 import com.ridecomp.core.engine.map.MapDownload
@@ -28,6 +27,8 @@ import com.ridecomp.core.testing.FakePressureSource
 import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeRidePositionRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
+import com.ridecomp.core.testing.RecordingLogger
+import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.ClearMapCacheUseCase
 import com.ridecomp.core.usecase.DeleteMapRegionUseCase
 import com.ridecomp.core.usecase.DeleteOfflineMapUseCase
@@ -100,8 +101,7 @@ class OfflineMapsViewModelTest {
             GetMapCacheInfoUseCase(cache, settings),
             SetMapCacheLimitUseCase(settings),
             ClearMapCacheUseCase(cache, settings),
-            GetMapDetailAdviceUseCase(device),
-            SetMapDetailUseCase(settings),
+            GetMapDetailAdviceUseCase(device, TestDispatcherProvider(UnconfinedTestDispatcher()), RecordingLogger()),
             regionUseCases(),
         ),
     )
@@ -314,15 +314,17 @@ class OfflineMapsViewModelTest {
     }
 
     @Test
-    fun `a 3 GB phone is advised area names only, and full can still be picked and is saved`() = runTest {
+    fun `the map detail row follows the setting and the phone`() = runTest {
         val viewModel = viewModel()
-        assertEquals(MapDetailAdvice(ramGb = 3, MapDetail.OFF), viewModel.uiState.value.mapDetailAdvice)
+        assertEquals(MapDetailAdvice(ramGb = 3), viewModel.uiState.value.mapDetailAdvice)
         assertEquals(MapDetailChoice.AUTO, viewModel.uiState.value.mapDetail)
 
-        viewModel.onEvent(OfflineMapsUiEvent.Detail(MapDetailChoice.FULL))
+        SetMapDetailUseCase(settings)(MapDetailChoice.FULL)
+        device.isPowerSave = true
+        viewModel.onEvent(OfflineMapsUiEvent.Resumed)
 
-        assertEquals(MapDetailChoice.FULL, settings.getRideSettings().mapDetail)
         assertEquals(MapDetailChoice.FULL, viewModel.uiState.value.mapDetail)
+        assertEquals(MapDetailAdvice(ramGb = 3, isPowerSaveOn = true), viewModel.uiState.value.mapDetailAdvice)
     }
 
     @Test

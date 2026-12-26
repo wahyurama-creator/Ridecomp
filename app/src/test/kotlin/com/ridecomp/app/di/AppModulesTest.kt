@@ -159,6 +159,7 @@ import com.ridecomp.feature.settings.viewmodel.BackupViewModel
 import com.ridecomp.feature.settings.viewmodel.GuideViewModel
 import com.ridecomp.feature.settings.viewmodel.LanguageViewModel
 import com.ridecomp.feature.settings.viewmodel.LicenseTextReader
+import com.ridecomp.feature.settings.viewmodel.MapDetailViewModel
 import com.ridecomp.feature.settings.viewmodel.OfflineMapsViewModel
 import com.ridecomp.feature.settings.viewmodel.OnboardingViewModel
 import com.ridecomp.feature.settings.viewmodel.OssLicensesViewModel
@@ -321,6 +322,11 @@ class AppModulesTest {
     @Test
     fun `the route planner resolves from the app graph`() {
         assertNotNull(getKoin().get<RoutePlannerViewModel> { parametersOf(SavedStateHandle()) })
+    }
+
+    @Test
+    fun `the map detail page resolves from the app graph`() {
+        assertNotNull(getKoin().get<MapDetailViewModel>())
     }
 
     @Test

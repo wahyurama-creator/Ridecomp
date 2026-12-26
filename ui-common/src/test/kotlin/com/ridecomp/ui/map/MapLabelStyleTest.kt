@@ -234,6 +234,33 @@ class MapLabelStyleTest {
     }
 
     @Test
+    fun `the kinds told to the rider are the icons the level draws`() {
+        // One place of every kind of the place files, as the map tiles tag them.
+        val tags =
+            listOf("bicycle", "tyres", "convenience", "fuel", "hospital", "car_repair", "cafe", "school", "hotel") +
+                listOf("bank", "park", "police", "copyshop")
+        val places = tags.map { place("Uji", "class" to "shop", "subclass" to it) } +
+            place("Masjid Uji", "class" to "place_of_worship")
+
+        MapLabelLevel.entries.forEach { level ->
+            val style = style(labels(level))
+            val drawn = places.mapNotNull { shown(style, "poi", it)?.icon }.toSet()
+            assertEquals(drawn, placeKinds(level).map { MapLabelIcons.ID_PREFIX + it.icon }.toSet(), "$level")
+        }
+    }
+
+    @Test
+    fun `each level adds kinds, workshops first and other places only in full`() {
+        val (light, medium, full) = MapLabelLevel.entries.drop(1).map(::placeKinds)
+
+        assertTrue(placeKinds(MapLabelLevel.OFF).isEmpty())
+        assertEquals(listOf(PlaceKind.BIKE, PlaceKind.REPAIR), light.take(2))
+        assertEquals(light, medium.take(light.size))
+        assertEquals(listOf(PlaceKind.OTHER), full - medium.toSet())
+        assertEquals(PlaceKind.entries.toList(), full)
+    }
+
+    @Test
     fun `a bicycle shop does not look like a motorcycle workshop`() {
         assertNotEquals(MapLabelIcons.SHAPES["bike"], MapLabelIcons.SHAPES["repair"])
     }

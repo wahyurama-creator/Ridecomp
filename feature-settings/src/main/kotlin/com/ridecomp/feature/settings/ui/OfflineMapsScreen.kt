@@ -25,6 +25,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.engine.map.MapCacheLimit
 import com.ridecomp.core.engine.map.MapImportError
@@ -69,10 +71,12 @@ private val MAP_MIME_TYPES = arrayOf("application/octet-stream", "application/vn
 fun OfflineMapsRoute(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
+    onOpenMapDetail: () -> Unit = {},
     tipContent: (@Composable () -> Unit)? = null,
     viewModel: OfflineMapsViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onEvent(OfflineMapsUiEvent.Resumed) }
     val fallbackName = stringResource(R.string.offline_maps_fallback_name)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.onEvent(OfflineMapsUiEvent.Import(it.toString(), fallbackName)) }
@@ -82,6 +86,7 @@ fun OfflineMapsRoute(
         onEvent = viewModel::onEvent,
         onImport = { picker.launch(MAP_MIME_TYPES) },
         onBack = onBack,
+        onOpenMapDetail = onOpenMapDetail,
         modifier = modifier,
         tipContent = tipContent,
     )
@@ -98,6 +103,7 @@ fun OfflineMapsScreen(
     onImport: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
+    onOpenMapDetail: () -> Unit = {},
     tipContent: (@Composable () -> Unit)? = null,
 ) {
     ScreenScaffold(
@@ -132,9 +138,7 @@ fun OfflineMapsScreen(
             OnlineMapChoice(state.onlineMapMode) { onEvent(OfflineMapsUiEvent.OnlineMode(it)) }
             MapCacheSection(state, onEvent)
             if (state.provinces.all.isNotEmpty()) ProvinceSection(state, onEvent)
-            state.mapDetailAdvice?.let { advice ->
-                MapDetailSection(state.mapDetail, advice) { onEvent(OfflineMapsUiEvent.Detail(it)) }
-            }
+            state.mapDetailAdvice?.let { MapDetailRow(state.mapDetail, it, onOpenMapDetail) }
             SectionHeader(stringResource(R.string.maps_offline_header), horizontalPadding = RideCompDimens.none)
             tipContent?.invoke()
             StorageCard(state, onEvent)

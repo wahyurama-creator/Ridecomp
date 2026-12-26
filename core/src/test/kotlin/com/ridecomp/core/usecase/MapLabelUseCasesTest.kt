@@ -22,8 +22,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -92,13 +94,40 @@ class MapLabelUseCasesTest {
     }
 
     @Test
-    fun `the advice says the memory and the level that suits it`() {
-        assertEquals(MapDetailAdvice(4, MapDetail.LIGHT), GetMapDetailAdviceUseCase(device)())
+    fun `the advice says the memory and whether battery saver is on, read off the main thread`() = runTest {
+        assertEquals(MapDetailAdvice(ramGb = 4), advice(device))
+        assertTrue(logger.entries.isEmpty())
+
         device.ramBytes = 2_900_000_000L
-        // Battery saver is passing: the advice is about the phone.
         device.isPowerSave = true
-        assertEquals(MapDetailAdvice(3, MapDetail.OFF), GetMapDetailAdviceUseCase(device)())
+        assertEquals(MapDetailAdvice(ramGb = 3, isPowerSaveOn = true), advice(device))
+
+        // Nothing is read before the injected dispatcher runs.
+        var reads = 0
+        val counting = object : DeviceCapabilitySource by device {
+            override fun totalRamBytes() = device.totalRamBytes().also { reads++ }
+        }
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) { advice(counting) }
+        assertEquals(0, reads)
+        job.join()
+        assertEquals(1, reads)
     }
+
+    @Test
+    fun `a phone that does not tell its memory leaves the advice empty, and it is logged`() = runTest {
+        val broken = object : DeviceCapabilitySource by device {
+            override fun totalRamBytes(): Long = error("no service")
+        }
+
+        assertEquals(MapDetailAdvice(ramGb = null), advice(broken))
+        assertEquals("no service", logger.entries.single().throwable?.message)
+    }
+
+    private suspend fun TestScope.advice(device: DeviceCapabilitySource) = GetMapDetailAdviceUseCase(
+        device,
+        TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
+        logger,
+    )()
 
     private fun brokenPlaces(error: Exception) = object : PlacePackRepository by places {
         override fun observeAll(): Flow<List<PlacePack>> = flow { throw error }

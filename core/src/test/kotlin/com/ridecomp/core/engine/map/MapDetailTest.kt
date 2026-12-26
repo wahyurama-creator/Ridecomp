@@ -46,11 +46,35 @@ class MapDetailTest {
     }
 
     @Test
-    fun `only levels above the advice can stutter`() {
-        fun above(detail: MapDetail) = MapDetailChoice.entries.filter(MapDetailAdvice(ramGb = 3, detail)::isAbove)
+    fun `a level suits a phone from its minimum memory, area names suit any`() {
+        fun suited(ramGb: Int) = MapDetail.entries.filter { MapDetailAdvice(ramGb).isSuited(it) == true }
 
-        assertEquals(listOf(MapDetailChoice.LIGHT, MapDetailChoice.MEDIUM, MapDetailChoice.FULL), above(MapDetail.OFF))
-        assertEquals(listOf(MapDetailChoice.MEDIUM, MapDetailChoice.FULL), above(MapDetail.LIGHT))
+        assertEquals(List(2) { listOf(MapDetail.OFF) }, listOf(2, 3).map(::suited))
+        assertEquals(List(2) { listOf(MapDetail.OFF, MapDetail.LIGHT) }, listOf(4, 5).map(::suited))
+        assertEquals(List(2) { MapDetail.entries.toList() }, listOf(6, 8).map(::suited))
+        assertEquals(listOf(0, 4, 6, 6), MapDetail.entries.map(MapDetailRule::minimumRamGb))
+    }
+
+    @Test
+    fun `automatic only picks a level that suits the phone`() {
+        (0..16).forEach { ramGb ->
+            assertEquals(true, MapDetailAdvice(ramGb).run { isSuited(levelOf(MapDetailChoice.AUTO)) }, "$ramGb GB")
+        }
+    }
+
+    @Test
+    fun `the advice says what a choice shows now, area names when the memory is unknown`() {
+        assertEquals(MapDetail.LIGHT, MapDetailAdvice(8).levelOf(MapDetailChoice.AUTO))
+        assertEquals(MapDetail.FULL, MapDetailAdvice(8).levelOf(MapDetailChoice.FULL))
+
+        val saving = MapDetailAdvice(8, isPowerSaveOn = true)
+        assertEquals(MapDetail.OFF, saving.levelOf(MapDetailChoice.AUTO))
+        assertEquals(MapDetail.LIGHT, saving.suited)
+
+        val unknown = MapDetailAdvice(ramGb = null)
+        assertEquals(MapDetail.OFF, unknown.levelOf(MapDetailChoice.AUTO))
+        assertEquals(MapDetail.MEDIUM, unknown.levelOf(MapDetailChoice.MEDIUM))
+        assertEquals(List(4) { null }, MapDetail.entries.map(unknown::isSuited))
     }
 
     private companion object {

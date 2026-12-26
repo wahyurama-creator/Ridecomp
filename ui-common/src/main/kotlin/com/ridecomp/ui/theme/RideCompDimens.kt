@@ -58,6 +58,9 @@ object RideCompDimens {
     val borderThin = 1.dp
     val borderSelected = 2.dp
 
+    /** Around a picture, where a thin line gets lost (T27.7). */
+    val borderPreview = 3.dp
+
     // Ride screen chrome (02-DESIGN §3.4, 13-UI-SCREENS §2)
     val rideTopBarHeight = 40.dp
     val statusIconSize = 16.dp
@@ -196,6 +199,10 @@ object RideCompDimens {
     /** Check mark on the chosen card of the share gallery (T10.6). */
     val selectedBadgeSize = 24.dp
     val routeMapHeight = 220.dp
+
+    /** Map detail (T27.7): the picture in the Maps screen's row, and the labels in the level's card. */
+    val mapPreviewRowWidth = 88.dp
+    val mapDetailLabelWidth = 88.dp
     val turnDistanceSize = 44.sp
 
     // Data field typography (02-DESIGN §4.2)

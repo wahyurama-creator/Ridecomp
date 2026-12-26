@@ -42,9 +42,10 @@ internal object MapLabelIcons {
 
     /** Every picture by the name the style asks for. */
     fun draw(colors: PlaceIconColors, density: Density): Map<String, Bitmap> =
-        SHAPES.entries.associate { (kind, shape) ->
-            ID_PREFIX + kind to picture(shape, colors.of(kind), colors.line, density)
-        }
+        SHAPES.keys.associate { kind -> ID_PREFIX + kind to draw(kind, colors, density) }
+
+    fun draw(kind: String, colors: PlaceIconColors, density: Density): Bitmap =
+        picture(SHAPES.getValue(kind), colors.of(kind), colors.line, density)
 
     private fun picture(shape: String, color: Color, line: Color, density: Density): Bitmap {
         val size = with(density) { SIZE_DP.dp.toPx() }.roundToInt()

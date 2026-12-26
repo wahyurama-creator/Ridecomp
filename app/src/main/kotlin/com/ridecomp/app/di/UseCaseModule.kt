@@ -327,7 +327,7 @@ val useCaseModule = module {
     factory { SetMapCacheLimitUseCase(get()) }
     factory { ClearMapCacheUseCase(get(), get()) }
     factory { GetMapLabelsUseCase(get(), get(), get(), get(), get()) }
-    factory { GetMapDetailAdviceUseCase(get()) }
+    factory { GetMapDetailAdviceUseCase(get(), get(), get()) }
     factory { SetMapDetailUseCase(get()) }
     // One owner of pack downloads for the whole app, with its own scope (paused when the app leaves, T11.12).
     factory { MapLimitCheck(get(), get(), get(), get()) }

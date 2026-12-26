@@ -9,6 +9,7 @@ import com.ridecomp.feature.settings.viewmodel.DisplayViewModel
 import com.ridecomp.feature.settings.viewmodel.GuideViewModel
 import com.ridecomp.feature.settings.viewmodel.LanguageViewModel
 import com.ridecomp.feature.settings.viewmodel.LicenseTextReader
+import com.ridecomp.feature.settings.viewmodel.MapDetailViewModel
 import com.ridecomp.feature.settings.viewmodel.OfflineMapRegionUseCases
 import com.ridecomp.feature.settings.viewmodel.OfflineMapsUseCases
 import com.ridecomp.feature.settings.viewmodel.OfflineMapsViewModel
@@ -47,10 +48,10 @@ val settingsFeatureModule = module {
             get(),
             get(),
             get(),
-            get(),
         )
     }
     viewModel { OfflineMapsViewModel(get()) }
+    viewModel { MapDetailViewModel(get(), get(), get()) }
     viewModel { RideSettingsViewModel(get(), get()) }
     viewModel { OnboardingViewModel(get(), get(), get(), get(), get()) }
     viewModel { GuideViewModel(get(), get(), get(), get()) }
