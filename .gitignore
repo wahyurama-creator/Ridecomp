@@ -35,3 +35,6 @@ secrets.properties
 dependency-check-report.*
 .kotlin/
 .superpowers/
+
+# Python
+__pycache__/

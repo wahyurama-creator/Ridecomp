@@ -1,0 +1,341 @@
+#!/usr/bin/env python3
+"""Place files per province for RideComp's maps (T27.7).
+
+Runs on the owner's Mac, never in the app. Merges named places from OpenStreetMap (Geofabrik extract) and Overture Maps
+into one PMTiles file per province (points only, zoom 14, one layer per tier), records SHA-256 and size, writes the
+region index the app ships and uploads the files to a GitHub Release. The rules are in places.py.
+
+Commands:
+  build [--only ID..]    make OUT/places-<id>.pmtiles and OUT/manifest.json
+  index --release TAG    write the app's region index from OUT/manifest.json (URLs of release TAG)
+  upload --release TAG   create/update GitHub Release TAG with the files (asks for confirmation)
+
+`build` needs DuckDB (in a venv) and `pmtiles`; `upload` needs `gh`. See scripts/places/README.md.
+"""
+
+import argparse
+import gzip
+import hashlib
+import json
+import random
+import sqlite3
+import subprocess
+import sys
+import time
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from places import OSM_KEYS, ZOOM, distance_m, encode_tile, make_place, merge, overture_category, tile_of
+
+ROOT = Path(__file__).resolve().parents[2]
+PROVINCES = ROOT / "scripts" / "maps" / "provinces.json"
+APP_INDEX = ROOT / "app" / "src" / "main" / "assets" / "places" / "regions.json"
+DEFAULT_OUT = Path.home() / "RideComp-places"
+
+OSM_URL = "https://download.geofabrik.de/asia/indonesia-latest.osm.pbf"
+OVERTURE_RELEASE = "2026-12-16.0"
+OVERTURE_URL = "s3://overturemaps-us-west-2/release/{release}/theme=places/type=place/*"
+OVERTURE_REGION = "us-west-2"
+RELEASE_URL = "https://github.com/{repo}/releases/download/{tag}/{file}"
+REPO = "wahyurama-creator/Ridecomp"
+
+FILE_PREFIX = "places-"
+INDEX_SCHEMA = 1
+MEMORY_LIMIT = "4GB"  # the Mac has 8 GB
+DUPLICATE_SAMPLE = 50
+ATTRIBUTION = "© OpenStreetMap contributors, Overture Maps Foundation"
+LICENSE = "ODbL-1.0 (OpenStreetMap data); CDLA-Permissive-2.0, Apache-2.0, CC0-1.0 (Overture Maps places)"
+
+
+def fail(message):
+    sys.exit(f"build-places: {message}")
+
+
+def load_provinces(only):
+    provinces = json.loads(PROVINCES.read_text())["provinces"]
+    if only:
+        unknown = set(only) - {p["id"] for p in provinces}
+        if unknown:
+            fail(f"unknown province id(s): {', '.join(sorted(unknown))}")
+        provinces = [p for p in provinces if p["id"] in only]
+    return provinces
+
+
+def digest(path, algorithm):
+    result = hashlib.new(algorithm)
+    with path.open("rb") as file:
+        for chunk in iter(lambda: file.read(1 << 20), b""):
+            result.update(chunk)
+    return result.hexdigest()
+
+
+def connect(database, raw):
+    try:
+        import duckdb
+    except ImportError:
+        fail("DuckDB is missing; run this with the Python of the venv (see scripts/places/README.md)")
+    connection = duckdb.connect(str(database))
+    connection.execute(f"SET memory_limit = '{MEMORY_LIMIT}'")
+    connection.execute("SET preserve_insertion_order = false")
+    connection.execute(f"SET temp_directory = '{raw / 'tmp'}'")
+    return connection
+
+
+def download_osm(raw):
+    """The Geofabrik extract, checked against its MD5. A file that is already there is used again."""
+    target = raw / Path(OSM_URL).name
+    if target.exists():
+        return target
+    partial = target.with_suffix(".pbf.part")
+    checksum = subprocess.run(["curl", "-fsSL", f"{OSM_URL}.md5"], check=True, capture_output=True, text=True).stdout
+    print(f"== downloading {OSM_URL}")
+    subprocess.run(["curl", "-fL", "-C", "-", "--retry", "3", "-o", str(partial), OSM_URL], check=True)
+    if digest(partial, "md5") != checksum.split()[0]:
+        partial.unlink()
+        fail("the OpenStreetMap download does not match its MD5; run the command again")
+    partial.replace(target)
+    return target
+
+
+def extract_osm(raw):
+    """Named places of all Indonesia in raw/osm.duckdb. A building's point is the average of its corners."""
+    source = download_osm(raw)
+    database = raw / "osm.duckdb"
+    if database.exists():
+        return database
+    print("== reading OpenStreetMap (a few minutes)")
+    partial = database.with_suffix(".part")
+    partial.unlink(missing_ok=True)
+    connection = connect(partial, raw)
+    connection.execute("INSTALL spatial; LOAD spatial")
+    connection.execute(
+        f"""
+        CREATE TEMP TABLE named AS SELECT kind::VARCHAR AS kind, id, tags, lon, lat, refs FROM ST_ReadOSM('{source}')
+        WHERE kind IN ('node', 'way') AND map_contains(tags, 'name')
+        AND (list_has_any(map_keys(tags), {list(OSM_KEYS)}) OR regexp_matches(tags['name'], '(?i)tambal\\s*ban'))
+        """,
+    )
+    # A closed way repeats its first corner at the end; count that corner once.
+    connection.execute(
+        """
+        CREATE TEMP TABLE corners AS SELECT id AS way,
+        unnest(CASE WHEN len(refs) > 1 AND refs[1] = refs[-1] THEN refs[2:] ELSE refs END) AS node
+        FROM named WHERE kind = 'way'
+        """,
+    )
+    connection.execute(
+        f"""
+        CREATE TEMP TABLE positions AS SELECT id, lon, lat FROM ST_ReadOSM('{source}')
+        WHERE kind = 'node' AND id IN (SELECT node FROM corners)
+        """,
+    )
+    connection.execute(
+        """
+        CREATE TABLE osm AS SELECT tags, lon, lat FROM named WHERE kind = 'node' UNION ALL
+        SELECT any_value(tags), avg(positions.lon), avg(positions.lat)
+        FROM named JOIN corners ON named.kind = 'way' AND named.id = way JOIN positions ON positions.id = node GROUP BY way
+        """,
+    )
+    connection.close()
+    partial.replace(database)
+    return database
+
+
+def extract_overture(raw, release, province):
+    """Open, named Overture places in the province's box, in raw/overture-<release>-<id>.parquet."""
+    target = raw / f"overture-{release}-{province['id']}.parquet"
+    if target.exists():
+        return target
+    partial = target.with_suffix(".part")
+    west, south, east, north = province["bbox"]
+    connection = connect(":memory:", raw)
+    connection.execute(f"INSTALL httpfs; LOAD httpfs; SET s3_region = '{OVERTURE_REGION}'")
+    connection.execute(
+        f"""
+        COPY (
+            SELECT names."primary" AS name, taxonomy."primary" AS category, basic_category, confidence,
+            bbox.xmin::DOUBLE AS lon, bbox.ymin::DOUBLE AS lat
+            FROM read_parquet('{OVERTURE_URL.format(release=release)}')
+            WHERE bbox.xmin BETWEEN {west} AND {east} AND bbox.ymin BETWEEN {south} AND {north}
+            AND names."primary" IS NOT NULL AND coalesce(operating_status, 'open') = 'open'
+        ) TO '{partial}' (FORMAT parquet)
+        """,
+    )
+    connection.close()
+    partial.replace(target)
+    return target
+
+
+def read_places(raw, osm, overture, bbox):
+    west, south, east, north = bbox
+    connection = connect(":memory:", raw)
+    connection.execute(f"ATTACH '{osm}' AS source (READ_ONLY)")
+    osm_rows = connection.execute(
+        "SELECT tags, lon, lat FROM source.osm WHERE lon BETWEEN ? AND ? AND lat BETWEEN ? AND ?",
+        [west, east, south, north],
+    ).fetchall()
+    overture_rows = connection.execute(f"SELECT * FROM read_parquet('{overture}')").fetchall()
+    connection.close()
+    osm_places = (make_place("osm", tags, tags["name"], lon, lat) for tags, lon, lat in osm_rows)
+    overture_places = (
+        make_place("overture", overture_category(category, basic), name, lon, lat, confidence or 0)
+        for name, category, basic, confidence, lon, lat in overture_rows
+    )
+    return [p for p in osm_places if p], [p for p in overture_places if p]
+
+
+def write_pmtiles(target, name, bbox, places):
+    """Returns the number of places in the fullest tile."""
+    tiles = defaultdict(list)
+    for place in places:
+        tiles[tile_of(place)].append(place)
+    layers = [
+        {"id": f"places_{tier}", "fields": {"name": "String", "kind": "String", "rank": "Number"}}
+        for tier in sorted({place.tier for place in places})
+    ]
+    metadata = {
+        "name": name,
+        "format": "pbf",
+        "minzoom": ZOOM,
+        "maxzoom": ZOOM,
+        "bounds": ",".join(map(str, bbox)),
+        "attribution": ATTRIBUTION,
+        "json": json.dumps({"vector_layers": layers}),
+    }
+    mbtiles = target.with_suffix(".mbtiles")
+    partial = target.with_suffix(".part.pmtiles")
+    mbtiles.unlink(missing_ok=True)
+    database = sqlite3.connect(mbtiles)
+    database.execute("CREATE TABLE metadata (name TEXT, value TEXT)")
+    database.execute("CREATE TABLE tiles (zoom_level INT, tile_column INT, tile_row INT, tile_data BLOB)")
+    database.execute("CREATE UNIQUE INDEX tile_index ON tiles (zoom_level, tile_column, tile_row)")
+    database.executemany("INSERT INTO metadata VALUES (?, ?)", metadata.items())
+    database.executemany(
+        "INSERT INTO tiles VALUES (?, ?, ?, ?)",
+        # MBTiles counts rows from the south.
+        ((ZOOM, x, 2**ZOOM - 1 - y, gzip.compress(encode_tile(tiles[x, y]), mtime=0)) for x, y in sorted(tiles)),
+    )
+    database.commit()
+    database.close()
+    subprocess.run(["pmtiles", "convert", "--quiet", str(mbtiles), str(partial)], check=True)
+    subprocess.run(["pmtiles", "verify", str(partial)], check=True)
+    mbtiles.unlink()
+    partial.replace(target)
+    return max(map(len, tiles.values()))
+
+
+def write_duplicates(path, duplicates):
+    """A random sample of (kept, dropped) pairs, to read and judge the duplicate rules."""
+    sample = random.Random(0).sample(duplicates, min(DUPLICATE_SAMPLE, len(duplicates)))
+    lines = [
+        f"{kept.name} | {dropped.name} | {kept.kind} | {dropped.kind} | {distance_m(kept, dropped):.0f} m | "
+        f"{'osm' if kept.confidence is None else 'overture'}"
+        for kept, dropped in sample
+    ]
+    path.write_text("\n".join(lines) + "\n")
+
+
+def build(args):
+    out = Path(args.out).expanduser().resolve()
+    raw = out / "raw"
+    raw.mkdir(parents=True, exist_ok=True)
+    manifest_path = out / "manifest.json"
+    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"files": {}}
+    osm_database = extract_osm(raw)
+    for province in load_provinces(args.only):
+        started = time.monotonic()
+        print(f"== {province['name']}, Overture {args.overture}")
+        overture_file = extract_overture(raw, args.overture, province)
+        osm, overture = read_places(raw, osm_database, overture_file, province["bbox"])
+        duplicates = []
+        places = merge(osm, overture, on_duplicate=lambda *pair: duplicates.append(pair))
+        file_id = FILE_PREFIX + province["id"]
+        target = out / f"{file_id}.pmtiles"
+        fullest = write_pmtiles(target, file_id, province["bbox"], places)
+        write_duplicates(out / f"{file_id}-duplicates.txt", duplicates)
+        size = target.stat().st_size
+        manifest["files"][file_id] = {
+            "name": province["name"],
+            "bbox": province["bbox"],
+            "file": target.name,
+            "sizeBytes": size,
+            "sha256": digest(target, "sha256"),
+            "overture": args.overture,
+        }
+        manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+        from_osm = sum(place.confidence is None for place in places)
+        print(f"   {len(places)} places: {from_osm} OpenStreetMap, {len(places) - from_osm} Overture")
+        print(f"   {len(duplicates)} duplicates dropped, fullest tile {fullest} places")
+        print("   " + ", ".join(f"{kind} {count}" for kind, count in Counter(p.kind for p in places).most_common()))
+        print(f"   {size / 1e6:.2f} MB in {time.monotonic() - started:.0f} s")
+
+
+def write_index(args):
+    out = Path(args.out).expanduser()
+    manifest = json.loads((out / "manifest.json").read_text())
+    regions = [
+        {
+            "id": region_id,
+            "name": entry["name"],
+            "bbox": entry["bbox"],
+            "files": [
+                {
+                    "name": entry["file"],
+                    "url": RELEASE_URL.format(repo=REPO, tag=args.release, file=entry["file"]),
+                    "sizeBytes": entry["sizeBytes"],
+                    "sha256": entry["sha256"],
+                },
+            ],
+        }
+        for region_id, entry in sorted(manifest["files"].items())
+    ]
+    index = {
+        "schema": INDEX_SCHEMA,
+        "version": args.release,
+        "attribution": ATTRIBUTION,
+        "license": LICENSE,
+        "regions": regions,
+    }
+    APP_INDEX.parent.mkdir(parents=True, exist_ok=True)
+    APP_INDEX.write_text(json.dumps(index, indent=1, ensure_ascii=False) + "\n")
+    print(f"wrote {APP_INDEX} ({len(regions)} regions, {APP_INDEX.stat().st_size} bytes)")
+
+
+def upload(args):
+    out = Path(args.out).expanduser()
+    manifest = json.loads((out / "manifest.json").read_text())
+    files = [out / entry["file"] for entry in manifest["files"].values()]
+    total = sum(path.stat().st_size for path in files)
+    print(f"Release {args.release} on {REPO} (PUBLIC): {len(files)} files, {total / 1e6:.0f} MB")
+    if input("Upload? Type 'yes' to continue: ").strip() != "yes":
+        fail("upload cancelled")
+    exists = subprocess.run(["gh", "release", "view", args.release, "-R", REPO], capture_output=True).returncode == 0
+    if not exists:
+        notes = f"Places for RideComp's maps, one file per province.\n\nData {ATTRIBUTION}. License: {LICENSE}."
+        subprocess.run(
+            ["gh", "release", "create", args.release, "-R", REPO, "--title", f"Place files {args.release}",
+             "--notes", notes, "--latest=false"],
+            check=True,
+        )
+    subprocess.run(["gh", "release", "upload", args.release, "-R", REPO, "--clobber", *map(str, files)], check=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    build_parser = commands.add_parser("build")
+    build_parser.add_argument("--only", nargs="*", help="province ids (default: all)")
+    build_parser.add_argument("--overture", default=OVERTURE_RELEASE, help="Overture release (default: %(default)s)")
+    build_parser.add_argument("--out", default=str(DEFAULT_OUT))
+    build_parser.set_defaults(run=build)
+    for name, run in (("index", write_index), ("upload", upload)):
+        command = commands.add_parser(name)
+        command.add_argument("--release", required=True, help="release tag, e.g. places-2026-12")
+        command.add_argument("--out", default=str(DEFAULT_OUT))
+        command.set_defaults(run=run)
+    args = parser.parse_args()
+    args.run(args)
+
+
+if __name__ == "__main__":
+    main()
