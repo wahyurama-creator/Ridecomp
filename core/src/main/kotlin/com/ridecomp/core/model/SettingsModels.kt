@@ -4,6 +4,7 @@ import com.ridecomp.core.config.AutoPauseConfig
 import com.ridecomp.core.config.ProfileDefaults
 import com.ridecomp.core.config.ReminderConfig
 import com.ridecomp.core.engine.map.MapCacheLimit
+import com.ridecomp.core.engine.map.MapDetailChoice
 import com.ridecomp.core.engine.map.OfflineMapLimit
 import com.ridecomp.core.engine.map.OnlineMapMode
 import com.ridecomp.core.engine.voice.VoiceSettings
@@ -83,6 +84,8 @@ public data class RideSettings(
     val mapCacheLimit: MapCacheLimit = MapCacheLimit.DEFAULT,
     /** Space all offline maps together may use (T11.14). */
     val offlineMapLimit: OfflineMapLimit = OfflineMapLimit.DEFAULT,
+    /** How much the maps name (T27.7); by default what suits this phone. */
+    val mapDetail: MapDetailChoice = MapDetailChoice.DEFAULT,
     /** Spoken distance, laps and reminders (T7.1); off by default. */
     val voice: VoiceSettings = VoiceSettings(),
     /** Alert once per ride near/after sunset (T21.3); off by default. */

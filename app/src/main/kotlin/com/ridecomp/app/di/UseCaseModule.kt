@@ -66,6 +66,8 @@ import com.ridecomp.core.usecase.GetLapsUseCase
 import com.ridecomp.core.usecase.GetLiveSegmentsUseCase
 import com.ridecomp.core.usecase.GetLoadInputsUseCase
 import com.ridecomp.core.usecase.GetMapCacheInfoUseCase
+import com.ridecomp.core.usecase.GetMapDetailAdviceUseCase
+import com.ridecomp.core.usecase.GetMapLabelsUseCase
 import com.ridecomp.core.usecase.GetPlannerStartUseCase
 import com.ridecomp.core.usecase.GetRecoverableRideUseCase
 import com.ridecomp.core.usecase.GetRideForecastUseCase
@@ -209,6 +211,7 @@ import com.ridecomp.core.usecase.SetAppLanguageUseCase
 import com.ridecomp.core.usecase.SetAppThemeUseCase
 import com.ridecomp.core.usecase.SetAutoUpdateCheckUseCase
 import com.ridecomp.core.usecase.SetMapCacheLimitUseCase
+import com.ridecomp.core.usecase.SetMapDetailUseCase
 import com.ridecomp.core.usecase.SetMapMobileDataUseCase
 import com.ridecomp.core.usecase.SetOnboardingGoalUseCase
 import com.ridecomp.core.usecase.SetRiderLevelUseCase
@@ -323,6 +326,9 @@ val useCaseModule = module {
     factory { GetMapCacheInfoUseCase(get(), get()) }
     factory { SetMapCacheLimitUseCase(get()) }
     factory { ClearMapCacheUseCase(get(), get()) }
+    factory { GetMapLabelsUseCase(get(), get(), get(), get(), get()) }
+    factory { GetMapDetailAdviceUseCase(get()) }
+    factory { SetMapDetailUseCase(get()) }
     // One owner of pack downloads for the whole app, with its own scope (paused when the app leaves, T11.12).
     factory { MapLimitCheck(get(), get(), get(), get()) }
     single {

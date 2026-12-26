@@ -1,23 +1,14 @@
 package com.ridecomp.feature.settings.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -25,11 +16,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import com.ridecomp.core.engine.map.MapBounds
 import com.ridecomp.core.engine.map.MapPackFile
 import com.ridecomp.core.engine.map.MapRegion
@@ -81,7 +69,13 @@ private fun ColumnScope.ProvinceDownloadContent(province: Province, onDownload: 
         verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
     ) {
         ProvinceDownload.entries.forEach { what ->
-            ChoiceCard(what, province.sizeOf(what), isSelected = what == selected) { selected = what }
+            RadioCard(
+                title = stringResource(what.titleRes()),
+                hint = stringResource(what.hintRes()),
+                isSelected = what == selected,
+                onClick = { selected = what },
+                value = fileSize(province.sizeOf(what)),
+            )
         }
     }
     BigButton(
@@ -89,42 +83,6 @@ private fun ColumnScope.ProvinceDownloadContent(province: Province, onDownload: 
         onClick = { onDownload(selected) },
         iconRes = UiR.drawable.ic_download,
     )
-}
-
-@Composable
-private fun ChoiceCard(what: ProvinceDownload, sizeBytes: Long, isSelected: Boolean, onClick: () -> Unit) {
-    val colors = RideCompTheme.colors
-    val shape = RoundedCornerShape(RideCompDimens.cornerRadiusCard)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = RideCompDimens.touchTargetMin)
-            .clip(shape)
-            .background(colors.surfaceRaised)
-            .border(RideCompDimens.borderSelected, if (isSelected) colors.accent else colors.surfaceRaised, shape)
-            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = RideCompDimens.spacingM, vertical = RideCompDimens.spacingSm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
-    ) {
-        RadioButton(
-            selected = isSelected,
-            onClick = null,
-            colors = RadioButtonDefaults.colors(
-                selectedColor = colors.accent,
-                unselectedColor = colors.textSecondary,
-            ),
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(what.titleRes()),
-                style = RideCompTheme.typography.bodyStrong,
-                color = colors.textPrimary,
-            )
-            Text(stringResource(what.hintRes()), style = RideCompTheme.typography.caption, color = colors.textSecondary)
-        }
-        Text(fileSize(sizeBytes), style = RideCompTheme.typography.bodyStrong, color = colors.textPrimary, maxLines = 1)
-    }
 }
 
 internal fun Province.sizeOf(what: ProvinceDownload): Long = partsFor(what).sumOf { it.region.sizeBytes }

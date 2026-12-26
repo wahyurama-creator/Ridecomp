@@ -398,6 +398,20 @@
     <string name="maps_regions_no_space">%1$s · not enough space on the phone</string>
     <string name="maps_regions_limit">%1$s · does not fit the offline map limit</string>
     <string name="maps_offline_header">Offline maps (optional)</string>
+    <string name="map_detail_header">Place names on the map</string>
+    <string name="map_detail_advice">This phone: %1$d GB RAM. Best fit: %2$s. You can still try the others.</string>
+    <string name="map_detail_auto">Automatic</string>
+    <string name="map_detail_auto_hint">Follows this phone: %1$s</string>
+    <string name="map_detail_auto_hint_saver">Follows this phone: %1$s. With battery saver on, area names only</string>
+    <string name="map_detail_off">Area names only</string>
+    <string name="map_detail_off_hint">Cities, districts and villages</string>
+    <string name="map_detail_light">Light</string>
+    <string name="map_detail_light_hint">Bicycle and motorcycle workshops, tire repair, minimarkets, places of worship, fuel stations, hospitals, main roads</string>
+    <string name="map_detail_medium">Medium</string>
+    <string name="map_detail_medium_hint">Also food stalls, cafes, schools, hotels, banks and all road names</string>
+    <string name="map_detail_full">Full</string>
+    <string name="map_detail_full_hint">All places, also other shops and offices</string>
+    <string name="map_detail_heavy">The map may stutter on this phone</string>
     <string name="settings_maps_online_value">Online: %1$s</string>
 
     <!-- Voice announcements (T7.1) -->

@@ -2,6 +2,9 @@ package com.ridecomp.feature.settings
 
 import com.ridecomp.core.engine.map.MapBounds
 import com.ridecomp.core.engine.map.MapCacheLimit
+import com.ridecomp.core.engine.map.MapDetail
+import com.ridecomp.core.engine.map.MapDetailAdvice
+import com.ridecomp.core.engine.map.MapDetailChoice
 import com.ridecomp.core.engine.map.MapDownload
 import com.ridecomp.core.engine.map.MapImportError
 import com.ridecomp.core.engine.map.MapPackConfig
@@ -12,6 +15,7 @@ import com.ridecomp.core.engine.map.MapRegionIndex
 import com.ridecomp.core.engine.map.OnlineMapMode
 import com.ridecomp.core.engine.map.ProvinceDownload
 import com.ridecomp.core.engine.map.TrailPoint
+import com.ridecomp.core.testing.FakeDeviceCapabilitySource
 import com.ridecomp.core.testing.FakeElevationPackRepository
 import com.ridecomp.core.testing.FakeMapCacheSource
 import com.ridecomp.core.testing.FakeMapPackDownloader
@@ -29,6 +33,7 @@ import com.ridecomp.core.usecase.DeleteMapRegionUseCase
 import com.ridecomp.core.usecase.DeleteOfflineMapUseCase
 import com.ridecomp.core.usecase.GetFreeStorageUseCase
 import com.ridecomp.core.usecase.GetMapCacheInfoUseCase
+import com.ridecomp.core.usecase.GetMapDetailAdviceUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.ImportOfflineMapUseCase
 import com.ridecomp.core.usecase.LoadMapRegionIndexUseCase
@@ -43,6 +48,7 @@ import com.ridecomp.core.usecase.ObserveProvincesUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.SaveRideSettingsUseCase
 import com.ridecomp.core.usecase.SetMapCacheLimitUseCase
+import com.ridecomp.core.usecase.SetMapDetailUseCase
 import com.ridecomp.core.usecase.SetMapMobileDataUseCase
 import com.ridecomp.feature.settings.ui.provinceDetail
 import com.ridecomp.feature.settings.viewmodel.OfflineMapRegionUseCases
@@ -81,6 +87,7 @@ class OfflineMapsViewModelTest {
 
     private val settings = FakeSettingsRepository()
     private val cache = FakeMapCacheSource(size = CACHE_BYTES)
+    private val device = FakeDeviceCapabilitySource(ramBytes = 3L shl 30)
 
     private fun viewModel() = OfflineMapsViewModel(
         OfflineMapsUseCases(
@@ -93,6 +100,8 @@ class OfflineMapsViewModelTest {
             GetMapCacheInfoUseCase(cache, settings),
             SetMapCacheLimitUseCase(settings),
             ClearMapCacheUseCase(cache, settings),
+            GetMapDetailAdviceUseCase(device),
+            SetMapDetailUseCase(settings),
             regionUseCases(),
         ),
     )
@@ -302,6 +311,18 @@ class OfflineMapsViewModelTest {
 
         assertEquals(OnlineMapMode.WIFI_ONLY, settings.getRideSettings().onlineMapMode)
         assertEquals(OnlineMapMode.WIFI_ONLY, viewModel.uiState.value.onlineMapMode)
+    }
+
+    @Test
+    fun `a 3 GB phone is advised area names only, and full can still be picked and is saved`() = runTest {
+        val viewModel = viewModel()
+        assertEquals(MapDetailAdvice(ramGb = 3, MapDetail.OFF), viewModel.uiState.value.mapDetailAdvice)
+        assertEquals(MapDetailChoice.AUTO, viewModel.uiState.value.mapDetail)
+
+        viewModel.onEvent(OfflineMapsUiEvent.Detail(MapDetailChoice.FULL))
+
+        assertEquals(MapDetailChoice.FULL, settings.getRideSettings().mapDetail)
+        assertEquals(MapDetailChoice.FULL, viewModel.uiState.value.mapDetail)
     }
 
     @Test

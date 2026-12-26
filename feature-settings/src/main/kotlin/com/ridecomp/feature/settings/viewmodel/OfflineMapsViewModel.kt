@@ -3,6 +3,8 @@ package com.ridecomp.feature.settings.viewmodel
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.engine.map.MapCacheLimit
+import com.ridecomp.core.engine.map.MapDetailAdvice
+import com.ridecomp.core.engine.map.MapDetailChoice
 import com.ridecomp.core.engine.map.MapDownload
 import com.ridecomp.core.engine.map.MapImportError
 import com.ridecomp.core.engine.map.MapPack
@@ -19,6 +21,7 @@ import com.ridecomp.core.usecase.DeleteMapRegionUseCase
 import com.ridecomp.core.usecase.DeleteOfflineMapUseCase
 import com.ridecomp.core.usecase.GetFreeStorageUseCase
 import com.ridecomp.core.usecase.GetMapCacheInfoUseCase
+import com.ridecomp.core.usecase.GetMapDetailAdviceUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.ImportOfflineMapUseCase
 import com.ridecomp.core.usecase.MapPackDownloads
@@ -28,6 +31,7 @@ import com.ridecomp.core.usecase.ObserveProvincesUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.SaveRideSettingsUseCase
 import com.ridecomp.core.usecase.SetMapCacheLimitUseCase
+import com.ridecomp.core.usecase.SetMapDetailUseCase
 import com.ridecomp.core.usecase.SetMapMobileDataUseCase
 import com.ridecomp.core.util.Outcome
 import com.ridecomp.ui.udf.NoEffect
@@ -58,6 +62,10 @@ data class OfflineMapsUiState(
     val isClearCacheAsked: Boolean = false,
     val isClearingCache: Boolean = false,
     val isMobileDataAllowed: Boolean = false,
+    /** How much the maps name (T27.7). */
+    val mapDetail: MapDetailChoice = MapDetailChoice.DEFAULT,
+    /** What suits this phone; null until read. */
+    val mapDetailAdvice: MapDetailAdvice? = null,
     /** Map, climb data and place names per province (T27.4, T27.7). */
     val provinces: ProvincesUiState = ProvincesUiState(),
 ) {
@@ -118,6 +126,8 @@ sealed interface OfflineMapsUiEvent {
 
     data class OfflineLimit(val limit: OfflineMapLimit) : OfflineMapsUiEvent
 
+    data class Detail(val choice: MapDetailChoice) : OfflineMapsUiEvent
+
     data object AskClearCache : OfflineMapsUiEvent
 
     data object ConfirmClearCache : OfflineMapsUiEvent
@@ -163,6 +173,8 @@ data class OfflineMapsUseCases(
     val cacheInfo: GetMapCacheInfoUseCase,
     val setCacheLimit: SetMapCacheLimitUseCase,
     val clearCache: ClearMapCacheUseCase,
+    val detailAdvice: GetMapDetailAdviceUseCase,
+    val setDetail: SetMapDetailUseCase,
     val regions: OfflineMapRegionUseCases,
 )
 
@@ -191,10 +203,12 @@ class OfflineMapsViewModel(private val useCases: OfflineMapsUseCases) :
                         onlineMapMode = settings.onlineMapMode,
                         cacheLimit = settings.mapCacheLimit,
                         offlineMapLimit = settings.offlineMapLimit,
+                        mapDetail = settings.mapDetail,
                     )
                 }
             }
         }
+        updateState { copy(mapDetailAdvice = useCases.detailAdvice()) }
         refreshCache()
         viewModelScope.launch {
             useCases.observe().collect { maps ->
@@ -217,11 +231,7 @@ class OfflineMapsViewModel(private val useCases: OfflineMapsUseCases) :
         when (event) {
             is OfflineMapsUiEvent.Import -> import(event)
             is OfflineMapsUiEvent.AskDelete -> updateState { copy(deleteCandidate = event.map) }
-            OfflineMapsUiEvent.ConfirmDelete -> {
-                val map = currentState.deleteCandidate ?: return
-                updateState { copy(deleteCandidate = null) }
-                viewModelScope.launch { useCases.delete(map.name) }
-            }
+            OfflineMapsUiEvent.ConfirmDelete -> deleteImported()
             OfflineMapsUiEvent.DismissDelete -> updateState { copy(deleteCandidate = null) }
             OfflineMapsUiEvent.ErrorShown -> updateState { copy(error = null) }
             is OfflineMapsUiEvent.OnlineMode -> viewModelScope.launch {
@@ -231,11 +241,18 @@ class OfflineMapsViewModel(private val useCases: OfflineMapsUseCases) :
             is OfflineMapsUiEvent.OfflineLimit -> viewModelScope.launch {
                 useCases.saveSettings(useCases.observeSettings().first().copy(offlineMapLimit = event.limit))
             }
+            is OfflineMapsUiEvent.Detail -> viewModelScope.launch { useCases.setDetail(event.choice) }
             OfflineMapsUiEvent.AskClearCache -> updateState { copy(isClearCacheAsked = true) }
             OfflineMapsUiEvent.DismissClearCache -> updateState { copy(isClearCacheAsked = false) }
             OfflineMapsUiEvent.ConfirmClearCache -> clearCache()
             is ProvinceEvent -> onProvinceEvent(event)
         }
+    }
+
+    private fun deleteImported() {
+        val map = currentState.deleteCandidate ?: return
+        updateState { copy(deleteCandidate = null) }
+        viewModelScope.launch { useCases.delete(map.name) }
     }
 
     private fun onProvinceEvent(event: ProvinceEvent) {

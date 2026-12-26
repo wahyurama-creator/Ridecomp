@@ -8,6 +8,7 @@ import com.ridecomp.core.engine.safety.IncidentAction
 import com.ridecomp.core.model.LocationFix
 import com.ridecomp.core.model.PressureReading
 import com.ridecomp.core.source.BatteryLevelSource
+import com.ridecomp.core.source.DeviceCapabilitySource
 import com.ridecomp.core.source.LocationSource
 import com.ridecomp.core.source.MapCacheSource
 import com.ridecomp.core.source.NetworkStatusSource
@@ -125,6 +126,16 @@ public class FakeMapCacheSource(public var size: Long = 0L) : MapCacheSource {
 public class FakeBatteryLevelSource(public var status: BatteryStatus? = BatteryStatus(80, isCharging = false)) :
     BatteryLevelSource {
     override fun read(): BatteryStatus? = status
+}
+
+/** A phone of [ramBytes] memory, 4 GB by default. */
+public class FakeDeviceCapabilitySource(
+    public var ramBytes: Long = 4L shl 30,
+    public var isPowerSave: Boolean = false,
+) : DeviceCapabilitySource {
+    override fun totalRamBytes(): Long = ramBytes
+
+    override fun isPowerSaveOn(): Boolean = isPowerSave
 }
 
 /** A barometer, or none ([hasBarometer] false, the default: most low-end phones, D-148). */

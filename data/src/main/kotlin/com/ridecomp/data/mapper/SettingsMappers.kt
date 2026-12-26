@@ -2,6 +2,7 @@ package com.ridecomp.data.mapper
 
 import com.ridecomp.core.config.AdaptiveGpsConfig
 import com.ridecomp.core.engine.map.MapCacheLimit
+import com.ridecomp.core.engine.map.MapDetailChoice
 import com.ridecomp.core.engine.map.OfflineMapLimit
 import com.ridecomp.core.engine.map.OnlineMapMode
 import com.ridecomp.core.engine.voice.VoiceSettings
@@ -35,6 +36,7 @@ internal object SettingsKeys {
     const val THEME = "app.theme"
     const val MAP_CACHE_LIMIT = "app.map_cache_limit"
     const val OFFLINE_MAP_LIMIT = "app.offline_map_limit"
+    const val MAP_DETAIL = "app.map_detail"
     const val MAP_CACHE_FILLED = "map.cache_filled"
     const val MAP_PACKS_INSTALLED = "maps.installed"
     const val MAP_PACKS_DISMISSED = "maps.dismissed"
@@ -122,6 +124,9 @@ private fun Map<String, String>.longRideHours(): Int? =
 private fun Map<String, String>.weatherEnabled(default: Boolean): Boolean =
     this[SettingsKeys.WEATHER_ENABLED]?.toBooleanStrictOrNull() ?: default
 
+private fun Map<String, String>.mapDetail(default: MapDetailChoice): MapDetailChoice =
+    this[SettingsKeys.MAP_DETAIL]?.toEnumOrNull<MapDetailChoice>() ?: default
+
 /** Builds [RideSettings] from stored rows; missing or unreadable values fall back to defaults. */
 internal fun List<SettingEntity>.toRideSettings(): RideSettings {
     val values = associate { it.key to it.value }
@@ -152,6 +157,7 @@ internal fun List<SettingEntity>.toRideSettings(): RideSettings {
         mapCacheLimit = values[SettingsKeys.MAP_CACHE_LIMIT]?.toEnumOrNull<MapCacheLimit>() ?: defaults.mapCacheLimit,
         offlineMapLimit = values[SettingsKeys.OFFLINE_MAP_LIMIT]?.toEnumOrNull<OfflineMapLimit>()
             ?: defaults.offlineMapLimit,
+        mapDetail = values.mapDetail(defaults.mapDetail),
         voice = values.voice(defaults.voice),
         isLightReminderEnabled = values.lightReminderEnabled(defaults.isLightReminderEnabled),
         lightReminderMinutesBefore = values.lightReminderMinutes(defaults.lightReminderMinutesBefore),
@@ -178,6 +184,7 @@ internal fun RideSettings.toEntities(): List<SettingEntity> = listOf(
     SettingEntity(SettingsKeys.ONLINE_MAP_MODE, onlineMapMode.toDbValue()),
     SettingEntity(SettingsKeys.MAP_CACHE_LIMIT, mapCacheLimit.toDbValue()),
     SettingEntity(SettingsKeys.OFFLINE_MAP_LIMIT, offlineMapLimit.toDbValue()),
+    SettingEntity(SettingsKeys.MAP_DETAIL, mapDetail.toDbValue()),
     SettingEntity(SettingsKeys.VOICE_EVERY, voice.everyUnits?.toString() ?: SettingsKeys.OFF),
     SettingEntity(SettingsKeys.VOICE_LAPS, voice.isLapEnabled.toString()),
     SettingEntity(SettingsKeys.LIGHT_REMINDER_ENABLED, isLightReminderEnabled.toString()),

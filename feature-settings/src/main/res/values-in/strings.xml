@@ -379,6 +379,20 @@
     <string name="maps_regions_no_space">%1$s · ruang HP tidak cukup</string>
     <string name="maps_regions_limit">%1$s · tidak muat dalam batas peta offline</string>
     <string name="maps_offline_header">Peta offline (opsional)</string>
+    <string name="map_detail_header">Detail tempat di peta</string>
+    <string name="map_detail_advice">HP ini: RAM %1$d GB. Cocok dengan %2$s. Kamu tetap bisa mencoba yang lain.</string>
+    <string name="map_detail_auto">Otomatis</string>
+    <string name="map_detail_auto_hint">Mengikuti HP ini: %1$s</string>
+    <string name="map_detail_auto_hint_saver">Mengikuti HP ini: %1$s. Saat hemat baterai menyala, nama daerah saja</string>
+    <string name="map_detail_off">Nama daerah saja</string>
+    <string name="map_detail_off_hint">Kota, kecamatan, dan desa</string>
+    <string name="map_detail_light">Ringan</string>
+    <string name="map_detail_light_hint">Bengkel sepeda dan motor, tambal ban, minimarket, tempat ibadah, SPBU, rumah sakit, jalan besar</string>
+    <string name="map_detail_medium">Sedang</string>
+    <string name="map_detail_medium_hint">Ditambah warung, kafe, sekolah, hotel, bank, dan semua nama jalan</string>
+    <string name="map_detail_full">Lengkap</string>
+    <string name="map_detail_full_hint">Semua tempat, termasuk toko lain dan kantor</string>
+    <string name="map_detail_heavy">Peta bisa tersendat di HP ini</string>
     <string name="settings_maps_online_value">Online: %1$s</string>
 
     <!-- Pengumuman suara (T7.1) -->

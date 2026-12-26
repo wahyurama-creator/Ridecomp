@@ -42,6 +42,7 @@ import com.ridecomp.core.source.AppLanguageStore
 import com.ridecomp.core.source.AppRestarter
 import com.ridecomp.core.source.BatteryLevelSource
 import com.ridecomp.core.source.Clock
+import com.ridecomp.core.source.DeviceCapabilitySource
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.source.GpxDocumentSource
 import com.ridecomp.core.source.LocationSource
@@ -77,6 +78,7 @@ import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeBleScanner
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
+import com.ridecomp.core.testing.FakeDeviceCapabilitySource
 import com.ridecomp.core.testing.FakeElevationPackRepository
 import com.ridecomp.core.testing.FakeExportFileStore
 import com.ridecomp.core.testing.FakeExportedFileHandler
@@ -126,6 +128,7 @@ import com.ridecomp.core.usecase.BackupFiles
 import com.ridecomp.core.usecase.BackupStateRepository
 import com.ridecomp.core.usecase.ExportFileStore
 import com.ridecomp.core.usecase.ExportedFileHandler
+import com.ridecomp.core.usecase.GetMapLabelsUseCase
 import com.ridecomp.core.usecase.ReleaseSource
 import com.ridecomp.core.usecase.ShareCardFiles
 import com.ridecomp.core.usecase.UpdateRepository
@@ -217,6 +220,7 @@ class AppModulesTest {
         single<NetworkStatusSource> { FakeNetworkStatusSource() }
         single<MapCacheSource> { FakeMapCacheSource() }
         single<BatteryLevelSource> { FakeBatteryLevelSource() }
+        single<DeviceCapabilitySource> { FakeDeviceCapabilitySource() }
         single<RideController> { FakeRideController() }
         single<ExportFileStore> { FakeExportFileStore() }
         single<ExportedFileHandler> { FakeExportedFileHandler() }
@@ -364,6 +368,11 @@ class AppModulesTest {
     @Test
     fun `the workout result view model resolves from the app graph`() {
         assertNotNull(getKoin().get<WorkoutResultViewModel> { parametersOf(1L) })
+    }
+
+    @Test
+    fun `what a map names resolves from the app graph`() {
+        assertNotNull(getKoin().get<GetMapLabelsUseCase>())
     }
 
     @Test

@@ -39,6 +39,15 @@ public interface BatteryLevelSource {
     public fun read(): BatteryStatus?
 }
 
+/** What this phone can handle, read on demand (nothing stays registered, T27.7). */
+public interface DeviceCapabilitySource {
+    /** Memory the system can use: somewhat less than the size on the box. */
+    public fun totalRamBytes(): Long
+
+    /** Battery saver of the phone is on now. */
+    public fun isPowerSaveOn(): Boolean
+}
+
 /** Unique ids (activity uuid / FIT external id). */
 public interface IdGenerator {
     public fun newId(): String

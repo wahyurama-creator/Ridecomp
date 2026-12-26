@@ -1,12 +1,15 @@
 package com.ridecomp.platform.device
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import com.ridecomp.core.engine.recording.BatteryStatus
 import com.ridecomp.core.source.BatteryLevelSource
+import com.ridecomp.core.source.DeviceCapabilitySource
 import com.ridecomp.core.source.IdGenerator
 import com.ridecomp.core.source.RideNameProvider
 import com.ridecomp.core.usecase.TimeOfDay
@@ -42,6 +45,15 @@ class AndroidBatteryLevelSource(private val context: Context) : BatteryLevelSour
         const val NOT_PLUGGED = 0
         const val PERCENT = 100
     }
+}
+
+/** Memory and battery saver asked from the system on demand: no listener stays registered (T27.7). */
+class AndroidDeviceCapabilitySource(private val context: Context) : DeviceCapabilitySource {
+    override fun totalRamBytes(): Long = ActivityManager.MemoryInfo()
+        .also { context.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
+        .totalMem
+
+    override fun isPowerSaveOn(): Boolean = context.getSystemService(PowerManager::class.java).isPowerSaveMode
 }
 
 /** Random UUIDs, used as activity uuid / Strava external id. */

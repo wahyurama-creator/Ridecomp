@@ -9,12 +9,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ridecomp.app.map.toSources
 import com.ridecomp.app.navigation.IncomingDebugScreen
 import com.ridecomp.app.navigation.IncomingGpx
 import com.ridecomp.app.navigation.IncomingStravaAuth
 import com.ridecomp.app.navigation.IncomingWidget
 import com.ridecomp.app.widget.RideCompWidget
 import com.ridecomp.core.source.DispatcherProvider
+import com.ridecomp.core.usecase.GetMapLabelsUseCase
 import com.ridecomp.core.usecase.MapPackDownloads
 import com.ridecomp.core.usecase.ObserveAppThemeUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
@@ -22,6 +24,8 @@ import com.ridecomp.platform.locale.AppLocale
 import com.ridecomp.platform.theme.ThemeCache
 import com.ridecomp.ui.map.LocalMapCacheLimitBytes
 import com.ridecomp.ui.map.LocalMapIoContext
+import com.ridecomp.ui.map.LocalMapLabels
+import com.ridecomp.ui.map.MapLabelSources
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.koin.android.ext.android.inject
@@ -32,6 +36,10 @@ class MainActivity : ComponentActivity() {
     private val observeTheme: ObserveAppThemeUseCase by inject()
     private val observeSettings: ObserveRideSettingsUseCase by inject()
     private val mapPacks: MapPackDownloads by inject()
+    private val getMapLabels: GetMapLabelsUseCase by inject()
+
+    /** One instance, so the maps are not composed again: read by each map as it opens (T27.7). */
+    private val readMapLabels: suspend () -> MapLabelSources = { getMapLabels().toSources() }
 
     /** The chosen app language on Android 8–12 (D-88). */
     override fun attachBaseContext(newBase: Context) {
@@ -57,6 +65,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(
                 LocalMapIoContext provides dispatchers.io,
                 LocalMapCacheLimitBytes provides cacheLimitBytes,
+                LocalMapLabels provides readMapLabels,
             ) {
                 AppThemeRoot(initial = theme, observeTheme = observeTheme) {
                     RideCompApp()

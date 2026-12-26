@@ -1,5 +1,6 @@
 package com.ridecomp.data.mapper
 
+import com.ridecomp.core.engine.map.MapDetailChoice
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.Lap
 import com.ridecomp.core.model.LapTrigger
@@ -106,6 +107,7 @@ class MappersTest {
             lightReminderMinutesBefore = 45,
             longRideHours = 16,
             isWeatherEnabled = true,
+            mapDetail = MapDetailChoice.MEDIUM,
         )
 
         assertEquals(settings, settings.toEntities().toRideSettings())
@@ -118,6 +120,7 @@ class MappersTest {
             SettingEntity(SettingsKeys.SCREEN_MODE, "hologram"),
             SettingEntity(SettingsKeys.AUTO_PAUSE_SPEED_MPS, "NaN"),
             SettingEntity(SettingsKeys.LONG_RIDE_HOURS, "7"),
+            SettingEntity(SettingsKeys.MAP_DETAIL, "ultra"),
         )
 
         assertEquals(RideSettings(), stored.toRideSettings())

@@ -132,6 +132,9 @@ fun OfflineMapsScreen(
             OnlineMapChoice(state.onlineMapMode) { onEvent(OfflineMapsUiEvent.OnlineMode(it)) }
             MapCacheSection(state, onEvent)
             if (state.provinces.all.isNotEmpty()) ProvinceSection(state, onEvent)
+            state.mapDetailAdvice?.let { advice ->
+                MapDetailSection(state.mapDetail, advice) { onEvent(OfflineMapsUiEvent.Detail(it)) }
+            }
             SectionHeader(stringResource(R.string.maps_offline_header), horizontalPadding = RideCompDimens.none)
             tipContent?.invoke()
             StorageCard(state, onEvent)
