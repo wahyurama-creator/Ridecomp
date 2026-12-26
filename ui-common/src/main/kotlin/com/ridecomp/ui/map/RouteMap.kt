@@ -13,7 +13,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -22,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -39,7 +39,6 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.sources.GeoJsonSource
@@ -98,12 +97,8 @@ fun RouteMap(
     // The whole map then replaces the box in one composition: a MapView added later into an existing box
     // never started rendering on a cold start (RMX3830).
     val context = LocalContext.current
-    val io = LocalMapIoContext.current
     val cacheLimitBytes = LocalMapCacheLimitBytes.current
-    val options by produceState<MapLibreMapOptions?>(null, context, io) {
-        value = MapEngine.prepareView(context, io)
-    }
-    val ready = options
+    val ready = rememberPreparedMap()
     // MapLibre is ready once the options are: the tile cache limit from Settings (T11.11).
     LaunchedEffect(ready != null, cacheLimitBytes) {
         if (ready != null && cacheLimitBytes != null) MapTileCache.applyLimit(context, cacheLimitBytes)
@@ -113,7 +108,7 @@ fun RouteMap(
         return
     }
     PreparedRouteMap(
-        options = ready,
+        prepared = ready,
         isOnline = isOnline,
         isCached = isCached,
         regionPaths = regionPaths,
@@ -135,7 +130,7 @@ fun RouteMap(
 @Composable
 @Suppress("LongParameterList") // The inputs of RouteMap plus the prepared options.
 private fun PreparedRouteMap(
-    options: MapLibreMapOptions,
+    prepared: PreparedMap,
     isOnline: Boolean,
     isCached: Boolean,
     regionPaths: ImmutableList<String>,
@@ -158,14 +153,17 @@ private fun PreparedRouteMap(
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val colors = RideCompTheme.colors
-    val styleJson = remember(isOnline, isCached, regionPaths, colors) {
-        OfflineMapStyle.json(isOnline, isCached, regionPaths, colors)
+    val density = LocalDensity.current
+    val io = LocalMapIoContext.current
+    val labels = prepared.labels
+    val styleJson = remember(isOnline, isCached, regionPaths, colors, labels) {
+        OfflineMapStyle.json(isOnline, isCached, regionPaths, colors, labels = labels)
     }
     val currentOnUserMoved by rememberUpdatedState(onUserMoved)
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
     val mapView = remember {
-        MapView(context, options).apply {
+        MapView(context, prepared.options).apply {
             onCreate(null)
             if (isDragExclusive) keepDragsFromParent()
         }
@@ -189,7 +187,7 @@ private fun PreparedRouteMap(
         // Offline: cached tiles and regions are local, so no tile or telemetry request leaves the phone.
         MapLibre.setConnected(isOnline)
         style = null
-        val builder = Style.Builder().fromJson(styleJson)
+        val builder = mapStyle(styleJson, labels, colors.map, density, io)
         ghostIcon(context, colors.bg)?.let { builder.withImage(MapImageIds.GHOST, it) }
         loaded.setStyle(builder) { style = it }
     }

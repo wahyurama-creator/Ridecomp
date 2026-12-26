@@ -70,9 +70,35 @@ data class MapColors(
     val buildingEdge: Color,
     val roadMinor: Color,
     val roadMajor: Color,
+    /** Names of cities, districts and villages. */
+    val labelArea: Color,
+    /** Names of roads and places. */
+    val label: Color,
+    /** Edge around the letters: names also cross roads and water. */
+    val labelHalo: Color,
+    val placeIcons: PlaceIconColors,
     /** Edges of the roads; null where the road itself stands out from the land. */
     val roadMinorEdge: Color? = null,
     val roadMajorEdge: Color? = null,
+)
+
+/** Fills of the round place icons on the map, with [line] as the drawing on them (T27.7). */
+@Immutable
+data class PlaceIconColors(
+    val line: Color,
+    val bike: Color,
+    val repair: Color,
+    val shop: Color,
+    val worship: Color,
+    val fuel: Color,
+    val health: Color,
+    val carRepair: Color,
+    val food: Color,
+    val school: Color,
+    val lodging: Color,
+    val money: Color,
+    val park: Color,
+    val other: Color,
 )
 
 /** Raw palette values, kept in one place. */
@@ -120,6 +146,19 @@ private object Palette {
     val MapBuildingEdge = Color(0xFF3A3A45)
     val MapRoadMinor = Color(0xFF6A6A76)
     val MapRoadMajor = Color(0xFFA0A0AC)
+    val PlaceBike = Color(0xFF7A4FD0)
+    val PlaceRepair = Color(0xFFB0327A)
+    val PlaceShop = Color(0xFF2F7DE1)
+    val PlaceWorship = Color(0xFF1E8E5A)
+    val PlaceFuel = Color(0xFFC2410C)
+    val PlaceHealth = Color(0xFFD0342C)
+    val PlaceCarRepair = Color(0xFF5B6B7B)
+    val PlaceFood = Color(0xFFC77700)
+    val PlaceSchool = Color(0xFF6B6FB5)
+    val PlaceLodging = Color(0xFF8E5AA8)
+    val PlaceMoney = Color(0xFF4A7F8C)
+    val PlacePark = Color(0xFF3E8E41)
+    val PlaceOther = Color(0xFF7B7B85)
     val MapLandLight = Color(0xFFECECEC)
     val MapWaterLight = Color(0xFFB9D3EA)
     val MapParkLight = Color(0xFFD4E8D0)
@@ -166,6 +205,24 @@ private val LightGradeBandColors = persistentListOf(
     Palette.GradeExtremeLight,
 )
 
+/** The same on both themes: each icon brings its own background. */
+private val PlaceIcons = PlaceIconColors(
+    line = Palette.White,
+    bike = Palette.PlaceBike,
+    repair = Palette.PlaceRepair,
+    shop = Palette.PlaceShop,
+    worship = Palette.PlaceWorship,
+    fuel = Palette.PlaceFuel,
+    health = Palette.PlaceHealth,
+    carRepair = Palette.PlaceCarRepair,
+    food = Palette.PlaceFood,
+    school = Palette.PlaceSchool,
+    lodging = Palette.PlaceLodging,
+    money = Palette.PlaceMoney,
+    park = Palette.PlacePark,
+    other = Palette.PlaceOther,
+)
+
 private val DarkMapColors = MapColors(
     land = Palette.MapLand,
     water = Palette.MapWater,
@@ -174,6 +231,10 @@ private val DarkMapColors = MapColors(
     buildingEdge = Palette.MapBuildingEdge,
     roadMinor = Palette.MapRoadMinor,
     roadMajor = Palette.MapRoadMajor,
+    labelArea = Palette.White,
+    label = Palette.TextTertiary,
+    labelHalo = Palette.MapLand,
+    placeIcons = PlaceIcons,
 )
 
 private val LightMapColors = MapColors(
@@ -184,6 +245,10 @@ private val LightMapColors = MapColors(
     buildingEdge = Palette.MapBuildingEdgeLight,
     roadMinor = Palette.MapRoadMinorLight,
     roadMajor = Palette.MapRoadMajorLight,
+    labelArea = Palette.Black,
+    label = Palette.TextTertiaryLight,
+    labelHalo = Palette.White,
+    placeIcons = PlaceIcons,
     roadMinorEdge = Palette.MapRoadMinorEdgeLight,
     roadMajorEdge = Palette.MapRoadMajorEdgeLight,
 )

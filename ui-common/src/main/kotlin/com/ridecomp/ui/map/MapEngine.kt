@@ -1,13 +1,20 @@
 package com.ridecomp.ui.map
 
 import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Density
+import com.ridecomp.ui.theme.MapColors
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.withContext
 import org.maplibre.android.LibraryLoader
 import org.maplibre.android.MapLibre
 import org.maplibre.android.maps.MapLibreMapOptions
+import org.maplibre.android.maps.Style
 
 /**
  * Where maps are prepared off the main thread (CO-03): the app provides its IO dispatcher. The default runs
@@ -35,4 +42,37 @@ internal object MapEngine {
         MapHttp.install()
         return withContext(io) { MapLibreMapOptions.createFromAttributes(context) }
     }
+}
+
+/** What a map needs before it is created: the MapView options and what to name on it (null: no text). */
+internal class PreparedMap(val options: MapLibreMapOptions, val labels: MapLabelSources?)
+
+/**
+ * Null until MapLibre and the names are ready. The names are read once per opened map (T27.7), before its first
+ * style: no map without names flashes up, and the level stays while the map is open.
+ */
+@Composable
+internal fun rememberPreparedMap(): PreparedMap? {
+    val context = LocalContext.current
+    val io = LocalMapIoContext.current
+    val readLabels = LocalMapLabels.current
+    val prepared by produceState<PreparedMap?>(null, context, io) {
+        value = PreparedMap(MapEngine.prepareView(context, io), readLabels?.invoke())
+    }
+    return prepared
+}
+
+/** The style from [json] with the place icons it asks for, drawn on [io]. */
+internal suspend fun mapStyle(
+    json: String,
+    labels: MapLabelSources?,
+    colors: MapColors,
+    density: Density,
+    io: CoroutineContext,
+): Style.Builder {
+    val builder = Style.Builder().fromJson(json)
+    if (labels == null || labels.level == MapLabelLevel.OFF) return builder
+    val icons = withContext(io) { MapLabelIcons.draw(colors.placeIcons, density) }
+    icons.forEach { (id, picture) -> builder.withImage(id, picture) }
+    return builder
 }

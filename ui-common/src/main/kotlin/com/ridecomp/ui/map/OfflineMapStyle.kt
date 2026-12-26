@@ -9,12 +9,11 @@ import com.ridecomp.ui.theme.RideCompColors
 /**
  * MapLibre style in RideComp's dark map colors for either the online OpenFreeMap tiles (OpenMapTiles
  * schema: water, landcover, park, building, transportation; D-90) or offline PMTiles regions (Protomaps
- * schema: earth, water, landuse, roads, buildings; D-64). No text layers: labels would need glyph files,
- * and the ride screen shows no street names anyway (12-FEATURE-SPECS §7.2). Route, ridden track and
- * position come from GeoJSON sources updated at runtime ([MapSourceIds]).
+ * schema: earth, water, landuse, roads, buildings; D-64). Names and places come from [MapLabelStyle] (T27.7).
+ * Route, ridden track and position come from GeoJSON sources updated at runtime ([MapSourceIds]).
  */
 internal object OfflineMapStyle {
-    private const val PMTILES_SCHEME = "pmtiles://file://"
+    const val PMTILES_SCHEME = "pmtiles://file://"
     private const val SOURCE_PREFIX = "region_"
     private const val ONLINE_SOURCE = "online"
     private const val BUILDINGS_MIN_ZOOM = 14
@@ -29,10 +28,35 @@ internal object OfflineMapStyle {
     private val GREEN_LANDUSE =
         listOf("park", "wood", "forest", "nature_reserve", "grass", "garden", "golf_course", "cemetery")
 
+    private val ONLINE_LABELS = LabelSchema(
+        areaLayer = "place",
+        areaKey = CLASS,
+        roadLayer = "transportation_name",
+        roadKey = CLASS,
+        majorRoads = ONLINE_MAJOR_ROADS,
+        minorRoads = ONLINE_MINOR_ROADS,
+        placeLayer = "poi",
+        placeKey = "subclass",
+        worshipKey = CLASS,
+        religionKey = "subclass",
+    )
+    private val REGION_LABELS = LabelSchema(
+        areaLayer = "places",
+        areaKey = "kind_detail",
+        roadLayer = "roads",
+        roadKey = KIND,
+        majorRoads = MAJOR_ROADS,
+        minorRoads = MINOR_ROADS,
+        placeLayer = "pois",
+        placeKey = KIND,
+        worshipKey = KIND,
+        religionKey = "kind_detail",
+    )
+
     /**
      * Online tiles when [isOnline]; offline, the online tiles from the cache when [isCached] (T11.11) under one
      * vector source per imported region file (absolute paths in internal storage). With none of them only the
-     * ride layers on the background.
+     * ride layers on the background. No text while [labels] is null.
      */
     fun json(
         isOnline: Boolean,
@@ -40,6 +64,7 @@ internal object OfflineMapStyle {
         regionPaths: List<String>,
         colors: RideCompColors,
         isDetail: Boolean = false,
+        labels: MapLabelSources? = null,
     ): String {
         val map = colors.map
         val regions = if (isOnline) emptyList() else regionPaths
@@ -53,6 +78,7 @@ internal object OfflineMapStyle {
             regions.forEachIndexed { index, path ->
                 add("\"$SOURCE_PREFIX$index\":{\"type\":\"vector\",\"url\":${quote(PMTILES_SCHEME + path)}}")
             }
+            if (labels != null) addAll(MapLabelStyle.sources(labels))
             addAll(geoJsonSources(isDetail))
         }
         // Online tiles draw water on land; offline regions draw land (earth) on water.
@@ -63,10 +89,18 @@ internal object OfflineMapStyle {
             if (usesOnlineTiles) addAll(onlineLayers(colors))
             regions.indices.forEach { index -> addAll(regionLayers("$SOURCE_PREFIX$index", colors)) }
             if (isDetail) addAll(extrusionLayers(usesOnlineTiles, regions.indices.toList(), colors))
+            if (labels != null) addAll(MapLabelStyle.layers(labels, labelledMaps(usesOnlineTiles, regions.size), map))
             addAll(rideLayers(colors))
             if (isDetail) addAll(detailLayers(colors))
         }
-        return "{\"version\":8,\"sources\":{${sources.joinToString(",")}},\"layers\":[${layers.joinToString(",")}]}"
+        val glyphs = if (labels != null) ",\"glyphs\":\"${MapLabelStyle.GLYPHS_URL}\"" else ""
+        return "{\"version\":8$glyphs,\"sources\":{${sources.joinToString(",")}}," +
+            "\"layers\":[${layers.joinToString(",")}]}"
+    }
+
+    private fun labelledMaps(usesOnlineTiles: Boolean, regionCount: Int): List<LabelledMap> = buildList {
+        if (usesOnlineTiles) add(LabelledMap(ONLINE_SOURCE, ONLINE_LABELS))
+        repeat(regionCount) { add(LabelledMap("$SOURCE_PREFIX$it", REGION_LABELS)) }
     }
 
     private fun regionLayers(source: String, colors: RideCompColors): List<String> {
@@ -238,7 +272,7 @@ internal object OfflineMapStyle {
             "\"layout\":{\"line-cap\":\"round\",\"line-join\":\"round\"}," +
             "\"paint\":{\"line-color\":${hex(color)},\"line-width\":$width}}"
 
-    private fun inFilter(attribute: String, values: List<String>): String =
+    fun inFilter(attribute: String, values: List<String>): String =
         "[\"in\",[\"get\",\"$attribute\"],[\"literal\",[${values.joinToString(",") { quote(it) }}]]]"
 
     /** `#RRGGBB` of an opaque token. */

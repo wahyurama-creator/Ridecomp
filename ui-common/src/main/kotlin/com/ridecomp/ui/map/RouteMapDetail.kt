@@ -23,7 +23,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -60,7 +59,6 @@ import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
@@ -135,12 +133,7 @@ internal fun DetailMap(
     modifier: Modifier,
 ) {
     // Same preparation as RouteMap: MapLibre loads off the main thread, then the whole map replaces the box.
-    val context = LocalContext.current
-    val io = LocalMapIoContext.current
-    val options by produceState<MapLibreMapOptions?>(null, context, io) {
-        value = MapEngine.prepareView(context, io)
-    }
-    val ready = options
+    val ready = rememberPreparedMap()
     if (ready == null) {
         Box(modifier = modifier.semantics { contentDescription = description })
         return
@@ -151,7 +144,7 @@ internal fun DetailMap(
 @Composable
 @Suppress("LongMethod", "LongParameterList") // One MapView with its lifecycle, effects and overlay controls.
 private fun PreparedDetailMap(
-    options: MapLibreMapOptions,
+    prepared: PreparedMap,
     lines: DetailLines,
     mapSource: MapSource,
     regionPaths: ImmutableList<String>,
@@ -161,8 +154,10 @@ private fun PreparedDetailMap(
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val colors = RideCompTheme.colors
-    val styleJson = remember(mapSource, regionPaths, colors) {
-        OfflineMapStyle.json(mapSource.isOnline, mapSource.isCached, regionPaths, colors, isDetail = true)
+    val density = LocalDensity.current
+    val labels = prepared.labels
+    val styleJson = remember(mapSource, regionPaths, colors, labels) {
+        OfflineMapStyle.json(mapSource.isOnline, mapSource.isCached, regionPaths, colors, isDetail = true, labels)
     }
     val route = lines.route
     val stops = remember(route, lines.speedsMps) { SpeedGradient.stops(route, lines.speedsMps) }
@@ -173,14 +168,14 @@ private fun PreparedDetailMap(
     // Landscape is short: the buttons sit in a row along the bottom instead of a column at the right.
     val isCompact = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val controlsPx =
-        with(LocalDensity.current) { (RideCompDimens.touchTargetMin + RideCompDimens.spacingM * 2).roundToPx() }
+        with(density) { (RideCompDimens.touchTargetMin + RideCompDimens.spacingM * 2).roundToPx() }
     // The camera keeps clear of the buttons, so the line is never hidden under them.
     val insets = FitInsets(
         rightPx = if (isCompact) 0 else controlsPx,
         bottomPx = if (isCompact) controlsPx else 0,
         isShort = isCompact,
     )
-    val mapView = remember { MapView(context, options).apply { onCreate(null) } }
+    val mapView = remember { MapView(context, prepared.options).apply { onCreate(null) } }
     // The MapView follows the screen lifecycle and is destroyed with the composable (09 §1).
     DisposableEffect(lifecycle, mapView) {
         val observer = mapView.lifecycleObserver()
@@ -200,7 +195,7 @@ private fun PreparedDetailMap(
         val loaded = map ?: return@LaunchedEffect
         MapLibre.setConnected(mapSource.isOnline)
         style = null
-        loaded.setStyle(Style.Builder().fromJson(styleJson)) { style = it }
+        loaded.setStyle(mapStyle(styleJson, labels, colors.map, density, io)) { style = it }
     }
     LaunchedEffect(style, lines.heat) {
         val ready = style ?: return@LaunchedEffect

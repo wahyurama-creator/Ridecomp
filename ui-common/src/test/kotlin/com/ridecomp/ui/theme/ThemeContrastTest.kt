@@ -87,6 +87,42 @@ class ThemeContrastTest {
         )
     }
 
+    @Test
+    fun `names on the map are readable`() = check(TEXT) { colors ->
+        val map = colors.map
+        // Letters cross everything the map draws, always inside their halo.
+        val backs = mapOf(
+            "halo" to map.labelHalo,
+            "land" to map.land,
+            "water" to map.water,
+            "park" to map.park,
+            "building" to map.building,
+        )
+        backs.flatMap { (on, back) ->
+            listOf("area name on $on" to (map.labelArea to back), "name on $on" to (map.label to back))
+        }
+    }
+
+    @Test
+    fun `the drawings of place icons are visible`() = check(GRAPHIC) { colors ->
+        val icons = colors.map.placeIcons
+        mapOf(
+            "bike" to icons.bike,
+            "repair" to icons.repair,
+            "shop" to icons.shop,
+            "worship" to icons.worship,
+            "fuel" to icons.fuel,
+            "health" to icons.health,
+            "carRepair" to icons.carRepair,
+            "food" to icons.food,
+            "school" to icons.school,
+            "lodging" to icons.lodging,
+            "money" to icons.money,
+            "park" to icons.park,
+            "other" to icons.other,
+        ).map { (name, fill) -> "line on $name" to (icons.line to fill) }
+    }
+
     private fun check(minimum: Double, pairs: (RideCompColors) -> List<Pair<String, Pair<Color, Color>>>) {
         val failures = themes.flatMap { (theme, colors) ->
             pairs(colors).mapNotNull { (name, pair) ->

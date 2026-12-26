@@ -20,7 +20,7 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 
-/** The numbered points of the planner (T31.3), as pictures: the map style has no letters. */
+/** The numbered points of the planner (T31.3), as pictures: always drawn, also on maps without text. */
 internal class PlannerPins(private val colors: RideCompColors, private val density: Density) {
     fun addTo(style: Style.Builder): Style.Builder = style
         .withSource(GeoJsonSource(TOUCHED_SOURCE))
