@@ -3,14 +3,20 @@ package com.ridecomp.data.backup
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ridecomp.core.engine.map.MapDetail
+import com.ridecomp.core.engine.map.MapDetailChoice
+import com.ridecomp.core.engine.map.MapStutter
 import com.ridecomp.core.model.EmergencyContact
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.source.Logger
 import com.ridecomp.data.db.DbNames
 import com.ridecomp.data.db.RideCompDatabase
+import com.ridecomp.data.mapper.SettingsKeys
 import com.ridecomp.data.repository.SafetyRepositoryImpl
+import com.ridecomp.data.repository.SettingsRepositoryImpl
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -42,6 +48,8 @@ class RoomBackupDatabaseTest {
         val database = RideCompDatabase.build(context)
         val safety = SafetyRepositoryImpl(database.emergencyContactDao(), database.settingsDao())
         safety.addContact(EmergencyContact(displayName = "Ibu", phone = "0811000000"))
+        val settings = SettingsRepositoryImpl(database.settingsDao())
+        settings.changeMapStutter(MapDetailChoice.FULL) { it.found(MapDetail.FULL) }
         val target = File(context.cacheDir, SNAPSHOT_NAME).apply { delete() }
 
         RoomBackupDatabase(context, database, dispatchers, logger).snapshot(target)
@@ -56,7 +64,15 @@ class RoomBackupDatabaseTest {
                 assertEquals("ok", it.getString(0))
             }
             assertEquals(RideCompDatabase.VERSION, copy.version)
+            // The chosen level goes along, what stuttered on this phone does not (T27.7).
+            copy.rawQuery("SELECT `key` FROM ${DbNames.TABLE_SETTINGS} WHERE `key` LIKE '%map%'", null).use {
+                val keys = buildList { while (it.moveToNext()) add(it.getString(0)) }
+                assertTrue(SettingsKeys.MAP_DETAIL in keys)
+                assertTrue(keys.none { key -> key.startsWith("map.stutter") })
+            }
         }
+        database.settingsDao().delete(SettingsKeys.MAP_DETAIL)
+        settings.changeMapStutter { MapStutter() }
         safety.getContacts().forEach { safety.removeContact(it.id) }
         database.close()
         target.delete()

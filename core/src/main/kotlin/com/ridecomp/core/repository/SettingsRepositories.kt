@@ -1,5 +1,7 @@
 package com.ridecomp.core.repository
 
+import com.ridecomp.core.engine.map.MapDetailChoice
+import com.ridecomp.core.engine.map.MapStutter
 import com.ridecomp.core.engine.planner.SavedPlan
 import com.ridecomp.core.engine.route.NewRoute
 import com.ridecomp.core.engine.route.Route
@@ -67,6 +69,15 @@ public interface SettingsRepository {
     public fun observeMapCacheFilled(): Flow<Boolean>
 
     public suspend fun setMapCacheFilled(isFilled: Boolean)
+
+    /** What is remembered about maps that stutter on this phone (T27.7). */
+    public fun observeMapStutter(): Flow<MapStutter>
+
+    /**
+     * Changes what is remembered about stutter and, when given, the chosen level [detail], in one step and without
+     * touching any other setting.
+     */
+    public suspend fun changeMapStutter(detail: MapDetailChoice? = null, change: (MapStutter) -> MapStutter)
 
     /** Daily training reminder (Fase 16 §7); off by default. */
     public fun observeTrainingReminder(): Flow<TrainingReminderSettings>

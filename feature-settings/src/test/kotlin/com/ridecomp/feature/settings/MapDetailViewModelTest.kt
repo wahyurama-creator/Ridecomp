@@ -3,7 +3,7 @@ package com.ridecomp.feature.settings
 import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.engine.map.MapDetail
 import com.ridecomp.core.engine.map.MapDetailChoice
-import com.ridecomp.core.model.RideSettings
+import com.ridecomp.core.engine.map.MapStutter
 import com.ridecomp.core.repository.SettingsRepository
 import com.ridecomp.core.source.DeviceCapabilitySource
 import com.ridecomp.core.testing.FakeDeviceCapabilitySource
@@ -59,9 +59,12 @@ class MapDetailViewModelTest {
             logger,
         )
 
-    private fun repository(save: suspend (RideSettings) -> Unit) = object : SettingsRepository by settings {
-        override suspend fun saveRideSettings(settings: RideSettings) = save(settings)
-    }
+    /** [save] decides when and whether the page's change is stored. */
+    private fun repository(save: suspend (store: suspend () -> Unit) -> Unit) =
+        object : SettingsRepository by settings {
+            override suspend fun changeMapStutter(detail: MapDetailChoice?, change: (MapStutter) -> MapStutter) =
+                save { settings.changeMapStutter(detail, change) }
+        }
 
     private suspend fun stored() = settings.getRideSettings().mapDetail
 
@@ -190,9 +193,9 @@ class MapDetailViewModelTest {
     fun `quick taps end on the last level, also when an earlier one takes longer to store`() = runTest(dispatcher) {
         phoneOf(8)
         var saves = 0
-        val slow = repository { settings ->
+        val slow = repository { store ->
             delay(if (saves++ == 0) SLOW_MS else 1)
-            this@MapDetailViewModelTest.settings.saveRideSettings(settings)
+            store()
         }
         val viewModel = viewModel(settings = slow)
 
@@ -209,7 +212,7 @@ class MapDetailViewModelTest {
     fun `a failed save is logged and shows what is stored, and a later tap still works`() = runTest(dispatcher) {
         var isDiskFull = true
         val viewModel = viewModel(
-            settings = repository { if (isDiskFull) error("disk full") else settings.saveRideSettings(it) },
+            settings = repository { store -> if (isDiskFull) error("disk full") else store() },
         )
 
         viewModel.onEvent(MapDetailUiEvent.Pick(MapDetail.OFF))
@@ -231,11 +234,11 @@ class MapDetailViewModelTest {
     fun `a failed save does not undo a newer tap`() = runTest(dispatcher) {
         var saves = 0
         val viewModel = viewModel(
-            settings = repository {
+            settings = repository { store ->
                 val isFirst = saves++ == 0
                 delay(SLOW_MS)
                 if (isFirst) error("disk full")
-                settings.saveRideSettings(it)
+                store()
             },
         )
 
@@ -251,9 +254,9 @@ class MapDetailViewModelTest {
 
     @Test
     fun `leaving the page at once keeps the running save and the tap waiting behind it`() = runTest(dispatcher) {
-        val slow = repository {
+        val slow = repository { store ->
             delay(SLOW_MS)
-            settings.saveRideSettings(it)
+            store()
         }
         listOf(listOf(MapDetail.OFF), listOf(MapDetail.OFF, MapDetail.LIGHT)).forEach { taps ->
             store(MapDetailChoice.AUTO)

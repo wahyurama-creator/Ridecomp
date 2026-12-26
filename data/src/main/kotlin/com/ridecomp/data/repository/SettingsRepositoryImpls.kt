@@ -1,5 +1,7 @@
 package com.ridecomp.data.repository
 
+import com.ridecomp.core.engine.map.MapDetailChoice
+import com.ridecomp.core.engine.map.MapStutter
 import com.ridecomp.core.model.AppTheme
 import com.ridecomp.core.model.DataPagesLayout
 import com.ridecomp.core.model.RideSettings
@@ -17,6 +19,7 @@ import com.ridecomp.data.mapper.toDomain
 import com.ridecomp.data.mapper.toEntities
 import com.ridecomp.data.mapper.toEntity
 import com.ridecomp.data.mapper.toEnumOrNull
+import com.ridecomp.data.mapper.toMapStutter
 import com.ridecomp.data.mapper.toRideSettings
 import com.ridecomp.data.mapper.toTrainingReminderSettings
 import kotlinx.coroutines.flow.Flow
@@ -76,6 +79,20 @@ class SettingsRepositoryImpl(private val dao: SettingsDao) : SettingsRepository 
 
     override suspend fun setMapCacheFilled(isFilled: Boolean) {
         dao.upsert(SettingEntity(SettingsKeys.MAP_CACHE_FILLED, isFilled.toString()))
+    }
+
+    override fun observeMapStutter(): Flow<MapStutter> =
+        dao.observeAll().map { it.toMapStutter() }.distinctUntilChanged()
+
+    override suspend fun changeMapStutter(detail: MapDetailChoice?, change: (MapStutter) -> MapStutter) {
+        dao.change { rows ->
+            val before = rows.toMapStutter()
+            val after = change(before)
+            buildList {
+                if (detail != null) add(SettingEntity(SettingsKeys.MAP_DETAIL, detail.toDbValue()))
+                if (after != before) addAll(after.toEntities())
+            }
+        }
     }
 
     override suspend fun saveDataPages(layout: DataPagesLayout?) {

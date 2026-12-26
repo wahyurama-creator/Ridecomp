@@ -1,6 +1,8 @@
 package com.ridecomp.core.testing
 
 import com.ridecomp.core.engine.elevation.TerrainClimb
+import com.ridecomp.core.engine.map.MapDetailChoice
+import com.ridecomp.core.engine.map.MapStutter
 import com.ridecomp.core.engine.training.DailyPlan
 import com.ridecomp.core.model.ActivePlanState
 import com.ridecomp.core.model.Activity
@@ -51,6 +53,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 /** In-memory [ActivityRepository]. Set [isFailing] to simulate a broken database (STB-08). */
 public class FakeActivityRepository :
@@ -298,6 +301,15 @@ public class FakeSettingsRepository(initial: RideSettings = RideSettings()) : Se
 
     override suspend fun setMapCacheFilled(isFilled: Boolean) {
         mapCacheFilled.value = isFilled
+    }
+
+    public val mapStutter: MutableStateFlow<MapStutter> = MutableStateFlow(MapStutter())
+
+    override fun observeMapStutter(): Flow<MapStutter> = mapStutter
+
+    override suspend fun changeMapStutter(detail: MapDetailChoice?, change: (MapStutter) -> MapStutter) {
+        mapStutter.update(change)
+        if (detail != null) settings.update { it.copy(mapDetail = detail) }
     }
 
     public val trainingReminder: MutableStateFlow<TrainingReminderSettings> =

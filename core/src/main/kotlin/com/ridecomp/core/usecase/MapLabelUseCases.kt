@@ -70,9 +70,12 @@ public class GetMapDetailAdviceUseCase(
     }
 }
 
-/** Settings → Map: the new level applies to the next map that opens. */
+/**
+ * Stores the rider's [choice][MapDetailChoice], also for a map that is open now. The level it gives tells whether an
+ * earlier answer about stutter still counts; automatic depends on the phone, so the caller says it.
+ */
 public class SetMapDetailUseCase(private val settings: SettingsRepository) {
-    public suspend operator fun invoke(choice: MapDetailChoice) {
-        settings.saveRideSettings(settings.getRideSettings().copy(mapDetail = choice))
+    public suspend operator fun invoke(choice: MapDetailChoice, detail: MapDetail? = choice.detail) {
+        settings.changeMapStutter(choice) { it.chose(detail) }
     }
 }

@@ -50,6 +50,15 @@ class RoomBackupDatabase(
                 "UPDATE `${DbNames.TABLE_SETTINGS}` SET value = ? WHERE `key` = ?",
                 arrayOf(false.toString(), SettingsKeys.SAFETY_ENABLED),
             )
+            // Measured on this phone; a backup may be restored on another one (T27.7).
+            copy.execSQL(
+                "DELETE FROM `${DbNames.TABLE_SETTINGS}` WHERE `key` IN (?, ?, ?)",
+                arrayOf(
+                    SettingsKeys.MAP_STUTTER_SEEN,
+                    SettingsKeys.MAP_STUTTER_ASKING,
+                    SettingsKeys.MAP_STUTTER_KEPT,
+                ),
+            )
             // Single-file archive member, and deleted rows physically removed.
             copy.rawQuery(JOURNAL_MODE_DELETE, null).use { it.moveToFirst() }
             copy.execSQL(VACUUM)

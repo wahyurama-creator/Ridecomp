@@ -41,6 +41,12 @@ interface SettingsDao {
         delete(key)
     }
 
+    /** Stores what [change] makes of the stored settings, in one step: nothing else is written in between. */
+    @Transaction
+    suspend fun change(change: (List<SettingEntity>) -> List<SettingEntity>) {
+        upsertAll(change(getAll()))
+    }
+
     @Query("DELETE FROM ${DbNames.TABLE_SETTINGS} WHERE `key` = :key")
     suspend fun delete(key: String)
 }
