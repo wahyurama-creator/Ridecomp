@@ -24,7 +24,7 @@ Related: D-129, D-258, D-271, D-272, D-273
 ## Batasan umum
 - Tidak ada dependency baru di app. Alat Mac dihapus setelah selesai.
 - Batas keyakinan Overture 0,8; bengkel sepeda, bengkel motor, dan tambal ban 0,65.
-- Tingkat otomatis (D-273): RAM ≤ 3 GB Mati (hanya nama daerah). Di atas 3 GB Ringan (D-274). Nama tingkat `OFF` di layar: "Nama daerah saja". Hemat baterai menurunkan
+- Tingkat otomatis (D-273): RAM ≤ 3 GB Mati (hanya nama daerah). Di atas 3 GB Ringan (D-274). Nama tingkat `OFF` di layar: "Nama daerah". Hemat baterai menurunkan
   Otomatis satu tingkat; ≤ 3 GB tetap Mati.
 - Rute, jejak, dan posisi selalu di atas teks dan ikon.
 - `RouteSnapshot` (Riwayat, kartu bagikan) tidak menampilkan teks.
@@ -143,7 +143,7 @@ class SetMapDetailUseCase { suspend operator fun invoke(choice: MapDetailChoice)
 
 - [ ] Test, pastikan gagal: 2,8 GiB → 3 → `OFF`; `AUTO` + 3 GB + hemat baterai → `OFF`; `LIGHT` + 3 GB → `LIGHT`; pembulatan 3,7 GiB → 4, 5,5 GiB → 6, 7,4 GiB → 8 (semuanya `LIGHT`; `AUTO` saat hemat baterai → `OFF`); `FULL` + 3 GB + hemat baterai → `FULL`; nilai setelan tak dikenal → `AUTO`.
 - [ ] Implementasikan. `AndroidDeviceCapabilitySource` di `platform/.../device/DeviceSources.kt` memakai `ActivityManager.MemoryInfo.totalMem` dan `PowerManager.isPowerSaveMode`, dibaca sesaat tanpa listener.
-- [ ] Bagian Setelan di `OfflineMapsScreen` sesuai mockup. Teks saran: "HP ini: RAM %1$d GB. Cocok dengan %2$s. Kamu tetap bisa mencoba yang lain." Tingkat di atas saran: "Peta bisa tersendat di HP ini". Keterangan Ringan menyebut bengkel paling depan. Test ViewModel: saran tampil, pilihan tersimpan, `FULL` bisa dipilih di HP 3 GB.
+- [ ] Bagian Setelan di `OfflineMapsScreen` sesuai mockup. (Diganti Task 4b: halaman "Detail peta", D-275.) Teks saran: "HP ini: RAM %1$d GB. Cocok dengan %2$s. Kamu tetap bisa mencoba yang lain." Tingkat di atas saran: "Peta bisa tersendat di HP ini". Keterangan Ringan menyebut bengkel paling depan. Test ViewModel: saran tampil, pilihan tersimpan, `FULL` bisa dipilih di HP 3 GB.
 - [ ] `MainActivity` menyediakan `LocalMapLabels` dari `GetMapLabelsUseCase`. Commit `feat(T27.7): tingkat detail tempat sesuai HP`.
 
 ## Task 5 — Unduh bersama peta provinsi

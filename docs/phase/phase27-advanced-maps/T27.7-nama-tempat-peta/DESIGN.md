@@ -78,7 +78,8 @@ Tingkat otomatis menurut RAM (D-273):
 | 4–6 GB | Ringan (D-274) |
 | Di atas 6 GB | Ringan (D-274) |
 
-- Setelan "Detail tempat di peta": Otomatis (default), Ringan, Sedang, Lengkap, Nama daerah saja (tingkat "Mati" di dokumen ini).
+- Layar Peta punya satu baris "Detail peta" yang membuka halaman sendiri ([mockup](mockup-detail-peta.png), D-275): saklar "Pilih otomatis" (default menyala), contoh peta gelap dan terang, dan empat pilihan: Nama daerah (tingkat "Mati" di dokumen ini), Ringan, Sedang, Lengkap.
+- Jenis yang butuh RAM lebih besar dari HP ini ditanyakan dulu sebelum disimpan. Contoh peta berupa gambar bawaan, direkam dari peta asli aplikasi.
 - Setelan menyebut RAM HP dan tingkat yang cocok. Pengguna bebas memilih tingkat lain. Tingkat di atas saran diberi keterangan
   "Peta bisa tersendat di HP ini", tanpa dialog penghalang.
 - Otomatis turun satu tingkat saat mode hemat baterai Android menyala. HP sampai 3 GB sudah di tingkat terendah. Pilihan manual tidak diubah.
