@@ -2,7 +2,7 @@
 """Place files per province for RideComp's maps (T27.7).
 
 Runs on the owner's Mac, never in the app. Merges named places from OpenStreetMap (Geofabrik extract) and Overture Maps
-into one PMTiles file per province (points only, zoom 14, one layer per tier), records SHA-256 and size, writes the
+into one PMTiles file per province (points only, zoom 14, one layer, most important first), records SHA-256 and size, writes the
 region index the app ships and uploads the files to a GitHub Release. The rules are in places.py.
 
 Commands:
@@ -26,6 +26,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from places import (
+    LAYER,
     OSM_KEYS,
     WORKSHOP_NAME_HINT,
     ZOOM,
@@ -254,10 +255,7 @@ def write_pmtiles(target, name, bbox, places):
     tiles = defaultdict(list)
     for place in places:
         tiles[tile_of(place)].append(place)
-    layers = [
-        {"id": f"places_{tier}", "fields": {"name": "String", "kind": "String", "rank": "Number"}}
-        for tier in sorted({place.tier for place in places})
-    ]
+    layers = [{"id": LAYER, "fields": {"name": "String", "kind": "String", "rank": "Number"}}]
     metadata = {
         "name": name,
         "format": "pbf",

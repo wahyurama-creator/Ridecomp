@@ -404,19 +404,22 @@ class MergeTest(unittest.TestCase):
 
 
 class TileTest(unittest.TestCase):
-    def test_layers_attributes_and_order(self):
+    def test_one_layer_with_the_most_important_place_first(self):
         shop, cafe_place, workshop = indomaret(5), cafe(0.9, "Kopi é 味", 10), bike(0.7, m=15)
-        layers = decode_tile(encode_tile([shop, cafe_place, workshop]))
-        self.assertEqual({"places_1", "places_2"}, set(layers))
+        layers = decode_tile(encode_tile([cafe_place, shop, workshop]))
+        self.assertEqual({"places"}, set(layers))
         self.assertEqual(
-            [{"name": "Aina Bike", "kind": "bike", "rank": 0}, {"name": "Indomaret", "kind": "shop", "rank": 2}],
-            [attributes for attributes, _, _ in layers["places_1"]],
+            [
+                {"name": "Aina Bike", "kind": "bike", "rank": 0},
+                {"name": "Indomaret", "kind": "shop", "rank": 2},
+                {"name": "Kopi é 味", "kind": "food", "rank": 4},
+            ],
+            [attributes for attributes, _, _ in layers["places"]],
         )
-        self.assertEqual({"name": "Kopi é 味", "kind": "food", "rank": 4}, layers["places_2"][0][0])
 
     def test_position(self):
         point = place("X")
-        _, x, y = decode_tile(encode_tile([point]))["places_3"][0]
+        _, x, y = decode_tile(encode_tile([point]))["places"][0]
         tile_x, tile_y = tile_of(point)
         lon = (tile_x + x / 4096) / 2**14 * 360 - 180
         lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (tile_y + y / 4096) / 2**14))))

@@ -12,6 +12,7 @@ from functools import lru_cache
 from typing import NamedTuple, Optional
 
 ZOOM = 14
+LAYER = "places"  # The only layer of a tile; the app reads it by this name.
 TILE_EXTENT = 4096
 MAX_NAME_LENGTH = 60
 
@@ -499,8 +500,8 @@ def _encode_layer(name, places):
 
 
 def encode_tile(places):
-    """The vector tile (not compressed) of places that are all in the same tile, one layer per tier."""
-    tiers = defaultdict(list)
-    for place in sorted(places, key=lambda p: p.rank):
-        tiers[place.tier].append(place)
-    return b"".join(_encode_layer(f"places_{tier}", tiers[tier]) for tier in sorted(tiers))
+    """The vector tile (not compressed) of places that are all in the same tile, most important first.
+
+    One layer, because the map pays for each layer in every frame; where names collide the first place wins.
+    """
+    return _encode_layer(LAYER, sorted(places, key=lambda p: p.rank))
