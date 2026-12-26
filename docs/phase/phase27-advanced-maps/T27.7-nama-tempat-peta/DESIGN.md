@@ -1,0 +1,94 @@
+---
+Phase: phase27-advanced-maps
+Status: in-progress
+Depends on: T27.4, T27.6
+Related: D-64, D-90, D-129, D-258, D-259, D-271
+---
+
+# Rancangan — T27.7: Nama daerah dan tempat di peta
+
+![Tiga tingkat, zoom jauh, dan Setelan](mockup.png)
+
+Data gambar: © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap, Overture Maps Foundation. Gambar dibuat di browser, belum dari app.
+
+## Tujuan
+Pengguna melapor peta tidak menampilkan nama kota, kecamatan, wilayah, dan tempat seperti Indomaret atau masjid. Pesepeda perlu tahu
+sedang di mana dan di mana bisa berhenti, dengan atau tanpa internet, di 38 provinsi.
+
+## Lingkup
+- Nama kota, kecamatan, desa, dan jalan.
+- Ikon dan nama tempat di peta ride, peta detail, dan pembuat rute.
+- File tempat per provinsi untuk 38 provinsi, dirilis bersamaan.
+- Tingkat detail otomatis sesuai HP, bisa diganti pengguna.
+
+Di luar lingkup: cari tempat, ketuk untuk info, jam buka. Gambar kecil di Riwayat dan kartu bagikan tetap tanpa teks.
+
+## Pilihan sumber data
+| Pilihan | Plus | Minus |
+|---|---|---|
+| A. Paket Protomaps zoom 15 | Skrip sudah ada | 38 provinsi 1,3 GB menjadi 3,4 GB, tempat di kota besar sekitar setengah peta online |
+| B. File tempat dari OpenStreetMap | Kecil, tanpa unduh ulang peta | Daerah sepi tetap sepi |
+| **C. B ditambah Overture (dipilih pemilik)** | Paling lengkap, daerah sepi ikut terisi | Perlu saring data ragu dan buang yang dobel |
+
+Tidak dipakai: data Google Maps (aturan dan biaya), unduh massal dari server peta online (dilarang aturan proyek), ambil tempat dari internet
+saat ride (baterai, kuota, sinyal), semua tempat di dalam APK.
+
+### Hasil uji 2026-12-26
+OpenStreetMap dari Geofabrik, Overture rilis 2026-12-16.0, batas keyakinan 0,8, batas wilayah memakai kotak provinsi.
+
+| | DKI Jakarta | Papua |
+|---|---|---|
+| OpenStreetMap | 41.885 | 1.432 |
+| Tambahan Overture | 85.662 | 3.345 |
+| Total | 127.547 | 4.777 |
+| Ukuran file | 2,98 MB | 0,20 MB |
+| Tempat terbanyak dalam satu kotak zoom 14 | 2.857 | 241 |
+
+## Data
+- Tempat Overture di bawah keyakinan 0,8, tanpa nama, atau tutup dibuang. Gerbang dan portal juga dibuang.
+- Kalau tempat yang sama ada di kedua sumber, yang dari OpenStreetMap dipakai. Pencocokan di uji awal terlalu longgar
+  ("rawamangun" dianggap sama dengan "SCT Rawamangun Jakarta Timur") dan harus diperketat.
+- Bengkel sepeda hampir tidak muncul di uji awal. Pemetaan kategorinya harus dicek.
+- Setiap file memuat tiga lapis terpisah: penting, umum, dan lainnya. App hanya membaca lapis yang dipakai.
+- Lisensi: ODbL (OpenStreetMap), CDLA-Permissive-2.0, Apache-2.0, dan CC0 (Overture). Sumber dicantumkan di peta dan halaman Lisensi.
+
+## Unduhan
+- Satu item per provinsi: peta dan tempat bersama. Pengguna lama hanya mengunduh file tempatnya.
+- File tempat provinsi dipakai saat online maupun offline. Tanpa file itu, peta online menampilkan tempat dari OpenStreetMap.
+- Tempat dari paket peta dan dari file tempat tidak boleh tampil dobel.
+
+## Tingkat detail
+| | Ringan | Sedang | Lengkap |
+|---|---|---|---|
+| RAM HP (patokan awal) | Sampai 3 GB | 4–6 GB | Di atas 6 GB |
+| Kota, kecamatan, desa | Ya | Ya | Ya |
+| Nama jalan | Jalan besar | Semua | Semua |
+| Minimarket, tempat ibadah, SPBU, rumah sakit, bengkel sepeda | Ya | Ya | Ya |
+| Warung, kafe, sekolah, hotel, bank, ATM, taman | Tidak | Ya | Ya |
+| Toko lain, kantor, jasa | Tidak | Tidak | Ya |
+
+- Setelan "Detail tempat di peta": Otomatis (default), Ringan, Sedang, Lengkap, Mati. Mati hanya menampilkan nama daerah.
+- Setelan menyebut RAM HP dan tingkat yang cocok. Pengguna bebas memilih tingkat lain. Tingkat di atas saran diberi keterangan
+  "Peta bisa tersendat di HP ini", tanpa dialog penghalang.
+- Otomatis turun satu tingkat saat mode hemat baterai Android menyala. Pilihan manual tidak diubah.
+- Tingkat ditentukan saat peta dibuka dan tidak berganti selama peta tampil.
+
+## Tampilan
+- Zoom jauh: kota dan kecamatan. Lebih dekat: desa. Zoom ride: jalan dan tempat.
+- Nama yang bertabrakan disembunyikan, yang lebih penting didahulukan.
+- Rute, jejak ride, dan posisi digambar di atas nama dan ikon.
+- Masjid dan gereja memakai ikon berbeda.
+- Font ikut di dalam app supaya jalan tanpa internet. Tidak ada library baru di app.
+
+Di zoom ride, Sedang dan Lengkap hampir sama karena tempat kecil kalah saat bertabrakan. Bedanya baru jelas saat peta diperbesar.
+
+## Risiko dan urutan
+1. Ukur kelancaran dan memori dengan file Jakarta sebelum bagian lain dibangun. Kalau berat, jumlah tempat per kotak dibatasi.
+2. Emulator bisa meniru RAM kecil, tetapi tidak prosesor lemah. Hasilnya bukan bukti untuk HP murah.
+3. Ukuran 36 provinsi lain belum diukur.
+4. Unggah 38 file ke GitHub menunggu izin pemilik.
+
+## Diserahkan ke pembuat
+Nama kelas, zoom awal tiap jenis tempat, bentuk ikon, format versi file, dan alat pembuat file di Mac (alat baru ditanyakan dulu).
+
+`core/12-FEATURE-SPECS.md` §7.2 menyebut layar ride tidak menampilkan nama jalan. Bagian itu diperbarui bersama kodenya.

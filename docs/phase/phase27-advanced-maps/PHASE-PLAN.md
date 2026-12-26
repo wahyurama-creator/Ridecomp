@@ -30,6 +30,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
   - Tiap kategori (elevasi, kecepatan, detak jantung, power, cadence) punya bentuk grafik sendiri sesuai fungsinya, tidak semuanya grafik area.
 - [x] T27.4 Peta offline untuk 38 provinsi (permintaan pemilik 2026-12-24); sekarang baru DI Yogyakarta (T11.13). Setelah T27.3. Ukur dulu ukuran tiap provinsi, lalu pemilik memutuskan rencana; daftar peta memakai pencarian dan baris "lihat lebih banyak" seperti T27.3b, tidak menampilkan semua provinsi langsung (permintaan pemilik). Unggah harus disetujui pemilik.
 - [x] T27.6 Jalan kecil dan bangunan di peta lebih jelas (permintaan pemilik 2026-12-24). Setelah T27.4. Gaya sudah disetujui: [PLAN](T27.6-peta-lebih-jelas/PLAN.md).
+- [ ] T27.7 Nama daerah dan tempat di peta (masukan pengguna 2026-12-25). Setelah T27.6. [Rancangan](T27.7-nama-tempat-peta/DESIGN.md).
 
 ## DoD
 (Disempurnakan per sub-fitur saat masing-masing dimulai.)
