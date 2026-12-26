@@ -44,6 +44,7 @@ import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.SaveRideSettingsUseCase
 import com.ridecomp.core.usecase.SetMapCacheLimitUseCase
 import com.ridecomp.core.usecase.SetMapMobileDataUseCase
+import com.ridecomp.feature.settings.ui.provinceDetail
 import com.ridecomp.feature.settings.viewmodel.OfflineMapRegionUseCases
 import com.ridecomp.feature.settings.viewmodel.OfflineMapsUiEvent
 import com.ridecomp.feature.settings.viewmodel.OfflineMapsUseCases
@@ -195,6 +196,43 @@ class OfflineMapsViewModelTest {
         assertTrue(packState.installed.value.isEmpty())
         assertTrue(places.packs.value.isEmpty() && elevation.packs.value.isEmpty())
         assertTrue(viewModel.uiState.value.maps.isEmpty())
+    }
+
+    @Test
+    fun `deleting a province also takes a place file too damaged to be listed`() = runTest {
+        placeIndex.index = MapRegionIndex(1, PLACES_VERSION, listOf(DIY_PLACES))
+        repository.add(DIY.id, DIY.sizeBytes)
+        packState.installed.value = mapOf(DIY.id to VERSION, DIY_PLACES.id to PLACES_VERSION)
+        val viewModel = viewModel()
+        assertTrue(viewModel.uiState.value.provinces.top.single().lacksPlaces)
+
+        viewModel.onEvent(ProvinceEvent.AskDelete(viewModel.uiState.value.provinces.top.single()))
+        viewModel.onEvent(ProvinceEvent.ConfirmDelete)
+
+        assertEquals(listOf(DIY_PLACES.id), places.deleted)
+        assertTrue(packState.installed.value.isEmpty())
+        assertTrue(viewModel.uiState.value.maps.isEmpty())
+    }
+
+    @Test
+    fun `a map that fits without its place names is stored and the row says what is missing`() = runTest {
+        placeIndex.index = MapRegionIndex(1, PLACES_VERSION, listOf(DIY_PLACES))
+        elevation.add("elevation-papua", settings.getRideSettings().offlineMapLimit.bytes - DIY.sizeBytes)
+        val viewModel = viewModel()
+        fun province() = viewModel.uiState.value.provinces.all.single { it.id == "di-yogyakarta" }
+
+        viewModel.onEvent(ProvinceEvent.Download(province()))
+        viewModel.onEvent(ProvinceEvent.Choose(ProvinceDownload.MAP))
+
+        assertEquals(listOf(DIY.id), viewModel.uiState.value.maps.map { it.name })
+        val names = mapOf(
+            R.string.province_map_stored to "map stored",
+            R.string.province_places_stopped to "place names",
+            R.string.maps_regions_limit to "over the limit",
+        )
+        val row =
+            provinceDetail(province(), Long::toString) { id, args -> (listOf(names[id]) + args).joinToString(" ") }
+        assertEquals("map stored\nplace names over the limit ${DIY_PLACES.sizeBytes}", row)
     }
 
     @Test

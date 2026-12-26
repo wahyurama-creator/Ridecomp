@@ -63,12 +63,14 @@ class AndroidPlacePackStoreTest {
     }
 
     @Test
-    fun `a stored file that got damaged is not listed`() = runTest {
+    fun `a stored file that got damaged is not listed but can be deleted`() = runTest {
         stored.mkdirs()
         File(stored, "$BALI.pmtiles").writeBytes(header())
-        File(stored, "places-papua.pmtiles").writeText("damaged")
+        val damaged = File(stored, "places-papua.pmtiles").apply { writeText("damaged") }
 
         assertEquals(listOf(BALI), store.observeAll().first().map { it.name })
+        store.delete("places-papua")
+        assertFalse(damaged.exists())
     }
 
     @Test

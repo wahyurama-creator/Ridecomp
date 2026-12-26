@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 public class FakePlacePackRepository : PlacePackRepository {
     public val packs: MutableStateFlow<List<PlacePack>> = MutableStateFlow(emptyList())
 
+    /** Names asked to be deleted, also of files too damaged to be listed. */
+    public val deleted: MutableList<String> = mutableListOf()
+
     override fun observeAll(): Flow<List<PlacePack>> = packs
 
     override suspend fun cleanTemporary(keepDownloads: Set<String>): Unit = Unit
@@ -19,6 +22,7 @@ public class FakePlacePackRepository : PlacePackRepository {
     }
 
     override suspend fun delete(name: String) {
+        deleted += name
         packs.value = packs.value.filterNot { it.name == name }
     }
 }

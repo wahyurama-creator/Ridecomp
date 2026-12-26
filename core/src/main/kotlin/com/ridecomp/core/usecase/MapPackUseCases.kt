@@ -67,8 +67,15 @@ public class MapPackDownloads(
 
     /** What a started download still has to fetch. */
     private class Run(var pending: List<MapPack>) {
-        val totalBytes: Long = pending.sumOf { it.region.sizeBytes }
+        var totalBytes: Long = pending.sumOf { it.region.sizeBytes }
+            private set
         var finishedBytes: Long = 0
+
+        /** Goes on with only [packs]. */
+        fun keep(packs: List<MapPack>) {
+            pending = packs
+            totalBytes = finishedBytes + packs.sumOf { it.region.sizeBytes }
+        }
 
         fun has(regionId: String): Boolean = pending.any { it.region.id == regionId }
     }
@@ -150,7 +157,7 @@ public class MapPackDownloads(
         var watchRide: Job? = null
         try {
             val error = blockReason()
-                ?: MapPackError.TOTAL_LIMIT.takeUnless { limits.fits(run.pending.map { it.region }) }
+                ?: MapPackError.TOTAL_LIMIT.takeUnless { fitLimit(run) }
                 ?: run {
                     watchRide = scope.launch { rides.activeActivityId.filter { it != null }.first().let { pause() } }
                     transferAll(run)
@@ -162,6 +169,32 @@ public class MapPackDownloads(
         } finally {
             watchRide?.cancel()
             synchronized(lock) { if (running === run) running = null }
+        }
+    }
+
+    /**
+     * Whether what [run] fetches fits the limit, if needed without its place names (T27.7): those fail alone, so
+     * they never cost the rider the map.
+     */
+    private suspend fun fitLimit(run: Run): Boolean {
+        if (limits.fits(run.pending.map { it.region })) return true
+        val (places, others) = run.pending.partition { pack ->
+            pack.region.files.all { it.kind == MapPackKind.PLACES }
+        }
+        val canGoOn = others.isNotEmpty() && limits.fits(others.map { it.region })
+        if (canGoOn) skip(run, places, others)
+        return canGoOn
+    }
+
+    private fun skip(run: Run, places: List<MapPack>, others: List<MapPack>) {
+        synchronized(lock) {
+            // A pause meanwhile has already marked all of it.
+            if (running === run) {
+                run.keep(others)
+                progress.update { shown ->
+                    shown + places.associate { it.region.id to MapDownload.Failed(MapPackError.TOTAL_LIMIT) }
+                }
+            }
         }
     }
 

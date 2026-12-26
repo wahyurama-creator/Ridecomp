@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -151,6 +152,7 @@ private fun Provinces(state: ProvincesUiState, onEvent: (OfflineMapsUiEvent) -> 
     if (state.isExpanded) others.forEach { ProvinceRow(it, canDownload, onEvent) }
 }
 
+@Suppress("SpreadOperator") // getString takes its arguments as a vararg; a row text has at most two.
 @Composable
 private fun ProvinceRow(
     province: Province,
@@ -160,7 +162,13 @@ private fun ProvinceRow(
     places: String? = null,
 ) {
     val colors = RideCompTheme.colors
-    val detail = provinceDetail(province)
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val detail = provinceDetail(
+        province,
+        size = { Formatter.formatShortFileSize(context, it) },
+        text = { id, args -> resources.getString(id, *args.toTypedArray()) },
+    )
     ListCardRow(
         title = province.name,
         subtitle = listOfNotNull(
@@ -235,43 +243,44 @@ private fun ProvinceActions(province: Province, canDownload: Boolean, onEvent: (
     }
 }
 
-@Composable
-private fun provinceDetail(province: Province): String {
+/**
+ * Where the province stands, in one or two lines. [size] writes a file size, [text] a string resource with its
+ * arguments: no Compose here, so it can be tested.
+ */
+internal fun provinceDetail(province: Province, size: (Long) -> String, text: (Int, List<String>) -> String): String {
     val download = province.download
     val hasOnlyPlacesLeft = province.lacksPlaces && province.unfinished.size == 1
-    val unfinishedSize = fileSize(province.unfinished.sumOf { it.region.sizeBytes })
+    val unfinishedSize = size(province.unfinished.sumOf { it.region.sizeBytes })
     val detail = when (download) {
-        is MapDownload.Running -> stringResource(
+        is MapDownload.Running -> text(
             R.string.maps_regions_downloading,
-            fileSize(download.downloadedBytes),
-            fileSize(download.totalBytes),
+            listOf(size(download.downloadedBytes), size(download.totalBytes)),
         )
-        is MapDownload.Paused -> stringResource(R.string.maps_regions_paused, unfinishedSize)
-        is MapDownload.Failed -> stringResource(download.error.labelRes(), unfinishedSize)
+        is MapDownload.Paused -> text(R.string.maps_regions_paused, listOf(unfinishedSize))
+        is MapDownload.Failed -> text(download.error.labelRes(), listOf(unfinishedSize))
         null -> when {
-            hasOnlyPlacesLeft -> stringResource(R.string.province_places_missing, unfinishedSize)
-            province.unfinished.isNotEmpty() -> stringResource(R.string.province_update, unfinishedSize)
-            else -> storedDetail(province)
+            hasOnlyPlacesLeft -> text(R.string.province_places_missing, listOf(unfinishedSize))
+            province.unfinished.isNotEmpty() -> text(R.string.province_update, listOf(unfinishedSize))
+            else -> storedDetail(province, size, text)
         }
     }
     return when {
         !hasOnlyPlacesLeft || download is MapDownload.Running -> detail
         // The map itself is fine: say so, whatever happened to its place names.
-        download == null -> storedDetail(province) + "\n" + detail
-        else -> storedDetail(province) + "\n" + stringResource(R.string.province_places_stopped, detail)
+        download == null -> storedDetail(province, size, text) + "\n" + detail
+        else -> storedDetail(province, size, text) + "\n" + text(R.string.province_places_stopped, listOf(detail))
     }
 }
 
-@Composable
-private fun storedDetail(province: Province): String {
+private fun storedDetail(province: Province, size: (Long) -> String, text: (Int, List<String>) -> String): String {
     val isMapStored = province.map.isStored
     return when {
-        isMapStored && province.climbs.isStored -> stringResource(R.string.province_both_stored)
-        isMapStored -> stringResource(R.string.province_map_stored)
-        province.climbs.isStored -> stringResource(R.string.province_climbs_stored)
-        else -> stringResource(
+        isMapStored && province.climbs.isStored -> text(R.string.province_both_stored, emptyList())
+        isMapStored -> text(R.string.province_map_stored, emptyList())
+        province.climbs.isStored -> text(R.string.province_climbs_stored, emptyList())
+        else -> text(
             if (province.map == null) R.string.province_climbs_only else R.string.maps_regions_not_installed,
-            fileSize(province.sizeOf(if (province.map == null) ProvinceDownload.CLIMBS else ProvinceDownload.MAP)),
+            listOf(size(province.sizeOf(if (province.map == null) ProvinceDownload.CLIMBS else ProvinceDownload.MAP))),
         )
     }
 }

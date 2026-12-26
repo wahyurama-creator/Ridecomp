@@ -32,10 +32,15 @@ public data class Province(
     /** The map is here without the names of its places, as on phones that had it before T27.7. */
     val lacksPlaces: Boolean get() = map.isStored && places != null && !places.isStored
 
-    /** Of all parts together; a failure hides a pause because it says what to do. */
+    /**
+     * Of all parts together; a failure hides a pause because it says what to do. Failed place names show only once
+     * nothing else is left: until then the map is what matters.
+     */
     val download: MapDownload?
         get() {
-            val all = parts.mapNotNull { it.download }
+            val main = listOfNotNull(climbs?.download, map?.download)
+            val names = places?.download?.takeUnless { it is MapDownload.Failed && main.isNotEmpty() }
+            val all = main + listOfNotNull(names)
             val paused = all.filterIsInstance<MapDownload.Paused>()
             return all.firstOrNull { it is MapDownload.Running }
                 ?: all.firstOrNull { it is MapDownload.Failed }

@@ -269,12 +269,12 @@ class OfflineMapsViewModel(private val useCases: OfflineMapsUseCases) :
         download(parts)
     }
 
-    /** All its parts, and what a stopped download left behind. */
+    /** All its parts, also files too damaged to be listed as stored, and what a stopped download left behind. */
     private fun deleteCandidate() {
         val province = currentState.provinces.deleteCandidate?.let(::latest) ?: return
         updateProvinces { copy(deleteCandidate = null) }
         cancel(province)
-        viewModelScope.launch { province.stored.forEach { useCases.regions.delete(it.region) } }
+        viewModelScope.launch { province.parts.forEach { useCases.regions.delete(it.region) } }
     }
 
     /** The province as it is now: a download may have finished while a question was open. */

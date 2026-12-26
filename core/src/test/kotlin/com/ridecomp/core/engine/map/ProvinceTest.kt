@@ -96,6 +96,16 @@ class ProvinceTest {
     }
 
     @Test
+    fun `a paused map is resumed at once although its place names did not fit`() {
+        val paused = MapDownload.Paused(MB, MB * 16)
+        val refused = places.copy(download = MapDownload.Failed(MapPackError.TOTAL_LIMIT))
+        val stopped = province(map.copy(download = paused), places = refused)
+        assertEquals(paused, stopped.download)
+        assertEquals(listOf(map.copy(download = paused), refused), stopped.nextDownload)
+        assertEquals(refused.download, province(storedMap, places = refused).download)
+    }
+
+    @Test
     fun `place names left without their map do not hide the download`() {
         val alone = province(places = places.copy(status = MapRegionStatus.INSTALLED))
         assertTrue(alone.isEmpty)
