@@ -16,10 +16,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -556,9 +559,14 @@ private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm"
 private fun EmptyHistory(onStartRide: () -> Unit, onRestore: () -> Unit) {
     val colors = RideCompTheme.colors
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = RideCompDimens.screenPaddingHorizontal),
+        // Centred when it fits, scrolls when it does not (small screen, large text).
+        modifier = Modifier
+            .fillMaxSize()
+            .wrapContentHeight()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = RideCompDimens.screenPaddingHorizontal),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap),
     ) {
         Icon(
             painter = painterResource(UiR.drawable.ic_empty_bike),
