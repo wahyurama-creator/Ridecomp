@@ -23,11 +23,12 @@ import kotlinx.coroutines.test.runTest
 class AndroidPlacePackStoreTest {
     private val filesDir: File = Files.createTempDirectory("files").toFile()
     private val stored = File(filesDir, "places")
+    private val logger = RecordingLogger()
     private val store = AndroidPlacePackStore(
         { filesDir },
         { Long.MAX_VALUE },
         TestDispatcherProvider(UnconfinedTestDispatcher()),
-        RecordingLogger(),
+        logger,
     )
 
     @AfterTest
@@ -69,6 +70,11 @@ class AndroidPlacePackStoreTest {
         val damaged = File(stored, "places-papua.pmtiles").apply { writeText("damaged") }
 
         assertEquals(listOf(BALI), store.observeAll().first().map { it.name })
+        val warning = logger.entries.single()
+        assertEquals(RecordingLogger.Level.WARN, warning.level)
+        // Neither the path nor the province.
+        assertFalse(warning.message.contains(stored.path) || warning.message.contains("papua"))
+
         store.delete("places-papua")
         assertFalse(damaged.exists())
     }

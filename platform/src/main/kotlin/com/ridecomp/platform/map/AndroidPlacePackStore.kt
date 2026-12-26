@@ -75,8 +75,10 @@ class AndroidPlacePackStore internal constructor(
 
     /** Null when the header does not parse: never shown to the renderer. */
     private fun read(file: File): PlacePack? = try {
-        file.pmTilesInfo()?.let { info ->
-            PlacePack(file.name.removeSuffix(OfflineMapConfig.FILE_EXTENSION), file.length(), info.bounds, file.path)
+        val info = file.pmTilesInfo()
+        if (info == null) logger.warn(TAG) { "Place names file has a damaged header, skipped" }
+        info?.let {
+            PlacePack(file.name.removeSuffix(OfflineMapConfig.FILE_EXTENSION), file.length(), it.bounds, file.path)
         }
     } catch (error: IOException) {
         logger.warn(TAG, error) { "Place names file unreadable, skipped" }
