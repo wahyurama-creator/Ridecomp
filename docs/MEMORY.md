@@ -5,7 +5,7 @@
 ## Lanjut dari sini
 - **Branch kerja:** `development`. `main` khusus rilis stabil, sekarang di 0.12.0 (D-200, lihat `CLAUDE.md` §"Strategi branch").
 - **Rilis terakhir:** 0.12.0 (beta), 2026-12-25, skema DB v18 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases) · [Release notes](releases/RELEASE-NOTES-0.12.0.md).
-- **Task terakhir:** T10.19 persiapan rilis 0.12.0, diterima pemilik 2026-12-25 ([Report](phase/phase10-beta-release/T10.19-persiapan-rilis/REPORT.md)). Satu bug berstatus open: Riwayat kosong terpotong di layar kecil berhuruf besar ([T27.7 Bugs](phase/phase27-advanced-maps/T27.7-nama-tempat-peta/BUGS.md) no. 5).
+- **Task terakhir:** T10.19 persiapan rilis 0.12.0, diterima pemilik 2026-12-25 ([Report](phase/phase10-beta-release/T10.19-persiapan-rilis/REPORT.md)). Dua bug berstatus open: ride 0 km bila GPS melaporkan kecepatan 0 (menunggu pemilik), dan Buat rute di layar kecil berhuruf besar ([T27.7 Bugs](phase/phase27-advanced-maps/T27.7-nama-tempat-peta/BUGS.md) no. 6 dan 7).
 - **Task berjalan:** T27.7 nama daerah dan tempat di peta, rancangan disetujui, rencana disetujui, sedang dikerjakan ([Rencana](phase/phase27-advanced-maps/T27.7-nama-tempat-peta/PLAN.md)).
 - **Task berikutnya:** menunggu pilihan pemilik (Fase 6, 25, atau 30; atau update dependency di bawah).
 - **Setelah rilis:** update Kotlin 2.5, Compose, MapLibre, OkHttp 5, ktlint 15 (D-270).
