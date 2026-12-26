@@ -4,6 +4,8 @@
     <string name="map_attribution" translatable="false">© OpenStreetMap contributors, Protomaps</string>
     <string name="map_attribution_online" translatable="false">© OpenFreeMap © OpenMapTiles © OpenStreetMap</string>
     <string name="map_attribution_both" translatable="false">© OpenFreeMap © OpenMapTiles © OpenStreetMap, Protomaps</string>
+    <!-- After one of the credits above, when place files are drawn (T27.7) -->
+    <string name="map_attribution_places" translatable="false">Overture Maps Foundation</string>
 
     <!-- Interactive map page (Fase 19) -->
     <string name="map_detail_back">Back</string>

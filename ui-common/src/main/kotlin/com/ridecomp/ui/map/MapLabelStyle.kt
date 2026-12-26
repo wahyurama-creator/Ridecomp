@@ -90,7 +90,8 @@ internal object MapLabelStyle {
             ).distinct().sorted()
     }
 
-    private fun placeFiles(labels: MapLabelSources): List<PlaceSource> =
+    /** The files the level opens. */
+    fun placeFiles(labels: MapLabelSources): List<PlaceSource> =
         if (labels.level == MapLabelLevel.OFF) emptyList() else labels.places
 
     private fun lessImportantTiers(level: MapLabelLevel): List<Tier> = when (level) {

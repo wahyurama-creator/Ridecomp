@@ -5,7 +5,6 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import android.view.MotionEvent
 import android.view.View
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -22,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
@@ -30,7 +28,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ridecomp.ui.R
-import com.ridecomp.ui.component.MapAttribution
 import com.ridecomp.ui.theme.RideCompTheme
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -216,24 +213,17 @@ private fun PreparedRouteMap(
     }
     Box(modifier = modifier.semantics { contentDescription = description }) {
         AndroidView(factory = { mapView }, modifier = Modifier.matchParentSize())
-        MapAttribution(
-            text = stringResource(attributionRes(isOnline, isCached, regionPaths.isNotEmpty())),
-            modifier = Modifier.align(Alignment.BottomStart),
+        MapCredits(
+            MapSource(isOnline, isCached),
+            hasRegions = regionPaths.isNotEmpty(),
+            labels,
+            Modifier.align(Alignment.BottomStart),
         )
     }
 }
 
 private fun ghostIcon(context: Context, color: Color): Drawable? =
     context.getDrawable(R.drawable.ic_ghost)?.mutate()?.apply { setTint(color.toArgb()) }
-
-/** Credits of what is drawn (T11.14): online/cached OpenFreeMap tiles, offline Protomaps regions, or both. */
-@StringRes
-private fun attributionRes(isOnline: Boolean, isCached: Boolean, hasRegions: Boolean): Int = when {
-    isOnline -> R.string.map_attribution_online
-    isCached && hasRegions -> R.string.map_attribution_both
-    isCached -> R.string.map_attribution_online
-    else -> R.string.map_attribution
-}
 
 /** Forwards the screen lifecycle to the MapView (09 §1). */
 internal fun MapView.lifecycleObserver() = LifecycleEventObserver { _, event ->

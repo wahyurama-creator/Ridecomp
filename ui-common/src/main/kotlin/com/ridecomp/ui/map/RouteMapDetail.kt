@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ridecomp.ui.R
-import com.ridecomp.ui.component.MapAttribution
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
@@ -220,6 +219,13 @@ private fun PreparedDetailMap(
     LaunchedEffect(map, isTilted) { map?.animateCamera(CameraUpdateFactory.tiltTo(tiltDeg(isTilted))) }
     Box(modifier = modifier.semantics { contentDescription = description }) {
         AndroidView(factory = { mapView }, modifier = Modifier.matchParentSize())
+        MapCredits(
+            mapSource,
+            regionPaths.isNotEmpty(),
+            labels,
+            // Beside the column of buttons, also when a large font needs more lines.
+            Modifier.align(Alignment.BottomStart).padding(end = with(density) { insets.rightPx.toDp() }),
+        )
         if (stops != null) SpeedLegend(colors, Modifier.align(Alignment.TopStart).padding(RideCompDimens.spacingSm))
         MapControls(
             isTilted = isTilted,
@@ -229,12 +235,6 @@ private fun PreparedDetailMap(
             onZoomOut = { map?.animateCamera(CameraUpdateFactory.zoomOut()) },
             isCompact = isCompact,
             modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = RideCompDimens.spacingL),
-        )
-        MapAttribution(
-            text = stringResource(
-                attributionRes(mapSource, regionPaths.isNotEmpty()),
-            ),
-            modifier = Modifier.align(Alignment.BottomStart),
         )
     }
 }
@@ -351,13 +351,6 @@ private const val DETAIL_PADDING_PX = 64
 private const val TILTED_PADDING_FACTOR = 2
 private const val SHORT_PADDING_PX = 24
 private const val MID_LEVEL = 0.5f
-
-internal fun attributionRes(source: MapSource, hasRegions: Boolean): Int = when {
-    source.isOnline -> R.string.map_attribution_online
-    source.isCached && hasRegions -> R.string.map_attribution_both
-    source.isCached -> R.string.map_attribution_online
-    else -> R.string.map_attribution
-}
 
 private fun tiltDeg(isTilted: Boolean): Double = if (isTilted) TILT_3D_DEG else 0.0
 

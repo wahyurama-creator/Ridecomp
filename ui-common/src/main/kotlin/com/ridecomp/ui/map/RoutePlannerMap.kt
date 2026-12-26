@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ridecomp.ui.R
-import com.ridecomp.ui.component.MapAttribution
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import kotlinx.collections.immutable.ImmutableList
@@ -116,9 +115,13 @@ fun RoutePlannerMap(
             touched,
             Modifier.matchParentSize(),
         )
-        MapAttribution(
-            text = stringResource(attributionRes(mapSource, regionPaths.isNotEmpty())),
-            modifier = Modifier.align(Alignment.BottomStart),
+        MapCredits(
+            mapSource,
+            regionPaths.isNotEmpty(),
+            ready.labels,
+            // Clear of the position button, which would cover a second line.
+            Modifier.align(Alignment.BottomStart)
+                .padding(end = RideCompDimens.touchTargetMin + RideCompDimens.spacingS * 2),
         )
         Box(modifier = Modifier.align(Alignment.BottomEnd).padding(RideCompDimens.spacingS)) {
             MapControlButton(stringResource(R.string.planner_map_locate), actions.onLocate) {
