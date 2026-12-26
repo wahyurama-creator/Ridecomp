@@ -30,6 +30,9 @@ public class MapFrameMeter(private val onMoved: (MapMotion) -> Unit) {
     /** Whether [lastNanos] is a picture of this movement. Not a `Long?`: that would create an object per picture. */
     private var hasLast = false
     private var lastNanos = 0L
+
+    /** How far the pictures are behind a smooth map. Below zero: already counted as part of a late picture. */
+    private var lagNanos = 0L
     private var movingNanos = 0L
     private var frames = 0
     private var lateFrames = 0
@@ -45,10 +48,19 @@ public class MapFrameMeter(private val onMoved: (MapMotion) -> Unit) {
         val isCounted = hasLast && waited <= PAUSE_NANOS
         hasLast = true
         lastNanos = atNanos
-        if (!isCounted) return
+        if (!isCounted) {
+            lagNanos = 0
+            return
+        }
         movingNanos += waited
         frames++
-        if (waited > LATE_NANOS) lateFrames++
+        // A picture that comes early makes up for a delay, but is no credit for later.
+        lagNanos = maxOf(lagNanos + waited - SMOOTH_NANOS, minOf(lagNanos, 0))
+        if (lagNanos > MAX_LAG_NANOS) {
+            lateFrames++
+            // However long the wait was: one late picture.
+            lagNanos = minOf(lagNanos - SMOOTH_NANOS, 0)
+        }
     }
 
     public fun moveEnded() {
@@ -64,7 +76,8 @@ public class MapFrameMeter(private val onMoved: (MapMotion) -> Unit) {
 
     private companion object {
         const val NANOS_PER_MS = 1_000_000L
-        const val LATE_NANOS = MapStutterConfig.LATE_FRAME_MS * NANOS_PER_MS
+        const val SMOOTH_NANOS = 1_000 * NANOS_PER_MS / MapStutterConfig.SMOOTH_FPS
+        const val MAX_LAG_NANOS = MapStutterConfig.LATE_FRAME_MS * NANOS_PER_MS - SMOOTH_NANOS
         const val PAUSE_NANOS = MapStutterConfig.PAUSE_MS * NANOS_PER_MS
     }
 }

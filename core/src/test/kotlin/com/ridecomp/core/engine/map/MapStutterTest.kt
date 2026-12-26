@@ -41,9 +41,32 @@ class MapStutterTest {
     }
 
     @Test
-    fun `a fast screen that shows 60 or 45 pictures a second is not late`() {
-        assertEquals(0, move(*DoubleArray(10) { 1000.0 / 60 }).lateFrames)
-        assertEquals(0, move(*DoubleArray(10) { 1000.0 / 45 }).lateFrames)
+    fun `a fast screen that shows 60 pictures a second is not late`() {
+        assertEquals(0, move(*DoubleArray(60) { 1000.0 / 60 }).lateFrames)
+    }
+
+    @Test
+    fun `small delays add up to a missed refresh`() {
+        // Full level on the emulator: 21.9 ms between pictures, which the screen shows as 31% late.
+        assertEquals(31, move(*DoubleArray(100) { 21.9 }).lateFrames)
+        assertEquals(20, move(*DoubleArray(100) { 1000.0 / 50 }).lateFrames)
+        assertEquals(33, move(*DoubleArray(99) { 1000.0 / 45 }).lateFrames)
+    }
+
+    @Test
+    fun `an uneven clock on a smooth map is not late`() {
+        assertEquals(0, move(*DoubleArray(100) { if (it % 2 == 0) 22.0 else 11.3 }).lateFrames)
+    }
+
+    @Test
+    fun `pictures that come early do not hide a late one`() {
+        val gaps = DoubleArray(40) { 1000.0 / 120 } + 33.4 + DoubleArray(40) { 1000.0 / 120 }
+        assertEquals(1, move(*gaps).lateFrames)
+    }
+
+    @Test
+    fun `one long wait is one late picture`() {
+        assertEquals(1, move(16.0, 200.0, *DoubleArray(20) { 16.6 }).lateFrames)
     }
 
     @Test
