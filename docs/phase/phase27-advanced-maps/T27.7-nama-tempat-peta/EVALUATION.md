@@ -2,16 +2,20 @@
 Phase: phase27-advanced-maps
 Status: in-progress
 Depends on: T27.4, T27.6
-Related: D-129, D-258, D-271, D-272
+Related: D-129, D-258, D-271, D-272, D-273
 ---
 
 # Ukur kelancaran — T27.7: nama daerah dan tempat di peta
 
-**Hasil: masih GAGAL di fps, sudah jauh membaik.** Frame terlambat di tingkat Ringan turun dari 65,5% ke 15,8%, tetapi batasnya paling banyak
-2 poin di atas Mati (0,9%). Memori, peta diam, dan kebocoran lulus. Lapisan nama jauh lebih mahal daripada bagian peta lain, dan `symbol-sort-key`
-memperparahnya. Pembagian biayanya belum diketahui. Lihat [Penyebab](#penyebab) dan [Pengukuran kedua](#pengukuran-kedua-setelah-perbaikan).
+**Hasil: tingkat awal HP lemah (Mati, hanya nama daerah) LULUS.** Saat peta digeser, frame terlambat Mati 0,7% dan peta tanpa nama 0,2%. Memorinya setara.
+Ringan 9,4%, Sedang 40,6%, dan Lengkap 41,1%, jadi ketiganya masih tersendat di emulator ini. Tingkat awal untuk HP 4–6 GB dan di atas 6 GB belum diputuskan.
+Lihat [Pengukuran ketiga](#pengukuran-ketiga-gaya-sekarang).
 
-**Setelah pengukuran kedua gaya peta diubah lagi** (urutan nama D-272 yang baru dan ketelitian garis rute). Gaya itu belum diukur.
+| Pengukuran | Gaya peta dari commit |
+|---|---|
+| Pertama | Sebelum 565a811a |
+| Kedua | 565a811a |
+| Ketiga | d7246b10 (gaya sama dengan 43bdaa35) |
 
 # Pengukuran pertama (sebelum perbaikan)
 
@@ -144,7 +148,7 @@ lompatan. Dengan nama, pengiriman ulang tadi memendekkan masa itu menjadi 30 ms.
 - Garis rute dan posisi dipotong dalam kotak yang lebih besar (zoom 13), dan gambar kedua yang menghaluskan tepi warna hijau, taman, dan air dimatikan.
   Ini mempercepat semua tingkat, termasuk peta tanpa nama.
 - Versi yang diukur menyederhanakan garis rute terlalu kasar: di tikungan bisa meleset 3,6 m. Sesudahnya `tolerance` dibuat 0,025, sehingga paling jauh
-  sekitar 0,5 m (dihitung dengan geojson-vt dan pengaturan MapLibre). Titik garisnya lebih banyak; pengaruhnya ke kelancaran belum diukur.
+  sekitar 0,5 m (dihitung dengan geojson-vt dan pengaturan MapLibre). Titik garisnya lebih banyak, tetapi peta tidak melambat; lihat pengukuran ketiga.
 - Semua tempat tetap ada. File Jakarta dibuat ulang: 2.658.388 menjadi 2.618.414 byte. File Papua: 173.326 menjadi 170.512 byte.
 - Zoom awal nama mengikuti keputusan pemilik. Urutan yang diukur: nama jalan mengalahkan semua tempat kecuali bengkel, dan bengkel di atas rute.
   Urutan itu sudah diganti; yang berlaku ada di D-272.
@@ -180,7 +184,7 @@ Peta diam: 0 frame di ketiga tingkat, CPU di bawah 0,1 detik per menit.
 
 ## Sisa biaya
 Lapisan bengkel yang terpisah di atas nama jalan mahal. Tanpa lapisan itu Ringan menjadi 7,3% (6,8-10,3), sedangkan gaya yang diukur 15,3% (14,8-18,8)
-di sesi yang sama (3 run 60 detik, bergantian). Urutan baru di D-272 juga tidak memakai lapisan itu, tetapi harus diukur sendiri.
+di sesi yang sama (3 run 60 detik, bergantian). Urutan baru di D-272 juga tidak memakai lapisan itu; hasilnya di pengukuran ketiga.
 
 Percobaan lain di gaya baru, 20 detik per run, dengan Ringan 7,9 sampai 16,3% sebagai pembanding (bengkel masih di bawah nama jalan):
 - Tanpa nama jalan 2,8%, satu run. Jarak antarnama jalan dua kali lipat 7,4 dan 9,6%; nama jalan mendatar 8,0 dan 8,5%.
@@ -192,5 +196,56 @@ Frame yang terlambat datang berkelompok. Sebabnya tidak ditemukan.
 ## Batas pengukuran
 Di emulator sebagian perintah gambar menunggu jawaban dari Mac, jadi biayanya mungkin lebih besar daripada di HP. Besarnya di HP tidak diketahui. Hanya Blok M yang diukur.
 
+# Pengukuran ketiga (gaya sekarang)
+Gaya peta dari commit d7246b10, dengan urutan nama D-272 dan garis rute yang lebih teliti. Perangkat, adegan, dan skrip sama dengan sebelumnya.
+Batasnya baru (D-273): Mati dibanding NONE. Median dan rentang dari 3 run 60 detik, bergantian.
+
+| Tingkat | fps | Terlambat | Terlambat di 565a811a | p95 (ms) | PSS (MB) | CPU 60 dtk (dtk) |
+|---|---|---|---|---|---|---|
+| NONE | 59,9 (59,0-60,1) | 0,2% (0,2-0,9) | 0,3% | 20,0 | 107,5 (93-115) | 31,3 (31-33) |
+| OFF | 59,6 (59,4-59,6) | 0,7% (0,6-0,9) | 0,9% | 20,2 | 106,5 (97-109) | 35,5 (35-36) |
+| LIGHT | 55,2 (55,0-55,2) | 9,4% (9,4-9,7) | 15,8% | 32,1 | 115,8 (107-120) | 51,4 (51-52) |
+| MEDIUM | 43,1 (42,5-43,5) | 40,6% (38,2-42,4) | 38,1% | 37,4 | 152,8 (134-158) | 60,1 (60-61) |
+| FULL | 42,8 (42,7-43,9) | 41,1% (37,5-41,4) | 40,3% | 37,3 | 154,3 (142-156) | 60,3 (60-61) |
+
+| Syarat | Hasil | Putusan |
+|---|---|---|
+| Mati paling banyak 2 poin di atas NONE | 0,5 poin | Lulus |
+| Memori Mati paling banyak 40 MB di atas NONE | 1,0 MB lebih rendah, masih dalam sebaran | Lulus |
+| Peta diam tidak menggambar | 0 frame di NONE, OFF, LIGHT, dan FULL; CPU paling banyak 0,11 detik per menit | Lulus |
+| Kebocoran, 30 kali buka dan tutup di FULL | PSS 79,4 (putaran 5), 81,0 (10), 80,7 (20), 78,6 MB (30); `Views` dan `Activities` 0 | Lulus |
+
+## Mengikuti posisi
+3 run 60 detik, posisi pindah sekali per detik.
+
+| | NONE | OFF | LIGHT | FULL |
+|---|---|---|---|---|
+| Frame | 1272 (1272-1293) | 304 (285-305) | 392 (390-398) | 592 (576-594) |
+| Jeda terlambat per menit | 30 (28-31) | 35 (34-39) | 63 (52-63) | 99 (98-105) |
+| Bagian dari frame | 2,4% | 16,6% | 19,3% | 18,8% |
+| CPU (dtk) | 10,2 | 3,6 | 5,4 | 10,2 |
+
+Persentase OFF tinggi karena jumlah framenya seperempat NONE. Jumlah jeda terlambatnya sendiri hampir sama, sekitar satu setiap dua detik, dan biasanya
+32 ms. Batas 2 poin hanya untuk geser peta, jadi tidak menilai bagian ini.
+
+## Rekaman panjang
+Lintasan buatan 4 jam, 14.400 titik, berkelok, 2 run 60 detik per gaya. "Lama" adalah gaya sebelum 565a811a.
+
+| | Terlambat, lama | Terlambat, sekarang | fps, lama | fps, sekarang |
+|---|---|---|---|---|
+| NONE | 9,3% (8,7-9,9) | 0,2% (0,1-0,2) | 55,1 | 59,9 |
+| OFF | 18,5% (18,4-18,6) | 1,0% (1,0-1,1) | 50,7 | 59,4 |
+
+Garis yang lebih teliti tidak membuat peta tanpa nama lebih lambat dari dulu. Dengan rekaman panjang, Mati tetap kurang dari 1 poin di atas NONE.
+
+## Dilihat di layar
+Gelap dan terang, dengan rute dan lintasan berkelok di Blok M:
+- Ringan dan Lengkap di zoom ride: minimarket tampil, nama jalan terbaca, tidak ada ikon di atas garis. Garis menutupi sebagian ikon dan nama tempat
+  yang dilewatinya, sesuai D-272. Nama jalan besar menutupi garis di beberapa titik.
+- Mati: hanya nama daerah. Di zoom ride sering hanya satu atau dua nama yang terlihat, di zoom 13 banyak.
+- Zoom 17: garis mengikuti lintasan tanpa patahan yang mengganggu. Garis putus-putus jalan kembali rapi. Warna kecepatan tetap mulus di zoom 17 (gelap; tema terang dilihat di zoom awal layar detail).
+- Titik posisi menempel di garis. Di zoom 17 letaknya meleset paling banyak 1,4 piksel dari yang seharusnya, tidak terlihat mata.
+
 ## Kesimpulan
-Batas belum tercapai pada gaya yang diukur. Gaya dengan urutan baru harus diukur dengan cara yang sama sebelum ada putusan.
+Mati aman sebagai tingkat awal HP sampai 3 GB, menurut emulator. Ringan membaik dari 15,8% ke 9,4% tetapi tidak semulus Mati. Sedang dan Lengkap hampir sama
+beratnya. HP asli belum diukur.
