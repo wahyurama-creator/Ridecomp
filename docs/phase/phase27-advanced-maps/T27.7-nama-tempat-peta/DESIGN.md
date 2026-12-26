@@ -75,10 +75,10 @@ Tingkat otomatis menurut RAM (D-273):
 | RAM HP | Tingkat awal |
 |---|---|
 | Sampai 3 GB | Mati |
-| 4–6 GB | Diputuskan setelah pengukuran ini |
-| Di atas 6 GB | Diputuskan setelah pengukuran ini |
+| 4–6 GB | Ringan (D-274) |
+| Di atas 6 GB | Ringan (D-274) |
 
-- Setelan "Detail tempat di peta": Otomatis (default), Ringan, Sedang, Lengkap, Mati. Mati hanya menampilkan nama daerah.
+- Setelan "Detail tempat di peta": Otomatis (default), Ringan, Sedang, Lengkap, Nama daerah saja (tingkat "Mati" di dokumen ini).
 - Setelan menyebut RAM HP dan tingkat yang cocok. Pengguna bebas memilih tingkat lain. Tingkat di atas saran diberi keterangan
   "Peta bisa tersendat di HP ini", tanpa dialog penghalang.
 - Otomatis turun satu tingkat saat mode hemat baterai Android menyala. HP sampai 3 GB sudah di tingkat terendah. Pilihan manual tidak diubah.

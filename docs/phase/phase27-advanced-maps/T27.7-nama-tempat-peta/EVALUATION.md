@@ -8,7 +8,7 @@ Related: D-129, D-258, D-271, D-272, D-273
 # Ukur kelancaran — T27.7: nama daerah dan tempat di peta
 
 **Hasil: tingkat awal HP lemah (Mati, hanya nama daerah) LULUS.** Saat peta digeser, frame terlambat Mati 0,7% dan peta tanpa nama 0,2%. Memorinya setara.
-Ringan 9,4%, Sedang 40,6%, dan Lengkap 41,1%, jadi ketiganya masih tersendat di emulator ini. Tingkat awal untuk HP 4–6 GB dan di atas 6 GB belum diputuskan.
+Ringan 9,4%, Sedang 40,6%, dan Lengkap 41,1%, jadi ketiganya masih tersendat di emulator ini. Tingkat awal untuk HP di atas 3 GB: Ringan (D-274).
 Lihat [Pengukuran ketiga](#pengukuran-ketiga-gaya-sekarang).
 
 | Pengukuran | Gaya peta dari commit |
