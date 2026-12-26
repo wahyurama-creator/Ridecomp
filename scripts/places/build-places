@@ -64,6 +64,8 @@ INDEX_SCHEMA = 1
 MEMORY_LIMIT = "4GB"  # the Mac has 8 GB
 DUPLICATE_SAMPLE = 50
 ATTRIBUTION = "© OpenStreetMap contributors, Overture Maps Foundation"
+LICENSE_TEXTS_START = "NOTICE of Foursquare"  # from here on: the notice, then the CDLA
+LICENSE_TEXTS = ROOT / "feature-settings" / "src" / "main" / "res" / "raw" / "license_overture.txt"
 LICENSE = "ODbL-1.0 (OpenStreetMap data); CDLA-Permissive-2.0, Apache-2.0, CC0-1.0 (Overture Maps places)"
 
 
@@ -411,6 +413,24 @@ def write_index(args):
     print(f"wrote {APP_INDEX} ({len(regions)} regions, {APP_INDEX.stat().st_size} bytes)")
 
 
+def release_notes():
+    """What the licenses ask to pass on with the files; the full texts are those of the app's licenses page."""
+    texts = LICENSE_TEXTS.read_text()
+    return f"""Places for RideComp's maps, one file per province.
+
+Data {ATTRIBUTION}.
+
+RideComp merged and changed the data: it keeps named, open places with a high enough confidence score, leaves out Overture places that OpenStreetMap already has, and sorts the rest into a few kinds. As far as they derive from OpenStreetMap, the merged files are offered under the ODbL 1.0.
+
+Sources and licenses:
+- OpenStreetMap contributors (Geofabrik extract): [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
+- Overture, Meta, Microsoft, Uberall, PinMeTo, RenderSEO, DAC, OpenTravel Alliance: [CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/), full text below
+- Foursquare: [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), notice below
+- AllThePlaces: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+{texts[texts.index(LICENSE_TEXTS_START):]}"""
+
+
 def upload(args):
     out = Path(args.out).expanduser()
     manifest = json.loads((out / "manifest.json").read_text())
@@ -420,13 +440,11 @@ def upload(args):
     if input("Upload? Type 'yes' to continue: ").strip() != "yes":
         fail("upload cancelled")
     exists = subprocess.run(["gh", "release", "view", args.release, "-R", REPO], capture_output=True).returncode == 0
-    if not exists:
-        notes = f"Places for RideComp's maps, one file per province.\n\nData {ATTRIBUTION}. License: {LICENSE}."
-        subprocess.run(
-            ["gh", "release", "create", args.release, "-R", REPO, "--title", f"Place files {args.release}",
-             "--notes", notes, "--latest=false"],
-            check=True,
-        )
+    subprocess.run(
+        ["gh", "release", "edit" if exists else "create", args.release, "-R", REPO,
+         "--title", f"Place files {args.release}", "--notes", release_notes(), "--latest=false"],
+        check=True,
+    )
     subprocess.run(["gh", "release", "upload", args.release, "-R", REPO, "--clobber", *map(str, files)], check=True)
 
 

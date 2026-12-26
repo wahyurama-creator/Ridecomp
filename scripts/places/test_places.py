@@ -558,5 +558,40 @@ class ExtractTest(unittest.TestCase):
         self.assertEqual([("Bengkel Sepeda Jo", 1, 1)], self.points(workshop, stop))
 
 
+class ReleaseNotesTest(unittest.TestCase):
+    """The files travel with what their licenses ask for."""
+
+    def setUp(self):
+        self.module = load_build_places()
+        self.notes = self.module.release_notes()
+
+    def test_names_every_source_with_its_license(self):
+        for text in (
+            self.module.ATTRIBUTION,
+            "offered under the ODbL 1.0",
+            "https://opendatacommons.org/licenses/odbl/1-0/",
+            "https://cdla.dev/permissive-2-0/",
+            "https://www.apache.org/licenses/LICENSE-2.0",
+            "https://creativecommons.org/publicdomain/zero/1.0/",
+        ):
+            self.assertIn(text, self.notes)
+
+    def test_overture_sources_are_those_of_the_app(self):
+        listed = self.module.LICENSE_TEXTS.read_text()
+        for name in "Overture, Meta, Microsoft, Uberall, PinMeTo, RenderSEO, DAC, OpenTravel Alliance", "AllThePlaces":
+            self.assertIn(name, listed)
+            self.assertIn(name, self.notes)
+
+    def test_holds_the_whole_notice_and_agreement(self):
+        texts = self.module.LICENSE_TEXTS.read_text()
+        self.assertTrue(self.notes.endswith(texts[texts.index("NOTICE of Foursquare"):]))
+        self.assertIn("Foursquare Labs, Inc. All rights reserved.", self.notes)
+        self.assertIn("Community Data License Agreement - Permissive - Version 2.0", self.notes)
+        self.assertIn('5.4. "Results" means', self.notes)
+
+    def test_fits_a_github_release(self):
+        self.assertLess(len(self.notes), 125_000)
+
+
 if __name__ == "__main__":
     unittest.main()

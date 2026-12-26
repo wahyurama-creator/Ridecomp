@@ -23,6 +23,7 @@ gh auth status              # untuk mengunggah ke GitHub Release
 ~/RideComp-places/venv/bin/python scripts/places/build-places build --overture 2026-12-16.0
 
 # 2. Unggah ke GitHub Release publik (diminta konfirmasi "yes")
+#    Catatan rilis berisi sumber, lisensi, dan teks yang wajib ikut (dari halaman Lisensi aplikasi)
 scripts/places/build-places upload --release places-2026-12
 
 # 3. Tulis indeks yang ikut APK → app/src/main/assets/places/regions.json, lalu commit
