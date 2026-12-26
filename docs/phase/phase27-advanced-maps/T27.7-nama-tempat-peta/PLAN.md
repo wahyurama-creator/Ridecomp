@@ -19,6 +19,8 @@ Related: D-129, D-258, D-271
 
 **Rancangan:** [DESIGN.md](DESIGN.md)
 
+**Urutan:** Task 1, 2, 3, **5, 4**, 6, 7. Task 4 memakai `PlacePackRepository` dari Task 5.
+
 ## Batasan umum
 - Tidak ada dependency baru di app. Alat Mac dihapus setelah selesai.
 - Batas keyakinan Overture 0,8; bengkel sepeda, bengkel motor, dan tambal ban 0,65.
@@ -48,7 +50,7 @@ Related: D-129, D-258, D-271
 | `platform/.../map/AndroidPlacePackStore.kt` | File di `files/places` |
 | `app/src/main/assets/places/regions.json` | Indeks 38 provinsi |
 
-## Tugas 1 — Pembuat file tempat
+## Task 1 — Pembuat file tempat
 **Hasil:** `places.py` dengan `normalize(name) -> str`, `is_same(a: Place, b: Place) -> bool`, `classify(source, tags_or_category, name) -> (tier, rank, kind) | None`,
 `merge(osm, overture) -> list[Place]`, `encode_tile(places) -> bytes`. `Place = (name, kind, tier, rank, lon, lat, confidence)`.
 Layer di file: `places_1`, `places_2`, `places_3`; atribut `name`, `kind`, `rank`; zoom 14 saja.
@@ -89,7 +91,7 @@ assertEqual(1, len(merge(osm=[], overture=[bike(confidence=0.65)])))
 - [ ] Buat Jakarta dan Papua. Lulus bila: file < 5 MB, ada `bike` dan `repair` di Jakarta, 50 pasangan dobel acak dibaca dan paling banyak 2 salah.
 - [ ] Commit `feat(T27.7): pembuat file tempat per provinsi`.
 
-## Tugas 2 — Nama dan ikon di gaya peta
+## Task 2 — Nama dan ikon di gaya peta
 **Hasil:**
 ```kotlin
 enum class MapDetail { OFF, LIGHT, MEDIUM, FULL }
@@ -111,12 +113,12 @@ Tempat dari peta online dan paket peta memakai filter `["!", ["within", …]]` a
 - [ ] Cek di emulator dengan penyedia sementara (tidak di-commit) dan file Jakarta: nama beraksara Jawa dan Arab tidak menghilangkan nama lain; di Bogor saat online tempat tetap tampil.
 - [ ] Commit `feat(T27.7): nama daerah, jalan, dan tempat di peta`.
 
-## Tugas 3 — Ukur kelancaran (gerbang)
+## Task 3 — Ukur kelancaran (gerbang)
 - [ ] Build release, emulator RAM 3 GB, file Jakarta, geser peta di Blok M 60 detik, 3 kali untuk tiap tingkat. Catat frame tersendat (`dumpsys gfxinfo`) dan memori (`dumpsys meminfo`).
 - [ ] Lulus bila Ringan dibanding Mati: frame tersendat naik ≤ 2 poin persen dan memori naik ≤ 40 MB. Batas ini usulan agent.
 - [ ] Bila gagal: batasi jumlah tempat per kotak di Tugas 1 menurut `rank`, buat ulang, ukur lagi. Hasil ditulis di `EVALUATION.md` dan dilaporkan ke pemilik sebelum Tugas 4.
 
-## Tugas 4 — Tingkat otomatis dan pilihan pengguna
+## Task 4 — Tingkat otomatis dan pilihan pengguna
 **Hasil:**
 ```kotlin
 enum class MapDetailChoice { AUTO, LIGHT, MEDIUM, FULL, OFF }
@@ -138,7 +140,7 @@ class SetMapDetailUseCase { suspend operator fun invoke(choice: MapDetailChoice)
 - [ ] Bagian Setelan di `OfflineMapsScreen` sesuai mockup. Teks saran: "HP ini: RAM %1$d GB. Cocok dengan %2$s. Kamu tetap bisa mencoba yang lain." Tingkat di atas saran: "Peta bisa tersendat di HP ini". Keterangan Ringan menyebut bengkel paling depan. Test ViewModel: saran tampil, pilihan tersimpan, `FULL` bisa dipilih di HP 3 GB.
 - [ ] `MainActivity` menyediakan `LocalMapLabels` dari `GetMapLabelsUseCase`. Commit `feat(T27.7): tingkat detail tempat sesuai HP`.
 
-## Tugas 5 — Unduh bersama peta provinsi
+## Task 5 — Unduh bersama peta provinsi
 **Hasil:** `enum class MapPackKind { MAP, CLIMBS, PLACES }`, `MapPackFile.kind` (menggantikan `isElevation`; awalan `places-` = `PLACES`),
 `interface PlacePackRepository : PackRepository { override fun observeAll(): Flow<List<PlacePack>> }`, `ObservePlaceRegionsUseCase`,
 `Province.places: MapRegionState?` (daftar kota yang sekarang bernama `places` menjadi `cities`), `Province.pair(maps, climbs, places)`.
@@ -147,11 +149,11 @@ class SetMapDetailUseCase { suspend operator fun invoke(choice: MapDetailChoice)
 - [ ] Implementasikan `AndroidPlacePackStore` menurut `AndroidElevationPackStore`: folder `files/places`, `adopt` hanya menerima `PmTilesHeader` sah, tidak ikut cadangan cloud. File yang headernya rusak tidak masuk `observeAll`. Hubungkan ke `AndroidMapPackDownloader`, `PlatformModule`, `UseCaseModule`, `AppModulesTest`.
 - [ ] Layar Peta: provinsi lama menampilkan tombol unduh dengan ukuran file tempatnya. Commit `feat(T27.7): file tempat ikut unduhan provinsi`.
 
-## Tugas 6 — Sumber, lisensi, dokumen
+## Task 6 — Sumber, lisensi, dokumen
 - [ ] Tambahkan "Overture Maps Foundation" ke atribusi peta bila `packs` tidak kosong. Halaman Lisensi: Overture (CDLA-Permissive-2.0, Apache-2.0, CC0) dan Noto Sans (OFL 1.1).
 - [ ] Perbarui `core/12-FEATURE-SPECS.md` §7.2, teks panduan peta (en dan id), `core/09` bila ada resource baru, threat model di `core/11` untuk file tempat. Commit `docs(T27.7): sumber data dan lisensi`.
 
-## Tugas 7 — 38 provinsi, uji akhir, laporan
+## Task 7 — 38 provinsi, uji akhir, laporan
 - [ ] Buat 38 file. Laporkan ukuran total, yang terbesar, dan jumlah bengkel per provinsi ke pemilik. **Minta izin unggah.**
 - [ ] Setelah diizinkan: `upload --release places-YYYY-MM`, unduh ulang dan cocokkan SHA-256, lalu `index`.
 - [ ] Uji emulator: pasang dari versi 0.12.0 dengan peta Jakarta lalu unduh file tempat; online; mode pesawat; ride simulasi; ketiga tingkat; tema gelap dan terang; 320 dp dengan huruf 1,3×; file dirusak lewat `adb`; StrictMode dan LeakCanary bersih.
