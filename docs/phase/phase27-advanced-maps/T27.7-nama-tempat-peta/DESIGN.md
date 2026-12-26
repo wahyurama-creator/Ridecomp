@@ -80,10 +80,9 @@ OpenStreetMap dari Geofabrik, Overture rilis 2026-12-16.0, batas keyakinan 0,8, 
 ## Tampilan
 - Zoom jauh: kota dan kecamatan. Lebih dekat: desa. Zoom ride: jalan dan tempat.
 - Tempat penting tampil mulai zoom 14, tempat umum 15, tempat lainnya 16. Tingkat Ringan menamai jalan kecil mulai zoom 16.
-- Nama yang bertabrakan disembunyikan. Urutan menang: kota, kecamatan, desa, bengkel (sepeda dulu), jalan besar, jalan kecil, lalu tempat
-  penting, umum, dan lainnya (D-272).
-- Nama jalan, nama daerah, dan bengkel digambar di atas rute dan jejak ride supaya nama jalan yang dilewati terbaca. Tempat lain di bawah rute.
-  Posisi selalu paling atas.
+- Nama yang bertabrakan disembunyikan. Urutan menang: kota, kecamatan, desa, jalan besar, tempat penting (bengkel dulu), jalan kecil, lalu tempat umum
+  dan lainnya (D-272). Di dalam file tempat, urutan antar tempat hanya berlaku dalam satu kotak peta.
+- Nama daerah dan jalan besar digambar di atas rute dan jejak ride. Tempat, ikon, dan nama jalan kecil di bawahnya. Posisi selalu paling atas.
 - Masjid dan gereja memakai ikon berbeda.
 - Font ikut di dalam app supaya jalan tanpa internet. Tidak ada library baru di app.
 

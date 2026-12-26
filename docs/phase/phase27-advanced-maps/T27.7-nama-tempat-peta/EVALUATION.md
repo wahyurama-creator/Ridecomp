@@ -8,8 +8,10 @@ Related: D-129, D-258, D-271, D-272
 # Ukur kelancaran — T27.7: nama daerah dan tempat di peta
 
 **Hasil: masih GAGAL di fps, sudah jauh membaik.** Frame terlambat di tingkat Ringan turun dari 65,5% ke 15,8%, tetapi batasnya paling banyak
-2 poin di atas Mati (0,9%). Memori, peta diam, dan kebocoran lulus. Penyebabnya jumlah perintah gambar per frame, bukan jumlah tempat, jadi
-membatasi tempat tidak akan menolong. Menunggu keputusan pemilik; lihat [Pengukuran kedua](#pengukuran-kedua-setelah-perbaikan).
+2 poin di atas Mati (0,9%). Memori, peta diam, dan kebocoran lulus. Lapisan nama jauh lebih mahal daripada bagian peta lain, dan `symbol-sort-key`
+memperparahnya. Pembagian biayanya belum diketahui. Lihat [Penyebab](#penyebab) dan [Pengukuran kedua](#pengukuran-kedua-setelah-perbaikan).
+
+**Setelah pengukuran kedua gaya peta diubah lagi** (urutan nama D-272 yang baru dan ketelitian garis rute). Gaya itu belum diukur.
 
 # Pengukuran pertama (sebelum perbaikan)
 
@@ -88,10 +90,11 @@ tidak ada objek tertahan dan tidak ada heap dump di logcat. StrictMode mencatat 
 
 ## Kesimpulan pengukuran pertama
 Memori Ringan dan kebocoran aman, tetapi kelancaran tidak: dengan label, geser peta turun dari 59 ke 36 fps (Ringan) dan 30 fps (Lengkap) di emulator.
-Usul waktu itu, membatasi jumlah tempat per kotak, ternyata salah arah; lihat di bawah.
+Usul waktu itu, membatasi jumlah tempat per kotak, tidak didukung uji di tingkat Ringan; lihat di bawah.
 
 # Penyebab
-Dicari dengan membuang satu bagian gaya peta setiap kali, lalu menggeser peta 20 detik dengan skrip yang sama (1 run per baris, jadi selisih kecil tidak berarti).
+Dicari dengan membuang satu bagian gaya peta setiap kali, lalu menggeser peta 20 detik dengan skrip yang sama. Tiap baris hanya 1 run (gaya lengkap 2 run),
+jadi selisih kecil tidak berarti.
 
 | Yang dibuang dari Ringan | fps | Terlambat |
 |---|---|---|
@@ -104,28 +107,52 @@ Dicari dengan membuang satu bagian gaya peta setiap kali, lalu menggeser peta 20
 | `symbol-sort-key` | 47,8 | 28,7% |
 | Semua tempat dari file | 53,5 | 14,9% |
 
-1. **Jumlah perintah gambar.** Tiap lapisan nama digambar terpisah untuk ikon, tepi huruf, dan huruf, di setiap kotak peta yang terlihat.
-   `symbol-sort-key` memecahnya lagi per nilai. Peta Ringan butuh 69 perintah per frame, tanpa nama 37. Menampilkan hanya 1 sampai 5 bengkel per kotak
-   sama beratnya dengan menampilkan semua tempat penting (19,9 dan 21,0 ms per frame). File dengan kotak lebih kecil (zoom 15 dan 16) juga tidak menolong:
-   perintahnya bertambah dan file menjadi 5,9 MB.
-2. **Kotak zoom 14 yang diperbesar.** Selama peta bergerak, MapLibre menganggap nama di luar layar selalu baru, lalu mengirim ulang semua data nama
-   di tiap frame. Pengaruhnya lebih kecil, sekitar 2 sampai 3 ms.
+Waktu MapLibre menyiapkan satu frame (median dari satu geseran 12 detik per baris):
+
+| Gaya | Perintah gambar | Waktu (ms) |
+|---|---|---|
+| NONE lama | 37 | 9,3 |
+| OFF lama | 41 | 9,1 dan 11,3 (2 geseran) |
+| LIGHT lama | 69 | 26,4 |
+| LIGHT lama tanpa `symbol-sort-key` | 51 | 20,8 |
+| FULL lama | 85 | 34,8 |
+| NONE baru | 21 | 5,9 |
+| OFF baru | 25 | 7,2 |
+| LIGHT baru | 37 | 17,5 |
+| LIGHT baru tanpa lapisan bengkel terpisah | 33 | 10,7 |
+| MEDIUM baru | 43 | 21,5 |
+| FULL baru | 43 | 21,0 |
+
+Yang didukung data:
+- **Lapisan nama jauh lebih mahal daripada bagian peta lain.** NONE lama dan LIGHT baru sama-sama 37 perintah, tetapi LIGHT butuh hampir dua kali waktunya.
+  Jumlah perintah saja tidak menjelaskan biayanya.
+- **`symbol-sort-key` memperparahnya.** Satu lapisan digambar terpisah untuk ikon, tepi huruf, dan huruf di setiap kotak peta; kunci ini memecahnya lagi per nilai.
+- **Penyiapan buffer dan pengiriman data ikut berperan.** Di OpenGL tiap perintah nama menulis buffernya sendiri. Kotak zoom 14 yang diperbesar juga membuat
+  MapLibre mengirim ulang data nama di tiap frame selama peta bergerak: 193 KB di LIGHT. Pembagian biaya antara perintah, buffer, pengiriman, dan
+  penempatan nama tidak diketahui.
+- **Mengurangi tempat penting di tingkat Ringan hampir tidak menolong**: 1 sampai 5 bengkel per kotak 19,9 ms, semua tempat penting 21,0 ms (1 geseran
+  per gaya). Untuk tempat umum dan lainnya, dan untuk Sedang dan Lengkap, ini tidak diuji.
+- File dengan kotak lebih kecil (zoom 15 dan 16) tidak menolong di Ringan: 23,0 ms, dan file menjadi 5,9 MB.
 
 **Mengikuti posisi.** Kamera melompat sekali per detik, tidak dianimasikan. Tanpa nama, MapLibre menggambar ulang gambar yang sama sampai 300 ms setelah
-lompatan. Dengan nama, sebab nomor 2 memendekkan masa itu menjadi 30 ms. Frame yang lebih sedikit bukan gerakan yang terpotong.
+lompatan. Dengan nama, pengiriman ulang tadi memendekkan masa itu menjadi 30 ms. Frame yang lebih sedikit bukan gerakan yang terpotong.
 
 # Perbaikan
-- `symbol-sort-key` dihapus. File tempat kini satu layer yang urut dari yang paling penting, jadi bengkel sepeda tetap menang antar tempat.
+- `symbol-sort-key` dihapus. File tempat kini satu layer. Tiap kotaknya urut dari yang paling penting, jadi bengkel sepeda
+  menang atas tempat lain di kotak yang sama. Antar kotak urutannya ditentukan MapLibre.
 - Ikon digambar sebagai bagian dari teks: satu lapisan, dua perintah per kotak.
-- Garis rute dan posisi dipotong dalam kotak yang lebih besar (zoom 13), dan tepi ganda pada warna hijau, taman, dan air dimatikan. Ini mempercepat
-  semua tingkat, termasuk peta tanpa nama.
-- Semua tempat tetap ada. File Jakarta dibuat ulang: 2.658.388 menjadi 2.618.414 byte. File Papua masih format lama dan harus dibuat ulang sebelum dipakai.
-- Urutan dan zoom awal nama mengikuti keputusan pemilik; pilihan di D-272.
+- Garis rute dan posisi dipotong dalam kotak yang lebih besar (zoom 13), dan gambar kedua yang menghaluskan tepi warna hijau, taman, dan air dimatikan.
+  Ini mempercepat semua tingkat, termasuk peta tanpa nama.
+- Versi yang diukur menyederhanakan garis rute terlalu kasar: di tikungan bisa meleset 3,6 m. Sesudahnya `tolerance` dibuat 0,025, sehingga paling jauh
+  sekitar 0,5 m (dihitung dengan geojson-vt dan pengaturan MapLibre). Titik garisnya lebih banyak; pengaruhnya ke kelancaran belum diukur.
+- Semua tempat tetap ada. File Jakarta dibuat ulang: 2.658.388 menjadi 2.618.414 byte. File Papua: 173.326 menjadi 170.512 byte.
+- Zoom awal nama mengikuti keputusan pemilik. Urutan yang diukur: nama jalan mengalahkan semua tempat kecuali bengkel, dan bengkel di atas rute.
+  Urutan itu sudah diganti; yang berlaku ada di D-272.
 
 Perintah gambar per frame: NONE 37 menjadi 21, OFF 41 menjadi 25, LIGHT 69 menjadi 37, FULL 85 menjadi 43. MEDIUM sekarang 43.
 
 # Pengukuran kedua (setelah perbaikan)
-Perangkat, adegan, skrip, dan batas sama dengan pengukuran pertama. Median dan rentang dari 3 run 60 detik.
+Gaya peta dari commit 565a811a, sebelum urutan nama diganti. Perangkat, adegan, skrip, dan batas sama dengan pengukuran pertama. Median dan rentang dari 3 run 60 detik.
 
 | Tingkat | fps | Terlambat | Terlambat sebelumnya | p95 (ms) | PSS (MB) | CPU 60 dtk (dtk) |
 |---|---|---|---|---|---|---|
@@ -152,8 +179,8 @@ Peta diam: 0 frame di ketiga tingkat, CPU di bawah 0,1 detik per menit.
 | Kebocoran, 30 kali buka dan tutup di tingkat Lengkap | PSS 76,8 (putaran 5), 78,5 (10), 79,6 (20), 79,9 MB (30); `Views` dan `Activities` 0 | Lulus |
 
 ## Sisa biaya
-Biaya terbesar yang bisa dipilih adalah lapisan bengkel di atas nama jalan. Bila bengkel ikut kalah dari nama jalan, Ringan menjadi 7,3% (6,8-10,3),
-sedangkan gaya sekarang 15,3% (14,8-18,8) di sesi yang sama (3 run 60 detik, bergantian). Tetap tidak lulus, dan di luar pilihan pemilik, jadi tidak diterapkan.
+Lapisan bengkel yang terpisah di atas nama jalan mahal. Tanpa lapisan itu Ringan menjadi 7,3% (6,8-10,3), sedangkan gaya yang diukur 15,3% (14,8-18,8)
+di sesi yang sama (3 run 60 detik, bergantian). Urutan baru di D-272 juga tidak memakai lapisan itu, tetapi harus diukur sendiri.
 
 Percobaan lain di gaya baru, 20 detik per run, dengan Ringan 7,9 sampai 16,3% sebagai pembanding (bengkel masih di bawah nama jalan):
 - Tanpa nama jalan 2,8%, satu run. Jarak antarnama jalan dua kali lipat 7,4 dan 9,6%; nama jalan mendatar 8,0 dan 8,5%.
@@ -163,9 +190,7 @@ Percobaan lain di gaya baru, 20 detik per run, dengan Ringan 7,9 sampai 16,3% se
 Frame yang terlambat datang berkelompok. Sebabnya tidak ditemukan.
 
 ## Batas pengukuran
-Di emulator tiap perintah gambar harus menunggu jawaban dari Mac, sehingga biayanya bisa jauh lebih besar daripada di HP. Mekanismenya sama di HP, tetapi
-besarnya tidak diketahui. Hanya Blok M yang diukur.
+Di emulator sebagian perintah gambar menunggu jawaban dari Mac, jadi biayanya mungkin lebih besar daripada di HP. Besarnya di HP tidak diketahui. Hanya Blok M yang diukur.
 
 ## Kesimpulan
-Batas belum tercapai dan tidak ada lagi perbaikan gaya yang ditemukan tanpa mengurangi isi peta. Pilihan untuk pemilik: menerima angka ini, melepas nama jalan
-atau hak menang bengkel di tingkat Ringan, atau mengukur di HP asli sebelum memutuskan.
+Batas belum tercapai pada gaya yang diukur. Gaya dengan urutan baru harus diukur dengan cara yang sama sebelum ada putusan.

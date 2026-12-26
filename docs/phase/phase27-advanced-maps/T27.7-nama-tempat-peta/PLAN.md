@@ -100,13 +100,16 @@ data class MapLabels(val detail: MapDetail, val packs: List<PlacePack>)
 val LocalMapLabels = staticCompositionLocalOf<(suspend () -> MapLabels)?> { null }
 fun OfflineMapStyle.json(..., labels: MapLabels? = null): String   // null = tanpa teks
 ```
-Urutan lapisan, bawah ke atas (D-272): peta, bangunan 3D, tempat, rute dan jejak, jalan kecil, jalan besar, bengkel, desa, kecamatan, kota, lalu posisi.
-Sumber nama: online `place`, `transportation_name`, `poi`; paket peta `places`, `roads`, `pois`. Zoom awal: kota 3, kecamatan 8, desa 12, jalan 13, tempat 14.
+Urutan lapisan, bawah ke atas (D-272): peta, bangunan 3D, tempat lainnya dan umum, jalan kecil, tempat penting, rute dan jejak, jalan besar, desa, kecamatan,
+kota, lalu posisi.
+Sumber nama: online `place`, `transportation_name`, `poi`; paket peta `places`, `roads`, `pois`. Zoom awal: kota 3, kecamatan 8, desa 12, jalan 13 (jalan kecil di Ringan 16), tempat
+penting 14, umum 15, lainnya 16.
 Tempat dari peta online dan paket peta memakai filter `["!", ["within", …]]` atas kotak semua `PlacePack`, supaya tidak dobel.
 
 - [ ] Tulis `MapLabelStyleTest`, pastikan gagal. JSON dibaca sebagai objek, lalu diperiksa:
-  `labels = null` tanpa lapisan `text-field`; `OFF` hanya nama daerah; `LIGHT` memakai `places_1` saja dan jalan besar; `FULL` memakai ketiganya;
-  semua lapisan teks sebelum `route_edge`; filter `within` ada hanya bila `packs` tidak kosong; path dengan tanda kutip tetap JSON sah.
+  `labels = null` tanpa lapisan `text-field`; `OFF` hanya nama daerah; `LIGHT` memakai satu lapisan tempat penting per file, jalan besar, dan jalan kecil
+  mulai zoom 16; `MEDIUM` dan `FULL` menambah satu lapisan per file untuk tempat umum dan lainnya; hanya jalan besar dan daerah yang di atas garis rute;
+  tidak ada `symbol-sort-key`; filter `within` ada hanya bila `packs` tidak kosong; path dengan tanda kutip tetap JSON sah.
 - [ ] Tambahkan font Noto Sans (OFL 1.1) di `asset://fonts/{fontstack}/{range}.pbf`: rentang 0–255, 256–511, 7680–7935, 8192–8447. Rentang lain berupa file kosong supaya huruf asing tidak menahan label lain.
 - [ ] Implementasikan `MapLabelStyle` dan ikon sesuai [mockup](mockup.png), ditambah ikon kunci pas untuk `bike` dan `repair`; warna masuk `MapColors`, kontras teks ≥ 4,5:1 diuji di `ThemeContrastTest`.
 - [ ] Pasang di `RouteMap`, `RouteMapDetail`, `RoutePlannerMap`: panggil `LocalMapLabels` sekali saat dibuka, gaya dibuat setelah hasilnya ada. `RouteSnapshot` tetap `null`.
@@ -116,7 +119,8 @@ Tempat dari peta online dan paket peta memakai filter `["!", ["within", …]]` a
 ## Task 3 — Ukur kelancaran (gerbang)
 - [ ] Build release, emulator RAM 3 GB, file Jakarta, geser peta di Blok M 60 detik, 3 kali untuk tiap tingkat. Catat frame tersendat (`dumpsys gfxinfo`) dan memori (`dumpsys meminfo`).
 - [ ] Lulus bila Ringan dibanding Mati: frame tersendat naik ≤ 2 poin persen dan memori naik ≤ 40 MB. Batas ini usulan agent.
-- [ ] Bila gagal: batasi jumlah tempat per kotak di Tugas 1 menurut `rank`, buat ulang, ukur lagi. Hasil ditulis di `EVALUATION.md` dan dilaporkan ke pemilik sebelum Tugas 4.
+- [ ] Bila gagal: cari penyebabnya dengan pengukuran, perbaiki gaya peta, ukur lagi. Membatasi jumlah tempat tidak menolong di tingkat Ringan. Hasil ditulis di
+  `EVALUATION.md` dan dilaporkan ke pemilik sebelum Tugas 4.
 
 ## Task 4 — Tingkat otomatis dan pilihan pengguna
 **Hasil:**
