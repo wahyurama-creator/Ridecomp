@@ -223,8 +223,10 @@ private fun PreparedDetailMap(
             mapSource,
             regionPaths.isNotEmpty(),
             labels,
-            // Beside the column of buttons, also when a large font needs more lines.
-            Modifier.align(Alignment.BottomStart).padding(end = with(density) { insets.rightPx.toDp() }),
+            // Beside the buttons (a row in landscape, else a column), also when a large font needs more lines.
+            Modifier.align(Alignment.BottomStart).padding(
+                end = (RideCompDimens.touchTargetMin + RideCompDimens.spacingSm) * if (isCompact) CONTROLS else 1,
+            ),
         )
         if (stops != null) SpeedLegend(colors, Modifier.align(Alignment.TopStart).padding(RideCompDimens.spacingSm))
         MapControls(
@@ -342,6 +344,9 @@ private fun LegendDot(color: Color, label: String) {
         Text(label, style = RideCompTheme.typography.caption, color = RideCompTheme.colors.textSecondary)
     }
 }
+
+/** Buttons in [MapControls]. */
+private const val CONTROLS = 4
 
 private val LEGEND_BAR_WIDTH = 120.dp
 private val LEGEND_BAR_HEIGHT = 8.dp
