@@ -146,6 +146,8 @@ class SetMapDetailUseCase { suspend operator fun invoke(choice: MapDetailChoice)
 - [ ] Bagian Setelan di `OfflineMapsScreen` sesuai mockup. (Diganti Task 4b: halaman "Detail peta", D-275.) Teks saran: "HP ini: RAM %1$d GB. Cocok dengan %2$s. Kamu tetap bisa mencoba yang lain." Tingkat di atas saran: "Peta bisa tersendat di HP ini". Keterangan Ringan menyebut bengkel paling depan. Test ViewModel: saran tampil, pilihan tersimpan, `FULL` bisa dipilih di HP 3 GB.
 - [ ] `MainActivity` menyediakan `LocalMapLabels` dari `GetMapLabelsUseCase`. Commit `feat(T27.7): tingkat detail tempat sesuai HP`.
 
+- [x] Task 4c: aplikasi menawarkan tingkat lebih ringan saat peta tersendat, dan peta yang terbuka langsung mengikuti pilihan (D-276). Ukurannya di EVALUATION, pengukuran keempat.
+
 ## Task 5 — Unduh bersama peta provinsi
 **Hasil:** `enum class MapPackKind { MAP, CLIMBS, PLACES }`, `MapPackFile.kind` (menggantikan `isElevation`; awalan `places-` = `PLACES`),
 `interface PlacePackRepository : PackRepository { override fun observeAll(): Flow<List<PlacePack>> }`, `ObservePlaceRegionsUseCase`,

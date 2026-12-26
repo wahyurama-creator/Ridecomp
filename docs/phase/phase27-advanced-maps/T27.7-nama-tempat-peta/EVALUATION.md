@@ -249,3 +249,34 @@ Gelap dan terang, dengan rute dan lintasan berkelok di Blok M:
 ## Kesimpulan
 Mati aman sebagai tingkat awal HP sampai 3 GB, menurut emulator. Ringan membaik dari 15,8% ke 9,4% tetapi tidak semulus Mati. Sedang dan Lengkap hampir sama
 beratnya. HP asli belum diukur.
+
+# Pengukuran keempat (pengukur di dalam aplikasi)
+Untuk D-276. Build release, `RouteMap` tanpa rute, mengikuti posisi di Blok M, file Jakarta, geser peta 60 detik per run. Skrip geser dan cara
+membaca SurfaceFlinger sama dengan sebelumnya, tetapi tanpa garis rute dan lintasan, jadi angkanya tidak sebanding langsung dengan pengukuran ketiga.
+
+## Biaya pengukur
+Tingkat Ringan, build sebelum (d8a8a29b) dan sesudah bergantian. Median dan rentang.
+
+| | Run | fps | Terlambat | p95 (ms) | PSS (MB) | CPU 60 dtk (dtk) |
+|---|---|---|---|---|---|---|
+| Sebelum | 5 | 57,7 (55,6-58,1) | 4,2% (3,5-7,7) | 22,8 | 104 (102-107) | 45,4 (44,6-49,6) |
+| Sesudah | 5 | 56,9 (56,1-57,8) | 5,9% (4,1-7,3) | 28,3 | 106 (101-117) | 49,1 (45,4-49,5) |
+| Sebelum, dikompilasi penuh | 8 | 57,2 (56,1-58,6) | 5,2% (2,8-7,1) | 26,0 | 107,5 (101-110) | 47,3 (43,7-49,1) |
+| Sesudah, dikompilasi penuh | 8 | 57,5 (55,1-58,3) | 4,8% (3,4-8,5) | 24,3 | 110 (96-111) | 46,2 (44,9-48,8) |
+
+Seri pertama condong ke "lebih berat" di 4 dari 5 pasang, jadi diulang dengan kode yang dikompilasi penuh setiap kali dipasang. Di seri kedua selisih
+rata-rata per pasang 0,05 poin terlambat dan -0,2 detik CPU: tidak ada biaya yang terukur.
+
+Buka dan tutup peta 30 kali di Ringan: PSS 73,3 (putaran 5), 75,0 (10), 76,0 (20), 75,2 MB (30) sesudah; 74,2, 75,3, dan 78,7 MB (5, 10, 30) sebelum. `Views` dan
+`Activities` 0 di keduanya.
+
+## Apakah pengukur melihat hal yang sama dengan layar
+| Tingkat (3 run, Ringan 5) | fps | Terlambat di layar (SurfaceFlinger) | Terlambat menurut aplikasi | Tersendat (> 25%) |
+|---|---|---|---|---|
+| OFF | 59,5 | 0,6% (0,5-0,9) | 0,5% (0,4-0,9) | Tidak |
+| LIGHT | 56,9 | 5,9% (4,1-7,3) | 5,7% (4,1-6,6) | Tidak |
+| MEDIUM | 44,6 | 35,3% (35,1-42,2) | 32,5% (32,4-38,8) | Ya |
+| FULL | 44,3 | 35,6% (33,8-38,1) | 33,4% (32,3-35,5) | Ya |
+
+Versi pertama hanya menghitung jeda tunggal di atas 28 ms. Di FULL jeda rata-rata 21,9 ms, sehingga terhitung 7,3% sementara layar menunjukkan 31,4%.
+Sekarang keterlambatan kecil dijumlahkan. HP asli belum diukur.

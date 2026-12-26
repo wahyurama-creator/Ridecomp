@@ -2,7 +2,7 @@
 Phase: phase27-advanced-maps
 Status: in-progress
 Depends on: T27.4, T27.6
-Related: D-64, D-90, D-129, D-258, D-259, D-271, D-272, D-273
+Related: D-64, D-90, D-129, D-258, D-259, D-271, D-272, D-273, D-276
 ---
 
 # Rancangan — T27.7: Nama daerah dan tempat di peta
@@ -83,7 +83,17 @@ Tingkat otomatis menurut RAM (D-273):
 - Setelan menyebut RAM HP dan tingkat yang cocok. Pengguna bebas memilih tingkat lain. Tingkat yang terlalu berat diberi tanda
   "Bisa tersendat di HP ini" dan ditanyakan sekali sebelum disimpan.
 - Otomatis turun satu tingkat saat mode hemat baterai Android menyala. HP sampai 3 GB sudah di tingkat terendah. Pilihan manual tidak diubah.
-- Tingkat ditentukan saat peta dibuka dan tidak berganti selama peta tampil.
+- Pilihan baru langsung berlaku di peta yang sedang terbuka. Posisi kamera, rute, dan jejak tetap.
+
+### Saat peta tersendat (D-276)
+- Aplikasi mengukur kelancaran selama peta digeser. Peta diam dan 3 detik pertama setelah peta terbuka atau berganti tingkat tidak dihitung.
+- Setelah 10 detik gerakan dengan lebih dari 25% frame terlambat, muncul kartu "Peta tersendat di HP ini": ganti ke tingkat lebih ringan, atau
+  tetap pakai. Sedang dan Lengkap ditawari Ringan, Ringan ditawari Nama daerah, Nama daerah tidak ditawari apa-apa.
+- Aplikasi tidak pernah menurunkan tingkat sendiri. "Ganti" tersimpan sebagai pilihan manual, jadi "Pilih otomatis" mati.
+- "Tetap pakai" diingat sampai pengguna memilih tingkat lain.
+- Selama ride tidak ada kartu. Yang tersendat saat ride ditawarkan di peta pertama yang dibuka setelah ride disimpan atau dibuang.
+- Halaman "Detail peta" menandai tingkat itu "Peta tersendat saat dipakai di HP ini", dan memilihnya lagi ditanyakan dulu.
+- Catatan ini hanya ada di HP dan tidak ikut backup RideComp.
 
 ## Tampilan
 - Zoom jauh: kota dan kecamatan. Lebih dekat: desa. Zoom ride: jalan dan tempat.
