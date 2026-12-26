@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -24,6 +25,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.IntSize
 import com.ridecomp.core.engine.map.MapDetail
+import com.ridecomp.core.util.runCatchingCancellable
 import com.ridecomp.feature.settings.R
 import com.ridecomp.ui.map.LocalMapIoContext
 import com.ridecomp.ui.theme.RideCompMotion
@@ -35,9 +37,12 @@ import kotlinx.coroutines.withContext
 internal enum class MapPreviewPart(val left: Int, val top: Int, val width: Int, val height: Int) {
     WHOLE(left = 0, top = 0, width = 1080, height = 894),
 
-    /** Where the levels differ most, for the small pictures. */
-    DETAIL(left = 40, top = 293, width = 440, height = 464),
+    /** Where the levels differ most, clear of the frame of the small pictures. */
+    DETAIL(left = 0, top = 285, width = 600, height = 609),
 }
+
+/** Told when an example map cannot be read; the app logs it. Does nothing in previews. */
+val LocalMapPreviewError = staticCompositionLocalOf<(Throwable) -> Unit> { {} }
 
 /** The same spot of the app's map at each level, recorded from the app itself (T27.7). */
 @RawRes
@@ -56,6 +61,7 @@ internal fun MapDetail.previewRes(isDark: Boolean): Int = when (this) {
 internal fun MapPreviewImage(@RawRes imageRes: Int, part: MapPreviewPart, modifier: Modifier = Modifier) {
     val resources = LocalResources.current
     val io = LocalMapIoContext.current
+    val onError = LocalMapPreviewError.current
     val decoding = remember { Mutex() }
     var widthPx by remember { mutableIntStateOf(0) }
     var old by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -66,7 +72,9 @@ internal fun MapPreviewImage(@RawRes imageRes: Int, part: MapPreviewPart, modifi
         old = null
         fade.snapTo(1f)
         // Decoding cannot be interrupted: a quick next tap waits for it instead of adding a third picture.
-        val next = decoding.withLock { withContext(io) { resources.decodePreview(imageRes, part, widthPx) } }
+        val next = decoding.withLock {
+            withContext(io) { previewOrNull(onError) { resources.decodePreview(imageRes, part, widthPx) } }
+        }
         if (current != null) {
             fade.snapTo(0f)
             old = current
@@ -80,6 +88,10 @@ internal fun MapPreviewImage(@RawRes imageRes: Int, part: MapPreviewPart, modifi
         current?.let { drawWhole(it, alpha = fade.value) }
     }
 }
+
+/** The picture is optional: without it the page still works. */
+internal inline fun <T : Any> previewOrNull(onError: (Throwable) -> Unit, decode: () -> T): T? =
+    runCatchingCancellable(decode).onFailure(onError).getOrNull()
 
 private fun DrawScope.drawWhole(image: ImageBitmap, alpha: Float) = drawImage(
     image,

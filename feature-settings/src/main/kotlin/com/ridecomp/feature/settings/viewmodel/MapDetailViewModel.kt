@@ -5,14 +5,18 @@ import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.engine.map.MapDetail
 import com.ridecomp.core.engine.map.MapDetailAdvice
 import com.ridecomp.core.engine.map.MapDetailChoice
+import com.ridecomp.core.source.Logger
 import com.ridecomp.core.usecase.GetMapDetailAdviceUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.SetMapDetailUseCase
+import com.ridecomp.core.util.runCatchingCancellable
 import com.ridecomp.ui.udf.NoEffect
 import com.ridecomp.ui.udf.UdfViewModel
-import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Immutable
 data class MapDetailUiState(
@@ -56,17 +60,21 @@ class MapDetailViewModel(
     observeSettings: ObserveRideSettingsUseCase,
     private val getAdvice: GetMapDetailAdviceUseCase,
     private val setDetail: SetMapDetailUseCase,
+    private val logger: Logger,
 ) : UdfViewModel<MapDetailUiState, MapDetailUiEvent, NoEffect>(MapDetailUiState()) {
-    /** Stored one after the other, skipping what a later tap replaced: the last tap is what stays. */
-    private val unsaved = Channel<MapDetailChoice>(Channel.CONFLATED)
+    /** The last tap, waiting for the save before it; a newer tap replaces it. Main thread only, as [isSaving]. */
+    private var waiting: (suspend () -> MapDetailChoice)? = null
+    private var isSaving = false
+
+    /** What the database holds. */
+    private var stored = MapDetailChoice.DEFAULT
 
     init {
         viewModelScope.launch {
-            val stored = observeSettings().first().mapDetail
+            stored = observeSettings().first().mapDetail
             updateState { copy(choice = stored) }
         }
-        viewModelScope.launch { for (choice in unsaved) setDetail(choice) }
-        refreshAdvice()
+        viewModelScope.launch { refreshAdvice() }
     }
 
     override fun onEvent(event: MapDetailUiEvent) {
@@ -76,14 +84,17 @@ class MapDetailViewModel(
             MapDetailUiEvent.ConfirmPick -> currentState.asked?.let { save(MapDetailChoice.of(it)) }
             MapDetailUiEvent.DismissPick -> updateState { copy(asked = null) }
             is MapDetailUiEvent.PreviewTheme -> updateState { copy(previewDark = event.isDark) }
-            MapDetailUiEvent.Resumed -> refreshAdvice()
+            MapDetailUiEvent.Resumed -> viewModelScope.launch { refreshAdvice() }
         }
     }
 
-    /** Off keeps the level in effect. */
+    /** Off keeps the level in effect, asked again because battery saver may have changed since the page opened. */
     private fun setAutomatic(isOn: Boolean) {
-        val choice = if (isOn) MapDetailChoice.AUTO else currentState.saved?.let(MapDetailChoice::of)
-        choice?.let(::save)
+        if (isOn) return save(MapDetailChoice.AUTO)
+        val saved = currentState.saved
+        if (saved != null && currentState.isAutomatic) {
+            save(MapDetailChoice.of(saved)) { MapDetailChoice.of(refreshAdvice().levelOf(MapDetailChoice.AUTO)) }
+        }
     }
 
     private fun pick(detail: MapDetail) {
@@ -95,15 +106,44 @@ class MapDetailViewModel(
         }
     }
 
-    private fun save(choice: MapDetailChoice) {
-        updateState { copy(choice = choice, asked = null) }
-        unsaved.trySend(choice)
+    /** Shows [shown] at once and stores what [choose] gives. */
+    private fun save(shown: MapDetailChoice, choose: suspend () -> MapDetailChoice = { shown }) {
+        updateState { copy(choice = shown, asked = null) }
+        waiting = choose
+        // Undispatched and not cancellable: an accepted tap is stored, also when the page closes right after it.
+        if (!isSaving) {
+            viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                withContext(NonCancellable) { storeWaiting() }
+            }
+        }
     }
 
-    private fun refreshAdvice() {
-        viewModelScope.launch {
-            val advice = getAdvice()
-            updateState { copy(advice = advice) }
+    /** One after the other, so the last tap is what stays. The page then shows what is stored, unless a tap waits. */
+    private suspend fun storeWaiting() {
+        isSaving = true
+        try {
+            while (true) {
+                val choose = waiting ?: break
+                waiting = null
+                runCatchingCancellable { choose().also { setDetail(it) } }
+                    .onSuccess { stored = it }
+                    .onFailure { logger.error(TAG, it) { "Map detail not saved" } }
+                if (waiting == null) updateState { copy(choice = stored) }
+            }
+        } finally {
+            isSaving = false
         }
+    }
+
+    /** A failed reading keeps the last one: the memory of a phone does not change. */
+    private suspend fun refreshAdvice(): MapDetailAdvice {
+        val read = getAdvice()
+        val advice = currentState.advice.takeIf { read.ramGb == null } ?: read
+        updateState { copy(advice = advice) }
+        return advice
+    }
+
+    private companion object {
+        const val TAG = "MapDetail"
     }
 }

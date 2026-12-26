@@ -16,10 +16,12 @@ import com.ridecomp.app.navigation.IncomingStravaAuth
 import com.ridecomp.app.navigation.IncomingWidget
 import com.ridecomp.app.widget.RideCompWidget
 import com.ridecomp.core.source.DispatcherProvider
+import com.ridecomp.core.source.Logger
 import com.ridecomp.core.usecase.GetMapLabelsUseCase
 import com.ridecomp.core.usecase.MapPackDownloads
 import com.ridecomp.core.usecase.ObserveAppThemeUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
+import com.ridecomp.feature.settings.ui.LocalMapPreviewError
 import com.ridecomp.platform.locale.AppLocale
 import com.ridecomp.platform.theme.ThemeCache
 import com.ridecomp.ui.map.LocalMapCacheLimitBytes
@@ -37,6 +39,8 @@ class MainActivity : ComponentActivity() {
     private val observeSettings: ObserveRideSettingsUseCase by inject()
     private val mapPacks: MapPackDownloads by inject()
     private val getMapLabels: GetMapLabelsUseCase by inject()
+    private val logger: Logger by inject()
+    private val logPreviewError: (Throwable) -> Unit = { logger.warn(TAG, it) { "Example map not read" } }
 
     /** One instance, so the maps are not composed again: read by each map as it opens (T27.7). */
     private val readMapLabels: suspend () -> MapLabelSources = { getMapLabels().toSources() }
@@ -66,6 +70,7 @@ class MainActivity : ComponentActivity() {
                 LocalMapIoContext provides dispatchers.io,
                 LocalMapCacheLimitBytes provides cacheLimitBytes,
                 LocalMapLabels provides readMapLabels,
+                LocalMapPreviewError provides logPreviewError,
             ) {
                 AppThemeRoot(initial = theme, observeTheme = observeTheme) {
                     RideCompApp()
@@ -90,5 +95,9 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         RideCompWidget.refresh(this)
         if (!isChangingConfigurations) mapPacks.pause()
+    }
+
+    private companion object {
+        const val TAG = "MainActivity"
     }
 }

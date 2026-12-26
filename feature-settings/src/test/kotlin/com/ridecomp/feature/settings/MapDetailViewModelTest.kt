@@ -1,5 +1,6 @@
 package com.ridecomp.feature.settings
 
+import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.engine.map.MapDetail
 import com.ridecomp.core.engine.map.MapDetailChoice
 import com.ridecomp.core.model.RideSettings
@@ -24,8 +25,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -36,6 +39,7 @@ class MapDetailViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val settings = FakeSettingsRepository()
     private val device = FakeDeviceCapabilitySource()
+    private val logger = RecordingLogger()
 
     @BeforeTest
     fun setUp() {
@@ -52,7 +56,12 @@ class MapDetailViewModelTest {
             ObserveRideSettingsUseCase(settings),
             GetMapDetailAdviceUseCase(device, TestDispatcherProvider(dispatcher), RecordingLogger()),
             SetMapDetailUseCase(settings),
+            logger,
         )
+
+    private fun repository(save: suspend (RideSettings) -> Unit) = object : SettingsRepository by settings {
+        override suspend fun saveRideSettings(settings: RideSettings) = save(settings)
+    }
 
     private suspend fun stored() = settings.getRideSettings().mapDetail
 
@@ -81,7 +90,7 @@ class MapDetailViewModelTest {
     }
 
     @Test
-    fun `battery saver lowers automatic, also when it changes while the page is open`() = runTest {
+    fun `battery saver lowers automatic when the page is in front again`() = runTest {
         val viewModel = viewModel()
         device.isPowerSave = true
         viewModel.onEvent(MapDetailUiEvent.Resumed)
@@ -181,11 +190,9 @@ class MapDetailViewModelTest {
     fun `quick taps end on the last level, also when an earlier one takes longer to store`() = runTest(dispatcher) {
         phoneOf(8)
         var saves = 0
-        val slow = object : SettingsRepository by settings {
-            override suspend fun saveRideSettings(settings: RideSettings) {
-                delay(if (saves++ == 0) SLOW_MS else 1)
-                this@MapDetailViewModelTest.settings.saveRideSettings(settings)
-            }
+        val slow = repository { settings ->
+            delay(if (saves++ == 0) SLOW_MS else 1)
+            this@MapDetailViewModelTest.settings.saveRideSettings(settings)
         }
         val viewModel = viewModel(settings = slow)
 
@@ -196,6 +203,96 @@ class MapDetailViewModelTest {
 
         assertEquals(MapDetailChoice.LIGHT, stored())
         assertEquals(MapDetail.LIGHT, viewModel.state.shown)
+    }
+
+    @Test
+    fun `a failed save is logged and shows what is stored, and a later tap still works`() = runTest(dispatcher) {
+        var isDiskFull = true
+        val viewModel = viewModel(
+            settings = repository { if (isDiskFull) error("disk full") else settings.saveRideSettings(it) },
+        )
+
+        viewModel.onEvent(MapDetailUiEvent.Pick(MapDetail.OFF))
+        assertEquals(MapDetailChoice.AUTO, viewModel.state.choice)
+        assertEquals(1, logger.entries.count { it.level == RecordingLogger.Level.ERROR })
+
+        isDiskFull = false
+        viewModel.onEvent(MapDetailUiEvent.Pick(MapDetail.OFF))
+        assertEquals(MapDetailChoice.OFF, viewModel.state.choice)
+        assertEquals(MapDetailChoice.OFF, stored())
+
+        // Back to what was stored last, not to what the page opened with.
+        isDiskFull = true
+        viewModel.onEvent(MapDetailUiEvent.Pick(MapDetail.LIGHT))
+        assertEquals(MapDetailChoice.OFF, viewModel.state.choice)
+    }
+
+    @Test
+    fun `a failed save does not undo a newer tap`() = runTest(dispatcher) {
+        var saves = 0
+        val viewModel = viewModel(
+            settings = repository {
+                val isFirst = saves++ == 0
+                delay(SLOW_MS)
+                if (isFirst) error("disk full")
+                settings.saveRideSettings(it)
+            },
+        )
+
+        viewModel.onEvent(MapDetailUiEvent.Pick(MapDetail.LIGHT))
+        viewModel.onEvent(MapDetailUiEvent.Pick(MapDetail.OFF))
+        advanceTimeBy(SLOW_MS + 1)
+        assertEquals(MapDetailChoice.OFF, viewModel.state.choice)
+        advanceUntilIdle()
+
+        assertEquals(MapDetailChoice.OFF, viewModel.state.choice)
+        assertEquals(MapDetailChoice.OFF, stored())
+    }
+
+    @Test
+    fun `leaving the page at once keeps the running save and the tap waiting behind it`() = runTest(dispatcher) {
+        val slow = repository {
+            delay(SLOW_MS)
+            settings.saveRideSettings(it)
+        }
+        listOf(listOf(MapDetail.OFF), listOf(MapDetail.OFF, MapDetail.LIGHT)).forEach { taps ->
+            store(MapDetailChoice.AUTO)
+            val viewModel = viewModel(settings = slow)
+
+            taps.forEach { viewModel.onEvent(MapDetailUiEvent.Pick(it)) }
+            viewModel.viewModelScope.cancel()
+            advanceUntilIdle()
+
+            assertEquals(MapDetailChoice.of(taps.last()), stored())
+        }
+    }
+
+    @Test
+    fun `switching off keeps the level of this moment, also when battery saver changed unseen`() = runTest {
+        val viewModel = viewModel()
+        device.isPowerSave = true
+
+        viewModel.onEvent(MapDetailUiEvent.Automatic(isOn = false))
+
+        assertEquals(MapDetailChoice.OFF, stored())
+        assertEquals(MapDetailChoice.OFF, viewModel.state.choice)
+        assertEquals(MapDetail.OFF, viewModel.state.shown)
+    }
+
+    @Test
+    fun `a failed refresh keeps the memory that was read, so the question stays`() = runTest {
+        var isBroken = false
+        val flaky = object : DeviceCapabilitySource by device {
+            override fun totalRamBytes(): Long = if (isBroken) error("no service") else device.totalRamBytes()
+        }
+        val viewModel = viewModel(device = flaky)
+        viewModel.onEvent(MapDetailUiEvent.Pick(MapDetail.FULL))
+        val before = viewModel.state
+
+        isBroken = true
+        viewModel.onEvent(MapDetailUiEvent.Resumed)
+
+        assertEquals(before, viewModel.state)
     }
 
     @Test
