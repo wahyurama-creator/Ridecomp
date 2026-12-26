@@ -19,3 +19,11 @@ internal fun MapLabels.toSources(): MapLabelSources = MapLabelSources(
         with(pack.bounds) { PlaceSource(pack.path, minLon, minLat, maxLon, maxLat) }
     }.toImmutableList(),
 )
+
+/** The level a map of :ui-common reports about. */
+internal fun MapLabelLevel.toDetail(): MapDetail = when (this) {
+    MapLabelLevel.OFF -> MapDetail.OFF
+    MapLabelLevel.LIGHT -> MapDetail.LIGHT
+    MapLabelLevel.MEDIUM -> MapDetail.MEDIUM
+    MapLabelLevel.FULL -> MapDetail.FULL
+}

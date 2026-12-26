@@ -438,6 +438,13 @@
     <string name="map_detail_ask_title">%1$s may be heavy for this phone</string>
     <string name="map_detail_ask_text">This phone has %1$d GB RAM, while %2$s suits %3$d GB and up. The map may stutter and use more battery. Maps you downloaded do not change.</string>
     <string name="map_detail_ask_confirm">Use %1$s anyway</string>
+    <string name="map_detail_ask_stuttered">The map stuttered on this phone with %1$s.</string>
+    <string name="map_detail_badge_stuttered">! The map stuttered on this phone</string>
+    <string name="map_detail_proven_weight">Proven heavy</string>
+    <string name="map_stutter_title">The map stutters on this phone</string>
+    <string name="map_stutter_text">Switch to %1$s for a smoother map? You can change it again in %2$s → %3$s.</string>
+    <string name="map_stutter_switch">Switch to %1$s</string>
+    <string name="map_stutter_keep">Keep %1$s</string>
     <string name="place_kind_bike">Bicycle workshops</string>
     <string name="place_kind_repair">Motorcycle workshops, tire repair</string>
     <string name="place_kind_shop">Minimarkets</string>

@@ -42,9 +42,6 @@ class MainActivity : ComponentActivity() {
     private val logger: Logger by inject()
     private val logPreviewError: (Throwable) -> Unit = { logger.warn(TAG, it) { "Example map not read" } }
 
-    /** One instance, so the maps are not composed again: read by each map as it opens (T27.7). */
-    private val readMapLabels: suspend () -> MapLabelSources = { getMapLabels().toSources() }
-
     /** The chosen app language on Android 8–12 (D-88). */
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocale.wrap(newBase))
@@ -66,6 +63,10 @@ class MainActivity : ComponentActivity() {
             // The tile cache limit from Settings, given to MapLibre when a map is prepared (T11.11).
             val cacheLimit = remember { observeSettings().map { it.mapCacheLimit.bytes }.distinctUntilChanged() }
             val cacheLimitBytes by cacheLimit.collectAsStateWithLifecycle(initialValue = null)
+            // Read by each map as it opens. Another choice gives another reader, so an open map follows it (T27.7).
+            val details = remember { observeSettings().map { it.mapDetail }.distinctUntilChanged() }
+            val mapDetail by details.collectAsStateWithLifecycle(initialValue = null)
+            val readMapLabels = remember<suspend () -> MapLabelSources>(mapDetail) { { getMapLabels().toSources() } }
             CompositionLocalProvider(
                 LocalMapIoContext provides dispatchers.io,
                 LocalMapCacheLimitBytes provides cacheLimitBytes,

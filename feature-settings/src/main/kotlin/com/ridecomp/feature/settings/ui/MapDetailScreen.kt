@@ -45,15 +45,14 @@ import com.ridecomp.core.engine.map.MapDetail
 import com.ridecomp.core.engine.map.MapDetailAdvice
 import com.ridecomp.core.engine.map.MapDetailChoice
 import com.ridecomp.core.engine.map.MapDetailRule
+import com.ridecomp.core.engine.map.MapStutter
 import com.ridecomp.feature.settings.R
+import com.ridecomp.feature.settings.viewmodel.MapDetailSign
 import com.ridecomp.feature.settings.viewmodel.MapDetailUiEvent
 import com.ridecomp.feature.settings.viewmodel.MapDetailUiState
 import com.ridecomp.feature.settings.viewmodel.MapDetailViewModel
 import com.ridecomp.ui.component.Badge
 import com.ridecomp.ui.component.BadgeTone
-import com.ridecomp.ui.component.BigButton
-import com.ridecomp.ui.component.BigButtonSize
-import com.ridecomp.ui.component.BigButtonStyle
 import com.ridecomp.ui.component.ListCard
 import com.ridecomp.ui.component.ListCardRow
 import com.ridecomp.ui.component.RideCompBottomSheet
@@ -129,8 +128,7 @@ internal fun MapDetailScreen(
         val shown = state.shown
         if (advice != null && shown != null) MapDetailContent(state, advice, shown, onEvent)
     }
-    val ramGb = state.advice?.ramGb
-    if (state.asked != null && ramGb != null) HeavyDetailSheet(state.asked, ramGb, onEvent)
+    if (state.asked != null) HeavyDetailSheet(state.asked, state, onEvent)
 }
 
 @Composable
@@ -160,9 +158,9 @@ private fun MapDetailContent(
             )
         }
         PreviewThemeChoice(isPreviewDark) { onEvent(MapDetailUiEvent.PreviewTheme(it)) }
-        BigPreview(shown, isPreviewDark, advice.isSuited(shown))
+        BigPreview(shown, isPreviewDark, state.signOf(shown))
         LevelChoice(shown, isPreviewDark) { onEvent(MapDetailUiEvent.Pick(it)) }
-        LevelCard(shown)
+        LevelCard(shown, hasStuttered = state.signOf(shown) == MapDetailSign.STUTTERED)
         Note(stringResource(R.string.map_detail_estimate))
         Note(stringResource(R.string.map_detail_keeps_maps))
     }
@@ -188,7 +186,7 @@ private fun PreviewThemeChoice(isDark: Boolean, onSelect: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun BigPreview(detail: MapDetail, isDark: Boolean, isSuited: Boolean?) {
+private fun BigPreview(detail: MapDetail, isDark: Boolean, sign: MapDetailSign?) {
     val description = stringResource(
         if (isDark) R.string.map_detail_preview_dark else R.string.map_detail_preview_light,
         stringResource(detail.nameRes()),
@@ -207,15 +205,17 @@ private fun BigPreview(detail: MapDetail, isDark: Boolean, isSuited: Boolean?) {
                     },
             )
             Crossfade(
-                isSuited,
+                sign,
                 // Where the example has no places.
                 Modifier.align(Alignment.BottomStart).padding(RideCompDimens.spacingS),
                 RideCompMotion.fade(),
                 label = "mapDetailBadge",
-            ) { suited ->
-                when (suited) {
-                    true -> Badge(stringResource(R.string.map_detail_badge_suited), tone = BadgeTone.OK)
-                    false -> Badge(stringResource(R.string.map_detail_badge_heavy), tone = BadgeTone.WARN)
+            ) { shown ->
+                when (shown) {
+                    MapDetailSign.SUITED -> Badge(stringResource(R.string.map_detail_badge_suited), tone = BadgeTone.OK)
+                    MapDetailSign.HEAVY -> Badge(stringResource(R.string.map_detail_badge_heavy), tone = BadgeTone.WARN)
+                    MapDetailSign.STUTTERED ->
+                        Badge(stringResource(R.string.map_detail_badge_stuttered), tone = BadgeTone.WARN)
                     null -> Unit
                 }
             }
@@ -289,7 +289,7 @@ private fun LevelThumbnail(
 
 /** What the level costs, whom it suits and what it shows. */
 @Composable
-private fun LevelCard(detail: MapDetail) {
+private fun LevelCard(detail: MapDetail, hasStuttered: Boolean) {
     RideCompCard {
         AnimatedContent(
             detail,
@@ -300,7 +300,7 @@ private fun LevelCard(detail: MapDetail) {
             label = "mapDetailCard",
         ) { level ->
             Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap)) {
-                LevelTitle(level)
+                LevelTitle(level, hasStuttered)
                 LabelledText(stringResource(R.string.map_detail_effect_label), level.effectText())
                 LabelledText(stringResource(R.string.map_detail_fits_label), level.fitsText())
                 ShownKinds(level.placeKinds())
@@ -310,7 +310,7 @@ private fun LevelCard(detail: MapDetail) {
 }
 
 @Composable
-private fun LevelTitle(detail: MapDetail) {
+private fun LevelTitle(detail: MapDetail, hasStuttered: Boolean) {
     val colors = RideCompTheme.colors
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
@@ -319,9 +319,9 @@ private fun LevelTitle(detail: MapDetail) {
     ) {
         Text(stringResource(detail.nameRes()), style = RideCompTheme.typography.cardTitle, color = colors.textPrimary)
         Text(
-            text = stringResource(detail.weightRes()),
+            text = stringResource(if (hasStuttered) R.string.map_detail_proven_weight else detail.weightRes()),
             style = RideCompTheme.typography.caption,
-            color = if (detail > MapDetail.LIGHT) colors.warnText else colors.ok,
+            color = if (hasStuttered || detail > MapDetail.LIGHT) colors.warnText else colors.ok,
         )
     }
 }
@@ -397,53 +397,38 @@ private fun Note(text: String) {
 @Composable
 private fun isLargeFont(): Boolean = LocalDensity.current.fontScale > MAX_ONE_ROW_FONT_SCALE
 
-/** Asked before a level that is heavy for this phone is saved; the page behind already shows it. */
+/** Asked before a level that is heavy for this phone, or stuttered on it, is saved. The page behind shows it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HeavyDetailSheet(detail: MapDetail, ramGb: Int, onEvent: (MapDetailUiEvent) -> Unit) {
+private fun HeavyDetailSheet(detail: MapDetail, state: MapDetailUiState, onEvent: (MapDetailUiEvent) -> Unit) {
     RideCompBottomSheet(
         onDismissRequest = { onEvent(MapDetailUiEvent.DismissPick) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        HeavyDetailQuestion(detail, ramGb, onEvent)
+        HeavyDetailQuestion(detail, state.advice?.ramGb, detail in state.stutter.seen, onEvent)
     }
 }
 
 @Composable
-private fun ColumnScope.HeavyDetailQuestion(detail: MapDetail, ramGb: Int, onEvent: (MapDetailUiEvent) -> Unit) {
+private fun ColumnScope.HeavyDetailQuestion(
+    detail: MapDetail,
+    ramGb: Int?,
+    hasStuttered: Boolean,
+    onEvent: (MapDetailUiEvent) -> Unit,
+) {
     val name = stringResource(detail.nameRes())
-    // The buttons stay on screen; only the text scrolls (320 dp, large font).
-    Column(
-        modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS),
-    ) {
-        Text(
-            text = stringResource(R.string.map_detail_ask_title, name),
-            style = RideCompTheme.typography.title,
-            color = RideCompTheme.colors.textPrimary,
-        )
-        Text(
-            text = stringResource(R.string.map_detail_ask_text, ramGb, name, MapDetailRule.minimumRamGb(detail)),
-            style = RideCompTheme.typography.body,
-            color = RideCompTheme.colors.textSecondary,
-        )
-    }
-    Column(
-        modifier = Modifier.padding(top = RideCompDimens.spacingM),
-        verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS),
-    ) {
-        BigButton(
-            text = stringResource(R.string.map_detail_ask_confirm, name),
-            onClick = { onEvent(MapDetailUiEvent.ConfirmPick) },
-            size = BigButtonSize.TERTIARY,
-        )
-        BigButton(
-            text = stringResource(R.string.backup_cancel),
-            onClick = { onEvent(MapDetailUiEvent.DismissPick) },
-            style = BigButtonStyle.OUTLINE,
-            size = BigButtonSize.TERTIARY,
-        )
-    }
+    MapQuestion(
+        title = stringResource(R.string.map_detail_ask_title, name),
+        text = if (hasStuttered || ramGb == null) {
+            stringResource(R.string.map_detail_ask_stuttered, name)
+        } else {
+            stringResource(R.string.map_detail_ask_text, ramGb, name, MapDetailRule.minimumRamGb(detail))
+        },
+        confirm = stringResource(R.string.map_detail_ask_confirm, name),
+        onConfirm = { onEvent(MapDetailUiEvent.ConfirmPick) },
+        cancel = stringResource(R.string.backup_cancel),
+        onCancel = { onEvent(MapDetailUiEvent.DismissPick) },
+    )
 }
 
 @ThemePreviews
@@ -462,5 +447,23 @@ private fun MapDetailPreview() {
 @ThemePreviews
 @Composable
 private fun HeavyDetailPreview() {
-    RideCompPreview { Column { HeavyDetailQuestion(MapDetail.FULL, ramGb = 4, onEvent = {}) } }
+    RideCompPreview {
+        Column { HeavyDetailQuestion(MapDetail.FULL, ramGb = 4, hasStuttered = false, onEvent = {}) }
+    }
+}
+
+@ThemePreviews
+@Composable
+private fun StutteredDetailPreview() {
+    RideCompPreview {
+        MapDetailScreen(
+            MapDetailUiState(
+                MapDetailChoice.FULL,
+                MapDetailAdvice(ramGb = 4),
+                stutter = MapStutter(setOf(MapDetail.FULL)),
+            ),
+            onEvent = {},
+            onBack = {},
+        )
+    }
 }

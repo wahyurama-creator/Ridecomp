@@ -6,14 +6,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.ridecomp.app.map.MapStutterViewModel
 import com.ridecomp.app.navigation.AppRoutes
 import com.ridecomp.app.navigation.IncomingDebugScreen
 import com.ridecomp.app.navigation.IncomingGpx
@@ -23,8 +26,11 @@ import com.ridecomp.app.navigation.RideCompNavHost
 import com.ridecomp.app.navigation.TopLevelDestination
 import com.ridecomp.app.navigation.navigateToTopLevel
 import com.ridecomp.core.source.Logger
+import com.ridecomp.feature.settings.ui.MapStutterCard
 import com.ridecomp.ui.component.BottomNavItem
 import com.ridecomp.ui.component.RideCompBottomNav
+import com.ridecomp.ui.map.LocalMapMotionWatch
+import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import kotlinx.collections.immutable.toImmutableList
 import org.koin.androidx.compose.koinViewModel
@@ -72,11 +78,39 @@ fun RideCompApp(modifier: Modifier = Modifier, viewModel: AppViewModel = koinVie
         // Maps and sensors opened from onboarding must lead back to it, not to another tab.
         bottomBar = { if (done && route !in AppRoutes.FULL_SCREEN) RideCompBottomBar(navController, route) },
     ) { innerPadding ->
-        RideCompNavHost(
-            navController = navController,
-            startDestination = if (done) TopLevelDestination.START.route else AppRoutes.ONBOARDING,
-            modifier = Modifier.padding(innerPadding),
-        )
+        MapStutterHost(isRideScreen = route == AppRoutes.RIDE, modifier = Modifier.padding(innerPadding)) {
+            RideCompNavHost(
+                navController = navController,
+                startDestination = if (done) TopLevelDestination.START.route else AppRoutes.ONBOARDING,
+            )
+        }
+    }
+}
+
+/**
+ * Watches the maps of [content] and lays the offer of a lighter level over the one that stuttered (T27.7). Never on the
+ * ride screen; during a ride the offer itself is withheld on every screen.
+ */
+@Composable
+private fun MapStutterHost(
+    isRideScreen: Boolean,
+    modifier: Modifier = Modifier,
+    viewModel: MapStutterViewModel = koinViewModel(),
+    content: @Composable () -> Unit,
+) {
+    val offer by viewModel.offer.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalMapMotionWatch provides viewModel) {
+        Box(modifier) {
+            content()
+            offer?.takeIf { !isRideScreen }?.let {
+                MapStutterCard(
+                    offer = it,
+                    onSwitch = { viewModel.onSwitch(it) },
+                    onKeep = { viewModel.onKeep(it) },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(RideCompDimens.spacingM),
+                )
+            }
+        }
     }
 }
 

@@ -91,6 +91,7 @@ import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.HasProfileUseCase
 import com.ridecomp.core.usecase.ImportGpxUseCase
 import com.ridecomp.core.usecase.ImportOfflineMapUseCase
+import com.ridecomp.core.usecase.KeepMapDetailUseCase
 import com.ridecomp.core.usecase.ListZoneTargetsUseCase
 import com.ridecomp.core.usecase.LoadActivityAnalysisUseCase
 import com.ridecomp.core.usecase.LoadGhostUseCase
@@ -132,6 +133,8 @@ import com.ridecomp.core.usecase.ObserveLiveRideUseCase
 import com.ridecomp.core.usecase.ObserveMapMobileDataUseCase
 import com.ridecomp.core.usecase.ObserveMapRegionOfferUseCase
 import com.ridecomp.core.usecase.ObserveMapRegionsUseCase
+import com.ridecomp.core.usecase.ObserveMapStutterOfferUseCase
+import com.ridecomp.core.usecase.ObserveMapStutterUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveMonthTotalsUseCase
 import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
@@ -181,6 +184,7 @@ import com.ridecomp.core.usecase.RemoveEmergencyContactUseCase
 import com.ridecomp.core.usecase.RenameActivityUseCase
 import com.ridecomp.core.usecase.RenameRouteUseCase
 import com.ridecomp.core.usecase.ReplaceComponentUseCase
+import com.ridecomp.core.usecase.ReportMapStutterUseCase
 import com.ridecomp.core.usecase.RequestReanalysisUseCase
 import com.ridecomp.core.usecase.ResetDataPagesUseCase
 import com.ridecomp.core.usecase.ResetTipsUseCase
@@ -329,6 +333,10 @@ val useCaseModule = module {
     factory { GetMapLabelsUseCase(get(), get(), get(), get(), get()) }
     factory { GetMapDetailAdviceUseCase(get(), get(), get()) }
     factory { SetMapDetailUseCase(get()) }
+    factory { ObserveMapStutterUseCase(get()) }
+    factory { ReportMapStutterUseCase(get()) }
+    factory { KeepMapDetailUseCase(get()) }
+    factory { ObserveMapStutterOfferUseCase(get(), get()) }
     // One owner of pack downloads for the whole app, with its own scope (paused when the app leaves, T11.12).
     factory { MapLimitCheck(get(), get(), get(), get()) }
     single {

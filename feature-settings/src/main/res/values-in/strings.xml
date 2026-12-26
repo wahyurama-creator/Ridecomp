@@ -418,6 +418,13 @@
     <string name="map_detail_ask_title">%1$s bisa berat di HP ini</string>
     <string name="map_detail_ask_text">RAM HP ini %1$d GB, sedangkan %2$s cocok untuk %3$d GB ke atas. Peta bisa tersendat dan lebih boros baterai. Peta yang sudah diunduh tidak berubah.</string>
     <string name="map_detail_ask_confirm">Tetap pakai %1$s</string>
+    <string name="map_detail_ask_stuttered">Peta tersendat saat %1$s dipakai di HP ini.</string>
+    <string name="map_detail_badge_stuttered">! Peta tersendat saat dipakai di HP ini</string>
+    <string name="map_detail_proven_weight">Terbukti berat</string>
+    <string name="map_stutter_title">Peta tersendat di HP ini</string>
+    <string name="map_stutter_text">Ganti ke %1$s supaya lebih lancar? Bisa diubah lagi di %2$s → %3$s.</string>
+    <string name="map_stutter_switch">Ganti ke %1$s</string>
+    <string name="map_stutter_keep">Tetap pakai %1$s</string>
     <string name="place_kind_bike">Bengkel sepeda</string>
     <string name="place_kind_repair">Bengkel motor, tambal ban</string>
     <string name="place_kind_shop">Minimarket</string>

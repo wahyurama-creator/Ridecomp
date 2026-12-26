@@ -2,6 +2,7 @@ package com.ridecomp.app.di
 
 import androidx.lifecycle.SavedStateHandle
 import com.ridecomp.app.AppViewModel
+import com.ridecomp.app.map.MapStutterViewModel
 import com.ridecomp.core.engine.backup.BackupManifestCodec
 import com.ridecomp.core.engine.safety.IncidentManager
 import com.ridecomp.core.engine.sensors.BleScanner
@@ -327,6 +328,7 @@ class AppModulesTest {
     @Test
     fun `the map detail page resolves from the app graph`() {
         assertNotNull(getKoin().get<MapDetailViewModel>())
+        assertNotNull(getKoin().get<MapStutterViewModel>())
     }
 
     @Test

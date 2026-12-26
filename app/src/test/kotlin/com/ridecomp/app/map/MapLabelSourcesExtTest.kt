@@ -21,6 +21,7 @@ class MapLabelSourcesExtTest {
             MapDetail.FULL to MapLabelLevel.FULL,
         )
         assertEquals(expected, levels)
+        assertEquals(MapDetail.entries, levels.values.map { it.toDetail() })
     }
 
     @Test

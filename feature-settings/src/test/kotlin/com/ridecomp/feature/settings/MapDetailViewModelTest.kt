@@ -11,11 +11,14 @@ import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.GetMapDetailAdviceUseCase
+import com.ridecomp.core.usecase.ObserveMapStutterUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.SetMapDetailUseCase
+import com.ridecomp.feature.settings.viewmodel.MapDetailSign
 import com.ridecomp.feature.settings.viewmodel.MapDetailUiEvent
 import com.ridecomp.feature.settings.viewmodel.MapDetailUiState
 import com.ridecomp.feature.settings.viewmodel.MapDetailViewModel
+import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -56,6 +59,7 @@ class MapDetailViewModelTest {
             ObserveRideSettingsUseCase(settings),
             GetMapDetailAdviceUseCase(device, TestDispatcherProvider(dispatcher), RecordingLogger()),
             SetMapDetailUseCase(settings),
+            ObserveMapStutterUseCase(settings),
             logger,
         )
 
@@ -329,7 +333,81 @@ class MapDetailViewModelTest {
         assertEquals(MapDetailChoice.FULL, stored())
     }
 
+    @Test
+    fun `going lighter is stored at once, without a question`() = runTest {
+        listOf(MapDetail.LIGHT, MapDetail.OFF).forEach { lighter ->
+            store(MapDetailChoice.FULL)
+            settings.mapStutter.value = MapStutter().found(MapDetail.FULL)
+            val viewModel = viewModel()
+
+            viewModel.onEvent(MapDetailUiEvent.Pick(lighter))
+
+            assertNull(viewModel.state.asked)
+            assertEquals(MapDetailChoice.of(lighter), stored())
+            assertNull(settings.mapStutter.value.asking)
+        }
+    }
+
+    @Test
+    fun `what was seen to stutter beats the memory of the phone`() = runTest {
+        phoneOf(8)
+        val viewModel = viewModel()
+        assertEquals(MapDetailSign.SUITED, viewModel.state.signOf(MapDetail.FULL))
+
+        settings.mapStutter.value = MapStutter(setOf(MapDetail.FULL, MapDetail.OFF))
+
+        assertEquals(MapDetailSign.STUTTERED, viewModel.state.signOf(MapDetail.FULL))
+        assertEquals(MapDetailSign.STUTTERED, viewModel.state.signOf(MapDetail.OFF))
+        assertEquals(MapDetailSign.SUITED, viewModel.state.signOf(MapDetail.MEDIUM))
+        phoneOf(4)
+        assertEquals(MapDetailSign.HEAVY, viewModel().state.signOf(MapDetail.MEDIUM))
+    }
+
+    @Test
+    fun `a level that stuttered is asked about again although the memory is enough`() = runTest {
+        phoneOf(8)
+        store(MapDetailChoice.OFF)
+        settings.mapStutter.value = MapStutter(setOf(MapDetail.FULL, MapDetail.OFF))
+        val viewModel = viewModel()
+
+        viewModel.onEvent(MapDetailUiEvent.Pick(MapDetail.FULL))
+        assertEquals(MapDetail.FULL, viewModel.state.asked)
+        assertEquals(MapDetailChoice.OFF, stored())
+        viewModel.onEvent(MapDetailUiEvent.ConfirmPick)
+        assertEquals(MapDetailChoice.FULL, stored())
+
+        // Nothing is lighter than areas only, so there is nothing to warn about.
+        viewModel.onEvent(MapDetailUiEvent.Pick(MapDetail.OFF))
+        assertNull(viewModel.state.asked)
+    }
+
+    @Test
+    fun `automatic keeps the answer about the level it gives`() = runTest {
+        store(MapDetailChoice.LIGHT)
+        settings.mapStutter.value = MapStutter(setOf(MapDetail.LIGHT), kept = MapDetail.LIGHT)
+        val viewModel = viewModel()
+
+        viewModel.onEvent(MapDetailUiEvent.Automatic(isOn = true))
+        assertEquals(MapDetail.LIGHT, settings.mapStutter.value.kept)
+
+        viewModel.onEvent(MapDetailUiEvent.Pick(MapDetail.OFF))
+        assertNull(settings.mapStutter.value.kept)
+    }
+
+    /** So it opens on a phone whose maps are too heavy (T27.7). */
+    @Test
+    fun `the page has no live map`() {
+        val page = File("src/main/kotlin/com/ridecomp/feature/settings/ui").listFiles().orEmpty()
+            .filter { it.name.startsWith("MapDetail") || it.name.startsWith("MapPreview") }
+
+        assertTrue(page.size >= PAGE_FILES)
+        page.forEach { file ->
+            assertFalse(Regex("RouteMap|PlannerMap|HeatmapScreen|maplibre").containsMatchIn(file.readText()), file.name)
+        }
+    }
+
     private companion object {
+        const val PAGE_FILES = 3
         const val SLOW_MS = 500L
     }
 }
