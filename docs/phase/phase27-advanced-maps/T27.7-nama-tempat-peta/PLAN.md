@@ -2,7 +2,7 @@
 Phase: phase27-advanced-maps
 Status: in-progress
 Depends on: T27.4, T27.6
-Related: D-129, D-258, D-271
+Related: D-129, D-258, D-271, D-272, D-273
 ---
 
 # Rencana — T27.7: Nama daerah dan tempat di peta
@@ -24,7 +24,8 @@ Related: D-129, D-258, D-271
 ## Batasan umum
 - Tidak ada dependency baru di app. Alat Mac dihapus setelah selesai.
 - Batas keyakinan Overture 0,8; bengkel sepeda, bengkel motor, dan tambal ban 0,65.
-- Tingkat: RAM ≤ 3 GB Ringan, 4–6 GB Sedang, > 6 GB Lengkap. Hemat baterai menurunkan Otomatis satu tingkat, paling rendah Ringan.
+- Tingkat otomatis (D-273): RAM ≤ 3 GB Mati (hanya nama daerah). Untuk 4–6 GB dan > 6 GB diputuskan setelah pengukuran Task 3. Hemat baterai menurunkan
+  Otomatis satu tingkat; ≤ 3 GB tetap Mati.
 - Rute, jejak, dan posisi selalu di atas teks dan ikon.
 - `RouteSnapshot` (Riwayat, kartu bagikan) tidak menampilkan teks.
 - Semua teks UI di `values` (en) dan `values-in`.
@@ -118,7 +119,8 @@ Tempat dari peta online dan paket peta memakai filter `["!", ["within", …]]` a
 
 ## Task 3 — Ukur kelancaran (gerbang)
 - [ ] Build release, emulator RAM 3 GB, file Jakarta, geser peta di Blok M 60 detik, 3 kali untuk tiap tingkat. Catat frame tersendat (`dumpsys gfxinfo`) dan memori (`dumpsys meminfo`).
-- [ ] Lulus bila Ringan dibanding Mati: frame tersendat naik ≤ 2 poin persen dan memori naik ≤ 40 MB. Batas ini usulan agent.
+- [ ] Gerbang untuk tingkat awal HP lemah (D-273): Mati dibanding peta tanpa nama, frame tersendat naik ≤ 2 poin persen dan memori naik ≤ 40 MB.
+  Ringan, Sedang, dan Lengkap tetap diukur dan dilaporkan apa adanya.
 - [ ] Bila gagal: cari penyebabnya dengan pengukuran, perbaiki gaya peta, ukur lagi. Membatasi jumlah tempat tidak menolong di tingkat Ringan. Hasil ditulis di
   `EVALUATION.md` dan dilaporkan ke pemilik sebelum Tugas 4.
 
@@ -139,7 +141,7 @@ class SetMapDetailUseCase { suspend operator fun invoke(choice: MapDetailChoice)
 ```
 `RideSettings.mapDetail` default `AUTO`, kunci `SettingsKeys.MAP_DETAIL`. Tanpa migrasi DB.
 
-- [ ] Test, pastikan gagal: 2,8 GiB → 3 → `LIGHT`; 3,7 GiB → 4 → `MEDIUM`; 5,5 GiB → 6 → `MEDIUM`; 7,4 GiB → 8 → `FULL`; `AUTO` + 8 GB + hemat baterai → `MEDIUM`; `AUTO` + 3 GB + hemat baterai → `LIGHT`; `FULL` + 3 GB + hemat baterai → `FULL`; nilai setelan tak dikenal → `AUTO`.
+- [ ] Test, pastikan gagal: 2,8 GiB → 3 → `OFF`; `AUTO` + 3 GB + hemat baterai → `OFF`; `LIGHT` + 3 GB → `LIGHT`; pembulatan 3,7 GiB → 4, 5,5 GiB → 6, 7,4 GiB → 8 (tingkat untuk 4–6 GB dan > 6 GB, juga saat hemat baterai: diputuskan setelah pengukuran Task 3); `FULL` + 3 GB + hemat baterai → `FULL`; nilai setelan tak dikenal → `AUTO`.
 - [ ] Implementasikan. `AndroidDeviceCapabilitySource` di `platform/.../device/DeviceSources.kt` memakai `ActivityManager.MemoryInfo.totalMem` dan `PowerManager.isPowerSaveMode`, dibaca sesaat tanpa listener.
 - [ ] Bagian Setelan di `OfflineMapsScreen` sesuai mockup. Teks saran: "HP ini: RAM %1$d GB. Cocok dengan %2$s. Kamu tetap bisa mencoba yang lain." Tingkat di atas saran: "Peta bisa tersendat di HP ini". Keterangan Ringan menyebut bengkel paling depan. Test ViewModel: saran tampil, pilihan tersimpan, `FULL` bisa dipilih di HP 3 GB.
 - [ ] `MainActivity` menyediakan `LocalMapLabels` dari `GetMapLabelsUseCase`. Commit `feat(T27.7): tingkat detail tempat sesuai HP`.

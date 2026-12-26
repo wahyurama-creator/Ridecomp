@@ -2,7 +2,7 @@
 Phase: phase27-advanced-maps
 Status: in-progress
 Depends on: T27.4, T27.6
-Related: D-64, D-90, D-129, D-258, D-259, D-271
+Related: D-64, D-90, D-129, D-258, D-259, D-271, D-272, D-273
 ---
 
 # Rancangan — T27.7: Nama daerah dan tempat di peta
@@ -52,7 +52,7 @@ OpenStreetMap dari Geofabrik, Overture rilis 2026-12-16.0, batas keyakinan 0,8, 
   lalu tempat penting lain. Bengkel mobil masuk lapis penting dengan urutan terakhir.
 - Batas keyakinan khusus bengkel sepeda, bengkel motor, dan tambal ban: 0,65. Di Jakarta bengkel dan toko sepeda naik dari 141 menjadi 228,
   dan contoh nama yang dibaca mutunya mirip. Di uji awal bengkel hampir kosong karena kategorinya belum dipetakan.
-- Setiap file memuat tiga lapis terpisah: penting, umum, dan lainnya. App hanya membaca lapis yang dipakai.
+- Setiap file memuat satu lapis `places`, urut dari yang paling penting di tiap kotak. App menyaring menurut `rank`.
 - Lisensi: ODbL (OpenStreetMap), CDLA-Permissive-2.0, Apache-2.0, dan CC0 (Overture). Sumber dicantumkan di peta dan halaman Lisensi.
 
 ## Unduhan
@@ -61,20 +61,27 @@ OpenStreetMap dari Geofabrik, Overture rilis 2026-12-16.0, batas keyakinan 0,8, 
 - Tempat dari paket peta dan dari file tempat tidak boleh tampil dobel.
 
 ## Tingkat detail
-| | Ringan | Sedang | Lengkap |
-|---|---|---|---|
-| RAM HP (patokan awal) | Sampai 3 GB | 4–6 GB | Di atas 6 GB |
-| Kota, kecamatan, desa | Ya | Ya | Ya |
-| Nama jalan | Jalan besar | Semua | Semua |
-| **Bengkel sepeda, tambal ban, bengkel motor** | Ya | Ya | Ya |
-| Minimarket, tempat ibadah, SPBU, rumah sakit, bengkel mobil | Ya | Ya | Ya |
-| Warung, kafe, sekolah, hotel, bank, ATM, taman | Tidak | Ya | Ya |
-| Toko lain, kantor, jasa | Tidak | Tidak | Ya |
+| | Mati | Ringan | Sedang | Lengkap |
+|---|---|---|---|---|
+| Kota, kecamatan, desa | Ya | Ya | Ya | Ya |
+| Nama jalan | Tidak | Jalan besar, jalan kecil mulai zoom 16 | Semua | Semua |
+| **Bengkel sepeda, tambal ban, bengkel motor** | Tidak | Ya | Ya | Ya |
+| Minimarket, tempat ibadah, SPBU, rumah sakit, bengkel mobil | Tidak | Ya | Ya | Ya |
+| Warung, kafe, sekolah, hotel, bank, ATM, taman | Tidak | Tidak | Ya | Ya |
+| Toko lain, kantor, jasa | Tidak | Tidak | Tidak | Ya |
+
+Tingkat otomatis menurut RAM (D-273):
+
+| RAM HP | Tingkat awal |
+|---|---|
+| Sampai 3 GB | Mati |
+| 4–6 GB | Diputuskan setelah pengukuran ini |
+| Di atas 6 GB | Diputuskan setelah pengukuran ini |
 
 - Setelan "Detail tempat di peta": Otomatis (default), Ringan, Sedang, Lengkap, Mati. Mati hanya menampilkan nama daerah.
 - Setelan menyebut RAM HP dan tingkat yang cocok. Pengguna bebas memilih tingkat lain. Tingkat di atas saran diberi keterangan
   "Peta bisa tersendat di HP ini", tanpa dialog penghalang.
-- Otomatis turun satu tingkat saat mode hemat baterai Android menyala. Pilihan manual tidak diubah.
+- Otomatis turun satu tingkat saat mode hemat baterai Android menyala. HP sampai 3 GB sudah di tingkat terendah. Pilihan manual tidak diubah.
 - Tingkat ditentukan saat peta dibuka dan tidak berganti selama peta tampil.
 
 ## Tampilan
@@ -89,7 +96,7 @@ OpenStreetMap dari Geofabrik, Overture rilis 2026-12-16.0, batas keyakinan 0,8, 
 Di zoom ride, Sedang dan Lengkap hampir sama karena tempat kecil kalah saat bertabrakan. Bedanya baru jelas saat peta diperbesar.
 
 ## Risiko dan urutan
-1. Ukur kelancaran dan memori dengan file Jakarta sebelum bagian lain dibangun. Kalau berat, jumlah tempat per kotak dibatasi.
+1. Ukur kelancaran dan memori dengan file Jakarta sebelum bagian lain dibangun. Hasilnya di [EVALUATION.md](EVALUATION.md).
 2. Emulator bisa meniru RAM kecil, tetapi tidak prosesor lemah. Hasilnya bukan bukti untuk HP murah.
 3. Ukuran 36 provinsi lain belum diukur.
 4. Unggah 38 file ke GitHub menunggu izin pemilik.
