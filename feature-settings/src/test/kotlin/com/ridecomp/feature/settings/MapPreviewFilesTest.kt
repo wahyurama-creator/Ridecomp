@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 /** The example maps of the map detail page (T27.7): a new recording must keep the size the code cuts them by. */
 class MapPreviewFilesTest {
-    private val files = File("src/main/res/drawable-nodpi").listFiles().orEmpty()
+    private val files = File("src/main/res/raw").listFiles().orEmpty()
         .filter { it.name.startsWith("map_preview_") }
 
     @Test

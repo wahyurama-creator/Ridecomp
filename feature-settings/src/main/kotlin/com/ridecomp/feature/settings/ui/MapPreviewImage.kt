@@ -4,7 +4,7 @@ import android.content.res.Resources
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
 import android.graphics.Rect
-import androidx.annotation.DrawableRes
+import androidx.annotation.RawRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
@@ -31,7 +31,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Part of the example maps, in pixels of the files (`drawable-nodpi/map_preview_*`), which all have the same size. */
+/** Part of the example maps, in pixels of the files (`raw/map_preview_*`), which all have the same size. */
 internal enum class MapPreviewPart(val left: Int, val top: Int, val width: Int, val height: Int) {
     WHOLE(left = 0, top = 0, width = 1080, height = 894),
 
@@ -40,12 +40,12 @@ internal enum class MapPreviewPart(val left: Int, val top: Int, val width: Int, 
 }
 
 /** The same spot of the app's map at each level, recorded from the app itself (T27.7). */
-@DrawableRes
+@RawRes
 internal fun MapDetail.previewRes(isDark: Boolean): Int = when (this) {
-    MapDetail.OFF -> if (isDark) R.drawable.map_preview_off_dark else R.drawable.map_preview_off_light
-    MapDetail.LIGHT -> if (isDark) R.drawable.map_preview_light_dark else R.drawable.map_preview_light_light
-    MapDetail.MEDIUM -> if (isDark) R.drawable.map_preview_medium_dark else R.drawable.map_preview_medium_light
-    MapDetail.FULL -> if (isDark) R.drawable.map_preview_full_dark else R.drawable.map_preview_full_light
+    MapDetail.OFF -> if (isDark) R.raw.map_preview_off_dark else R.raw.map_preview_off_light
+    MapDetail.LIGHT -> if (isDark) R.raw.map_preview_light_dark else R.raw.map_preview_light_light
+    MapDetail.MEDIUM -> if (isDark) R.raw.map_preview_medium_dark else R.raw.map_preview_medium_light
+    MapDetail.FULL -> if (isDark) R.raw.map_preview_full_dark else R.raw.map_preview_full_light
 }
 
 /**
@@ -53,7 +53,7 @@ internal fun MapDetail.previewRes(isDark: Boolean): Int = when (this) {
  * drops the older picture, so there are never more than two in memory and none after leaving the page.
  */
 @Composable
-internal fun MapPreviewImage(@DrawableRes imageRes: Int, part: MapPreviewPart, modifier: Modifier = Modifier) {
+internal fun MapPreviewImage(@RawRes imageRes: Int, part: MapPreviewPart, modifier: Modifier = Modifier) {
     val resources = LocalResources.current
     val io = LocalMapIoContext.current
     val decoding = remember { Mutex() }
@@ -89,7 +89,7 @@ private fun DrawScope.drawWhole(image: ImageBitmap, alpha: Float) = drawImage(
 )
 
 /** Only [part], and less than twice as wide as [widthPx]. */
-private fun Resources.decodePreview(@DrawableRes id: Int, part: MapPreviewPart, widthPx: Int): ImageBitmap {
+private fun Resources.decodePreview(@RawRes id: Int, part: MapPreviewPart, widthPx: Int): ImageBitmap {
     val options = BitmapFactory.Options().apply {
         inSampleSize = (part.width / widthPx).coerceAtLeast(1).takeHighestOneBit()
     }
