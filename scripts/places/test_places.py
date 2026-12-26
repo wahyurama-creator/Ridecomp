@@ -1,8 +1,10 @@
 """Tests for places.py. Run from the repo root: python3 -m unittest scripts/places/test_places.py"""
 
+import importlib.util
 import math
 import sys
 import unittest
+from importlib.machinery import SourceFileLoader
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -45,6 +47,13 @@ def cafe(confidence, name="Kopi Kita", m=0):
 
 def bike(confidence, name="Aina Bike", m=0):
     return place(name, "bike", m, confidence, tier=1, rank=0)
+
+
+def load_build_places():
+    loader = SourceFileLoader("build_places", str(Path(__file__).resolve().parent / "build-places"))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    return module
 
 
 def varint(data, at):
@@ -141,6 +150,59 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual((1, 1, "repair"), classify("osm", {"amenity": "compressed_air"}, "Angin"))
         self.assertEqual((1, 1, "repair"), classify("overture", "tire_dealer_and_repair", "Bina"))
         self.assertEqual((1, 3, "car_repair"), classify("osm", {"shop": "car_repair"}, "Bengkel Lia"))
+
+    def test_bicycle_shop_by_name(self):
+        for name in (
+            "Bengkel Sepeda Wira",
+            "Toko dan Bengkel Sepeda A Chian",
+            "Toko Aneka Sepeda",
+            "Servis Sepeda Pak Budi",
+            "Sepeda Jaya Store",
+            "SerbaSepeda",
+            "Kindah Bike shop",
+            "Ucrit-Bike-Shop New",
+            "Bengkel sepeda Bikeshop Alifabike",
+            "Rodalink Depok",
+            "Build A Bike Kelapa Gading",
+        ):
+            self.assertEqual((1, 0, "bike"), classify("overture", "real_estate_service", name), name)
+            self.assertEqual((1, 0, "bike"), classify("osm", {"shop": "kiosk"}, name), name)
+
+    def test_not_a_bicycle_shop_by_name(self):
+        for name in (
+            "Taman Sepeda Polygon",
+            "Parkir Sepeda FX",
+            "Parkiran Toko Sepeda",
+            "Rental Sepeda",
+            "Sewa dan Service Sepeda",
+            "Toko Sepeda Listrik Jaya",
+            "Big Bike Shop",
+            "Bike Shop Coffee",
+            "Veloka Bike Park",
+            "Sekolah Sepeda Toko Ilmu",
+            "Rumah Makan Sepeda",
+            "Honda Dealer Sepeda Motor",
+            "Warung Depan Bengkel Sepeda",
+            "Decathlon",
+        ):
+            self.assertEqual((3, 5, "other"), classify("overture", "shopping", name), name)
+
+    def test_motorcycle_workshop_by_name(self):
+        for name in ("Bengkel Motor Fajar", "Bengkel Sepeda Motor Apang", "Servis Motor Jaya", "Honda AHASS 1234"):
+            self.assertEqual((1, 1, "repair"), classify("osm", {"shop": "car_repair"}, name), name)
+            self.assertEqual((1, 1, "repair"), classify("overture", "auto_dealer", name), name)
+            self.assertEqual((1, 1, "repair"), classify("osm", {"amenity": "bicycle_repair_station"}, name), name)
+        self.assertEqual((1, 0, "bike"), classify("osm", {"amenity": "bicycle_repair_station"}, "Tambal Ban Jo"))
+
+    def test_not_a_motorcycle_workshop_by_name(self):
+        for name in ("Bengkel Mobil Doctor Motor", "Kios Motor Honda", "Pecel Lele dekat Bengkel Motor Indra"):
+            self.assertEqual((3, 5, "other"), classify("overture", "shopping", name), name)
+        self.assertEqual((3, 5, "other"), classify("overture", None, "Servis Motor Listrik"))
+        self.assertEqual((3, 5, "other"), classify("osm", {"amenity": "motorcycle_parking"}, "Parkir Bengkel Motor"))
+
+    def test_workshop_by_name_gets_the_lower_confidence_limit(self):
+        shop = make_place("overture", "shopping", "Toko Sepeda Mentari", LON, LAT, 0.65)
+        self.assertEqual([shop], merge(osm=[], overture=[shop]))
 
     def test_worship(self):
         def osm(religion, name="X"):
@@ -282,6 +344,58 @@ class TileTest(unittest.TestCase):
         lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (tile_y + y / 4096) / 2**14))))
         self.assertAlmostEqual(LON, lon, delta=1e-5)
         self.assertAlmostEqual(LAT, lat, delta=1e-5)
+
+
+@unittest.skipUnless(importlib.util.find_spec("duckdb"), "needs DuckDB (see README.md)")
+class ExtractTest(unittest.TestCase):
+    """The points of nodes, buildings and relations, from a small table shaped like DuckDB's ST_ReadOSM."""
+
+    def points(self, *elements):
+        import duckdb
+
+        connection = duckdb.connect()
+        connection.execute(
+            "CREATE TABLE elements (kind VARCHAR, id BIGINT, tags MAP(VARCHAR, VARCHAR), lon DOUBLE, lat DOUBLE, "
+            "refs BIGINT[], ref_types VARCHAR[], ref_roles VARCHAR[])",
+        )
+        square = [(1, 0, 0), (2, 2, 0), (3, 2, 2), (4, 0, 2), (5, 10, 10), (6, 12, 10), (7, 12, 12), (8, 10, 12)]
+        elements += tuple(("node", node, None, lon, lat, None, None, None) for node, lon, lat in square)
+        connection.executemany("INSERT INTO elements VALUES (?, ?, ?, ?, ?, ?, ?, ?)", elements)
+        load_build_places().extract_points(connection, "elements")
+        rows = connection.execute("SELECT tags['name'], lon, lat FROM osm ORDER BY 1, 2").fetchall()
+        return [tuple(row) for row in rows]
+
+    @staticmethod
+    def way(way, refs, **tags):
+        return "way", way, tags or None, None, None, refs, None, None
+
+    @staticmethod
+    def relation(members, **tags):
+        refs, roles = zip(*members)
+        return "relation", 1, tags, None, None, list(refs), ["way"] * len(refs), list(roles)
+
+    def test_node_and_building(self):
+        cafe_node = ("node", 9, {"name": "A", "amenity": "cafe"}, 5.0, 6.0, None, None, None)
+        school = self.way(20, [1, 2, 3, 4, 1], name="B", amenity="school")
+        road = self.way(21, [1, 2], name="C", highway="service")
+        self.assertEqual([("A", 5, 6), ("B", 1, 1)], self.points(cafe_node, school, road))
+
+    def test_relation_is_the_average_of_its_outer_corners(self):
+        campus = self.relation([(20, "outer"), (21, "outer"), (22, "inner")], name="Kampus", amenity="university")
+        # The outline is split over two ways; the corners they share count once.
+        ways = self.way(20, [1, 2, 3]), self.way(21, [3, 4, 1]), self.way(22, [5, 6, 7, 5])
+        self.assertEqual([("Kampus", 1, 1)], self.points(campus, *ways))
+
+    def test_relation_and_its_outline_with_the_same_name_are_one_place(self):
+        campus = self.relation([(20, "outer"), (21, "outer")], name="Kampus", amenity="university")
+        same_name = self.way(20, [1, 2, 3, 4, 1], name="KAMPUS ", amenity="university")
+        other_name = self.way(21, [5, 6, 7, 8, 5], name="Kampus B", amenity="university")
+        self.assertEqual([("Kampus", 6, 6), ("Kampus B", 11, 11)], self.points(campus, same_name, other_name))
+
+    def test_workshop_without_a_place_tag(self):
+        workshop = self.way(20, [1, 2, 3, 4, 1], name="Bengkel Sepeda Jo", building="yes")
+        stop = ("node", 9, {"name": "Toko Sepeda", "highway": "bus_stop"}, 5.0, 6.0, None, None, None)
+        self.assertEqual([("Bengkel Sepeda Jo", 1, 1)], self.points(workshop, stop))
 
 
 if __name__ == "__main__":

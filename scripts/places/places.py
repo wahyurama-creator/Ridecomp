@@ -177,6 +177,22 @@ OVERTURE_CLASSES = {
 WORSHIP_SUFFIX = "place_of_worship"
 RELIGIONS = {"muslim": WORSHIP_MUSLIM, "christian": WORSHIP_CHRISTIAN}
 
+# Workshops matter most (DESIGN.md) and the sources often file them elsewhere, so a clear name beats the category.
+WORKSHOP_NAME_HINT = re.compile(r"sepeda|bike|bicycle|roda ?link|bengkel|servi[cs]|ahass|tambal", re.I)
+_SHOP = r"(?:bengkel|toko|servi[cs]e?|serba|pusat|kios)"
+BICYCLE_SHOP_NAME = re.compile(
+    rf"\b{_SHOP}(?:\W+\w+){{0,2}}?\W*sepeda|\bsepeda(?:\W+\w+){{0,2}}?\W+(?:shop|store|toko)\b"
+    r"|\bbike\W*(?:shop|store)\b|\bbicycle\W*(?:shop|store|repair|service)\b"
+    r"|\broda ?link\b|\bbuild a bike\b",  # chains found in the data
+    re.I,
+)
+NOT_BICYCLE_SHOP_NAME = re.compile(
+    r"motor|listrik|electric|\be-?bike|big bike|dirt bike|\brent|sewa|par[kc]ir|parking|\bpark\b|track|wash|cuci|helm"
+    r"|coffee|cafe|kopi|\btaman|sekolah|\btour|dekat|depan|samping|sebelah",
+    re.I,
+)
+MOTORCYCLE_WORKSHOP_NAME = re.compile(r"\b(?:bengkel|servi[cs]e?) (?:sepeda )?motor\b|\bahass\b", re.I)
+NOT_MOTORCYCLE_WORKSHOP_NAME = re.compile(r"listrik|par[kc]ir|dekat|depan|samping|sebelah", re.I)
 TYRE_REPAIR_NAME = re.compile(r"\btambal\s*ban\b", re.I)
 MOTORCYCLE_NAME = re.compile(r"\bmotor|\bban\b", re.I)
 BICYCLE_NAME = re.compile(r"\b(bikes?|bicycles?|cycles?)\b", re.I)
@@ -289,6 +305,10 @@ def classify(source, tags_or_category, name):
         found = _classify_osm(tags_or_category, name)
     else:
         found = _classify_overture(tags_or_category, name)
+    if MOTORCYCLE_WORKSHOP_NAME.search(name) and not NOT_MOTORCYCLE_WORKSHOP_NAME.search(name):
+        return REPAIR
+    if BICYCLE_SHOP_NAME.search(name) and not NOT_BICYCLE_SHOP_NAME.search(name):
+        return BIKE
     if found != BIKE and TYRE_REPAIR_NAME.search(name):
         return REPAIR
     if found == OTHER and MINIMARKET_NAME.search(name):

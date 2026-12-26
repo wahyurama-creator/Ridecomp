@@ -25,7 +25,17 @@ import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from places import OSM_KEYS, ZOOM, distance_m, encode_tile, make_place, merge, overture_category, tile_of
+from places import (
+    OSM_KEYS,
+    WORKSHOP_NAME_HINT,
+    ZOOM,
+    distance_m,
+    encode_tile,
+    make_place,
+    merge,
+    overture_category,
+    tile_of,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 PROVINCES = ROOT / "scripts" / "maps" / "provinces.json"
@@ -97,8 +107,65 @@ def download_osm(raw):
     return target
 
 
+def extract_points(connection, elements):
+    """Table `osm`: tags and point of every named place in [elements], a table shaped like ST_ReadOSM.
+
+    The point of a building is the average of its corners, that of a relation the average of its outer ways' corners.
+    """
+    connection.execute(
+        f"""
+        CREATE TEMP TABLE named AS SELECT kind::VARCHAR AS kind, id, tags, lon, lat, refs,
+        ref_types::VARCHAR[] AS ref_types, ref_roles FROM {elements}
+        WHERE kind IN ('node', 'way', 'relation') AND map_contains(tags, 'name') AND (
+            list_has_any(map_keys(tags), {list(OSM_KEYS)})
+            OR (regexp_matches(tags['name'], '{WORKSHOP_NAME_HINT.pattern}', 'i') AND NOT map_contains(tags, 'highway'))
+        )
+        """,
+    )
+    connection.execute(
+        """
+        CREATE TEMP TABLE outlines AS SELECT id AS relation, name, member.way FROM (
+            SELECT id, tags['name'] AS name,
+            unnest(list_transform(range(1, len(refs) + 1),
+                i -> {'way': refs[i], 'type': ref_types[i], 'role': coalesce(ref_roles[i], '')})) AS member
+            FROM named WHERE kind = 'relation'
+        ) WHERE member.type = 'way' AND member.role IN ('outer', '')
+        """,
+    )
+    # A way that outlines a relation of the same name is the same place.
+    connection.execute(
+        """
+        DELETE FROM named WHERE kind = 'way' AND EXISTS (
+            SELECT 1 FROM outlines WHERE way = named.id AND lower(trim(name)) = lower(trim(named.tags['name']))
+        )
+        """,
+    )
+    # UNION counts a corner once: a closed way repeats its first one, and the ways of one outline share their ends.
+    connection.execute(
+        f"""
+        CREATE TEMP TABLE corners AS
+        SELECT kind, id, unnest(refs) AS node FROM named WHERE kind = 'way' UNION
+        SELECT 'relation', relation, unnest(refs) FROM {elements} AS ways JOIN outlines ON ways.id = way
+        WHERE ways.kind = 'way'
+        """,
+    )
+    connection.execute(
+        f"""
+        CREATE TEMP TABLE positions AS SELECT id, lon, lat FROM {elements}
+        WHERE kind = 'node' AND id IN (SELECT node FROM corners)
+        """,
+    )
+    connection.execute(
+        """
+        CREATE TABLE osm AS SELECT tags, lon, lat FROM named WHERE kind = 'node' UNION ALL
+        SELECT any_value(tags), avg(positions.lon), avg(positions.lat)
+        FROM named JOIN corners USING (kind, id) JOIN positions ON positions.id = node GROUP BY kind, named.id
+        """,
+    )
+
+
 def extract_osm(raw):
-    """Named places of all Indonesia in raw/osm.duckdb. A building's point is the average of its corners."""
+    """Named places of all Indonesia in raw/osm.duckdb."""
     source = download_osm(raw)
     database = raw / "osm.duckdb"
     if database.exists():
@@ -108,34 +175,7 @@ def extract_osm(raw):
     partial.unlink(missing_ok=True)
     connection = connect(partial, raw)
     connection.execute("INSTALL spatial; LOAD spatial")
-    connection.execute(
-        f"""
-        CREATE TEMP TABLE named AS SELECT kind::VARCHAR AS kind, id, tags, lon, lat, refs FROM ST_ReadOSM('{source}')
-        WHERE kind IN ('node', 'way') AND map_contains(tags, 'name')
-        AND (list_has_any(map_keys(tags), {list(OSM_KEYS)}) OR regexp_matches(tags['name'], '(?i)tambal\\s*ban'))
-        """,
-    )
-    # A closed way repeats its first corner at the end; count that corner once.
-    connection.execute(
-        """
-        CREATE TEMP TABLE corners AS SELECT id AS way,
-        unnest(CASE WHEN len(refs) > 1 AND refs[1] = refs[-1] THEN refs[2:] ELSE refs END) AS node
-        FROM named WHERE kind = 'way'
-        """,
-    )
-    connection.execute(
-        f"""
-        CREATE TEMP TABLE positions AS SELECT id, lon, lat FROM ST_ReadOSM('{source}')
-        WHERE kind = 'node' AND id IN (SELECT node FROM corners)
-        """,
-    )
-    connection.execute(
-        """
-        CREATE TABLE osm AS SELECT tags, lon, lat FROM named WHERE kind = 'node' UNION ALL
-        SELECT any_value(tags), avg(positions.lon), avg(positions.lat)
-        FROM named JOIN corners ON named.kind = 'way' AND named.id = way JOIN positions ON positions.id = node GROUP BY way
-        """,
-    )
+    extract_points(connection, f"ST_ReadOSM('{source}')")
     connection.close()
     partial.replace(database)
     return database
