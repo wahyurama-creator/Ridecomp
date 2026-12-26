@@ -193,13 +193,14 @@ private fun TouchedStats(
 
 /** From this font size on. */
 private const val LARGE_FONT = 1.5f
+private const val TIGHT_COLUMNS = 2
 
 @Composable
 private fun StatRow(content: @Composable FlowRowScope.() -> Unit) {
     // At 320 dp with a large font a third of the width breaks words: the last one goes below.
     val isTight = RideCompTheme.widthClass == WindowWidthClass.COMPACT && LocalDensity.current.fontScale >= LARGE_FONT
     FlowRow(
-        maxItemsInEachRow = if (isTight) 2 else Int.MAX_VALUE,
+        maxItemsInEachRow = if (isTight) TIGHT_COLUMNS else Int.MAX_VALUE,
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS),
         content = content,
