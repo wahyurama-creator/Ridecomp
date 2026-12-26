@@ -1,6 +1,8 @@
 package com.ridecomp.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import com.ridecomp.ui.component.BadgeTone
+import com.ridecomp.ui.component.look
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -53,6 +55,11 @@ class ThemeContrastTest {
             "warnText on warnTint" to (colors.warnText to colors.warnTint),
             "textPrimary on accentTint" to (colors.textPrimary to colors.accentTint),
         )
+    }
+
+    @Test
+    fun `text on every badge is readable`() = check(TEXT) { colors ->
+        BadgeTone.entries.map { tone -> "badge $tone" to tone.look(colors).let { (back, text) -> text to back } }
     }
 
     @Test
