@@ -19,6 +19,7 @@ import kotlin.math.roundToInt
 /** The round pictures of places on the map (T27.7): a white line drawing on the color of its kind. */
 internal object MapLabelIcons {
     const val ID_PREFIX = "place_"
+    const val SIZE_DP = 22
 
     /** Kind of place to its drawing on a 24 × 24 grid. */
     val SHAPES: Map<String, String> = mapOf(
@@ -46,7 +47,7 @@ internal object MapLabelIcons {
         }
 
     private fun picture(shape: String, color: Color, line: Color, density: Density): Bitmap {
-        val size = with(density) { SIZE.toPx() }.roundToInt()
+        val size = with(density) { SIZE_DP.dp.toPx() }.roundToInt()
         val image = ImageBitmap(size, size)
         val canvas = Canvas(image)
         val middle = size / 2f
@@ -84,7 +85,6 @@ internal object MapLabelIcons {
         else -> other
     }
 
-    private val SIZE = 22.dp
     private const val GRID = 24f
 
     /** How much of the circle the drawing takes, across. */

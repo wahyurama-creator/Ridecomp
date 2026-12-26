@@ -88,7 +88,7 @@ class MapLabelStyleTest {
     }
 
     @Test
-    fun `names win in this order, areas, workshops, large roads, small roads, places`() {
+    fun `names win in this order, areas, large roads, important places, small roads, other places`() {
         val style = style(labels(MapLabelLevel.FULL, jakarta), isOnline = false, listOf("/files/maps/a.pmtiles"))
         val ids = style.textLayers().map { it.id.removePrefix("region_0_") }
 
@@ -97,13 +97,12 @@ class MapLabelStyleTest {
             listOf(
                 "places_other",
                 "places_common",
-                "places_important",
-                "places_0_places",
+                "places_0_other",
                 "road_names_minor",
+                "places_important",
+                "places_workshop",
+                "places_0_important",
                 "road_names_major",
-                "places_repair",
-                "places_bicycle",
-                "places_0_workshops",
                 "villages",
                 "towns",
                 "cities",
@@ -113,59 +112,80 @@ class MapLabelStyleTest {
     }
 
     @Test
-    fun `road names, areas and workshops lie above the lines of a route, other places below, positions on top`() {
+    fun `only large road and area names lie above the lines of a route, positions on top`() {
         val style = style(labels(MapLabelLevel.FULL, jakarta))
         val ids = style.layers().map { it.id }
         val lines = listOf("route_edge", "route", "ridden", "way_back", "heat", "route_speed").map { ids.indexOf(it) }
         val points = listOf("way_back_end", "marker", "ghost", "position", "endpoint").map { ids.indexOf(it) }
-        val (workshops, places) = style.textLayersOf("poi", "places").map { it.id }
-            .partition { id -> listOf("bicycle", "repair", "workshops").any { id.endsWith(it) } }
-        val names = style.textLayersOf("transportation_name", "place").map { it.id } + workshops
+        val (above, below) = style.textLayers().map { it.id }.partition { ids.indexOf(it) > lines.min() }
 
-        assertTrue(places.minOf { ids.indexOf(it) } > ids.indexOf("online_buildings_3d"))
-        assertTrue(places.maxOf { ids.indexOf(it) } < lines.min())
-        assertTrue(names.minOf { ids.indexOf(it) } > lines.max())
-        assertTrue(names.maxOf { ids.indexOf(it) } < points.min())
+        assertEquals(listOf("road_names_major", "villages", "towns", "cities").map { "online_$it" }, above)
+        assertTrue(below.minOf { ids.indexOf(it) } > ids.indexOf("online_buildings_3d"))
+        assertTrue(above.minOf { ids.indexOf(it) } > lines.max())
+        assertTrue(above.maxOf { ids.indexOf(it) } < points.min())
         assertEquals(ids.size, ids.toSet().size)
     }
 
     @Test
-    fun `workshops of a file show from zoom 14 at every level`() {
+    fun `important places of a file are one layer at every level`() {
         listOf(MapLabelLevel.LIGHT, MapLabelLevel.MEDIUM, MapLabelLevel.FULL).forEach { level ->
-            val layer = style(labels(level, jakarta)).textLayersOf("places").single { it.id.endsWith("_workshops") }
+            val layer = style(labels(level, jakarta)).textLayersOf("places").last()
 
-            assertEquals(listOf(0, 1), layer.ranks(zoom = 14))
+            assertEquals("places_0_important", layer.id)
+            assertEquals(listOf(0, 1, 2, 3), layer.ranks(zoom = 14))
             assertEquals(14, layer.minZoom)
         }
     }
 
     @Test
-    fun `places of a file follow the level and the zoom`() {
-        fun places(level: MapLabelLevel) = style(labels(level, jakarta)).textLayersOf("places").first()
-        fun ranks(level: MapLabelLevel, zoom: Int) = places(level).ranks(zoom)
-        val first = listOf(2, 3)
+    fun `other places of a file follow the level and the zoom`() {
+        fun layer(level: MapLabelLevel) =
+            style(labels(level, jakarta)).textLayersOf("places").singleOrNull { it.id == "places_0_other" }
+        fun ranks(level: MapLabelLevel) = listOf(15, 16).map { checkNotNull(layer(level)).ranks(it) }
 
-        assertEquals(List(3) { first }, listOf(14, 15, 16).map { ranks(MapLabelLevel.LIGHT, it) })
-        assertEquals(listOf(first, first + 4, first + 4), listOf(14, 15, 16).map { ranks(MapLabelLevel.MEDIUM, it) })
-        assertEquals(listOf(first, first + 4, first + 4 + 5), listOf(14, 15, 16).map { ranks(MapLabelLevel.FULL, it) })
-        assertEquals(14, places(MapLabelLevel.FULL).minZoom)
+        assertNull(layer(MapLabelLevel.LIGHT))
+        assertEquals(listOf(listOf(4), listOf(4)), ranks(MapLabelLevel.MEDIUM))
+        assertEquals(listOf(listOf(4), listOf(4, 5)), ranks(MapLabelLevel.FULL))
+        assertEquals(15, layer(MapLabelLevel.FULL)?.minZoom)
+    }
+
+    /** The app and the script that makes the files must agree; the numbers are written in both. */
+    @Test
+    fun `tiers, ranks and the layer are those of places py`() {
+        val script = File("../scripts/places/places.py").readText()
+        val layer = Regex("""^LAYER = "(\w+)"""", RegexOption.MULTILINE).find(script)?.groupValues?.get(1)
+        val tiersOfRank = Regex("""^[A-Z_]+ = \((\d), (\d), "\w+"\)""", RegexOption.MULTILINE).findAll(script)
+            .map { it.groupValues[2].toInt() to it.groupValues[1].toInt() }.toSet()
+        val layers = style(labels(MapLabelLevel.FULL, jakarta)).textLayers()
+            .filter { it.get("source").asString == "places_0" }
+        fun shownAt(rank: Int, zoom: Int) = layers.filter { it.minZoom <= zoom && rank in it.ranks(zoom) }
+
+        assertEquals((0..5).toList(), tiersOfRank.map { it.first }.sorted())
+        tiersOfRank.forEach { (rank, tier) ->
+            val firstZoom = 13 + tier
+            assertEquals(0, shownAt(rank, firstZoom - 1).size, "rank $rank")
+            val expected = if (tier == 1) "places_0_important" else "places_0_other"
+            assertEquals(expected, shownAt(rank, firstZoom).single().id, "rank $rank")
+        }
+        assertEquals(setOf(layer), layers.map { it.sourceLayer }.toSet())
     }
 
     @Test
     fun `places of the map follow the level and the zoom`() {
         fun zooms(level: MapLabelLevel) = style(labels(level)).textLayersOf("poi").map { it.minZoom }
 
-        assertEquals(listOf(14, 14, 14), zooms(MapLabelLevel.LIGHT))
-        assertEquals(listOf(15, 14, 14, 14), zooms(MapLabelLevel.MEDIUM))
-        assertEquals(listOf(16, 15, 14, 14, 14), zooms(MapLabelLevel.FULL))
+        assertEquals(listOf(14, 14), zooms(MapLabelLevel.LIGHT))
+        assertEquals(listOf(15, 14, 14), zooms(MapLabelLevel.MEDIUM))
+        assertEquals(listOf(16, 15, 14, 14), zooms(MapLabelLevel.FULL))
     }
 
     /** Every extra draw call of text slows the map down, see EVALUATION.md of T27.7. */
     @Test
-    fun `a file is two layers that draw icon and name together and never sort`() {
+    fun `a file is at most two layers that draw icon and name together and never sort`() {
         val style = style(labels(MapLabelLevel.FULL, jakarta, papua))
 
         assertEquals(4, style.textLayersOf("places").size)
+        assertEquals(2, style(labels(MapLabelLevel.LIGHT, jakarta, papua)).textLayersOf("places").size)
         style.textLayers().forEach { layer ->
             assertFalse(layer.getAsJsonObject("layout").has("symbol-sort-key"), layer.id)
             assertFalse(layer.getAsJsonObject("layout").has("icon-image"), layer.id)
@@ -176,7 +196,7 @@ class MapLabelStyleTest {
     fun `places of the map are hidden inside the boxes of the files`() {
         val style = style(labels(MapLabelLevel.FULL, jakarta, papua))
 
-        assertEquals(5, style.textLayersOf("poi").size)
+        assertEquals(4, style.textLayersOf("poi").size)
         style.textLayersOf("poi").forEach { layer ->
             assertTrue(layer.hidesBoxes(), layer.id)
             assertEquals(2, layer.get("filter").asJsonArray.within().size())
@@ -219,10 +239,10 @@ class MapLabelStyleTest {
     }
 
     @Test
-    fun `places of the map get the tier and icon of the place files, bicycle shops first`() {
+    fun `places of the map get the tier and icon of the place files, workshops apart`() {
         listOf(
-            Triple("bicycle", "bicycle", "place_bike"),
-            Triple("tyres", "repair", "place_repair"),
+            Triple("bicycle", "workshop", "place_bike"),
+            Triple("tyres", "workshop", "place_repair"),
             Triple("car_repair", "important", "place_car_repair"),
             Triple("pharmacy", "common", "place_health"),
             Triple("copyshop", "other", "place_other"),

@@ -43,7 +43,7 @@ class Place(NamedTuple):
     confidence: Optional[float] = None  # None: from OpenStreetMap
 
 
-# (tier, rank, kind); a lower rank wins when names collide on the map.
+# (tier, rank, kind); a lower rank comes first in its tile, so its name wins there. The app uses the same numbers.
 BIKE = (1, 0, "bike")
 REPAIR = (1, 1, "repair")
 SHOP = (1, 2, "shop")
@@ -502,6 +502,7 @@ def _encode_layer(name, places):
 def encode_tile(places):
     """The vector tile (not compressed) of places that are all in the same tile, most important first.
 
-    One layer, because the map pays for each layer in every frame; where names collide the first place wins.
+    One layer, because the map pays for each layer in every frame. Where names of one tile collide the first place wins;
+    between tiles the order is up to the map.
     """
     return _encode_layer(LAYER, sorted(places, key=lambda p: p.rank))

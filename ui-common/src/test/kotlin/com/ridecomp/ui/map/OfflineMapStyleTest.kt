@@ -19,7 +19,12 @@ class OfflineMapStyleTest {
         val sources = style.getAsJsonObject("sources")
 
         (MapSourceIds.ALL + MapSourceIds.ROUTE_SPEED + MapSourceIds.ENDPOINTS).forEach { id ->
-            assertEquals(13, sources.getAsJsonObject(id).get("maxzoom")?.asInt, id)
+            val source = sources.getAsJsonObject(id)
+            val maxZoom = source.get("maxzoom").asInt
+            assertEquals(13, maxZoom, id)
+            // MapLibre drops points closer than this to the line, in 1/512 of a tile, so large tiles cut corners.
+            val tileM = EQUATOR_M / (1 shl maxZoom)
+            assertTrue((source.get("tolerance")?.asDouble ?: DEFAULT_TOLERANCE) / 512 * tileM <= 0.25, id)
         }
         // Many rides: larger tiles would hold too many points.
         assertFalse(sources.getAsJsonObject(MapSourceIds.HEAT).has("maxzoom"))
@@ -35,5 +40,10 @@ class OfflineMapStyleTest {
             val hasOutline = layer.getAsJsonObject("paint").get("fill-antialias")?.asBoolean ?: true
             assertEquals(id.endsWith(MapLayerIds.BUILDINGS_FLAT_SUFFIX), hasOutline, id)
         }
+    }
+
+    private companion object {
+        const val EQUATOR_M = 40_075_016.7
+        const val DEFAULT_TOLERANCE = 0.375
     }
 }

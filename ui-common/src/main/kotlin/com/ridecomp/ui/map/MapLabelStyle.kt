@@ -8,12 +8,12 @@ import com.ridecomp.ui.theme.MapColors
 
 /**
  * The text and icon layers of [OfflineMapStyle] (T27.7). MapLibre places the upper layers first, so where names
- * collide the area wins, then the workshop, the road and the more important place. Only the layers the level shows
- * are made.
+ * collide the area wins, then the large road, the important place, the small road and the other places (D-272).
+ * Only the layers the level shows are made.
  *
- * Every layer costs draw calls in each frame, for each tile on the screen, however few names it shows (measured,
- * see EVALUATION.md of T27.7). So a place is one text with its icon inside, a place file is two layers, and nothing
- * uses `symbol-sort-key`, which splits a layer into one draw call per value.
+ * Every layer costs draw calls in each frame, for each tile on the screen (see EVALUATION.md of T27.7). So a place is
+ * one text with its icon inside, a place file is one or two layers, and nothing uses `symbol-sort-key`, which splits
+ * a layer into one draw call per value.
  */
 internal object MapLabelStyle {
     /**
@@ -29,13 +29,18 @@ internal object MapLabelStyle {
     private const val HAS_NAME = "[\"has\",\"name\"]"
     private const val RANK = "[\"get\",\"rank\"]"
 
-    /** The only layer of a place file. Its places are in order of importance, and the first one wins. */
+    /**
+     * The only layer of a place file. Each of its tiles has the most important place first, and that one wins where
+     * names of the same tile collide. Between two tiles the order is up to MapLibre.
+     */
     private const val FILE_LAYER = "places"
 
-    /** Most important first. [lastRank] is the last `rank` of the tier in a place file (scripts/places/places.py). */
+    /**
+     * Most important first. [lastRank] is the last `rank` of the tier in a place file (scripts/places/places.py).
+     * Workshops are a tier of their own because the maps' tiles do not have them first.
+     */
     private enum class Tier(val id: String, val minZoom: Int, val lastRank: Int) {
-        BICYCLE("bicycle", minZoom = 14, lastRank = 0),
-        REPAIR("repair", minZoom = 14, lastRank = 1),
+        WORKSHOP("workshop", minZoom = 14, lastRank = 1),
         IMPORTANT("important", minZoom = 14, lastRank = 3),
         COMMON("common", minZoom = 15, lastRank = 4),
         OTHER("other", minZoom = 16, lastRank = 5),
@@ -46,24 +51,28 @@ internal object MapLabelStyle {
         "\"$PLACES_PREFIX$index\":{\"type\":\"vector\",\"url\":${quote(OfflineMapStyle.PMTILES_SCHEME + file.path)}}"
     }
 
-    /** Under the route. [maps] are the sources of the map itself, with the names they hold. */
-    fun places(labels: MapLabelSources, maps: List<LabelledMap>, colors: MapColors): List<String> = buildList {
-        val files = placeFiles(labels)
-        val tiers = tiers(labels.level)
-        tiers.reversed().forEach { tier -> maps.forEach { add(mapPlaces(it, tier, files, colors)) } }
-        files.indices.forEach { add(filePlaces("$PLACES_PREFIX$it", tiers, colors)) }
+    /** Places and small roads. [maps] are the sources of the map itself, with the names they hold. */
+    fun underRoute(labels: MapLabelSources, maps: List<LabelledMap>, colors: MapColors): List<String> = buildList {
+        if (labels.level == MapLabelLevel.OFF) return@buildList
+        val files = labels.places
+        val lessImportant = lessImportantTiers(labels.level)
+        val roadZoom = if (labels.level == MapLabelLevel.LIGHT) LIGHT_MINOR_ROADS_MIN_ZOOM else ROAD_NAMES_MIN_ZOOM
+
+        lessImportant.reversed().forEach { tier -> maps.forEach { add(mapPlaces(it, tier, files, colors)) } }
+        if (lessImportant.isNotEmpty()) {
+            files.indices.forEach { add(otherFilePlaces("$PLACES_PREFIX$it", lessImportant, colors)) }
+        }
+        maps.forEach { add(roadNames(it, "minor", it.schema.minorRoads, roadZoom, colors)) }
+        listOf(Tier.IMPORTANT, Tier.WORKSHOP).forEach { tier ->
+            maps.forEach { add(mapPlaces(it, tier, files, colors)) }
+        }
+        files.indices.forEach { add(importantFilePlaces("$PLACES_PREFIX$it", colors)) }
     }
 
-    /** Above the route, so the name of the road being ridden can be read. Only workshops may cover it. */
-    fun roadsAndAreas(labels: MapLabelSources, maps: List<LabelledMap>, colors: MapColors): List<String> = buildList {
+    /** Large roads and areas, so the name of the road being ridden can be read. */
+    fun aboveRoute(labels: MapLabelSources, maps: List<LabelledMap>, colors: MapColors): List<String> = buildList {
         if (labels.level != MapLabelLevel.OFF) {
-            val files = placeFiles(labels)
-            val minorZoom = if (labels.level == MapLabelLevel.LIGHT) LIGHT_MINOR_ROADS_MIN_ZOOM else ROAD_NAMES_MIN_ZOOM
-            maps.forEach { add(roadNames(it, "minor", it.schema.minorRoads, minorZoom, colors)) }
             maps.forEach { add(roadNames(it, "major", it.schema.majorRoads, ROAD_NAMES_MIN_ZOOM, colors)) }
-            maps.forEach { add(mapPlaces(it, Tier.REPAIR, files, colors)) }
-            maps.forEach { add(mapPlaces(it, Tier.BICYCLE, files, colors)) }
-            files.indices.forEach { add(fileWorkshops("$PLACES_PREFIX$it", colors)) }
         }
         AREAS.forEach { area -> maps.forEach { add(areaNames(it, area, colors)) } }
     }
@@ -71,12 +80,10 @@ internal object MapLabelStyle {
     private fun placeFiles(labels: MapLabelSources): List<PlaceSource> =
         if (labels.level == MapLabelLevel.OFF) emptyList() else labels.places
 
-    /** The tiers under the route; workshops lie above it. */
-    private fun tiers(level: MapLabelLevel): List<Tier> = when (level) {
-        MapLabelLevel.OFF -> emptyList()
-        MapLabelLevel.LIGHT -> listOf(Tier.IMPORTANT)
-        MapLabelLevel.MEDIUM -> listOf(Tier.IMPORTANT, Tier.COMMON)
-        MapLabelLevel.FULL -> listOf(Tier.IMPORTANT, Tier.COMMON, Tier.OTHER)
+    private fun lessImportantTiers(level: MapLabelLevel): List<Tier> = when (level) {
+        MapLabelLevel.OFF, MapLabelLevel.LIGHT -> emptyList()
+        MapLabelLevel.MEDIUM -> listOf(Tier.COMMON)
+        MapLabelLevel.FULL -> listOf(Tier.COMMON, Tier.OTHER)
     }
 
     private fun areaNames(map: LabelledMap, area: Area, colors: MapColors): String = symbol(
@@ -106,20 +113,27 @@ internal object MapLabelStyle {
         paint = textPaint(colors.label, colors.labelHalo, HALO),
     )
 
+    private fun importantFilePlaces(source: String, colors: MapColors): String =
+        filePlaces(source, Tier.IMPORTANT, "[\"<=\",$RANK,${Tier.IMPORTANT.lastRank}]", colors)
+
     /** All [tiers] in one layer; its filter adds the less important ones as the map zooms in. */
-    private fun filePlaces(source: String, tiers: List<Tier>, colors: MapColors): String {
+    private fun otherFilePlaces(source: String, tiers: List<Tier>, colors: MapColors): String {
         val first = tiers.first()
         val next = tiers.drop(1).joinToString("") { ",${it.minZoom},${it.lastRank}" }
         val shownRank = if (next.isEmpty()) "${first.lastRank}" else "[\"step\",[\"zoom\"],${first.lastRank}$next]"
-        val isNoWorkshop = "[\">\",$RANK,${Tier.REPAIR.lastRank}]"
-        return filePlaces("places", source, first.minZoom, "[\"all\",$isNoWorkshop,[\"<=\",$RANK,$shownRank]]", colors)
+        val isLessImportant = "[\">\",$RANK,${Tier.IMPORTANT.lastRank}]"
+        val filter = "[\"all\",$isLessImportant,[\"<=\",$RANK,$shownRank]]"
+        return filePlaces(source, Tier.OTHER, filter, colors, first.minZoom)
     }
 
-    private fun fileWorkshops(source: String, colors: MapColors): String =
-        filePlaces("workshops", source, Tier.REPAIR.minZoom, "[\"<=\",$RANK,${Tier.REPAIR.lastRank}]", colors)
-
-    private fun filePlaces(name: String, source: String, minZoom: Int, filter: String, colors: MapColors) = places(
-        id = "${source}_$name",
+    private fun filePlaces(
+        source: String,
+        tier: Tier,
+        filter: String,
+        colors: MapColors,
+        minZoom: Int = tier.minZoom,
+    ): String = places(
+        id = "${source}_${tier.id}",
         source = source,
         sourceLayer = FILE_LAYER,
         minZoom = minZoom,
@@ -135,7 +149,7 @@ internal object MapLabelStyle {
         fun oneOf(groups: List<PlaceGroup>) = inFilter(schema.placeKey, groups.flatMap { it.values })
         val isInTier = when (tier) {
             Tier.IMPORTANT -> "[\"any\",$isWorship,${oneOf(GROUPS.filter { it.tier == tier })}]"
-            Tier.BICYCLE, Tier.REPAIR, Tier.COMMON -> oneOf(GROUPS.filter { it.tier == tier })
+            Tier.WORKSHOP, Tier.COMMON -> oneOf(GROUPS.filter { it.tier == tier })
             Tier.OTHER -> "[\"!\",[\"any\",$isWorship,${oneOf(GROUPS)},${inFilter(schema.placeKey, NOT_PLACES)}]]"
         }
         val filters = listOfNotNull(HAS_NAME, isInTier, outside(files))
@@ -253,8 +267,8 @@ internal object MapLabelStyle {
 
     /** The same kinds and tiers as in the place files (scripts/places/places.py). */
     private val GROUPS = listOf(
-        PlaceGroup("bike", Tier.BICYCLE, listOf("bicycle", "bicycle_repair_station")),
-        PlaceGroup("repair", Tier.REPAIR, listOf("motorcycle_repair", "tyres", "compressed_air")),
+        PlaceGroup("bike", Tier.WORKSHOP, listOf("bicycle", "bicycle_repair_station")),
+        PlaceGroup("repair", Tier.WORKSHOP, listOf("motorcycle_repair", "tyres", "compressed_air")),
         PlaceGroup("shop", Tier.IMPORTANT, listOf("convenience", "supermarket")),
         PlaceGroup("fuel", Tier.IMPORTANT, listOf("fuel")),
         PlaceGroup("health", Tier.IMPORTANT, listOf("hospital", "clinic")),
@@ -312,8 +326,8 @@ internal object MapLabelStyle {
     private const val AREA_PADDING = 6
     private const val PLACE_PADDING = 4
 
-    /** Moves the text up by half an icon. */
-    private const val ICON_MIDDLE_EM = -1
+    /** Moves the text up by half an icon, so the middle of the icon is on the place. */
+    private const val ICON_MIDDLE_EM = -MapLabelIcons.SIZE_DP / 2f / TEXT_SIZE
 }
 
 /** A source of the map style and the schema its names follow. */

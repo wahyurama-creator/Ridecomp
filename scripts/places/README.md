@@ -1,7 +1,7 @@
 # File tempat per provinsi (T27.7)
 
 Skrip `build-places` menggabungkan tempat bernama dari **OpenStreetMap** (Geofabrik) dan **Overture Maps** menjadi satu file PMTiles per
-provinsi: titik saja, zoom 14, satu layer `places`, atribut `name`, `kind`, `rank` (0 bengkel sepeda sampai 5 lainnya), yang paling penting ditulis duluan.
+provinsi: titik saja, zoom 14, satu layer `places`, atribut `name`, `kind`, `rank` (0 bengkel sepeda sampai 5 lainnya), yang paling penting ditulis duluan di tiap kotak.
 Skrip dijalankan di Mac pemilik dan bukan bagian dari aplikasi. Aturan kategori dan tempat dobel ada di `places.py`, alasannya di
 [DESIGN.md](../../docs/phase/phase27-advanced-maps/T27.7-nama-tempat-peta/DESIGN.md).
 

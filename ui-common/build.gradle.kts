@@ -12,6 +12,11 @@ android {
     }
 }
 
+// MapLabelStyleTest compares the map style with the script that makes the place files.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file("scripts/places/places.py")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     api(platform(libs.androidx.compose.bom))
     api(libs.androidx.compose.ui)

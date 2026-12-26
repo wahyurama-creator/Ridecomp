@@ -90,9 +90,9 @@ internal object OfflineMapStyle {
             regions.indices.forEach { index -> addAll(regionLayers("$SOURCE_PREFIX$index", colors)) }
             if (isDetail) addAll(extrusionLayers(usesOnlineTiles, regions.indices.toList(), colors))
             val named = labelledMaps(usesOnlineTiles, regions.size)
-            if (labels != null) addAll(MapLabelStyle.places(labels, named, map))
+            if (labels != null) addAll(MapLabelStyle.underRoute(labels, named, map))
             addAll(lines(colors, isDetail))
-            if (labels != null) addAll(MapLabelStyle.roadsAndAreas(labels, named, map))
+            if (labels != null) addAll(MapLabelStyle.aboveRoute(labels, named, map))
             addAll(points(colors, isDetail))
         }
         val glyphs = if (labels != null) ",\"glyphs\":\"${MapLabelStyle.GLYPHS_URL}\"" else ""
@@ -161,8 +161,12 @@ internal object OfflineMapStyle {
         return ids.map { id ->
             // line-gradient (the speed line) needs the line's progress, which MapLibre only computes on request.
             val metrics = if (id == MapSourceIds.ROUTE_SPEED) ",\"lineMetrics\":true" else ""
-            val maxZoom = if (id == MapSourceIds.HEAT) "" else ",\"maxzoom\":$RIDE_TILES_MAX_ZOOM"
-            "\"$id\":{\"type\":\"geojson\"$metrics$maxZoom,\"data\":{\"type\":\"FeatureCollection\",\"features\":[]}}"
+            val tiles = if (id == MapSourceIds.HEAT) {
+                ""
+            } else {
+                ",\"maxzoom\":$RIDE_TILES_MAX_ZOOM,\"tolerance\":$RIDE_TOLERANCE"
+            }
+            "\"$id\":{\"type\":\"geojson\"$metrics$tiles,\"data\":{\"type\":\"FeatureCollection\",\"features\":[]}}"
         }
     }
 
@@ -274,7 +278,7 @@ internal object OfflineMapStyle {
             "\"layout\":{\"line-cap\":\"round\",\"line-join\":\"round\"}," +
             "\"paint\":{\"line-color\":${hex(color)},\"line-width\":$ROUTE_EDGE_WIDTH}}"
 
-    /** Without `fill-antialias`: that is a second draw call per tile for an edge in the same color. */
+    /** Without `fill-antialias`: a second draw call per tile that only smooths the edge, in the same color. */
     private fun fill(id: String, source: String, layer: String, color: Color, filter: String? = null) =
         "{\"id\":\"$id\",\"type\":\"fill\",\"source\":\"$source\",\"source-layer\":\"$layer\"" +
             (filter?.let { ",\"filter\":$it" } ?: "") +
@@ -303,10 +307,16 @@ internal object OfflineMapStyle {
 
     /**
      * Each tile of a line is a few draw calls per frame, and at the ride zoom one of these covers the screen instead
-     * of four. Points are at most 0.3 m off, half a dp at the closest zoom. The many points of [MapSourceIds.HEAT]
-     * stay in smaller tiles.
+     * of four. The many points of [MapSourceIds.HEAT] stay in smaller tiles.
      */
     private const val RIDE_TILES_MAX_ZOOM = 13
+
+    /**
+     * MapLibre leaves out points that are closer than this to the line, in 1/512 of a tile of [RIDE_TILES_MAX_ZOOM]:
+     * 0.24 m here. With rounding a line is at most about 0.5 m off, less than one dp at the closest zoom. The default
+     * of 0.375 cuts corners by 3.6 m.
+     */
+    private const val RIDE_TOLERANCE = 0.025
     private const val ROUTE_WIDTH = 6f
     private const val HEAT_WIDTH = 5f
     private const val HEAT_OPACITY = 0.6f
