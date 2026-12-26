@@ -315,7 +315,7 @@
     <string name="guide_tip_sensors">Heart-rate, cadence, speed and power sensors connect over Bluetooth. Wake the sensor, then tap it in the list to pair once.</string>
     <string name="guide_tip_export">Tap Upload to Strava below; link your account once in Settings → Strava. For other apps, send the FIT file.</string>
     <string name="guide_tip_backup">Your rides live only on this phone. Make a backup to Google Drive now and then so you never lose them.</string>
-    <string name="guide_tip_offline_maps">Maps seen online show again without internet. For areas you have not viewed, download a province map below.</string>
+    <string name="guide_tip_offline_maps">Maps seen online show again without internet. For areas you have not viewed, download the province map.</string>
     <string name="settings_strava">Strava</string>
     <string name="strava_connect_title">Strava</string>
     <string name="strava_connect_subtitle">Upload rides automatically</string>

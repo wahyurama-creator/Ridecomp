@@ -300,7 +300,7 @@
     <string name="guide_tip_sensors">Sensor detak jantung, cadence, kecepatan, dan power tersambung lewat Bluetooth. Nyalakan sensor, lalu ketuk di daftar untuk dipasangkan sekali.</string>
     <string name="guide_tip_export">Ketuk Upload ke Strava di bawah; tautkan akun sekali di Setelan → Strava. Untuk aplikasi lain, kirim file FIT.</string>
     <string name="guide_tip_backup">Ride-mu hanya tersimpan di HP ini. Sesekali buat backup ke Google Drive agar tidak pernah hilang.</string>
-    <string name="guide_tip_offline_maps">Peta yang pernah tampil online dipakai lagi tanpa internet. Untuk wilayah yang belum pernah dilihat, unduh peta provinsi di bawah.</string>
+    <string name="guide_tip_offline_maps">Peta yang pernah tampil online dipakai lagi tanpa internet. Untuk wilayah yang belum pernah dilihat, unduh peta provinsinya.</string>
     <string name="settings_strava">Strava</string>
     <string name="strava_connect_title">Strava</string>
     <string name="strava_connect_subtitle">Upload ride otomatis</string>
