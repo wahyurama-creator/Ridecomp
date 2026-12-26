@@ -192,7 +192,80 @@ class ClassifyTest(unittest.TestCase):
             self.assertEqual((1, 1, "repair"), classify("osm", {"shop": "car_repair"}, name), name)
             self.assertEqual((1, 1, "repair"), classify("overture", "auto_dealer", name), name)
             self.assertEqual((1, 1, "repair"), classify("osm", {"amenity": "bicycle_repair_station"}, name), name)
-        self.assertEqual((1, 0, "bike"), classify("osm", {"amenity": "bicycle_repair_station"}, "Tambal Ban Jo"))
+
+    def test_motorcycle_workshop_with_a_name_in_between(self):
+        for name in (
+            "Bengkel Adi Motor",
+            "Bengkel Suba Motor",
+            "Bengkel Yamaha Andalan Motor",
+            "Bengkel Resmi Motor Berdikari Motor",
+            "Bengkel Kawasaki Udin Motor",
+            "Bengkel CPM CONDET PRATAMA MOTOR",
+            'Bengkel "AMANAH MOTOR"',
+            "Bengkel Taman Sari Motor",
+            "service yamaha sriwijaya motor",
+        ):
+            self.assertEqual((1, 1, "repair"), classify("osm", {"shop": "motorcycle"}, name), name)
+            self.assertEqual((1, 1, "repair"), classify("osm", {"shop": "car_repair"}, name), name)
+            self.assertEqual((1, 1, "repair"), classify("overture", "automotive_repair", name), name)
+
+    def test_car_and_body_workshops_called_motor_keep_their_category(self):
+        for name in (
+            "Bengkel Mobil Cahaya Mandiri Motor",
+            "Bengkel Truk dan Mobil JayaPerkasaMotor",
+            "Bengkel Body Repair Panca Motor",
+            "Bengkel Bodi Panca Motor",
+            "Bengkel Ketok Magic Berkah Motor 3",
+            "Bengkel Cat Swb Motor",
+            "Bengkel Las Setia Motor",
+            "Bengkel Dinamo Listrik Jaya Motor",
+            "Bengkel Ac Hagi Motor",
+            "Bengkel Giri Motor Power Steering",
+            "Castrol Auto Service Dima Motor",
+            "Bengkel Depan Mitsubishi Motor",
+        ):
+            self.assertEqual((1, 3, "car_repair"), classify("osm", {"shop": "car_repair"}, name), name)
+
+    def test_tyre_repair_tagged_as_a_bicycle_shop(self):
+        self.assertEqual((1, 1, "repair"), classify("osm", {"shop": "bicycle"}, "Tambal Ban Berkah Jaya"))
+        self.assertEqual((1, 1, "repair"), classify("osm", {"amenity": "bicycle_repair_station"}, "Tambal Ban Jo"))
+        for tags in ({"shop": "bicycle"}, {"shop": "motorcycle_repair"}):
+            self.assertEqual((1, 0, "bike"), classify("osm", tags, "Bengkel Sepeda & Tambal Ban"))
+
+    def test_a_landmark_after_the_workshop_does_not_matter(self):
+        for name in ("Toko Sepeda Samping Pasar", "Toko Sepeda Taman Sari", "Bengkel Sepeda Depan Tambal Ban"):
+            self.assertEqual((1, 0, "bike"), classify("overture", "shopping", name), name)
+        for name in ("Bengkel Motor Depan SMA 1", "Bengkel Adi Motor Samping Pasar", "Tambal Ban deket PLN"):
+            self.assertEqual((1, 1, "repair"), classify("overture", "shopping", name), name)
+
+    def test_a_place_near_a_workshop_is_not_the_workshop(self):
+        for name in (
+            "Taman Sepeda",
+            "Warung Depan Tambal Ban Jo",
+            "Halte Tambal Ban",
+            "Toko Samping Bengkel Sepeda",
+            "Service HP Samping Bengkel Motor",
+            "Pecel Lele dekat Bengkel Indra Motor",
+        ):
+            self.assertEqual((3, 5, "other"), classify("overture", "shopping", name), name)
+        self.assertIsNone(classify("osm", {}, "Halte Tambal Ban"))
+
+    def test_closed_workshop(self):
+        for tags in (
+            {"shop": "vacant"},
+            {"shop": "disused"},
+            {"shop": "no"},
+            {"disused:shop": "bicycle"},
+            {"abandoned:shop": "motorcycle_repair"},
+            {"shop": "bicycle", "disused": "yes"},
+        ):
+            for name in ("Tambal Ban Jo", "Bengkel Sepeda Jo", "Bengkel Jo Motor"):
+                self.assertIsNone(classify("osm", tags, name), (tags, name))
+
+    def test_partly_closed_is_still_a_place(self):
+        self.assertEqual((1, 2, "fuel"), classify("osm", {"amenity": "fuel", "shop": "no"}, "SPBU"))
+        self.assertEqual((1, 0, "bike"), classify("osm", {"shop": "bicycle", "disused:shop": "yes"}, "Jo"))
+        self.assertEqual((3, 5, "other"), classify("osm", {"historic": "ruins", "abandoned": "yes"}, "Benteng"))
 
     def test_not_a_motorcycle_workshop_by_name(self):
         for name in ("Bengkel Mobil Doctor Motor", "Kios Motor Honda", "Pecel Lele dekat Bengkel Motor Indra"):
@@ -248,6 +321,11 @@ class ClassifyTest(unittest.TestCase):
             make_place("overture", "bike_store", " Aina  Bike", LON, LAT, 0.7),
         )
         self.assertIsNone(make_place("osm", {"shop": "bicycle"}, "---", LON, LAT))
+
+    def test_the_whole_name_counts_even_when_it_is_shown_shortened(self):
+        name = "PT Wonojaya Makmur (Bengkel Garuda Jaya Motor - Authorized Mobil Suzuki)"
+        place = make_place("overture", "automotive_repair", name, LON, LAT, 0.9)
+        self.assertEqual((name[:60], "car_repair"), (place.name, place.kind))
 
 
 class SameTest(unittest.TestCase):
@@ -344,6 +422,14 @@ class TileTest(unittest.TestCase):
         lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (tile_y + y / 4096) / 2**14))))
         self.assertAlmostEqual(LON, lon, delta=1e-5)
         self.assertAlmostEqual(LAT, lat, delta=1e-5)
+
+
+class DownloadTest(unittest.TestCase):
+    def test_duckdb_extensions_are_pinned_and_come_over_https(self):
+        self.assertEqual(
+            "https://extensions.duckdb.org/v1.4.5/osx_arm64/spatial.duckdb_extension.gz",
+            load_build_places().extension_url("spatial", "v1.4.5", "osx_arm64"),
+        )
 
 
 @unittest.skipUnless(importlib.util.find_spec("duckdb"), "needs DuckDB (see README.md)")

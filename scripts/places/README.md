@@ -29,7 +29,7 @@ scripts/places/build-places upload --release places-2026-12
 scripts/places/build-places index --release places-2026-12
 ```
 
-- Data mentah disimpan di `~/RideComp-places/raw` (OpenStreetMap 1,7 GB, dicocokkan dengan MD5) dan dipakai lagi. Hapus folder `raw`
+- Data mentah disimpan di `~/RideComp-places/raw` (OpenStreetMap 1,7 GB, dicocokkan dengan MD5; ekstensi DuckDB lewat HTTPS) dan dipakai lagi. Hapus folder `raw`
   untuk mengambil data terbaru, atau hanya `raw/osm.duckdb` setelah mengubah cara membaca OpenStreetMap. Overture hanya menyimpan beberapa rilis terakhir; daftarnya di https://docs.overturemaps.org/release-calendar/.
 - `places-<id>-duplicates.txt` berisi 50 pasangan dobel acak: nama yang dipakai, nama yang dibuang, jenis, dan jarak. Baca setelah
   mengubah aturan di `places.py`.
@@ -40,7 +40,7 @@ scripts/places/build-places index --release places-2026-12
   Apache-2.0, dan CC0 (Overture).
 
 ## Uji pertama (2026-12-26)
-Overture 2026-12-16.0, unduhan OpenStreetMap di hari yang sama. DKI Jakarta: 129.371 tempat, **2,66 MB**. Papua: 4.826 tempat, **0,17 MB**.
+Overture 2026-12-16.0, unduhan OpenStreetMap di hari yang sama. DKI Jakarta: 129.400 tempat, **2,66 MB**. Papua: 4.826 tempat, **0,17 MB**.
 
 ## Test
 

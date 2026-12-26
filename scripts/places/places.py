@@ -115,6 +115,8 @@ OSM_CLASSES = {
 # Tracks, runways and platforms carry names too; only these are places.
 OSM_ONLY_VALUES = {"railway": {"station", "halt"}, "aeroway": {"aerodrome", "terminal", "heliport", "helipad"}}
 OSM_NOT_IN_USE = {"no", "vacant", "disused", "abandoned"}
+OSM_CLOSED_KEYS = ("disused", "abandoned")
+OSM_CLOSED_PREFIXES = ("disused:", "abandoned:", "demolished:", "razed:", "removed:", "was:")
 OSM_GATES = {"gate", "lift_gate", "swing_gate", "sliding_gate", "entrance", "bollard", "toll_booth"}
 
 # Overture: `taxonomy.primary`, or `basic_category` when the former is not listed here.
@@ -179,20 +181,31 @@ RELIGIONS = {"muslim": WORSHIP_MUSLIM, "christian": WORSHIP_CHRISTIAN}
 
 # Workshops matter most (DESIGN.md) and the sources often file them elsewhere, so a clear name beats the category.
 WORKSHOP_NAME_HINT = re.compile(r"sepeda|bike|bicycle|roda ?link|bengkel|servi[cs]|ahass|tambal", re.I)
+# "Warung Depan Bengkel Motor" is near a workshop, "Bengkel Motor Depan SMA 1" is one.
+_NEAR = r"dek[ae]t|depan|samping|sebelah|seberang|belakang|halte|par[kc]ir"
+NOT_BEFORE_WORKSHOP = re.compile(rf"\b(?:{_NEAR}|taman|sekolah|tour)", re.I)
+_GAP = rf"(?:\W+(?!{_NEAR})\w+)"  # a word between the two parts of a workshop name
 _SHOP = r"(?:bengkel|toko|servi[cs]e?|serba|pusat|kios)"
 BICYCLE_SHOP_NAME = re.compile(
-    rf"\b{_SHOP}(?:\W+\w+){{0,2}}?\W*sepeda|\bsepeda(?:\W+\w+){{0,2}}?\W+(?:shop|store|toko)\b"
+    rf"\b{_SHOP}(?:\W+(?!{_NEAR}|taman)\w+){{0,2}}?\W*sepeda|\bsepeda{_GAP}{{0,2}}?\W+(?:shop|store|toko)\b"
     r"|\bbike\W*(?:shop|store)\b|\bbicycle\W*(?:shop|store|repair|service)\b"
     r"|\broda ?link\b|\bbuild a bike\b",  # chains found in the data
     re.I,
 )
 NOT_BICYCLE_SHOP_NAME = re.compile(
-    r"motor|listrik|electric|\be-?bike|big bike|dirt bike|\brent|sewa|par[kc]ir|parking|\bpark\b|track|wash|cuci|helm"
-    r"|coffee|cafe|kopi|\btaman|sekolah|\btour|dekat|depan|samping|sebelah",
+    r"motor|listrik|electric|\be-?bike|big bike|dirt bike|\brent|sewa|parking|\bpark\b|track|wash|cuci|helm"
+    r"|coffee|cafe|kopi",
     re.I,
 )
-MOTORCYCLE_WORKSHOP_NAME = re.compile(r"\b(?:bengkel|servi[cs]e?) (?:sepeda )?motor\b|\bahass\b", re.I)
-NOT_MOTORCYCLE_WORKSHOP_NAME = re.compile(r"listrik|par[kc]ir|dekat|depan|samping|sebelah", re.I)
+MOTORCYCLE_WORKSHOP_NAME = re.compile(r"\b(?:bengkel|servi[cs]e?)\W+(?:sepeda\W+)?motor\b|\bahass\b", re.I)
+NOT_MOTORCYCLE_WORKSHOP_NAME = re.compile(r"listrik", re.I)
+# "Bengkel Adi Motor" is a motorcycle workshop unless the name says it is for cars or for something else.
+NAMED_MOTOR_WORKSHOP = re.compile(rf"\b(?:bengkel|servi[cs]e?){_GAP}+?\W+motor\b", re.I)
+NOT_NAMED_MOTOR_WORKSHOP = re.compile(
+    r"mobil|\btru[ck]|\bauto\b|\bbod[iy]|\bketok|\bcat\b|\blas\b|listrik|\bdinamo|\bac\b|radiator|steering|kaki\W?kaki"
+    r"|karoseri|\bkapal|\bdiesel|\bbubut|mitsubishi|toyota|daihatsu|nissan|datsun|isuzu|hyundai|wuling|volvo|\bford\b",
+    re.I,
+)
 TYRE_REPAIR_NAME = re.compile(r"\btambal\s*ban\b", re.I)
 MOTORCYCLE_NAME = re.compile(r"\bmotor|\bban\b", re.I)
 BICYCLE_NAME = re.compile(r"\b(bikes?|bicycles?|cycles?)\b", re.I)
@@ -232,12 +245,17 @@ TYPE_WORDS = set(
 )
 
 
-def clean_name(name):
-    """The name to show, or "" when nothing readable is left. NFKC turns decorative letters into plain ones."""
+def _readable(name):
+    """[name] on one line without control characters. NFKC turns decorative letters into plain ones."""
     text = unicodedata.normalize("NFKC", name or "")
     text = "".join(" " if c.isspace() or unicodedata.category(c) == "Cc" else c for c in text)
     text = "".join(c for c in text if not unicodedata.category(c).startswith("C"))
-    text = " ".join(text.split())[:MAX_NAME_LENGTH].rstrip()
+    return " ".join(text.split())
+
+
+def clean_name(name):
+    """The name to show, or "" when it has no letter or digit."""
+    text = _readable(name)[:MAX_NAME_LENGTH].rstrip()
     return text if any(c.isalnum() for c in text) else ""
 
 
@@ -262,6 +280,16 @@ def _worship(religion, name):
     if MUSLIM_NAME.search(name):
         return WORSHIP_MUSLIM
     return WORSHIP_CHRISTIAN if CHRISTIAN_NAME.search(name) else WORSHIP_OTHER
+
+
+def _is_closed(tags):
+    """Everything it was is out of use. A fuel station without a shop (shop=no) and a ruin are still places."""
+    if any(tags.get(key) == "yes" for key in OSM_CLOSED_KEYS) and "historic" not in tags:
+        return True
+    values = [tags[key] for key in OSM_KEYS if key in tags]
+    if values:
+        return OSM_NOT_IN_USE.issuperset(values)
+    return any(prefix + key in tags for prefix in OSM_CLOSED_PREFIXES for key in OSM_KEYS)
 
 
 def _classify_osm(tags, name):
@@ -295,34 +323,51 @@ def _sells_motorcycles(name):
     return "motor" in name.lower() or "sepeda" not in name.lower()
 
 
+def _is_named(workshop, name, exceptions=None):
+    match = workshop.search(name)
+    if not match or (exceptions and exceptions.search(name)):
+        return False
+    return not NOT_BEFORE_WORKSHOP.search(name[: match.start()])
+
+
+def _workshop_by_name(name):
+    if _is_named(BICYCLE_SHOP_NAME, name, NOT_BICYCLE_SHOP_NAME):
+        return BIKE
+    if (
+        _is_named(MOTORCYCLE_WORKSHOP_NAME, name, NOT_MOTORCYCLE_WORKSHOP_NAME)
+        or _is_named(NAMED_MOTOR_WORKSHOP, name, NOT_NAMED_MOTOR_WORKSHOP)
+        or _is_named(TYRE_REPAIR_NAME, name)
+    ):
+        return REPAIR
+    return None
+
+
 def classify(source, tags_or_category, name):
     """(tier, rank, kind), or None when it is not a place. [source] is "osm" (tags) or "overture" (category)."""
     if GATE_NAME.search(name):
         return None
     if source == "osm":
-        if tags_or_category.get("barrier") in OSM_GATES:
+        if tags_or_category.get("barrier") in OSM_GATES or _is_closed(tags_or_category):
             return None
         found = _classify_osm(tags_or_category, name)
     else:
         found = _classify_overture(tags_or_category, name)
-    if MOTORCYCLE_WORKSHOP_NAME.search(name) and not NOT_MOTORCYCLE_WORKSHOP_NAME.search(name):
-        return REPAIR
-    if BICYCLE_SHOP_NAME.search(name) and not NOT_BICYCLE_SHOP_NAME.search(name):
-        return BIKE
-    if found != BIKE and TYRE_REPAIR_NAME.search(name):
-        return REPAIR
+    workshop = _workshop_by_name(name)
+    if workshop:
+        return workshop
     if found == OTHER and MINIMARKET_NAME.search(name):
         return SHOP
     return found
 
 
 def make_place(source, tags_or_category, name, lon, lat, confidence=None):
-    name = clean_name(name)
-    found = classify(source, tags_or_category, name) if name else None
+    shown = clean_name(name)
+    # The whole name: the part that is cut off can say what the place is.
+    found = classify(source, tags_or_category, _readable(name)) if shown else None
     if found is None:
         return None
     tier, rank, kind = found
-    return Place(name, kind, tier, rank, lon, lat, confidence)
+    return Place(shown, kind, tier, rank, lon, lat, confidence)
 
 
 def distance_m(a, b):

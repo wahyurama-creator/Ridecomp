@@ -45,6 +45,7 @@ DEFAULT_OUT = Path.home() / "RideComp-places"
 OSM_URL = "https://download.geofabrik.de/asia/indonesia-latest.osm.pbf"
 OVERTURE_RELEASE = "2026-12-16.0"
 OVERTURE_URL = "s3://overturemaps-us-west-2/release/{release}/theme=places/type=place/*"
+DUCKDB_EXTENSION_URL = "https://extensions.duckdb.org/{version}/{platform}/{name}.duckdb_extension.gz"
 OVERTURE_REGION = "us-west-2"
 RELEASE_URL = "https://github.com/{repo}/releases/download/{tag}/{file}"
 REPO = "wahyurama-creator/Ridecomp"
@@ -87,8 +88,31 @@ def connect(database, raw):
     connection = duckdb.connect(str(database))
     connection.execute(f"SET memory_limit = '{MEMORY_LIMIT}'")
     connection.execute("SET preserve_insertion_order = false")
+    connection.execute("SET autoinstall_known_extensions = false")  # see load_extension
     connection.execute(f"SET temp_directory = '{raw / 'tmp'}'")
     return connection
+
+
+def extension_url(name, version, platform):
+    return DUCKDB_EXTENSION_URL.format(name=name, version=version, platform=platform)
+
+
+def load_extension(connection, name, raw):
+    """Loads a DuckDB extension that was fetched over HTTPS; `INSTALL name` would use plain HTTP.
+
+    DuckDB refuses a file without a valid signature, because `allow_unsigned_extensions` stays off.
+    """
+    version = connection.execute("SELECT version()").fetchone()[0]
+    platform = connection.execute("PRAGMA platform").fetchone()[0]
+    target = raw / f"duckdb-{version}-{platform}" / f"{name}.duckdb_extension"
+    if not target.exists():
+        target.parent.mkdir(exist_ok=True)
+        url = extension_url(name, version, platform)
+        packed = subprocess.run(["curl", "-fsSL", "--proto", "=https", url], check=True, capture_output=True).stdout
+        partial = target.with_suffix(".part")
+        partial.write_bytes(gzip.decompress(packed))
+        partial.replace(target)
+    connection.execute(f"LOAD '{target}'")
 
 
 def download_osm(raw):
@@ -174,7 +198,7 @@ def extract_osm(raw):
     partial = database.with_suffix(".part")
     partial.unlink(missing_ok=True)
     connection = connect(partial, raw)
-    connection.execute("INSTALL spatial; LOAD spatial")
+    load_extension(connection, "spatial", raw)
     extract_points(connection, f"ST_ReadOSM('{source}')")
     connection.close()
     partial.replace(database)
@@ -189,7 +213,8 @@ def extract_overture(raw, release, province):
     partial = target.with_suffix(".part")
     west, south, east, north = province["bbox"]
     connection = connect(":memory:", raw)
-    connection.execute(f"INSTALL httpfs; LOAD httpfs; SET s3_region = '{OVERTURE_REGION}'")
+    load_extension(connection, "httpfs", raw)
+    connection.execute(f"SET s3_region = '{OVERTURE_REGION}'")
     connection.execute(
         f"""
         COPY (
