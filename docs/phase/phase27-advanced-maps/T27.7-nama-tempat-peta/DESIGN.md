@@ -45,10 +45,13 @@ OpenStreetMap dari Geofabrik, Overture rilis 2026-12-16.0, batas keyakinan 0,8, 
 | Tempat terbanyak dalam satu kotak zoom 14 | 2.857 | 241 |
 
 ## Data
-- Tempat Overture di bawah keyakinan 0,8, tanpa nama, atau tutup dibuang. Gerbang dan portal juga dibuang.
+- Tempat Overture di bawah keyakinan 0,8 (bengkel: lihat di bawah), tanpa nama, atau tutup dibuang. Gerbang dan portal juga dibuang.
 - Kalau tempat yang sama ada di kedua sumber, yang dari OpenStreetMap dipakai. Pencocokan di uji awal terlalu longgar
   ("rawamangun" dianggap sama dengan "SCT Rawamangun Jakarta Timur") dan harus diperketat.
-- Bengkel sepeda hampir tidak muncul di uji awal. Pemetaan kategorinya harus dicek.
+- **Bengkel paling penting (pemilik, 2026-12-26).** Urutan saat nama bertabrakan: bengkel dan toko sepeda, lalu tambal ban dan bengkel motor,
+  lalu tempat penting lain. Bengkel mobil masuk lapis penting dengan urutan terakhir.
+- Batas keyakinan khusus bengkel sepeda, bengkel motor, dan tambal ban: 0,65. Di Jakarta bengkel dan toko sepeda naik dari 141 menjadi 228,
+  dan contoh nama yang dibaca mutunya mirip. Di uji awal bengkel hampir kosong karena kategorinya belum dipetakan.
 - Setiap file memuat tiga lapis terpisah: penting, umum, dan lainnya. App hanya membaca lapis yang dipakai.
 - Lisensi: ODbL (OpenStreetMap), CDLA-Permissive-2.0, Apache-2.0, dan CC0 (Overture). Sumber dicantumkan di peta dan halaman Lisensi.
 
@@ -63,7 +66,8 @@ OpenStreetMap dari Geofabrik, Overture rilis 2026-12-16.0, batas keyakinan 0,8, 
 | RAM HP (patokan awal) | Sampai 3 GB | 4–6 GB | Di atas 6 GB |
 | Kota, kecamatan, desa | Ya | Ya | Ya |
 | Nama jalan | Jalan besar | Semua | Semua |
-| Minimarket, tempat ibadah, SPBU, rumah sakit, bengkel sepeda | Ya | Ya | Ya |
+| **Bengkel sepeda, tambal ban, bengkel motor** | Ya | Ya | Ya |
+| Minimarket, tempat ibadah, SPBU, rumah sakit, bengkel mobil | Ya | Ya | Ya |
 | Warung, kafe, sekolah, hotel, bank, ATM, taman | Tidak | Ya | Ya |
 | Toko lain, kantor, jasa | Tidak | Tidak | Ya |
 

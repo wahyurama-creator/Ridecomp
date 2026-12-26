@@ -6,7 +6,7 @@
 - **Branch kerja:** `development`. `main` khusus rilis stabil, sekarang di 0.12.0 (D-200, lihat `CLAUDE.md` §"Strategi branch").
 - **Rilis terakhir:** 0.12.0 (beta), 2026-12-25, skema DB v18 · [GitHub Releases](https://github.com/wahyurama-creator/Ridecomp/releases) · [Release notes](releases/RELEASE-NOTES-0.12.0.md).
 - **Task terakhir:** T10.19 persiapan rilis 0.12.0, diterima pemilik 2026-12-25 ([Report](phase/phase10-beta-release/T10.19-persiapan-rilis/REPORT.md)). Tidak ada bug berstatus open di `BUGS.md` mana pun.
-- **Task berjalan:** T27.7 nama daerah dan tempat di peta, rancangan menunggu persetujuan pemilik ([Rancangan](phase/phase27-advanced-maps/T27.7-nama-tempat-peta/DESIGN.md)).
+- **Task berjalan:** T27.7 nama daerah dan tempat di peta, rancangan disetujui, rencana menunggu persetujuan pemilik ([Rencana](phase/phase27-advanced-maps/T27.7-nama-tempat-peta/PLAN.md)).
 - **Task berikutnya:** menunggu pilihan pemilik (Fase 6, 25, atau 30; atau update dependency di bawah).
 - **Setelah rilis:** update Kotlin 2.5, Compose, MapLibre, OkHttp 5, ktlint 15 (D-270).
 - **Perlu HP fisik:** T28.2 uji baterai ride panjang, ride sungguhan di rute buatan sendiri, sensor BLE sungguhan.
