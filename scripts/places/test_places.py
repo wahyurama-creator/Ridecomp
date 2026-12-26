@@ -3,14 +3,19 @@
 import importlib.util
 import math
 import sys
+import tempfile
 import unittest
+import zlib
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from places import (  # noqa: E402
     Place,
+    _bytes_field,
+    _number_field,
     classify,
     clean_name,
     encode_tile,
@@ -433,6 +438,72 @@ class DownloadTest(unittest.TestCase):
             "https://extensions.duckdb.org/v1.4.5/osx_arm64/spatial.duckdb_extension.gz",
             load_build_places().extension_url("spatial", "v1.4.5", "osx_arm64"),
         )
+
+
+class BuildTest(unittest.TestCase):
+    def setUp(self):
+        self.build = load_build_places()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.raw = Path(folder.name)
+
+    def write_osm(self, timestamp, compress=True):
+        """The first block of an OpenStreetMap extract, as in the OSM PBF format."""
+        header = _bytes_field(4, b"OsmSchema-V0.6") + (_number_field(32, timestamp) if timestamp else b"")
+        packed = _number_field(2, len(header)) + _bytes_field(3, zlib.compress(header))
+        blob = packed if compress else _bytes_field(1, header)
+        block = _bytes_field(1, b"OSMHeader") + _number_field(3, len(blob))
+        target = self.raw / "indonesia-latest.osm.pbf"
+        target.write_bytes(len(block).to_bytes(4, "big") + block + blob + b"the rest")
+        return target
+
+    def test_a_province_without_places_is_an_error(self):
+        target = self.raw / "places-x.pmtiles"
+        with self.assertRaisesRegex(SystemExit, "places-x.*no places"):
+            self.build.write_pmtiles(target, "places-x", [106, -7, 107, -6], [])
+        self.assertFalse(target.exists())
+
+    def test_only_needs_a_province(self):
+        run = mock.Mock()
+        with mock.patch.object(self.build, "build", run), mock.patch("sys.stderr"):
+            for arguments, is_valid in ((["--only"], False), (["--only", "papua"], True), ([], True)):
+                run.reset_mock()
+                with mock.patch.object(sys, "argv", ["build-places", "build", *arguments]):
+                    if is_valid:
+                        self.build.main()
+                    else:
+                        self.assertRaises(SystemExit, self.build.main)
+                self.assertEqual(is_valid, run.called, arguments)
+
+    def test_the_snapshot_date_is_read_from_the_file(self):
+        for compress in (True, False):
+            self.assertEqual("2026-12-25T20:21:02Z", self.build.osm_snapshot(self.write_osm(1798230062, compress)))
+        with self.assertRaisesRegex(SystemExit, "snapshot date"):
+            self.build.osm_snapshot(self.write_osm(None))
+
+    def test_a_database_of_another_snapshot_is_not_used(self):
+        read = []
+
+        def connect(path, _):
+            path.write_text("database")
+            return mock.Mock()
+
+        with mock.patch.multiple(
+            self.build,
+            connect=connect,
+            load_extension=mock.Mock(),
+            extract_points=lambda *_: read.append(1),
+        ):
+            self.write_osm(1798230062)
+            (self.raw / "osm.duckdb").write_text("of an unknown snapshot")
+            first, snapshot = self.build.extract_osm(self.raw)
+            self.assertEqual(("2026-12-25T20:21:02Z", 1), (snapshot, len(read)))
+            self.assertEqual((first, snapshot), self.build.extract_osm(self.raw))
+            self.assertEqual(1, len(read))
+            self.write_osm(1798230062 + 86_400)
+            second, snapshot = self.build.extract_osm(self.raw)
+        self.assertEqual(("2026-12-26T20:21:02Z", 2), (snapshot, len(read)))
+        self.assertNotEqual(first, second)
 
 
 @unittest.skipUnless(importlib.util.find_spec("duckdb"), "needs DuckDB (see README.md)")

@@ -22,7 +22,9 @@ import sqlite3
 import subprocess
 import sys
 import time
+import zlib
 from collections import Counter, defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 
 from places import (
@@ -50,6 +52,12 @@ DUCKDB_EXTENSION_URL = "https://extensions.duckdb.org/{version}/{platform}/{name
 OVERTURE_REGION = "us-west-2"
 RELEASE_URL = "https://github.com/{repo}/releases/download/{tag}/{file}"
 REPO = "wahyurama-creator/Ridecomp"
+
+# Field numbers of the OSM PBF format (https://wiki.openstreetmap.org/wiki/PBF_Format).
+PBF_BLOB_SIZE = 3
+PBF_BLOB_RAW = 1
+PBF_BLOB_ZLIB = 3
+PBF_SNAPSHOT = 32  # osmosis_replication_timestamp, seconds
 
 FILE_PREFIX = "places-"
 INDEX_SCHEMA = 1
@@ -117,7 +125,7 @@ def load_extension(connection, name, raw):
 
 
 def download_osm(raw):
-    """The Geofabrik extract, checked against its MD5. A file that is already there is used again."""
+    """The Geofabrik extract, checked against its MD5. A file that is already there is used again, see osm_snapshot."""
     target = raw / Path(OSM_URL).name
     if target.exists():
         return target
@@ -130,6 +138,40 @@ def download_osm(raw):
         fail("the OpenStreetMap download does not match its MD5; run the command again")
     partial.replace(target)
     return target
+
+
+def _varint(data, at):
+    value = shift = 0
+    while True:
+        value |= (data[at] & 127) << shift
+        shift += 7
+        at += 1
+        if data[at - 1] < 128:
+            return value, at
+
+
+def _pbf_fields(data):
+    """{field number: value} of a protobuf message with only numbers and bytes; the last value of a field wins."""
+    fields, at = {}, 0
+    while at < len(data):
+        key, at = _varint(data, at)
+        value, at = _varint(data, at)
+        if key & 7 == 2:
+            value, at = data[at : at + value], at + value
+        fields[key >> 3] = value
+    return fields
+
+
+def osm_snapshot(source):
+    """The date of the OpenStreetMap data in [source], from the header of the file, e.g. 2026-12-25T20:21:02Z."""
+    with source.open("rb") as file:
+        block = _pbf_fields(file.read(int.from_bytes(file.read(4), "big")))
+        blob = _pbf_fields(file.read(block[PBF_BLOB_SIZE]))
+    header = blob[PBF_BLOB_RAW] if PBF_BLOB_RAW in blob else zlib.decompress(blob[PBF_BLOB_ZLIB])
+    seconds = _pbf_fields(header).get(PBF_SNAPSHOT)
+    if seconds is None:
+        fail(f"{source} has no snapshot date; delete it and run the command again")
+    return datetime.fromtimestamp(seconds, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def extract_points(connection, elements):
@@ -190,11 +232,13 @@ def extract_points(connection, elements):
 
 
 def extract_osm(raw):
-    """Named places of all Indonesia in raw/osm.duckdb."""
+    """Named places of all Indonesia, as (raw/osm-<snapshot>.duckdb, snapshot). Another snapshot gets another file."""
     source = download_osm(raw)
-    database = raw / "osm.duckdb"
+    snapshot = osm_snapshot(source)
+    print(f"== OpenStreetMap of {snapshot} ({source}; delete it to download the latest)")
+    database = raw / f"osm-{snapshot.replace(':', '')}.duckdb"
     if database.exists():
-        return database
+        return database, snapshot
     print("== reading OpenStreetMap (a few minutes)")
     partial = database.with_suffix(".part")
     partial.unlink(missing_ok=True)
@@ -203,7 +247,7 @@ def extract_osm(raw):
     extract_points(connection, f"ST_ReadOSM('{source}')")
     connection.close()
     partial.replace(database)
-    return database
+    return database, snapshot
 
 
 def extract_overture(raw, release, province):
@@ -252,6 +296,8 @@ def read_places(raw, osm, overture, bbox):
 
 def write_pmtiles(target, name, bbox, places):
     """Returns the number of places in the fullest tile."""
+    if not places:
+        fail(f"{name}: no places found in {bbox}; check the province's box and the files in raw")
     tiles = defaultdict(list)
     for place in places:
         tiles[tile_of(place)].append(place)
@@ -304,7 +350,7 @@ def build(args):
     raw.mkdir(parents=True, exist_ok=True)
     manifest_path = out / "manifest.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"files": {}}
-    osm_database = extract_osm(raw)
+    osm_database, osm_date = extract_osm(raw)
     for province in load_provinces(args.only):
         started = time.monotonic()
         print(f"== {province['name']}, Overture {args.overture}")
@@ -323,6 +369,7 @@ def build(args):
             "file": target.name,
             "sizeBytes": size,
             "sha256": digest(target, "sha256"),
+            "openStreetMap": osm_date,
             "overture": args.overture,
         }
         manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
@@ -387,7 +434,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     build_parser = commands.add_parser("build")
-    build_parser.add_argument("--only", nargs="*", help="province ids (default: all)")
+    build_parser.add_argument("--only", nargs="+", help="province ids (default: all)")
     build_parser.add_argument("--overture", default=OVERTURE_RELEASE, help="Overture release (default: %(default)s)")
     build_parser.add_argument("--out", default=str(DEFAULT_OUT))
     build_parser.set_defaults(run=build)
