@@ -162,6 +162,7 @@ private fun PreparedRouteMap(
     val currentOnUserMoved by rememberUpdatedState(onUserMoved)
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
+    val lastFit = remember { LastFit() }
     val mapView = remember {
         MapView(context, prepared.options).apply {
             onCreate(null)
@@ -191,13 +192,15 @@ private fun PreparedRouteMap(
         ghostIcon(context, colors.bg)?.let { builder.withImage(MapImageIds.GHOST, it) }
         loaded.setStyle(builder) { style = it }
     }
+    WatchMapMotion(mapView, map, style, labels?.level)
     LaunchedEffect(style, route, gaps) {
         val ready = style ?: return@LaunchedEffect
         val parts = route.splitAtGaps(gaps)
         ready.geoJson(MapSourceIds.ROUTE)?.setGeoJson(parts.withFix.toLines())
         ready.geoJson(MapSourceIds.ROUTE_GAPS)?.setGeoJson(parts.guessed.toLines())
         // Bounds need the view's size: in a lazy list the style can load before the first layout (T11.2).
-        if (!isFollowing) map?.let { loaded -> mapView.afterLayout { loaded.fitTo(route) } }
+        val isNew = lastFit.isNew(route to gaps)
+        if (isNew && !isFollowing) map?.let { loaded -> mapView.afterLayout { loaded.fitTo(route) } }
     }
     LaunchedEffect(style, ridden) { style?.geoJson(MapSourceIds.RIDDEN)?.setGeoJson(ridden.toLine()) }
     LaunchedEffect(style, marker) { style?.geoJson(MapSourceIds.MARKER)?.setGeoJson(marker.toPointCollection()) }

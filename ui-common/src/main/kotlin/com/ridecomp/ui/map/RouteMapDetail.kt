@@ -164,6 +164,7 @@ private fun PreparedDetailMap(
     val io = LocalMapIoContext.current
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
+    val lastFit = remember { LastFit() }
     var isTilted by rememberSaveable { mutableStateOf(false) }
     // Landscape is short: the buttons sit in a row along the bottom instead of a column at the right.
     val isCompact = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -197,6 +198,7 @@ private fun PreparedDetailMap(
         style = null
         loaded.setStyle(mapStyle(styleJson, labels, colors.map, density, io)) { style = it }
     }
+    WatchMapMotion(mapView, map, style, labels?.level)
     LaunchedEffect(style, lines.heat) {
         val ready = style ?: return@LaunchedEffect
         val features = withContext(io) { lines.heat.toFeatures() }
@@ -207,15 +209,15 @@ private fun PreparedDetailMap(
         val ready = style ?: return@LaunchedEffect
         ready.showRoute(route, stops, colors)
         ready.geoJson(MapSourceIds.ENDPOINTS)?.setGeoJson(route.endpoints())
-        map?.let { loaded ->
-            mapView.afterLayout { loaded.fitTo(lines.focus, tiltDeg(isTilted), insets, animate = false) }
+        if (lastFit.isNew(lines.focus to isCompact)) {
+            map?.let { loaded ->
+                mapView.afterLayout { loaded.fitTo(lines.focus, tiltDeg(isTilted), insets, animate = false) }
+            }
         }
     }
-    LaunchedEffect(style, isTilted) {
-        val ready = style ?: return@LaunchedEffect
-        ready.showBuildings3d(isTilted)
-        map?.animateCamera(CameraUpdateFactory.tiltTo(tiltDeg(isTilted)))
-    }
+    LaunchedEffect(style, isTilted) { style?.showBuildings3d(isTilted) }
+    // Not with every style: a tilt made with two fingers stays when only the names change.
+    LaunchedEffect(map, isTilted) { map?.animateCamera(CameraUpdateFactory.tiltTo(tiltDeg(isTilted))) }
     Box(modifier = modifier.semantics { contentDescription = description }) {
         AndroidView(factory = { mapView }, modifier = Modifier.matchParentSize())
         if (stops != null) SpeedLegend(colors, Modifier.align(Alignment.TopStart).padding(RideCompDimens.spacingSm))

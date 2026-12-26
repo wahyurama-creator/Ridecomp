@@ -197,6 +197,7 @@ private fun PreparedPlannerMap(
         style = null
         loaded.setStyle(pins.addTo(mapStyle(styleJson, labels, colors.map, density, io))) { style = it }
     }
+    WatchMapMotion(mapView, map, style, labels?.level)
     LaunchedEffect(map, camera) {
         val loaded = map ?: return@LaunchedEffect
         savedRequest = camera.request

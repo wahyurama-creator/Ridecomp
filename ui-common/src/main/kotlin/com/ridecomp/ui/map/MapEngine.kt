@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Density
@@ -48,19 +49,26 @@ internal object MapEngine {
 /** What a map needs before it is created: the MapView options and what to name on it (null: no text). */
 internal class PreparedMap(val options: MapLibreMapOptions, val labels: MapLabelSources?)
 
+/** The names of a map once they are read; [sources] is null for a map without text. */
+private class ReadLabels(val sources: MapLabelSources?)
+
 /**
  * Null until MapLibre and the names are ready. The names are read once per opened map (T27.7), before its first
- * style: no map without names flashes up, and the level stays while the map is open.
+ * style: no map without names flashes up. They are read again only when the app provides another reader; the MapView
+ * stays, and so does the old style until the new names are there.
  */
 @Composable
 internal fun rememberPreparedMap(): PreparedMap? {
     val context = LocalContext.current
     val io = LocalMapIoContext.current
     val readLabels = LocalMapLabels.current
-    val prepared by produceState<PreparedMap?>(null, context, io) {
-        value = PreparedMap(MapEngine.prepareView(context, io), readLabelsOrNull(readLabels))
+    val options by produceState<MapLibreMapOptions?>(null, context, io) {
+        value = MapEngine.prepareView(context, io)
     }
-    return prepared
+    val labels by produceState<ReadLabels?>(null, readLabels) { value = ReadLabels(readLabelsOrNull(readLabels)) }
+    return remember(options, labels) {
+        options?.let { view -> labels?.let { PreparedMap(view, it.sources) } }
+    }
 }
 
 /**
