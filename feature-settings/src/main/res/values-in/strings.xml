@@ -426,6 +426,8 @@
     <string name="province_map_stored">Peta tersimpan</string>
     <string name="province_climbs_stored">Data tanjakan tersimpan</string>
     <string name="province_update">%1$s · ada data lebih baru</string>
+    <string name="province_places_missing">Nama tempat belum diunduh (%1$s)</string>
+    <string name="province_places_stopped">Nama tempat: %1$s</string>
     <string name="province_delete_label">Hapus %1$s</string>
     <string name="province_delete_title">Hapus data %1$s?</string>
     <string name="province_delete_message">Peta dan data tanjakan provinsi ini dihapus dari HP. Ride, rute, dan riwayat tetap ada.</string>

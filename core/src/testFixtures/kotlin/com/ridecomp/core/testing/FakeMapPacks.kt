@@ -2,6 +2,7 @@ package com.ridecomp.core.testing
 
 import com.ridecomp.core.engine.map.MapFileTransfer
 import com.ridecomp.core.engine.map.MapPackFile
+import com.ridecomp.core.engine.map.MapPackKind
 import com.ridecomp.core.engine.map.MapRegionIndex
 import com.ridecomp.core.engine.map.TrailPoint
 import com.ridecomp.core.repository.MapPackStateRepository
@@ -51,13 +52,14 @@ public class FakeMapPackStateRepository : MapPackStateRepository {
 }
 
 /**
- * Downloads [MapPackFile]s into [maps] or [elevation] (named by [MapPackFile.mapName]) in two progress steps;
+ * Downloads [MapPackFile]s into [maps], [elevation] or [places] (named by [MapPackFile.mapName]) in two progress steps;
  * [gate] holds a download half-way so a test can pause it, [stopGate] holds a cancelled one until its blocked
  * read returns, [failure] makes it fail.
  */
 public class FakeMapPackDownloader(
     private val maps: FakeOfflineMapRepository,
     private val elevation: FakeElevationPackRepository = FakeElevationPackRepository(),
+    private val places: FakePlacePackRepository = FakePlacePackRepository(),
 ) : MapPackDownloader {
     public val partial: MutableMap<String, Long> = mutableMapOf()
     public var gate: CompletableDeferred<Unit>? = null
@@ -78,7 +80,11 @@ public class FakeMapPackDownloader(
             return@flow
         }
         partial.remove(file.name)
-        if (file.isElevation) elevation.add(file.mapName, file.sizeBytes) else maps.add(file.mapName, file.sizeBytes)
+        when (file.kind) {
+            MapPackKind.MAP -> maps.add(file.mapName, file.sizeBytes)
+            MapPackKind.CLIMBS -> elevation.add(file.mapName, file.sizeBytes)
+            MapPackKind.PLACES -> places.add(file.mapName, file.sizeBytes)
+        }
         emit(MapFileTransfer.Progress(file.sizeBytes))
         emit(MapFileTransfer.Done)
     }

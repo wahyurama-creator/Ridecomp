@@ -19,6 +19,7 @@ import com.ridecomp.core.testing.FakeMapPackStateRepository
 import com.ridecomp.core.testing.FakeMapRegionIndexSource
 import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeOfflineMapRepository
+import com.ridecomp.core.testing.FakePlacePackRepository
 import com.ridecomp.core.testing.FakePressureSource
 import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeRidePositionRepository
@@ -37,6 +38,7 @@ import com.ridecomp.core.usecase.ObserveElevationRegionsUseCase
 import com.ridecomp.core.usecase.ObserveMapMobileDataUseCase
 import com.ridecomp.core.usecase.ObserveMapRegionsUseCase
 import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
+import com.ridecomp.core.usecase.ObservePlaceRegionsUseCase
 import com.ridecomp.core.usecase.ObserveProvincesUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.SaveRideSettingsUseCase
@@ -82,7 +84,7 @@ class OfflineMapsViewModelTest {
     private fun viewModel() = OfflineMapsViewModel(
         OfflineMapsUseCases(
             ObserveOfflineMapsUseCase(repository),
-            ImportOfflineMapUseCase(repository, elevation, settings),
+            ImportOfflineMapUseCase(repository, elevation, places, settings),
             DeleteOfflineMapUseCase(repository),
             GetFreeStorageUseCase(repository),
             ObserveRideSettingsUseCase(settings),
@@ -99,8 +101,10 @@ class OfflineMapsViewModelTest {
     private val index = FakeMapRegionIndexSource(MapRegionIndex(1, VERSION, listOf(DIY)))
     private val rides = FakeRideController()
     private val elevation = FakeElevationPackRepository()
+    private val places = FakePlacePackRepository()
+    private val placeIndex = FakeMapRegionIndexSource()
     private val climbIndex = FakeMapRegionIndexSource(MapRegionIndex(1, CLIMB_VERSION, listOf(BALI_CLIMBS, DIY_CLIMBS)))
-    private val downloader = FakeMapPackDownloader(repository, elevation)
+    private val downloader = FakeMapPackDownloader(repository, elevation, places)
 
     private fun regionUseCases(): OfflineMapRegionUseCases {
         val downloads = MapPackDownloads(
@@ -108,7 +112,7 @@ class OfflineMapsViewModelTest {
             packState,
             FakeNetworkStatusSource(),
             rides,
-            MapLimitCheck(repository, elevation, settings),
+            MapLimitCheck(repository, elevation, places, settings),
             CoroutineScope(Dispatchers.Unconfined),
         )
         return OfflineMapRegionUseCases(
@@ -123,9 +127,18 @@ class OfflineMapsViewModelTest {
                         downloads,
                     ),
                 ),
+                ObservePlaceRegionsUseCase(
+                    ObserveMapRegionsUseCase(
+                        LoadMapRegionIndexUseCase(placeIndex),
+                        places,
+                        packState,
+                        positions,
+                        downloads,
+                    ),
+                ),
             ),
             downloads,
-            DeleteMapRegionUseCase(repository, elevation, packState),
+            DeleteMapRegionUseCase(repository, elevation, places, packState),
             ObserveMapMobileDataUseCase(packState),
             SetMapMobileDataUseCase(packState),
             HasBarometerUseCase(FakePressureSource()),
@@ -157,6 +170,31 @@ class OfflineMapsViewModelTest {
 
         viewModel.onEvent(ProvinceEvent.MobileData(true))
         assertTrue(viewModel.uiState.value.isMobileDataAllowed)
+    }
+
+    @Test
+    fun `a map from before gets only its place names, deleting takes all three`() = runTest {
+        placeIndex.index = MapRegionIndex(1, PLACES_VERSION, listOf(DIY_PLACES))
+        repository.add(DIY.id, DIY.sizeBytes)
+        elevation.add(DIY_CLIMBS.id, DIY_CLIMBS.sizeBytes)
+        packState.installed.value = mapOf(DIY.id to VERSION, DIY_CLIMBS.id to CLIMB_VERSION)
+        val viewModel = viewModel()
+        fun province() = viewModel.uiState.value.provinces.top.single()
+        assertTrue(province().lacksPlaces)
+
+        viewModel.onEvent(ProvinceEvent.Download(province()))
+        assertNull(viewModel.uiState.value.provinces.choice)
+        assertEquals(PLACES_VERSION, packState.installed.value[DIY_PLACES.id])
+        assertEquals(
+            DIY.sizeBytes + DIY_CLIMBS.sizeBytes + DIY_PLACES.sizeBytes,
+            viewModel.uiState.value.usedBytes,
+        )
+
+        viewModel.onEvent(ProvinceEvent.AskDelete(province()))
+        viewModel.onEvent(ProvinceEvent.ConfirmDelete)
+        assertTrue(packState.installed.value.isEmpty())
+        assertTrue(places.packs.value.isEmpty() && elevation.packs.value.isEmpty())
+        assertTrue(viewModel.uiState.value.maps.isEmpty())
     }
 
     @Test
@@ -260,6 +298,7 @@ class OfflineMapsViewModelTest {
     private companion object {
         const val CACHE_BYTES = 42_000_000L
         const val VERSION = "maps-2026-11"
+        const val PLACES_VERSION = "places-2026-12"
         const val CLIMB_VERSION = "elevation-2026-12"
         val BALI_CLIMBS = climbs("bali", "Bali", MapBounds(114.4, -9.1, 115.8, -7.4), "Kota Denpasar")
         val DIY_CLIMBS = climbs("di-yogyakarta", "DI Yogyakarta", MapBounds(109.9, -8.42, 110.84, -7.54), "Jogja")
@@ -275,6 +314,19 @@ class OfflineMapsViewModelTest {
                 listOf(place),
             )
         }
+        val DIY_PLACES = MapRegion(
+            "places-di-yogyakarta",
+            "DI Yogyakarta",
+            MapBounds(109.9, -8.42, 110.84, -7.54),
+            listOf(
+                MapPackFile(
+                    "places-di-yogyakarta.pmtiles",
+                    MapPackConfig.ALLOWED_URL_PREFIX + "$PLACES_VERSION/places-di-yogyakarta.pmtiles",
+                    900_000L,
+                    "a".repeat(MapPackConfig.SHA256_HEX_LENGTH),
+                ),
+            ),
+        )
         val DIY = MapRegion(
             "di-yogyakarta",
             "DI Yogyakarta",

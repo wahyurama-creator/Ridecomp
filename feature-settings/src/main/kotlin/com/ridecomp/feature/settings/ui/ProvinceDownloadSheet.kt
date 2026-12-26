@@ -127,7 +127,7 @@ private fun ChoiceCard(what: ProvinceDownload, sizeBytes: Long, isSelected: Bool
     }
 }
 
-private fun Province.sizeOf(what: ProvinceDownload): Long = partsFor(what).sumOf { it.region.sizeBytes }
+internal fun Province.sizeOf(what: ProvinceDownload): Long = partsFor(what).sumOf { it.region.sizeBytes }
 
 @StringRes
 private fun ProvinceDownload.titleRes(): Int = when (this) {
@@ -155,7 +155,7 @@ private fun ProvinceDownloadPreview() {
     RideCompPreview {
         Column {
             ProvinceDownloadContent(
-                Province("bali", "Bali", emptyList(), true, part("bali", 16_000_000), part("climbs", 1_000_000)),
+                Province("bali", "Bali", emptyList(), true, part("bali", 16_000_000), part("climbs", 1_000_000), null),
                 onDownload = {},
             )
         }

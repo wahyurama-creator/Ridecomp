@@ -15,6 +15,7 @@ import com.ridecomp.core.testing.FakeMapPackStateRepository
 import com.ridecomp.core.testing.FakeMapRegionIndexSource
 import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeOfflineMapRepository
+import com.ridecomp.core.testing.FakePlacePackRepository
 import com.ridecomp.core.testing.FakePressureSource
 import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeRidePositionRepository
@@ -57,7 +58,7 @@ internal fun observeClimbData(
         state,
         FakeNetworkStatusSource(),
         FakeRideController(),
-        MapLimitCheck(maps, elevation, FakeSettingsRepository()),
+        MapLimitCheck(maps, elevation, FakePlacePackRepository(), FakeSettingsRepository()),
         CoroutineScope(dispatcher),
     )
     return ObserveClimbDataUseCase(

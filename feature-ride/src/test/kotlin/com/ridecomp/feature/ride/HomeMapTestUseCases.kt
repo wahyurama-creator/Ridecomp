@@ -7,6 +7,7 @@ import com.ridecomp.core.testing.FakeMapPackStateRepository
 import com.ridecomp.core.testing.FakeMapRegionIndexSource
 import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeOfflineMapRepository
+import com.ridecomp.core.testing.FakePlacePackRepository
 import com.ridecomp.core.testing.FakeRidePositionRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.usecase.DismissMapRegionOfferUseCase
@@ -28,7 +29,7 @@ internal fun emptyHomeMapUseCases(controller: RideController): HomeMapUseCases {
         state,
         FakeNetworkStatusSource(),
         controller,
-        MapLimitCheck(maps, FakeElevationPackRepository(), FakeSettingsRepository()),
+        MapLimitCheck(maps, FakeElevationPackRepository(), FakePlacePackRepository(), FakeSettingsRepository()),
         CoroutineScope(Dispatchers.Unconfined),
     )
     val regions = ObserveMapRegionsUseCase(

@@ -32,9 +32,9 @@ import androidx.compose.ui.semantics.Role
 import com.ridecomp.core.engine.map.MapDownload
 import com.ridecomp.core.engine.map.MapPackError
 import com.ridecomp.core.engine.map.MapRegionMatch
-import com.ridecomp.core.engine.map.MapRegionState
-import com.ridecomp.core.engine.map.MapRegionStatus
 import com.ridecomp.core.engine.map.Province
+import com.ridecomp.core.engine.map.ProvinceDownload
+import com.ridecomp.core.engine.map.isStored
 import com.ridecomp.feature.settings.R
 import com.ridecomp.feature.settings.viewmodel.OfflineMapsUiEvent
 import com.ridecomp.feature.settings.viewmodel.OfflineMapsUiState
@@ -57,8 +57,8 @@ import com.ridecomp.ui.theme.RideCompTheme
 private const val HALF_TURN = 180f
 
 /**
- * Map and climb data per province (T27.4, D-258): search by province or city, the rider's province and stored
- * ones, the others behind a row; Wi‑Fi only unless mobile data is allowed.
+ * Map, climb data and place names per province (T27.4, D-258, T27.7): search by province or city, the rider's
+ * province and stored ones, the others behind a row; Wi‑Fi only unless mobile data is allowed.
  */
 @Composable
 internal fun ProvinceSection(state: OfflineMapsUiState, onEvent: (OfflineMapsUiEvent) -> Unit) {
@@ -180,7 +180,7 @@ private fun ProvinceRow(
 @Composable
 private fun ProvinceFooter(province: Province, canDownload: Boolean, onEvent: (OfflineMapsUiEvent) -> Unit) {
     val download = province.download
-    val missing = province.missing.singleOrNull()?.takeIf { province.stored.isNotEmpty() }
+    val missing = province.missing.takeUnless { it.isEmpty() || province.isEmpty }
     if (download is MapDownload.Running) {
         LinearProgressIndicator(
             progress = { download.downloadedBytes.toFloat() / download.totalBytes },
@@ -189,9 +189,9 @@ private fun ProvinceFooter(province: Province, canDownload: Boolean, onEvent: (O
             trackColor = RideCompTheme.colors.divider,
         )
     } else if (missing != null && canDownload) {
-        val label = if (missing.region.isElevation) R.string.province_add_climbs else R.string.province_add_map
+        val label = if (province.map.isStored) R.string.province_add_climbs else R.string.province_add_map
         LinkText(
-            text = stringResource(label, fileSize(missing.region.sizeBytes)),
+            text = stringResource(label, fileSize(missing.sumOf { it.region.sizeBytes })),
             onClick = { onEvent(ProvinceEvent.AddMissing(province)) },
             modifier = Modifier.padding(top = RideCompDimens.spacingXs),
             contentAlignment = Alignment.TopStart,
@@ -215,7 +215,7 @@ private fun ProvinceActions(province: Province, canDownload: Boolean, onEvent: (
         return
     }
     Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs)) {
-        if (province.stored.isEmpty() || province.unfinished.isNotEmpty()) {
+        if (province.isEmpty || province.unfinished.isNotEmpty()) {
             IconSquareButton(
                 iconRes = UiR.drawable.ic_download,
                 contentDescription = stringResource(R.string.maps_regions_download, province.name),
@@ -238,8 +238,9 @@ private fun ProvinceActions(province: Province, canDownload: Boolean, onEvent: (
 @Composable
 private fun provinceDetail(province: Province): String {
     val download = province.download
+    val hasOnlyPlacesLeft = province.lacksPlaces && province.unfinished.size == 1
     val unfinishedSize = fileSize(province.unfinished.sumOf { it.region.sizeBytes })
-    return when (download) {
+    val detail = when (download) {
         is MapDownload.Running -> stringResource(
             R.string.maps_regions_downloading,
             fileSize(download.downloadedBytes),
@@ -247,11 +248,17 @@ private fun provinceDetail(province: Province): String {
         )
         is MapDownload.Paused -> stringResource(R.string.maps_regions_paused, unfinishedSize)
         is MapDownload.Failed -> stringResource(download.error.labelRes(), unfinishedSize)
-        null -> if (province.unfinished.isNotEmpty()) {
-            stringResource(R.string.province_update, unfinishedSize)
-        } else {
-            storedDetail(province)
+        null -> when {
+            hasOnlyPlacesLeft -> stringResource(R.string.province_places_missing, unfinishedSize)
+            province.unfinished.isNotEmpty() -> stringResource(R.string.province_update, unfinishedSize)
+            else -> storedDetail(province)
         }
+    }
+    return when {
+        !hasOnlyPlacesLeft || download is MapDownload.Running -> detail
+        // The map itself is fine: say so, whatever happened to its place names.
+        download == null -> storedDetail(province) + "\n" + detail
+        else -> storedDetail(province) + "\n" + stringResource(R.string.province_places_stopped, detail)
     }
 }
 
@@ -264,12 +271,10 @@ private fun storedDetail(province: Province): String {
         province.climbs.isStored -> stringResource(R.string.province_climbs_stored)
         else -> stringResource(
             if (province.map == null) R.string.province_climbs_only else R.string.maps_regions_not_installed,
-            fileSize((province.map ?: province.climbs)?.region?.sizeBytes ?: 0L),
+            fileSize(province.sizeOf(if (province.map == null) ProvinceDownload.CLIMBS else ProvinceDownload.MAP)),
         )
     }
 }
-
-private val MapRegionState?.isStored: Boolean get() = this != null && status != MapRegionStatus.NOT_INSTALLED
 
 @Composable
 internal fun fileSize(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)

@@ -23,7 +23,7 @@ public object OfflineMapConfig {
     public const val LOW_SPACE_WARNING_BYTES: Long = 500L * BYTES_PER_MB
 }
 
-/** Most space all offline maps together may use: imports, province maps and climb data (T11.14, D-131). */
+/** Most space all offline maps together may use: imports, province maps, climb data and place names (T11.14, D-131). */
 public enum class OfflineMapLimit(public val bytes: Long) {
     SMALL(500L * BYTES_PER_MB),
     MEDIUM(1_000L * BYTES_PER_MB),

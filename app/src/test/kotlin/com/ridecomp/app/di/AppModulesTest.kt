@@ -23,6 +23,7 @@ import com.ridecomp.core.repository.GuideRepository
 import com.ridecomp.core.repository.IncidentRepository
 import com.ridecomp.core.repository.MapPackStateRepository
 import com.ridecomp.core.repository.OfflineMapRepository
+import com.ridecomp.core.repository.PlacePackRepository
 import com.ridecomp.core.repository.ProfileRepository
 import com.ridecomp.core.repository.RidePositionRepository
 import com.ridecomp.core.repository.RouteRepository
@@ -90,6 +91,7 @@ import com.ridecomp.core.testing.FakeMapRegionIndexSource
 import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeOfflineMapRepository
 import com.ridecomp.core.testing.FakePickedContactReader
+import com.ridecomp.core.testing.FakePlacePackRepository
 import com.ridecomp.core.testing.FakePressureSource
 import com.ridecomp.core.testing.FakeProfileRepository
 import com.ridecomp.core.testing.FakeReleaseSource
@@ -246,6 +248,8 @@ class AppModulesTest {
         single<MapRegionIndexSource> { FakeMapRegionIndexSource() }
         single<MapRegionIndexSource>(ELEVATION_INDEX) { FakeMapRegionIndexSource() }
         single<ElevationPackRepository> { FakeElevationPackRepository() }
+        single<MapRegionIndexSource>(PLACES_INDEX) { FakeMapRegionIndexSource() }
+        single<PlacePackRepository> { FakePlacePackRepository() }
         single<TerrainSource> { FakeTerrainSource() }
         single<MapPackStateRepository> { FakeMapPackStateRepository() }
         single<RidePositionRepository> { FakeRidePositionRepository() }

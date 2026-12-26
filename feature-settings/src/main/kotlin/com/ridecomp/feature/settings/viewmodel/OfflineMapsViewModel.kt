@@ -58,11 +58,13 @@ data class OfflineMapsUiState(
     val isClearCacheAsked: Boolean = false,
     val isClearingCache: Boolean = false,
     val isMobileDataAllowed: Boolean = false,
-    /** Map and climb data per province (T27.4). */
+    /** Map, climb data and place names per province (T27.4, T27.7). */
     val provinces: ProvincesUiState = ProvincesUiState(),
 ) {
-    /** Maps and climb data share one limit. */
-    val usedBytes: Long get() = maps.sumOf { it.sizeBytes } + provinces.all.sumOf { it.climbs?.storedBytes ?: 0L }
+    /** Maps, climb data and place names share one limit. */
+    val usedBytes: Long
+        get() = maps.sumOf { it.sizeBytes } +
+            provinces.all.sumOf { (it.climbs?.storedBytes ?: 0L) + (it.places?.storedBytes ?: 0L) }
 
     /** Imported files only: downloaded province maps are listed with their province. */
     val importedMaps: List<OfflineMap>
@@ -164,7 +166,7 @@ data class OfflineMapsUseCases(
     val regions: OfflineMapRegionUseCases,
 )
 
-/** Province maps (T11.12) and climb data (T27.3b), one item per province (T27.4). */
+/** Province maps (T11.12), climb data (T27.3b) and place names (T27.7), one item per province (T27.4). */
 data class OfflineMapRegionUseCases(
     val observe: ObserveProvincesUseCase,
     val downloads: MapPackDownloads,
@@ -267,7 +269,7 @@ class OfflineMapsViewModel(private val useCases: OfflineMapsUseCases) :
         download(parts)
     }
 
-    /** Both parts, and what a stopped download left behind. */
+    /** All its parts, and what a stopped download left behind. */
     private fun deleteCandidate() {
         val province = currentState.provinces.deleteCandidate?.let(::latest) ?: return
         updateProvinces { copy(deleteCandidate = null) }

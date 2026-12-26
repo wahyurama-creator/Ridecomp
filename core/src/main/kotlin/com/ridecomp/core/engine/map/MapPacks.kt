@@ -13,22 +13,39 @@ public object MapPackConfig {
     public const val SHA256_HEX_LENGTH: Int = 64
 }
 
+/** What a pack holds, told from its file name. */
+public enum class MapPackKind {
+    MAP,
+
+    /** Terrain heights for climbs (T27.3b). */
+    CLIMBS,
+
+    /** Names of places on the map (T27.7). */
+    PLACES,
+}
+
 /**
- * One file of a region pack; [name] is the file name with its extension: a map (`.pmtiles`) or terrain
- * heights (`.rcel`).
+ * One file of a region pack; [name] is the file name with its extension: a map (`.pmtiles`), terrain
+ * heights (`.rcel`) or place names (`places-….pmtiles`).
  */
 public data class MapPackFile(val name: String, val url: String, val sizeBytes: Long, val sha256: String) {
-    /** Terrain heights for climbs instead of a map (T27.3b). */
-    val isElevation: Boolean get() = name.endsWith(ElevationPack.FILE_EXTENSION)
+    val kind: MapPackKind
+        get() = when {
+            name.endsWith(ElevationPack.FILE_EXTENSION) -> MapPackKind.CLIMBS
+            name.startsWith(PlacePack.NAME_PREFIX) -> MapPackKind.PLACES
+            else -> MapPackKind.MAP
+        }
+
+    private val extension: String
+        get() = if (kind == MapPackKind.CLIMBS) ElevationPack.FILE_EXTENSION else OfflineMapConfig.FILE_EXTENSION
 
     /** The name it is stored under (file name without extension). */
-    val mapName: String
-        get() = name.removeSuffix(if (isElevation) ElevationPack.FILE_EXTENSION else OfflineMapConfig.FILE_EXTENSION)
+    val mapName: String get() = name.removeSuffix(extension)
 
     /** Only well-formed entries are offered: our release URL, a plain file name, a sane size and checksum. */
     val isValid: Boolean
         get() = url.startsWith(MapPackConfig.ALLOWED_URL_PREFIX) &&
-            (isElevation || name.endsWith(OfflineMapConfig.FILE_EXTENSION)) &&
+            name.endsWith(extension) &&
             mapName.isNotEmpty() &&
             mapName.all { it.isLetterOrDigit() || it == '-' } &&
             sizeBytes in 1..OfflineMapConfig.MAX_FILE_BYTES &&
@@ -45,9 +62,6 @@ public data class MapRegion(
     val places: List<String> = emptyList(),
 ) {
     val sizeBytes: Long get() = files.sumOf { it.sizeBytes }
-
-    /** Climb data instead of a map (T27.3b). */
-    val isElevation: Boolean get() = files.any { it.isElevation }
 
     private val areaDeg2: Double get() = (bounds.maxLon - bounds.minLon) * (bounds.maxLat - bounds.minLat)
 
@@ -121,6 +135,9 @@ public data class MapRegionState(
     /** The index version a download brings. */
     val version: String = "",
 )
+
+/** Its files are on this phone, also when they are older than the index. */
+public val MapRegionState?.isStored: Boolean get() = this != null && status != MapRegionStatus.NOT_INSTALLED
 
 /** A region to download and the index [version] it is recorded with. */
 public data class MapPack(val region: MapRegion, val version: String)

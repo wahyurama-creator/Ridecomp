@@ -3,6 +3,7 @@ package com.ridecomp.core.usecase
 import com.ridecomp.core.engine.map.MapDownload
 import com.ridecomp.core.engine.map.MapFileTransfer
 import com.ridecomp.core.engine.map.MapPackError
+import com.ridecomp.core.engine.map.MapPackKind
 import com.ridecomp.core.engine.map.MapRegion
 import com.ridecomp.core.engine.map.MapRegionIndex
 import com.ridecomp.core.engine.map.MapRegionState
@@ -12,6 +13,7 @@ import com.ridecomp.core.engine.map.TrailPoint
 import com.ridecomp.core.testing.FakeMapRegionIndexSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -86,7 +88,7 @@ class MapPackUseCasesTest : MapPackTestBase() {
         assertEquals(MapRegionStatus.UPDATE_AVAILABLE, outdated.status)
         assertEquals(SIZE, outdated.storedBytes)
 
-        DeleteMapRegionUseCase(maps, elevation, state)(DIY)
+        DeleteMapRegionUseCase(maps, elevation, places, state)(DIY)
         assertEquals(MapRegionStatus.NOT_INSTALLED, regions(downloads)().first().regions.single().status)
         assertTrue(state.installed.value.isEmpty())
     }
@@ -171,7 +173,7 @@ class MapPackUseCasesTest : MapPackTestBase() {
         assertEquals(MapRegionStatus.INSTALLED, climbs().first().regions.single().status)
         assertEquals(listOf("di-yogyakarta"), maps.observeAll().first().map { it.name })
 
-        DeleteMapRegionUseCase(maps, elevation, state)(DIY_CLIMBS)
+        DeleteMapRegionUseCase(maps, elevation, places, state)(DIY_CLIMBS)
         assertEquals(MapRegionStatus.NOT_INSTALLED, climbs().first().regions.single().status)
         assertEquals(MapRegionStatus.INSTALLED, regions(downloads)().first().regions.first { it.isMapOf(DIY) }.status)
 
@@ -179,6 +181,35 @@ class MapPackUseCasesTest : MapPackTestBase() {
         downloads.start(DIY, VERSION)
         advanceUntilIdle()
         assertEquals(MapDownload.Failed(MapPackError.TOTAL_LIMIT), downloads.downloads.value["di-yogyakarta"])
+    }
+
+    @Test
+    fun `a file's kind comes from its name`() {
+        assertEquals(
+            listOf(MapPackKind.MAP, MapPackKind.CLIMBS, MapPackKind.PLACES),
+            listOf(DIY, DIY_CLIMBS, DIY_PLACES).map { it.files.single().kind },
+        )
+        val placeFile = DIY_PLACES.files.single()
+        assertEquals("places-di-yogyakarta", placeFile.mapName)
+        assertTrue(placeFile.isValid)
+        assertFalse(placeFile.copy(name = "places-di-yogyakarta.zip").isValid)
+    }
+
+    @Test
+    fun `place names are stored, seen and deleted apart from the map`() = runTest {
+        index.index = MapRegionIndex(1, "places-2026-12", listOf(DIY_PLACES))
+        val downloads = downloads()
+        val placeRegions = ObservePlaceRegionsUseCase(
+            ObserveMapRegionsUseCase(LoadMapRegionIndexUseCase(index), places, state, positions, downloads),
+        )
+        maps.add(DIY.id, SIZE)
+        downloads.start(DIY_PLACES, "places-2026-12")
+        advanceUntilIdle()
+        assertEquals(MapRegionStatus.INSTALLED, placeRegions().first().regions.single().status)
+
+        DeleteMapRegionUseCase(maps, elevation, places, state)(DIY_PLACES)
+        assertEquals(MapRegionStatus.NOT_INSTALLED, placeRegions().first().regions.single().status)
+        assertEquals(listOf(DIY.id), maps.observeAll().first().map { it.name })
     }
 
     private fun MapRegionState.isMapOf(region: MapRegion) = this.region.id == region.id

@@ -14,7 +14,6 @@ import com.ridecomp.core.source.Logger
 import com.ridecomp.core.util.Outcome
 import com.ridecomp.core.util.asFailure
 import com.ridecomp.core.util.asSuccess
-import com.ridecomp.core.util.getOrNull
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -147,13 +146,13 @@ class AndroidOfflineMapStore(
 
     /** A pack download becomes map [name] (T11.12): its PMTiles header is checked like an import. */
     override suspend fun adopt(file: File, name: String): Boolean = withContext(dispatchers.io) {
-        val header = try {
-            file.inputStream().use { it.readNBytesCompat(PmTilesHeader.SIZE_BYTES) }
+        val info = try {
+            file.pmTilesInfo()
         } catch (error: IOException) {
             logger.warn(TAG, error) { "Downloaded map unreadable" }
             return@withContext false
         }
-        val isAdded = PmTilesHeader.parse(header) is Outcome.Success &&
+        val isAdded = info != null &&
             file.renameTo(File(directory, name + OfflineMapConfig.FILE_EXTENSION))
         refresh()
         isAdded
@@ -185,8 +184,7 @@ class AndroidOfflineMapStore(
 
     /** A stored file whose header no longer parses (damaged) is left out, never shown to the renderer. */
     private fun read(file: File): OfflineMap? = try {
-        val header = file.inputStream().use { it.readNBytesCompat(PmTilesHeader.SIZE_BYTES) }
-        PmTilesHeader.parse(header).getOrNull()?.let { info ->
+        file.pmTilesInfo()?.let { info ->
             OfflineMap(
                 name = file.name.removeSuffix(OfflineMapConfig.FILE_EXTENSION),
                 sizeBytes = file.length(),
@@ -206,16 +204,4 @@ class AndroidOfflineMapStore(
         const val TEMPORARY_SUFFIX = ".part"
         const val COPY_BUFFER_BYTES = 64 * 1024
     }
-}
-
-/** Reads up to [count] bytes (InputStream.readNBytes needs API 33). */
-private fun InputStream.readNBytesCompat(count: Int): ByteArray {
-    val bytes = ByteArray(count)
-    var total = 0
-    while (total < count) {
-        val read = read(bytes, total, count - total)
-        if (read < 0) break
-        total += read
-    }
-    return bytes.copyOf(total)
 }

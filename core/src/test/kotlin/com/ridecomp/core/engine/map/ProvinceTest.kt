@@ -10,24 +10,32 @@ class ProvinceTest {
     private val map = part("bali", MB * 16)
     private val climbs = part("elevation-bali", MB, "Kota Denpasar")
 
-    private fun province(map: MapRegionState? = this.map, climbs: MapRegionState? = this.climbs) =
-        Province.pair(listOfNotNull(map), listOfNotNull(climbs)).single()
+    private val places = part("places-bali", MB * 3)
+    private val storedMap = map.copy(status = MapRegionStatus.INSTALLED)
+
+    private fun province(
+        map: MapRegionState? = this.map,
+        climbs: MapRegionState? = this.climbs,
+        places: MapRegionState? = null,
+    ) = Province.pair(listOfNotNull(map), listOfNotNull(climbs), listOfNotNull(places)).single()
 
     @Test
     fun `map and climb data of a province are one item, the rider's province first`() {
         val here = part("jawa-timur", MB).copy(isHere = true)
-        val all = Province.pair(listOf(map, here), listOf(climbs))
+        val all = Province.pair(listOf(map, here), listOf(climbs), listOf(places))
 
         assertEquals(listOf("jawa-timur", "bali"), all.map { it.id })
-        assertEquals(Province("bali", "bali", listOf("Kota Denpasar"), isHere = false, map, climbs), all.last())
+        assertEquals(Province("bali", "bali", listOf("Kota Denpasar"), isHere = false, map, climbs, places), all.last())
+        assertNull(all.first().places)
     }
 
     @Test
     fun `a province with only climb data is offered too`() {
-        val only = Province.pair(emptyList(), listOf(climbs)).single()
+        val only = Province.pair(emptyList(), listOf(climbs), listOf(places)).single()
         assertNull(only.map)
         assertEquals(climbs, only.climbs)
-        assertEquals(listOf("Kota Denpasar"), only.places)
+        assertNull(only.places)
+        assertEquals(listOf("Kota Denpasar"), only.cities)
     }
 
     @Test
@@ -53,6 +61,48 @@ class ProvinceTest {
     }
 
     @Test
+    fun `place names come with the map, after it, and not with climb data alone`() {
+        val all = province(places = places)
+        assertEquals(listOf(climbs, map, places), all.partsFor(ProvinceDownload.MAP_AND_CLIMBS))
+        assertEquals(listOf(map, places), all.partsFor(ProvinceDownload.MAP))
+        assertEquals(listOf(climbs), all.partsFor(ProvinceDownload.CLIMBS))
+        assertNull(all.nextDownload)
+        assertEquals(listOf(map, places), province(climbs = null, places = places).nextDownload)
+
+        val climbsOnly = province(climbs = climbs.copy(status = MapRegionStatus.INSTALLED), places = places)
+        assertEquals(listOf(map, places), climbsOnly.missing)
+    }
+
+    @Test
+    fun `a stored map is offered only its place names, climb data stays a choice of its own`() {
+        val old = province(storedMap, places = places)
+        assertTrue(old.lacksPlaces)
+        assertEquals(listOf(places), old.nextDownload)
+        assertEquals(listOf(climbs), old.missing)
+
+        val refused = places.copy(download = MapDownload.Failed(MapPackError.TOTAL_LIMIT))
+        assertEquals(listOf(refused), province(storedMap, places = refused).nextDownload)
+
+        val complete = province(storedMap, places = places.copy(status = MapRegionStatus.INSTALLED))
+        assertFalse(complete.lacksPlaces)
+        assertEquals(emptyList(), complete.unfinished)
+        assertFalse(province(storedMap).lacksPlaces)
+    }
+
+    @Test
+    fun `a map cut short is resumed with its place names`() {
+        val paused = map.copy(download = MapDownload.Paused(MB, MB * 16))
+        assertEquals(listOf(paused, places), province(paused, places = places).nextDownload)
+    }
+
+    @Test
+    fun `place names left without their map do not hide the download`() {
+        val alone = province(places = places.copy(status = MapRegionStatus.INSTALLED))
+        assertTrue(alone.isEmpty)
+        assertNull(alone.nextDownload)
+    }
+
+    @Test
     fun `only a download that had begun leaves something to delete`() {
         fun after(download: MapDownload?) = province(map.copy(download = download)).isCutShort
         assertTrue(after(MapDownload.Paused(MB, MB * 16)))
@@ -73,7 +123,7 @@ class ProvinceTest {
     private fun part(id: String, size: Long, vararg places: String) = MapRegionState(
         MapRegion(
             id,
-            id.removePrefix("elevation-"),
+            id.removePrefix("elevation-").removePrefix("places-"),
             MapBounds(0.0, 0.0, 1.0, 1.0),
             listOf(MapPackFile("$id.pmtiles", "", size, "")),
             places.toList(),

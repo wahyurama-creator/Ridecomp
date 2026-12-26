@@ -4,6 +4,7 @@ import com.ridecomp.core.engine.planner.LegFinder
 import com.ridecomp.core.engine.planner.RoutePlanner
 import com.ridecomp.core.repository.ElevationPackRepository
 import com.ridecomp.core.repository.OfflineMapRepository
+import com.ridecomp.core.repository.PlacePackRepository
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.usecase.AddEmergencyContactUseCase
 import com.ridecomp.core.usecase.AddPickedContactUseCase
@@ -134,6 +135,7 @@ import com.ridecomp.core.usecase.ObserveMonthTotalsUseCase
 import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
 import com.ridecomp.core.usecase.ObserveOnboardingDoneUseCase
 import com.ridecomp.core.usecase.ObservePersonalRecordsUseCase
+import com.ridecomp.core.usecase.ObservePlaceRegionsUseCase
 import com.ridecomp.core.usecase.ObservePlansUseCase
 import com.ridecomp.core.usecase.ObserveProfileChoiceUseCase
 import com.ridecomp.core.usecase.ObserveProfileUseCase
@@ -245,6 +247,9 @@ import org.koin.dsl.module
 /** The index of climb data next to the one of province maps (T27.3b). */
 internal val ELEVATION_INDEX = named("elevation")
 
+/** The index of place names (T27.7). */
+internal val PLACES_INDEX = named("places")
+
 /** Use cases are stateless (ARCH-04): a new instance per injection is fine. */
 val useCaseModule = module {
     single<ExportFileStore> { AndroidExportFileStore(androidContext(), get()) }
@@ -319,7 +324,7 @@ val useCaseModule = module {
     factory { SetMapCacheLimitUseCase(get()) }
     factory { ClearMapCacheUseCase(get(), get()) }
     // One owner of pack downloads for the whole app, with its own scope (paused when the app leaves, T11.12).
-    factory { MapLimitCheck(get(), get(), get()) }
+    factory { MapLimitCheck(get(), get(), get(), get()) }
     single {
         MapPackDownloads(
             get(),
@@ -345,14 +350,25 @@ val useCaseModule = module {
             ),
         )
     }
-    factory { ObserveProvincesUseCase(get(), get()) }
+    factory {
+        ObservePlaceRegionsUseCase(
+            ObserveMapRegionsUseCase(
+                LoadMapRegionIndexUseCase(get(PLACES_INDEX)),
+                get<PlacePackRepository>(),
+                get(),
+                get(),
+                get(),
+            ),
+        )
+    }
+    factory { ObserveProvincesUseCase(get(), get(), get()) }
     factory { ObserveMapRegionOfferUseCase(get(), get(), get()) }
     factory { DismissMapRegionOfferUseCase(get()) }
-    factory { DeleteMapRegionUseCase(get(), get(), get()) }
+    factory { DeleteMapRegionUseCase(get(), get(), get(), get()) }
     factory { ObserveMapMobileDataUseCase(get()) }
     factory { SetMapMobileDataUseCase(get()) }
     factory { LoadRideTrailUseCase(get()) }
-    factory { ImportOfflineMapUseCase(get(), get(), get()) }
+    factory { ImportOfflineMapUseCase(get(), get(), get(), get()) }
     factory { DeleteOfflineMapUseCase(get()) }
     factory { GetFreeStorageUseCase(get()) }
     factory { RenameRouteUseCase(get()) }

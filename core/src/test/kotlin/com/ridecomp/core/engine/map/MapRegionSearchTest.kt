@@ -45,5 +45,5 @@ class MapRegionSearchTest {
     }
 
     private fun region(name: String, vararg places: String) =
-        Province(name, name, places.toList(), isHere = false, map = null, climbs = null)
+        Province(name, name, places.toList(), isHere = false, map = null, climbs = null, places = null)
 }

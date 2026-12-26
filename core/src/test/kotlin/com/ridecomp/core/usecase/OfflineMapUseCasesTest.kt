@@ -4,6 +4,7 @@ import com.ridecomp.core.engine.map.MapImportError
 import com.ridecomp.core.engine.map.OfflineMapLimit
 import com.ridecomp.core.testing.FakeElevationPackRepository
 import com.ridecomp.core.testing.FakeOfflineMapRepository
+import com.ridecomp.core.testing.FakePlacePackRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.util.Outcome
 import kotlin.test.Test
@@ -24,6 +25,7 @@ class OfflineMapUseCasesTest {
             ImportOfflineMapUseCase(
                 repository,
                 FakeElevationPackRepository(),
+                FakePlacePackRepository(),
                 settings,
             )("content://a", "map") as Outcome.Success
             ).value
@@ -40,6 +42,7 @@ class OfflineMapUseCasesTest {
             ImportOfflineMapUseCase(
                 repository,
                 FakeElevationPackRepository(),
+                FakePlacePackRepository(),
                 settings,
             )("content://b", "Peta offline") as Outcome.Success
             ).value
@@ -50,8 +53,17 @@ class OfflineMapUseCasesTest {
     }
 
     @Test
+    fun `place names take room from imports`() = runTest {
+        val places = FakePlacePackRepository().apply { add("places-bali", 700_000_000L) }
+        val import = ImportOfflineMapUseCase(repository, FakeElevationPackRepository(), places, settings)
+        repository.importSize = 400_000_000L
+        assertEquals(MapImportError.TOTAL_LIMIT, (import("content://a", "jateng") as Outcome.Failure).error)
+    }
+
+    @Test
     fun `imports stay within the total offline map limit, a same-name map is replaced`() = runTest {
-        val import = ImportOfflineMapUseCase(repository, FakeElevationPackRepository(), settings)
+        val import =
+            ImportOfflineMapUseCase(repository, FakeElevationPackRepository(), FakePlacePackRepository(), settings)
         repository.importSize = 400_000_000L
         assertTrue(import("content://a", "jateng") is Outcome.Success)
         assertTrue(import("content://b", "jatim") is Outcome.Success)

@@ -4,6 +4,7 @@ import android.net.TrafficStats
 import com.ridecomp.core.engine.map.MapFileTransfer
 import com.ridecomp.core.engine.map.MapPackError
 import com.ridecomp.core.engine.map.MapPackFile
+import com.ridecomp.core.engine.map.MapPackKind
 import com.ridecomp.core.engine.map.OfflineMapConfig
 import com.ridecomp.core.source.Clock
 import com.ridecomp.core.source.DispatcherProvider
@@ -28,13 +29,14 @@ import kotlinx.coroutines.withContext
 /**
  * Region pack download over HTTPS from the project's GitHub release (T11.12, D-130): resumes `<name>.download`
  * with an HTTP Range request, caps the size, verifies the SHA-256 and then the file's header (through its
- * store) before it becomes an offline map or climb data. A failed checksum deletes the file; a broken
+ * store) before it becomes an offline map, climb data or place names. A failed checksum deletes the file; a broken
  * connection keeps it for the next try. Progress at most once a second. The socket is tagged (StrictMode
  * untagged sockets).
  */
 class AndroidMapPackDownloader(
     private val maps: AndroidOfflineMapStore,
     private val elevation: AndroidElevationPackStore,
+    private val places: AndroidPlacePackStore,
     private val clock: Clock,
     private val dispatchers: DispatcherProvider,
     private val logger: Logger,
@@ -74,7 +76,11 @@ class AndroidMapPackDownloader(
         withContext(dispatchers.io) { store(file).downloadFile(file.mapName).delete() }
     }
 
-    private fun store(file: MapPackFile): PackFiles = if (file.isElevation) elevation else maps
+    private fun store(file: MapPackFile): PackFiles = when (file.kind) {
+        MapPackKind.MAP -> maps
+        MapPackKind.CLIMBS -> elevation
+        MapPackKind.PLACES -> places
+    }
 
     /** Appends the rest of the file to [partial]; null when it is complete. */
     private suspend fun fetch(

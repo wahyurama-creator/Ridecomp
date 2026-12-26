@@ -11,6 +11,7 @@ import com.ridecomp.core.testing.FakeMapPackStateRepository
 import com.ridecomp.core.testing.FakeMapRegionIndexSource
 import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeOfflineMapRepository
+import com.ridecomp.core.testing.FakePlacePackRepository
 import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeRidePositionRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
@@ -28,11 +29,12 @@ abstract class MapPackTestBase {
     protected val rides = FakeRideController()
     protected val positions = FakeRidePositionRepository()
     protected val elevation = FakeElevationPackRepository()
-    protected val downloader = FakeMapPackDownloader(maps, elevation)
+    protected val places = FakePlacePackRepository()
+    protected val downloader = FakeMapPackDownloader(maps, elevation, places)
     protected val index = FakeMapRegionIndexSource(MapRegionIndex(1, VERSION, listOf(JATENG, DIY)))
 
     protected fun TestScope.downloads() =
-        MapPackDownloads(downloader, state, network, rides, MapLimitCheck(maps, elevation, settings), this)
+        MapPackDownloads(downloader, state, network, rides, MapLimitCheck(maps, elevation, places, settings), this)
 
     protected fun TestScope.regions(downloads: MapPackDownloads = downloads()) =
         ObserveMapRegionsUseCase(LoadMapRegionIndexUseCase(index), maps, state, positions, downloads)
@@ -50,6 +52,12 @@ abstract class MapPackTestBase {
             id = "elevation-di-yogyakarta",
             files = listOf(
                 MapPackFile("elevation-di-yogyakarta.rcel", URL + "elevation-di-yogyakarta.rcel", 1_040_453L, HASH),
+            ),
+        )
+        val DIY_PLACES = DIY.copy(
+            id = "places-di-yogyakarta",
+            files = listOf(
+                MapPackFile("places-di-yogyakarta.pmtiles", URL + "places-di-yogyakarta.pmtiles", 900_000L, HASH),
             ),
         )
         val JATENG = MapRegion(

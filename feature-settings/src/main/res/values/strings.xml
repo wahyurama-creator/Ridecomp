@@ -447,6 +447,8 @@
     <string name="province_map_stored">Map on this phone</string>
     <string name="province_climbs_stored">Climb data on this phone</string>
     <string name="province_update">%1$s · newer data available</string>
+    <string name="province_places_missing">Place names not downloaded yet (%1$s)</string>
+    <string name="province_places_stopped">Place names: %1$s</string>
     <string name="province_delete_label">Delete %1$s</string>
     <string name="province_delete_title">Delete data of %1$s?</string>
     <string name="province_delete_message">The map and climb data of this province are removed from this phone. Rides, routes and history stay.</string>

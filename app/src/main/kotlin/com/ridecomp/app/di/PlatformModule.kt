@@ -16,6 +16,7 @@ import com.ridecomp.core.model.StravaSetup
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.ElevationPackRepository
 import com.ridecomp.core.repository.OfflineMapRepository
+import com.ridecomp.core.repository.PlacePackRepository
 import com.ridecomp.core.repository.ProfileRepository
 import com.ridecomp.core.repository.RouteRepository
 import com.ridecomp.core.repository.SettingsRepository
@@ -82,6 +83,7 @@ import com.ridecomp.platform.map.AndroidMapPackDownloader
 import com.ridecomp.platform.map.AndroidMapRegionIndexSource
 import com.ridecomp.platform.map.AndroidNetworkStatusSource
 import com.ridecomp.platform.map.AndroidOfflineMapStore
+import com.ridecomp.platform.map.AndroidPlacePackStore
 import com.ridecomp.platform.map.AndroidRoadTileSource
 import com.ridecomp.platform.reminder.AlarmManagerTrainingReminderScheduler
 import com.ridecomp.platform.reminder.ComponentServiceCheck
@@ -135,16 +137,21 @@ val platformModule = module {
     single { TrainerControl() }
     single { AndroidOfflineMapStore(androidContext(), get(), get()) }
     single<OfflineMapRepository> { get<AndroidOfflineMapStore>() }
-    single<MapPackDownloader> { AndroidMapPackDownloader(get(), get(), get(), get(), get()) }
+    single<MapPackDownloader> { AndroidMapPackDownloader(get(), get(), get(), get(), get(), get()) }
     single { AndroidElevationPackStore(androidContext(), get(), get()) }
     single<ElevationPackRepository> { get<AndroidElevationPackStore>() }
     single<TerrainSource> { get<AndroidElevationPackStore>() }
+    single { AndroidPlacePackStore(androidContext(), get(), get()) }
+    single<PlacePackRepository> { get<AndroidPlacePackStore>() }
     single<RoadTileSource> { AndroidRoadTileSource(get(), get(), get()) }
     single<MapRegionIndexSource> {
         AndroidMapRegionIndexSource(androidContext(), get(), get(), AndroidMapRegionIndexSource.MAPS_ASSET)
     }
     single<MapRegionIndexSource>(ELEVATION_INDEX) {
         AndroidMapRegionIndexSource(androidContext(), get(), get(), AndroidMapRegionIndexSource.ELEVATION_ASSET)
+    }
+    single<MapRegionIndexSource>(PLACES_INDEX) {
+        AndroidMapRegionIndexSource(androidContext(), get(), get(), AndroidMapRegionIndexSource.PLACES_ASSET)
     }
     single<NetworkStatusSource> { AndroidNetworkStatusSource(androidContext()) }
     single<MapCacheSource> { AndroidMapCacheSource(androidContext(), get()) }

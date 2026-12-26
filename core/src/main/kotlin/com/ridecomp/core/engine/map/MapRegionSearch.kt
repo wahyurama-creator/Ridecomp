@@ -1,6 +1,6 @@
 package com.ridecomp.core.engine.map
 
-/** A province found by its own name, or by [places] in it (at most [MapRegionSearch.MAX_PLACES]). */
+/** A province found by its own name, or by cities in it, [places] (at most [MapRegionSearch.MAX_PLACES]). */
 public data class MapRegionMatch(val province: Province, val places: List<String>)
 
 /** Finds regions by province, city or regency without internet (T27.3b, D-255). */
@@ -16,7 +16,7 @@ public object MapRegionSearch {
         if (wanted.isEmpty()) return emptyList()
         val (byName, others) = provinces.partition { wanted in it.name.simplified() }
         val byPlace = others.mapNotNull { province ->
-            val (starting, containing) = province.places
+            val (starting, containing) = province.cities
                 .filter { wanted in it.simplified() }
                 .partition { it.startsWithName(wanted) }
             val places = (starting + containing).take(MAX_PLACES)
