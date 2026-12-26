@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,7 +47,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,6 +62,7 @@ import com.ridecomp.feature.routes.viewmodel.RoutePlannerEffect
 import com.ridecomp.feature.routes.viewmodel.RoutePlannerUiEvent
 import com.ridecomp.feature.routes.viewmodel.RoutePlannerUiState
 import com.ridecomp.feature.routes.viewmodel.RoutePlannerViewModel
+import com.ridecomp.ui.component.FittingLabels
 import com.ridecomp.ui.component.RideCompDialog
 import com.ridecomp.ui.map.LocalMapMotionWatch
 import com.ridecomp.ui.map.MapPoint
@@ -233,22 +238,36 @@ private fun PlannerMapArea(
                 touched = touchedM?.let { state.profile?.at(it) }?.let { MapPoint(it.latDeg, it.lonDeg) },
             )
         }
-        if (state.isMapMissing && !state.isRiding) NoMapCard(Modifier.matchParentSize())
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(RideCompDimens.spacingSm),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
-        ) {
-            PlannerHeader(state, onEvent)
-            val tip = when {
-                state.isRiding -> stringResource(R.string.routes_create_riding)
-                state.isMapMissing -> null
-                touchedM != null -> stringResource(R.string.planner_tip_chart)
-                isDragging -> stringResource(R.string.planner_tip_drop)
-                else -> state.tip()
-            }
-            if (tip != null) MapTip(tip)
+        val isAsking = state.isMapMissing && !state.isRiding
+        if (isAsking) MapCover(Modifier.matchParentSize())
+        val tip = when {
+            state.isRiding -> stringResource(R.string.routes_create_riding)
+            state.isMapMissing -> null
+            touchedM != null -> stringResource(R.string.planner_tip_chart)
+            isDragging -> stringResource(R.string.planner_tip_drop)
+            else -> state.tip()
         }
+        MapOverlay(state, tip, isAsking, onEvent, Modifier.matchParentSize())
+    }
+}
+
+/** The header with a tip below it, or the question about the missing map. */
+@Composable
+private fun MapOverlay(
+    state: RoutePlannerUiState,
+    tip: String?,
+    isAsking: Boolean,
+    onEvent: (RoutePlannerUiEvent) -> Unit,
+    modifier: Modifier,
+) {
+    Column(
+        modifier = modifier.padding(RideCompDimens.spacingSm),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = if (isAsking) BelowHeader else Arrangement.spacedBy(RideCompDimens.spacingSm),
+    ) {
+        PlannerHeader(state, onEvent)
+        if (isAsking) NoMapCard(Modifier.weight(1f, fill = false))
+        if (tip != null) MapTip(tip)
     }
 }
 
@@ -256,40 +275,44 @@ private fun PlannerMapArea(
 private fun PlannerHeader(state: RoutePlannerUiState, onEvent: (RoutePlannerUiEvent) -> Unit) {
     val back = stringResource(R.string.planner_back)
     val showPoints = stringResource(R.string.planner_show_points)
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        HeaderChip(onClick = {
-            onEvent(RoutePlannerUiEvent.Back)
-        }, label = back, icon = com.ridecomp.ui.R.drawable.ic_arrow_back) {
-            Text(
-                text = stringResource(
-                    if (state.editedName ==
-                        null
-                    ) {
-                        R.string.planner_title
-                    } else {
-                        R.string.planner_edit_title
-                    },
-                ),
-                style = RideCompTheme.typography.cardTitle,
-                color = RideCompTheme.colors.textPrimary,
-                modifier = Modifier.semantics { heading() },
-            )
-        }
-        if (state.points.isNotEmpty() && !state.isRiding) {
+    val title = stringResource(if (state.editedName == null) R.string.planner_title else R.string.planner_edit_title)
+    val points = pluralStringResource(R.plurals.planner_points, state.points.size, state.points.size)
+        .takeIf { state.points.isNotEmpty() && !state.isRiding }
+    val chips = if (points == null) 1 else 2
+    // Both on one line: at 320 dp with a large font they shrink together (T27.7).
+    FittingLabels(
+        labels = listOf(title + points.orEmpty()),
+        style = RideCompTheme.typography.cardTitle,
+        labelWidth = { it - CHIP_EXTRA_WIDTH * chips - RideCompDimens.spacingS * (chips - 1) },
+    ) { style ->
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             HeaderChip(
-                onClick = { onEvent(RoutePlannerUiEvent.ShowPoints) },
-                label = showPoints,
-                icon = com.ridecomp.ui.R.drawable.ic_list,
+                onClick = { onEvent(RoutePlannerUiEvent.Back) },
+                label = back,
+                icon = com.ridecomp.ui.R.drawable.ic_arrow_back,
             ) {
-                Text(
-                    text = pluralStringResource(R.plurals.planner_points, state.points.size, state.points.size),
-                    style = RideCompTheme.typography.cardTitle,
-                    color = RideCompTheme.colors.textPrimary,
-                )
+                HeaderText(title, style, Modifier.semantics { heading() })
+            }
+            if (points != null) {
+                HeaderChip(
+                    onClick = { onEvent(RoutePlannerUiEvent.ShowPoints) },
+                    label = showPoints,
+                    icon = com.ridecomp.ui.R.drawable.ic_list,
+                ) {
+                    HeaderText(points, style)
+                }
             }
         }
     }
 }
+
+@Composable
+private fun HeaderText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
+    Text(text = text, style = style, color = RideCompTheme.colors.textPrimary, maxLines = 1, modifier = modifier)
+}
+
+/** What a [HeaderChip] is wider than its text. */
+private val CHIP_EXTRA_WIDTH = RideCompDimens.spacingM * 2 + RideCompDimens.iconSize + RideCompDimens.spacingSm
 
 @Composable
 private fun HeaderChip(onClick: () -> Unit, label: String, icon: Int, content: @Composable () -> Unit) {
@@ -367,32 +390,49 @@ private fun LegKind.straightRes(): Int = when (this) {
 
 /** Covers the map: it takes the taps, so no point is placed by accident. */
 @Composable
-private fun NoMapCard(modifier: Modifier) {
+private fun MapCover(modifier: Modifier) {
     Box(
         modifier = modifier
             .background(RideCompTheme.colors.bg.copy(alpha = COVER_ALPHA))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+    )
+}
+
+/** Scrolls where a small map and a large font leave too little room. */
+@Composable
+private fun NoMapCard(modifier: Modifier) {
+    Column(
+        modifier = modifier
+            .padding(horizontal = RideCompDimens.spacingM - RideCompDimens.spacingSm)
+            .clip(RoundedCornerShape(RideCompDimens.cornerRadiusCard))
+            .background(RideCompTheme.colors.surface)
+            .verticalScroll(rememberScrollState())
             .padding(RideCompDimens.spacingM),
-        contentAlignment = Alignment.Center,
+        verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS),
     ) {
-        Column(
-            modifier = Modifier
-                .clip(RoundedCornerShape(RideCompDimens.cornerRadiusCard))
-                .background(RideCompTheme.colors.surface)
-                .padding(RideCompDimens.spacingM),
-            verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS),
-        ) {
-            Text(
-                text = stringResource(R.string.planner_no_map_title),
-                style = RideCompTheme.typography.title,
-                color = RideCompTheme.colors.textPrimary,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = stringResource(R.string.planner_no_map_text),
-                style = RideCompTheme.typography.body,
-                color = RideCompTheme.colors.textSecondary,
-            )
+        Text(
+            text = stringResource(R.string.planner_no_map_title),
+            style = RideCompTheme.typography.title,
+            color = RideCompTheme.colors.textPrimary,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            text = stringResource(R.string.planner_no_map_text),
+            style = RideCompTheme.typography.body,
+            color = RideCompTheme.colors.textSecondary,
+        )
+    }
+}
+
+/** The header at the top, a card in the middle of the map, or right under the header when it is too tall for that. */
+internal object BelowHeader : Arrangement.Vertical {
+    override val spacing = RideCompDimens.spacingSm
+
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        var top = 0
+        sizes.forEachIndexed { index, size ->
+            outPositions[index] = if (index == 0) 0 else maxOf(top, (totalSize - size) / 2)
+            top = outPositions[index] + size + spacing.roundToPx()
         }
     }
 }

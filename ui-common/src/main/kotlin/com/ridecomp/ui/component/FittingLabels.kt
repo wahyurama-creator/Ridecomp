@@ -16,10 +16,11 @@ internal fun labelScale(widestPx: Int, availablePx: Float): Float =
 /**
  * A row of equal tabs whose one-line [labels] all stay readable: on a narrow screen with a large font they shrink
  * together, just enough for the widest one. [labelWidth] gives the room for one label from the width of the row;
- * leave a few dp between neighbours. [content] gets the style to draw the labels with.
+ * leave a few dp between neighbours. Labels of different widths can share the row as one joined text. [content] gets
+ * the style to draw the labels with.
  */
 @Composable
-internal fun FittingLabels(
+fun FittingLabels(
     labels: List<String>,
     style: TextStyle,
     labelWidth: (Dp) -> Dp,
