@@ -142,6 +142,15 @@ class MapStutterTest {
     }
 
     @Test
+    fun `a long smooth stretch does not hide later stutter`() {
+        val meter = MapStutterMeter()
+        repeat(60) { assertFalse(meter.add(MapDetail.FULL, MapMotion(5_000, 300, 0))) }
+
+        // Half of the pictures late: found within one window and the ten seconds after it.
+        assertTrue((1..8).any { meter.add(MapDetail.FULL, MapMotion(5_000, 200, 100)) })
+    }
+
+    @Test
     fun `medium and full offer light, light offers areas only, areas offer nothing`() {
         assertEquals(MapDetail.LIGHT, MapStutterRule.lighterThan(MapDetail.FULL))
         assertEquals(MapDetail.LIGHT, MapStutterRule.lighterThan(MapDetail.MEDIUM))

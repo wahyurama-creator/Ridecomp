@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +59,7 @@ import com.ridecomp.feature.routes.viewmodel.RoutePlannerUiEvent
 import com.ridecomp.feature.routes.viewmodel.RoutePlannerUiState
 import com.ridecomp.feature.routes.viewmodel.RoutePlannerViewModel
 import com.ridecomp.ui.component.RideCompDialog
+import com.ridecomp.ui.map.LocalMapMotionWatch
 import com.ridecomp.ui.map.MapPoint
 import com.ridecomp.ui.map.MapSource
 import com.ridecomp.ui.map.PlannerDrawing
@@ -101,24 +103,31 @@ fun RoutePlannerRoute(
     // One map at a time; the planner's view and the typed name are still there when the rider switches.
     val pages = rememberSaveableStateHolder()
     val isSaving = state.isSaveOpen && !state.isRiding
-    if (isSaving) {
-        pages.SaveableStateProvider(PAGE_SAVE) {
-            SaveRoutePage(state, mapSource, viewModel::onEvent, onOpenOfflineMaps, modifier)
-        }
-    } else {
-        pages.SaveableStateProvider(PAGE_MAP) {
-            RoutePlannerScreen(
-                state = state,
-                mapSource = mapSource,
-                onEvent = viewModel::onEvent,
-                onLocate = {
-                    permission.launch(
-                        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
-                    )
-                },
-                onOpenOfflineMaps = onOpenOfflineMaps,
-                modifier = modifier,
-            )
+    // No card about a stuttering map over the planner's own question, nor over the page where the name is typed.
+    val watch = LocalMapMotionWatch.current.takeUnless { isSaving || state.isMapMissing }
+    CompositionLocalProvider(LocalMapMotionWatch provides watch) {
+        if (isSaving) {
+            pages.SaveableStateProvider(PAGE_SAVE) {
+                SaveRoutePage(state, mapSource, viewModel::onEvent, onOpenOfflineMaps, modifier)
+            }
+        } else {
+            pages.SaveableStateProvider(PAGE_MAP) {
+                RoutePlannerScreen(
+                    state = state,
+                    mapSource = mapSource,
+                    onEvent = viewModel::onEvent,
+                    onLocate = {
+                        permission.launch(
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION,
+                            ),
+                        )
+                    },
+                    onOpenOfflineMaps = onOpenOfflineMaps,
+                    modifier = modifier,
+                )
+            }
         }
     }
 }

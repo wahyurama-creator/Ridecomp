@@ -28,18 +28,29 @@ public class KeepMapDetailUseCase(private val settings: SettingsRepository) {
 }
 
 /**
+ * The levels whose unanswered offer was on screen since the app started. One for the whole app: an activity can come
+ * back in the same run. Main thread only.
+ */
+public class OfferedOnce {
+    public val levels: MutableSet<MapDetail> = mutableSetOf()
+}
+
+/**
  * The offer to make now, null for none. Only over a map of the level that stuttered ([shown]), and never while a ride
  * is recorded, paused or waiting to be saved: what stuttered then is offered at the next map after it.
  */
 public class ObserveMapStutterOfferUseCase(
     private val settings: SettingsRepository,
     private val rides: RideController,
+    private val once: OfferedOnce,
 ) {
     public operator fun invoke(shown: Flow<List<MapDetail>>): Flow<MapStutterOffer?> = combine(
         settings.observeMapStutter(),
         rides.liveRide.map { it.status }.distinctUntilChanged(),
         shown,
     ) { stutter, ride, levels ->
+        // Answered, on the card or on the "Detail peta" page: a later finding is a new question.
+        once.levels.retainAll { it == stutter.asking }
         val from = stutter.asking?.takeIf { ride == RideStatus.IDLE && it in levels }
         from?.let(MapStutterRule::lighterThan)?.let { MapStutterOffer(from, it) }
     }.distinctUntilChanged()

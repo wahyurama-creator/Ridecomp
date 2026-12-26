@@ -186,7 +186,7 @@ class RideCompDatabaseTest {
 
     @Test
     fun switching_the_forecast_off_removes_where_the_last_ride_started() = runTest {
-        val settings = SettingsRepositoryImpl(db.settingsDao())
+        val settings = SettingsRepositoryImpl(db.settingsDao(), phoneModel = "Test phone")
         val weather = WeatherRepositoryImpl(db.settingsDao())
         val hour = WeatherHour(0, 3_600_000, rainChancePct = 60, rainMm = 1.0, windMps = 3.0, gustMps = 8.0)
         val forecast = WeatherForecast(WeatherArea(-700, 11_000), fetchedAtMs = 0, listOf(hour))

@@ -28,6 +28,7 @@ import com.ridecomp.ui.map.LocalMapCacheLimitBytes
 import com.ridecomp.ui.map.LocalMapIoContext
 import com.ridecomp.ui.map.LocalMapLabels
 import com.ridecomp.ui.map.MapLabelSources
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.koin.android.ext.android.inject
@@ -64,9 +65,12 @@ class MainActivity : ComponentActivity() {
             val cacheLimit = remember { observeSettings().map { it.mapCacheLimit.bytes }.distinctUntilChanged() }
             val cacheLimitBytes by cacheLimit.collectAsStateWithLifecycle(initialValue = null)
             // Read by each map as it opens. Another choice gives another reader, so an open map follows it (T27.7).
+            // Until the choice is known a map waits, else the first one would read its names twice.
             val details = remember { observeSettings().map { it.mapDetail }.distinctUntilChanged() }
             val mapDetail by details.collectAsStateWithLifecycle(initialValue = null)
-            val readMapLabels = remember<suspend () -> MapLabelSources>(mapDetail) { { getMapLabels().toSources() } }
+            val readMapLabels = remember<suspend () -> MapLabelSources>(mapDetail) {
+                { if (mapDetail == null) awaitCancellation() else getMapLabels().toSources() }
+            }
             CompositionLocalProvider(
                 LocalMapIoContext provides dispatchers.io,
                 LocalMapCacheLimitBytes provides cacheLimitBytes,

@@ -90,7 +90,11 @@ public class MapStutterMeter {
     public fun add(detail: MapDetail, motion: MapMotion): Boolean {
         val total = totals[detail]?.plus(motion) ?: motion
         val isStutter = MapStutterRule.isStutter(total)
-        if (isStutter) totals.remove(detail) else totals[detail] = total
+        if (isStutter || total.movingMs >= MapStutterConfig.WINDOW_MS) {
+            totals.remove(detail)
+        } else {
+            totals[detail] = total
+        }
         return isStutter
     }
 }

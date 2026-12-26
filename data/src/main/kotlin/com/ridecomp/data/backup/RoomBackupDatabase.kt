@@ -52,11 +52,12 @@ class RoomBackupDatabase(
             )
             // Measured on this phone; a backup may be restored on another one (T27.7).
             copy.execSQL(
-                "DELETE FROM `${DbNames.TABLE_SETTINGS}` WHERE `key` IN (?, ?, ?)",
+                "DELETE FROM `${DbNames.TABLE_SETTINGS}` WHERE `key` IN (?, ?, ?, ?)",
                 arrayOf(
                     SettingsKeys.MAP_STUTTER_SEEN,
                     SettingsKeys.MAP_STUTTER_ASKING,
                     SettingsKeys.MAP_STUTTER_KEPT,
+                    SettingsKeys.MAP_STUTTER_PHONE,
                 ),
             )
             // Single-file archive member, and deleted rows physically removed.

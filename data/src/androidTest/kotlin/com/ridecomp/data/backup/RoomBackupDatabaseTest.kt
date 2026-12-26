@@ -48,7 +48,7 @@ class RoomBackupDatabaseTest {
         val database = RideCompDatabase.build(context)
         val safety = SafetyRepositoryImpl(database.emergencyContactDao(), database.settingsDao())
         safety.addContact(EmergencyContact(displayName = "Ibu", phone = "0811000000"))
-        val settings = SettingsRepositoryImpl(database.settingsDao())
+        val settings = SettingsRepositoryImpl(database.settingsDao(), phoneModel = "Test phone")
         settings.changeMapStutter(MapDetailChoice.FULL) { it.found(MapDetail.FULL) }
         val target = File(context.cacheDir, SNAPSHOT_NAME).apply { delete() }
 

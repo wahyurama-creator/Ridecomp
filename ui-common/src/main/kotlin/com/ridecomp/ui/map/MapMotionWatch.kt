@@ -45,30 +45,63 @@ internal fun WatchMapMotion(mapView: MapView, map: MapLibreMap?, style: Style?, 
     LaunchedEffect(mapView, map, style, names, watch, lifecycle) {
         if (map == null || style == null) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            delay(watch.settleMs)
-            mapView.report(map, watch.onShown(names))
+            watch.follow(MapViewMotion(mapView, map), names)
         }
     }
 }
 
+/** Where the listeners of one map go; a seam, so their release can be tested without a map. */
+internal interface MapMotionSource {
+    fun add(listener: MapLibreMap.OnCameraMoveStartedListener)
+
+    fun add(listener: MapLibreMap.OnCameraIdleListener)
+
+    fun add(listener: MapView.OnDidFinishRenderingFrameListener)
+
+    fun remove(listener: MapLibreMap.OnCameraMoveStartedListener)
+
+    fun remove(listener: MapLibreMap.OnCameraIdleListener)
+
+    fun remove(listener: MapView.OnDidFinishRenderingFrameListener)
+}
+
+/** MapLibre keeps the listeners in plain lists, so removing is also safe after the MapView was destroyed. */
+private class MapViewMotion(private val view: MapView, private val map: MapLibreMap) : MapMotionSource {
+    override fun add(listener: MapLibreMap.OnCameraMoveStartedListener) = map.addOnCameraMoveStartedListener(listener)
+
+    override fun add(listener: MapLibreMap.OnCameraIdleListener) = map.addOnCameraIdleListener(listener)
+
+    override fun add(listener: MapView.OnDidFinishRenderingFrameListener) =
+        view.addOnDidFinishRenderingFrameListener(listener)
+
+    override fun remove(listener: MapLibreMap.OnCameraMoveStartedListener) =
+        map.removeOnCameraMoveStartedListener(listener)
+
+    override fun remove(listener: MapLibreMap.OnCameraIdleListener) = map.removeOnCameraIdleListener(listener)
+
+    override fun remove(listener: MapView.OnDidFinishRenderingFrameListener) =
+        view.removeOnDidFinishRenderingFrameListener(listener)
+}
+
 /**
- * Until cancelled. MapLibre reports every finished picture to the main thread anyway; listening adds only the call.
- * Its fps listener would post an extra task for each picture.
+ * Follows [source] once it has settled, until cancelled. MapLibre reports every finished picture to the main thread
+ * anyway; listening adds only the call. Its fps listener would post an extra task for each picture.
  */
-private suspend fun MapView.report(map: MapLibreMap, listener: MapMotionListener): Nothing {
+internal suspend fun MapMotionWatch.follow(source: MapMotionSource, level: MapLabelLevel): Nothing {
+    delay(settleMs)
+    val listener = onShown(level)
     val started = MapLibreMap.OnCameraMoveStartedListener { listener.onMoveStarted() }
     val idle = MapLibreMap.OnCameraIdleListener { listener.onMoveEnded() }
     val frame = MapView.OnDidFinishRenderingFrameListener { _, _, _ -> listener.onFrame(System.nanoTime()) }
-    map.addOnCameraMoveStartedListener(started)
-    map.addOnCameraIdleListener(idle)
-    addOnDidFinishRenderingFrameListener(frame)
+    source.add(started)
+    source.add(idle)
+    source.add(frame)
     try {
         awaitCancellation()
     } finally {
-        // Plain lists, so this is also safe after the MapView was destroyed.
-        removeOnDidFinishRenderingFrameListener(frame)
-        map.removeOnCameraIdleListener(idle)
-        map.removeOnCameraMoveStartedListener(started)
+        source.remove(frame)
+        source.remove(idle)
+        source.remove(started)
         listener.onMoveEnded()
         listener.onHidden()
     }

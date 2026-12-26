@@ -165,6 +165,7 @@ import com.ridecomp.core.usecase.ObserveTrainingUseCase
 import com.ridecomp.core.usecase.ObserveUpdateSettingsUseCase
 import com.ridecomp.core.usecase.ObserveWayBackUseCase
 import com.ridecomp.core.usecase.ObserveWorkoutsUseCase
+import com.ridecomp.core.usecase.OfferedOnce
 import com.ridecomp.core.usecase.PairSensorUseCase
 import com.ridecomp.core.usecase.PerformIncidentActionUseCase
 import com.ridecomp.core.usecase.PerformRideActionUseCase
@@ -336,7 +337,8 @@ val useCaseModule = module {
     factory { ObserveMapStutterUseCase(get()) }
     factory { ReportMapStutterUseCase(get()) }
     factory { KeepMapDetailUseCase(get()) }
-    factory { ObserveMapStutterOfferUseCase(get(), get()) }
+    factory { ObserveMapStutterOfferUseCase(get(), get(), get()) }
+    single { OfferedOnce() }
     // One owner of pack downloads for the whole app, with its own scope (paused when the app leaves, T11.12).
     factory { MapLimitCheck(get(), get(), get(), get()) }
     single {

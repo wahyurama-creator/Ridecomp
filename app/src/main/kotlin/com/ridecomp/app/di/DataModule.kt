@@ -1,5 +1,6 @@
 package com.ridecomp.app.di
 
+import android.os.Build
 import com.ridecomp.core.engine.sensors.SensorRepository
 import com.ridecomp.core.repository.ActivityAnalysisRepository
 import com.ridecomp.core.repository.ActivityDayRepository
@@ -96,7 +97,7 @@ val dataModule = module {
     single<HeatmapRepository> { HeatmapRepositoryImpl(get(), get()) }
     single<ActivityRoutePreviewRepository> { ActivityRoutePreviewRepositoryImpl(get()) }
     single<ProfileRepository> { ProfileRepositoryImpl(get()) }
-    single<SettingsRepository> { SettingsRepositoryImpl(get()) }
+    single<SettingsRepository> { SettingsRepositoryImpl(get(), phoneModel = Build.MODEL.orEmpty()) }
     single<MapPackStateRepository> { MapPackStateRepositoryImpl(get()) }
     single<RidePositionRepository> { RidePositionRepositoryImpl(get()) }
     single<SensorRepository> { SensorRepositoryImpl(get()) }

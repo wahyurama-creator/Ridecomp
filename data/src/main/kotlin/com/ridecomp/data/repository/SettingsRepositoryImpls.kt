@@ -42,7 +42,11 @@ class ProfileRepositoryImpl(private val dao: ProfileDao) : ProfileRepository {
 }
 
 /** Room implementation of [SettingsRepository] on the key-value `settings` table (decision D-11). */
-class SettingsRepositoryImpl(private val dao: SettingsDao) : SettingsRepository {
+class SettingsRepositoryImpl(
+    private val dao: SettingsDao,
+    /** What stuttered on another model is ignored: Android copies the settings to a new phone. */
+    private val phoneModel: String,
+) : SettingsRepository {
     override fun observeRideSettings(): Flow<RideSettings> =
         dao.observeAll().map { it.toRideSettings() }.distinctUntilChanged()
 
@@ -82,15 +86,15 @@ class SettingsRepositoryImpl(private val dao: SettingsDao) : SettingsRepository 
     }
 
     override fun observeMapStutter(): Flow<MapStutter> =
-        dao.observeAll().map { it.toMapStutter() }.distinctUntilChanged()
+        dao.observeAll().map { it.toMapStutter(phoneModel) }.distinctUntilChanged()
 
     override suspend fun changeMapStutter(detail: MapDetailChoice?, change: (MapStutter) -> MapStutter) {
         dao.change { rows ->
-            val before = rows.toMapStutter()
+            val before = rows.toMapStutter(phoneModel)
             val after = change(before)
             buildList {
                 if (detail != null) add(SettingEntity(SettingsKeys.MAP_DETAIL, detail.toDbValue()))
-                if (after != before) addAll(after.toEntities())
+                if (after != before) addAll(after.toEntities(phoneModel))
             }
         }
     }

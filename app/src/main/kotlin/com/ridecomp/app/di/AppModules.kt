@@ -16,7 +16,7 @@ import org.koin.dsl.module
 /** App-level ViewModels. */
 val appModule = module {
     factory { StravaQueue(get(), get(), get(), get()) }
-    viewModel { MapStutterViewModel(get(), get(), get(), get(), get()) }
+    viewModel { MapStutterViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { AppViewModel(get(), get(), get(), get(), get(), get()) }
 }
 

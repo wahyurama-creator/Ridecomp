@@ -11,6 +11,7 @@ import com.ridecomp.core.engine.map.MapStutterOffer
 import com.ridecomp.core.source.Logger
 import com.ridecomp.core.usecase.KeepMapDetailUseCase
 import com.ridecomp.core.usecase.ObserveMapStutterOfferUseCase
+import com.ridecomp.core.usecase.OfferedOnce
 import com.ridecomp.core.usecase.ReportMapStutterUseCase
 import com.ridecomp.core.usecase.SetMapDetailUseCase
 import com.ridecomp.core.util.runCatchingCancellable
@@ -20,6 +21,7 @@ import com.ridecomp.ui.map.MapMotionWatch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -33,6 +35,7 @@ class MapStutterViewModel(
     private val report: ReportMapStutterUseCase,
     private val setDetail: SetMapDetailUseCase,
     private val keepDetail: KeepMapDetailUseCase,
+    private val once: OfferedOnce,
     private val logger: Logger,
 ) : ViewModel(),
     MapMotionWatch {
@@ -41,8 +44,11 @@ class MapStutterViewModel(
     /** The levels of the maps on screen now. */
     private val shown = MutableStateFlow(emptyList<MapDetail>())
 
+    /** The level of the card on screen: that card stays until it is answered or its map closes. */
+    private var onScreen: MapDetail? = null
+
     /** Forgotten at once when nobody looks: an old offer must not flash up over a ride started meanwhile. */
-    val offer: StateFlow<MapStutterOffer?> = observeOffer(shown).stateIn(
+    val offer: StateFlow<MapStutterOffer?> = observeOffer(shown).map(::notYetShown).stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0),
         null,
@@ -63,6 +69,17 @@ class MapStutterViewModel(
 
             override fun onHidden() = shown.update { it - detail }
         }
+    }
+
+    private fun notYetShown(offer: MapStutterOffer?): MapStutterOffer? {
+        if (offer == null) onScreen = null
+        return offer?.takeIf { it.from == onScreen || it.from !in once.levels }
+    }
+
+    /** The card is really on screen, so an offer held back by a ride does not count. */
+    fun onOfferShown(offer: MapStutterOffer) {
+        once.levels += offer.from
+        onScreen = offer.from
     }
 
     /** Saved as the rider's own choice, so automatic goes off; the open map follows the setting. */

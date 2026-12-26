@@ -12,6 +12,7 @@ import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.usecase.KeepMapDetailUseCase
 import com.ridecomp.core.usecase.ObserveMapStutterOfferUseCase
+import com.ridecomp.core.usecase.OfferedOnce
 import com.ridecomp.core.usecase.ReportMapStutterUseCase
 import com.ridecomp.core.usecase.SetMapDetailUseCase
 import com.ridecomp.ui.map.MapLabelLevel
@@ -36,6 +37,7 @@ class MapStutterViewModelTest {
     private val settings = FakeSettingsRepository()
     private val rides = FakeRideController()
     private val logger = RecordingLogger()
+    private val once = OfferedOnce()
     private var nowNanos = 0L
 
     @BeforeTest
@@ -46,10 +48,11 @@ class MapStutterViewModelTest {
 
     private fun TestScope.viewModel(settings: SettingsRepository = this@MapStutterViewModelTest.settings) =
         MapStutterViewModel(
-            ObserveMapStutterOfferUseCase(settings, rides),
+            ObserveMapStutterOfferUseCase(settings, rides, once),
             ReportMapStutterUseCase(settings),
             SetMapDetailUseCase(settings),
             KeepMapDetailUseCase(settings),
+            once,
             logger,
         ).also { viewModel -> backgroundScope.launch(dispatcher) { viewModel.offer.collect {} } }
 
@@ -118,6 +121,54 @@ class MapStutterViewModelTest {
 
         viewModel.onShown(MapLabelLevel.MEDIUM)
         assertEquals(MapDetail.LIGHT, viewModel.offer.value?.to)
+    }
+
+    @Test
+    fun `an unanswered offer stays on its map, and does not come back until the app starts again`() = runTest {
+        settings.mapStutter.value = MapStutter().found(MapDetail.FULL)
+        val viewModel = viewModel()
+        val map = viewModel.onShown(MapLabelLevel.FULL)
+        val offer = MapStutterOffer(MapDetail.FULL, MapDetail.LIGHT)
+        viewModel.onOfferShown(offer)
+        map.move(gapMs = 33)
+        assertEquals(offer, viewModel.offer.value)
+
+        map.onHidden()
+        viewModel.onShown(MapLabelLevel.FULL)
+        assertNull(viewModel.offer.value)
+        // The activity closed and opened again, in the same app run.
+        assertNull(viewModel().also { it.onShown(MapLabelLevel.FULL) }.offer.value)
+
+        assertEquals(MapDetail.FULL, settings.mapStutter.value.asking)
+        once.levels.clear()
+        assertEquals(offer, viewModel().also { it.onShown(MapLabelLevel.FULL) }.offer.value)
+    }
+
+    @Test
+    fun `an offer that never reached the screen is still made at the next map`() = runTest {
+        settings.mapStutter.value = MapStutter().found(MapDetail.FULL)
+        val viewModel = viewModel()
+        viewModel.onShown(MapLabelLevel.FULL).onHidden()
+
+        viewModel.onShown(MapLabelLevel.FULL)
+
+        assertEquals(MapDetail.FULL, viewModel.offer.value?.from)
+    }
+
+    @Test
+    fun `after an answer a new finding is offered again`() = runTest {
+        settings.mapStutter.value = MapStutter().found(MapDetail.FULL)
+        val viewModel = viewModel()
+        val map = viewModel.onShown(MapLabelLevel.FULL)
+        val offer = MapStutterOffer(MapDetail.FULL, MapDetail.LIGHT)
+        viewModel.onOfferShown(offer)
+        viewModel.onSwitch(offer)
+        SetMapDetailUseCase(settings)(MapDetailChoice.FULL)
+        assertNull(viewModel.offer.value)
+
+        map.move(gapMs = 33)
+
+        assertEquals(offer, viewModel.offer.value)
     }
 
     @Test

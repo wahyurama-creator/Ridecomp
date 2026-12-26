@@ -17,6 +17,9 @@ public object MapStutterConfig {
     /** Less movement than this says nothing yet. */
     public const val MIN_MOVING_MS: Long = 10_000
 
+    /** After this much movement without a finding the counting starts over: a calm hour must not hide a slow city. */
+    public const val WINDOW_MS: Long = 30_000
+
     /** More late pictures than this is stutter. Emulator: Light 4-9%, Medium and Full 34-42%. */
     public const val MAX_LATE_PERCENT: Int = 25
 

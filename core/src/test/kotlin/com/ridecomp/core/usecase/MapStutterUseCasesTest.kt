@@ -19,7 +19,7 @@ class MapStutterUseCasesTest {
     private val settings = FakeSettingsRepository()
     private val rides = FakeRideController()
     private val shown = MutableStateFlow(listOf(MapDetail.FULL))
-    private val observeOffer = ObserveMapStutterOfferUseCase(settings, rides)
+    private val observeOffer = ObserveMapStutterOfferUseCase(settings, rides, OfferedOnce())
     private val report = ReportMapStutterUseCase(settings)
     private val setDetail = SetMapDetailUseCase(settings)
 

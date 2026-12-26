@@ -2,6 +2,7 @@ package com.ridecomp.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -78,7 +79,7 @@ fun RideCompApp(modifier: Modifier = Modifier, viewModel: AppViewModel = koinVie
         // Maps and sensors opened from onboarding must lead back to it, not to another tab.
         bottomBar = { if (done && route !in AppRoutes.FULL_SCREEN) RideCompBottomBar(navController, route) },
     ) { innerPadding ->
-        MapStutterHost(isRideScreen = route == AppRoutes.RIDE, modifier = Modifier.padding(innerPadding)) {
+        MapStutterHost(route = route, modifier = Modifier.padding(innerPadding)) {
             RideCompNavHost(
                 navController = navController,
                 startDestination = if (done) TopLevelDestination.START.route else AppRoutes.ONBOARDING,
@@ -89,11 +90,12 @@ fun RideCompApp(modifier: Modifier = Modifier, viewModel: AppViewModel = koinVie
 
 /**
  * Watches the maps of [content] and lays the offer of a lighter level over the one that stuttered (T27.7). Never on the
- * ride screen; during a ride the offer itself is withheld on every screen.
+ * ride screen; during a ride the offer itself is withheld on every screen. The route planner has its buttons at the
+ * bottom, so there the card takes the upper half, over the map; its text scrolls when that is too low.
  */
 @Composable
 private fun MapStutterHost(
-    isRideScreen: Boolean,
+    route: String?,
     modifier: Modifier = Modifier,
     viewModel: MapStutterViewModel = koinViewModel(),
     content: @Composable () -> Unit,
@@ -102,13 +104,22 @@ private fun MapStutterHost(
     CompositionLocalProvider(LocalMapMotionWatch provides viewModel) {
         Box(modifier) {
             content()
-            offer?.takeIf { !isRideScreen }?.let {
-                MapStutterCard(
-                    offer = it,
-                    onSwitch = { viewModel.onSwitch(it) },
-                    onKeep = { viewModel.onKeep(it) },
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(RideCompDimens.spacingM),
-                )
+            offer?.takeIf { route != AppRoutes.RIDE }?.let {
+                LaunchedEffect(it) { viewModel.onOfferShown(it) }
+                val isPlanner = route == AppRoutes.ROUTE_PLANNER
+                Box(
+                    modifier = Modifier
+                        .align(if (isPlanner) Alignment.TopCenter else Alignment.BottomCenter)
+                        .fillMaxHeight(if (isPlanner) PLANNER_CARD_MAX_PART else 1f)
+                        .padding(RideCompDimens.spacingM),
+                    contentAlignment = if (isPlanner) Alignment.TopCenter else Alignment.BottomCenter,
+                ) {
+                    MapStutterCard(
+                        offer = it,
+                        onSwitch = { viewModel.onSwitch(it) },
+                        onKeep = { viewModel.onKeep(it) },
+                    )
+                }
             }
         }
     }
@@ -133,6 +144,9 @@ private fun DebugScreenEffect(navController: NavHostController, isOnboardingDone
         IncomingDebugScreen.consumed()
     }
 }
+
+/** The planner keeps at least about half of the screen for the map. */
+private const val PLANNER_CARD_MAX_PART = 0.5f
 
 private const val DEBUG_SCREEN_TAG = "DebugScreen"
 

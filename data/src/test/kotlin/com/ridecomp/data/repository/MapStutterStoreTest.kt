@@ -19,7 +19,7 @@ import kotlinx.coroutines.test.runTest
 /** The map level and what is remembered about stutter are stored without the other settings (T27.7). */
 class MapStutterStoreTest {
     private val dao = MemorySettingsDao()
-    private val repository = SettingsRepositoryImpl(dao)
+    private val repository = SettingsRepositoryImpl(dao, PHONE)
 
     @Test
     fun `a level is stored alone, so other settings keep what they are`() = runTest {
@@ -37,6 +37,7 @@ class MapStutterStoreTest {
             SettingsKeys.MAP_STUTTER_SEEN,
             SettingsKeys.MAP_STUTTER_ASKING,
             SettingsKeys.MAP_STUTTER_KEPT,
+            SettingsKeys.MAP_STUTTER_PHONE,
         )
         assertEquals(emptySet(), dao.written - own)
     }
@@ -70,8 +71,25 @@ class MapStutterStoreTest {
     fun `an unknown level is ignored`() = runTest {
         dao.upsert(SettingEntity(SettingsKeys.MAP_STUTTER_SEEN, "ULTRA,FULL"))
         dao.upsert(SettingEntity(SettingsKeys.MAP_STUTTER_ASKING, "ULTRA"))
+        dao.upsert(SettingEntity(SettingsKeys.MAP_STUTTER_PHONE, PHONE))
 
         assertEquals(MapStutter(setOf(MapDetail.FULL)), repository.observeMapStutter().first())
+    }
+
+    @Test
+    fun `what stuttered on another phone does not count here, and is replaced by the first finding`() = runTest {
+        val newPhone = SettingsRepositoryImpl(dao, "Other phone")
+        repository.changeMapStutter { it.found(MapDetail.FULL).keep(MapDetail.FULL) }
+
+        assertEquals(MapStutter(), newPhone.observeMapStutter().first())
+
+        newPhone.changeMapStutter { it.found(MapDetail.LIGHT) }
+        assertEquals(MapStutter().found(MapDetail.LIGHT), newPhone.observeMapStutter().first())
+        assertEquals(MapStutter(), repository.observeMapStutter().first())
+    }
+
+    private companion object {
+        const val PHONE = "Test phone"
     }
 }
 

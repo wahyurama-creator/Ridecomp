@@ -45,6 +45,7 @@ internal object SettingsKeys {
     const val MAP_STUTTER_SEEN = "map.stutter_seen"
     const val MAP_STUTTER_ASKING = "map.stutter_asking"
     const val MAP_STUTTER_KEPT = "map.stutter_kept"
+    const val MAP_STUTTER_PHONE = "map.stutter_phone"
     const val MAP_PACKS_INSTALLED = "maps.installed"
     const val MAP_PACKS_DISMISSED = "maps.dismissed"
     const val MAP_PACKS_MOBILE_DATA = "maps.mobile_data"
@@ -202,9 +203,10 @@ internal fun RideSettings.toEntities(): List<SettingEntity> = listOf(
 
 private const val LEVEL_SEPARATOR = ","
 
-/** [MapStutter] from the settings rows; levels this version does not know are left out. */
-internal fun List<SettingEntity>.toMapStutter(): MapStutter {
+/** [MapStutter] of this phone from the settings rows; levels this version does not know are left out. */
+internal fun List<SettingEntity>.toMapStutter(phoneModel: String): MapStutter {
     val values = associate { it.key to it.value }
+    if (values[SettingsKeys.MAP_STUTTER_PHONE] != phoneModel) return MapStutter()
     return MapStutter(
         seen = values[SettingsKeys.MAP_STUTTER_SEEN].orEmpty().split(LEVEL_SEPARATOR)
             .mapNotNullTo(mutableSetOf()) { it.toEnumOrNull<MapDetail>() },
@@ -214,10 +216,11 @@ internal fun List<SettingEntity>.toMapStutter(): MapStutter {
 }
 
 /** Rows to store for [MapStutter]; empty for no level. */
-internal fun MapStutter.toEntities(): List<SettingEntity> = listOf(
+internal fun MapStutter.toEntities(phoneModel: String): List<SettingEntity> = listOf(
     SettingEntity(SettingsKeys.MAP_STUTTER_SEEN, seen.joinToString(LEVEL_SEPARATOR) { it.toDbValue() }),
     SettingEntity(SettingsKeys.MAP_STUTTER_ASKING, asking?.toDbValue().orEmpty()),
     SettingEntity(SettingsKeys.MAP_STUTTER_KEPT, kept?.toDbValue().orEmpty()),
+    SettingEntity(SettingsKeys.MAP_STUTTER_PHONE, phoneModel),
 )
 
 /** [TrainingReminderSettings] from the settings rows; defaults (off, 07:00) when any key is missing. */
