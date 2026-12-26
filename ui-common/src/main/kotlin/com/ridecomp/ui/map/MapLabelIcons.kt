@@ -20,12 +20,10 @@ import kotlin.math.roundToInt
 internal object MapLabelIcons {
     const val ID_PREFIX = "place_"
 
-    private const val WRENCH = "M16 5.1a4 4 0 1 0 2.9 2.9l-2.4 1.2-1.7-1.7zM12 12l-7 7"
-
     /** Kind of place to its drawing on a 24 × 24 grid. */
     val SHAPES: Map<String, String> = mapOf(
-        "bike" to WRENCH,
-        "repair" to WRENCH,
+        "bike" to "M5 12a4 4 0 1 0 .1 0zM19 12a4 4 0 1 0 .1 0zM5 16l4-7h6.5l3.5 7M15.5 9l-1-3.5h3",
+        "repair" to "M16 5.1a4 4 0 1 0 2.9 2.9l-2.4 1.2-1.7-1.7zM12 12l-7 7",
         "shop" to "M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2",
         "worship_muslim" to "M5 20v-6a7 7 0 0 1 14 0v6zM12 7V3",
         "worship_christian" to "M12 3v18M7 9h10",

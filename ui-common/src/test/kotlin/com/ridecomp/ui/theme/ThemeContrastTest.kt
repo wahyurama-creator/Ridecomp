@@ -90,7 +90,7 @@ class ThemeContrastTest {
     @Test
     fun `names on the map are readable`() = check(TEXT) { colors ->
         val map = colors.map
-        // Letters cross everything the map draws, always inside their halo.
+        // Roads are covered by the halo only: letters on a road are read against their own edge.
         val backs = mapOf(
             "halo" to map.labelHalo,
             "land" to map.land,

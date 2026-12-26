@@ -1,13 +1,17 @@
 package com.ridecomp.ui.map
 
 import com.google.gson.JsonArray
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.google.gson.JsonPrimitive
 import com.ridecomp.ui.theme.DarkRideCompColors
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.toImmutableList
 
@@ -136,12 +140,63 @@ class MapLabelStyleTest {
     }
 
     @Test
-    fun `every kind has an icon`() {
+    fun `every kind of the place files has an icon and is found in the map tiles`() {
+        val kinds = Regex("""^[A-Z_]+ = \(\d, \d, "(\w+)"\)""", RegexOption.MULTILINE)
+            .findAll(File("../scripts/places/places.py").readText()).map { it.groupValues[1] }.toSet()
         val icons = style(labels(MapLabelLevel.FULL)).textLayersOf("poi")
             .map { it.getAsJsonObject("layout").get("icon-image").toString() }
 
-        assertEquals(KIND_COUNT, MapLabelIcons.SHAPES.size)
-        MapLabelIcons.SHAPES.keys.forEach { kind -> assertTrue(icons.any { it.contains("\"$kind\"") }, kind) }
+        assertEquals(kinds, MapLabelIcons.SHAPES.keys)
+        kinds.forEach { kind -> assertTrue(icons.any { it.contains("\"$kind\"") }, kind) }
+    }
+
+    @Test
+    fun `a bicycle shop does not look like a motorcycle workshop`() {
+        assertNotEquals(MapLabelIcons.SHAPES["bike"], MapLabelIcons.SHAPES["repair"])
+    }
+
+    @Test
+    fun `places of the map get the tier, rank and icon of the place files`() {
+        listOf(
+            Triple("bicycle", 1 to 0, "place_bike"),
+            Triple("tyres", 1 to 1, "place_repair"),
+            Triple("car_repair", 1 to 3, "place_car_repair"),
+            Triple("pharmacy", 2 to 4, "place_health"),
+            Triple("copyshop", 3 to 5, "place_other"),
+        ).forEach { (value, tierAndRank, icon) ->
+            val online = place("Uji", "class" to "shop", "subclass" to value)
+            val offline = place("Uji", "kind" to value)
+            assertEquals(Shown(tierAndRank.first, tierAndRank.second, icon), online(online), value)
+            assertEquals(Shown(tierAndRank.first, tierAndRank.second, icon), offline(offline), value)
+        }
+        assertNull(online(place("Pintu", "class" to "gate", "subclass" to "gate")))
+        assertNull(online(place(null, "class" to "shop", "subclass" to "bicycle")))
+    }
+
+    @Test
+    fun `a place of worship without a religion is told by its name`() {
+        mapOf(
+            "Masjid Al-Falah" to "worship_muslim",
+            "MUSHOLA Nurul Iman" to "worship_muslim",
+            "Langgar Wakaf" to "worship_muslim",
+            "Gereja Santa Maria" to "worship_christian",
+            "Vihara Dhanagun" to "worship_other",
+        ).forEach { (name, kind) ->
+            val expected = Shown(tier = 1, rank = 2, icon = "place_$kind")
+            assertEquals(expected, online(place(name, "class" to "place_of_worship")), name)
+            assertEquals(expected, offline(place(name, "kind" to "place_of_worship")), name)
+        }
+        val tagged = place("Masjid Uji", "class" to "place_of_worship", "subclass" to "christian")
+        assertEquals("place_worship_christian", online(tagged)?.icon)
+    }
+
+    @Test
+    fun `roads are named from zoom 13, places from 14`() {
+        val style = style(labels(MapLabelLevel.FULL, jakarta))
+
+        assertEquals(setOf(13), style.textLayersOf("transportation_name").map { it.get("minzoom").asInt }.toSet())
+        val places = style.textLayersOf("poi", "places_1", "places_2", "places_3")
+        assertEquals(setOf(14), places.map { it.get("minzoom").asInt }.toSet())
     }
 
     @Test
@@ -162,8 +217,60 @@ class MapLabelStyleTest {
         return firstNotNullOfOrNull { (it as? JsonArray)?.findWithin() }
     }
 
-    private companion object {
-        /** Kinds in the place files (scripts/places/places.py). */
-        const val KIND_COUNT = 15
+    /** How a place of the map tiles is drawn. */
+    private data class Shown(val tier: Int, val rank: Int, val icon: String)
+
+    private fun place(name: String?, vararg tags: Pair<String, String>) = JsonObject().apply {
+        name?.let { addProperty("name", it) }
+        tags.forEach { (key, value) -> addProperty(key, value) }
+    }
+
+    private fun online(place: JsonObject) = shown(style(labels(MapLabelLevel.FULL)), "poi", place)
+
+    private fun offline(place: JsonObject) =
+        shown(style(labels(MapLabelLevel.FULL), isOnline = false, listOf("/files/maps/a.pmtiles")), "pois", place)
+
+    /** Null when no layer draws [place]. */
+    private fun shown(style: JsonObject, sourceLayer: String, place: JsonObject): Shown? {
+        val layer = style.textLayersOf(sourceLayer).filter { evaluate(it.get("filter"), place) == true }
+            .also { assertTrue(it.size <= 1, "drawn twice: $place") }.firstOrNull() ?: return null
+        val layout = layer.getAsJsonObject("layout")
+        return Shown(
+            tier = layer.id.last().digitToInt(),
+            rank = (evaluate(layout.get("symbol-sort-key"), place) as Number).toInt(),
+            icon = evaluate(layout.get("icon-image"), place) as String,
+        )
+    }
+
+    /** The few MapLibre expressions the place layers use, for one feature. */
+    @Suppress("CyclomaticComplexMethod") // One branch per expression.
+    private fun evaluate(expression: JsonElement, place: JsonObject): Any? {
+        if (expression is JsonPrimitive) return if (expression.isNumber) expression.asNumber else expression.asString
+        val parts = expression.asJsonArray.toList()
+        val args = parts.drop(1)
+        fun value(index: Int) = evaluate(args[index], place)
+        return when (val operator = parts.first().asString) {
+            "get" -> place.get(args[0].asString)?.asString
+            "has" -> place.has(args[0].asString)
+            "literal" -> args[0].asJsonArray.map { it.asString }
+            "==" -> value(0) == value(1)
+            "!" -> value(0) == false
+            "all" -> args.all { evaluate(it, place) == true }
+            "any" -> args.any { evaluate(it, place) == true }
+            "in" -> when (val whole = value(1)) {
+                is List<*> -> value(0) in whole
+                else -> (whole as String).contains(value(0) as String)
+            }
+            "coalesce" -> args.firstNotNullOfOrNull { evaluate(it, place) }
+            "downcase" -> (value(0) as String).lowercase()
+            "concat" -> args.joinToString("") { evaluate(it, place).toString() }
+            "case" -> args.dropLast(1).chunked(2).firstOrNull { evaluate(it[0], place) == true }
+                .let { evaluate(it?.get(1) ?: args.last(), place) }
+            "match" -> args.drop(1).dropLast(1).chunked(2).firstOrNull { (label, _) ->
+                val labels = (label as? JsonArray)?.map { it.asString } ?: listOf(label.asString)
+                value(0) in labels
+            }.let { evaluate(it?.get(1) ?: args.last(), place) }
+            else -> error("Unknown expression $operator")
+        }
     }
 }

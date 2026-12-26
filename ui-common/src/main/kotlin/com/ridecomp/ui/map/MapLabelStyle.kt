@@ -106,12 +106,21 @@ internal object MapLabelStyle {
             source = map.source,
             sourceLayer = schema.placeLayer,
             filter = "[\"all\",${filters.joinToString(",")}]",
-            kind = "[\"case\",$isWorship,[\"match\",[\"get\",\"${schema.religionKey}\"]," +
-                "\"muslim\",\"worship_muslim\",\"christian\",\"worship_christian\",\"worship_other\"]," +
+            kind = "[\"case\",$isWorship,${worshipKind(schema)}," +
                 "${matchGroup(schema, "\"other\"") { quote(it.kind) }}]",
             rank = "[\"case\",$isWorship,$RANK_IMPORTANT,${matchGroup(schema, "$RANK_OTHER") { "${it.rank}" }}]",
             colors = colors,
         )
+    }
+
+    /** By religion; tiles leave that out where it is unknown, then by name. */
+    private fun worshipKind(schema: LabelSchema): String {
+        fun isNamed(words: List<String>) =
+            words.joinToString(",", "[\"any\",", "]") { "[\"in\",\"$it\",[\"downcase\",[\"get\",\"name\"]]]" }
+        val byName = "[\"case\",${isNamed(MUSLIM_NAMES)},\"worship_muslim\"," +
+            "${isNamed(CHRISTIAN_NAMES)},\"worship_christian\",\"worship_other\"]"
+        return "[\"match\",[\"coalesce\",[\"get\",\"${schema.religionKey}\"],\"$WORSHIP\"]," +
+            "\"muslim\",\"worship_muslim\",\"christian\",\"worship_christian\",\"$WORSHIP\",$byName,\"worship_other\"]"
     }
 
     private fun matchGroup(schema: LabelSchema, otherwise: String, result: (PlaceGroup) -> String): String {
@@ -197,6 +206,10 @@ internal object MapLabelStyle {
     private class PlaceGroup(val kind: String, val tier: Int, val rank: Int, val values: List<String>)
 
     private const val WORSHIP = "place_of_worship"
+
+    /** Parts of names, for the spellings places.py knows ("musol" also finds Musolla). */
+    private val MUSLIM_NAMES = listOf("masjid", "majid", "mesjid", "musol", "mushol", "mushal", "langgar", "surau")
+    private val CHRISTIAN_NAMES = listOf("gereja", "church", "kapel", "katedral")
     private const val RANK_IMPORTANT = 2
     private const val RANK_COMMON = 4
     private const val RANK_OTHER = 5
