@@ -36,6 +36,6 @@ data class MapLabelSources(val level: MapLabelLevel, val places: ImmutableList<P
 /**
  * Reads what the maps should name, once each time a map opens; provided by the app. Null: maps without text.
  * Called on the main thread, so it must be main-safe, and it must not throw: names are optional, the reader handles
- * its own errors (e.g. returns no places) and the map still opens.
+ * its own errors (e.g. returns no places) and logs them. If it throws anyway, the map opens without names.
  */
 val LocalMapLabels = staticCompositionLocalOf<(suspend () -> MapLabelSources)?> { null }

@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.Density
 import com.ridecomp.ui.theme.MapColors
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.withContext
 import org.maplibre.android.LibraryLoader
 import org.maplibre.android.MapLibre
@@ -57,9 +58,22 @@ internal fun rememberPreparedMap(): PreparedMap? {
     val io = LocalMapIoContext.current
     val readLabels = LocalMapLabels.current
     val prepared by produceState<PreparedMap?>(null, context, io) {
-        value = PreparedMap(MapEngine.prepareView(context, io), readLabels?.invoke())
+        value = PreparedMap(MapEngine.prepareView(context, io), readLabelsOrNull(readLabels))
     }
     return prepared
+}
+
+/**
+ * The names from [read], or null when it fails: a map without names is better than no map. Not logged here, because
+ * this module has no logger; the reader logs its own errors (see [LocalMapLabels]).
+ */
+@Suppress("TooGenericExceptionCaught") // RULE-EXCEPTION: isolates the optional names from the map.
+internal suspend fun readLabelsOrNull(read: (suspend () -> MapLabelSources)?): MapLabelSources? = try {
+    read?.invoke()
+} catch (cancellation: CancellationException) {
+    throw cancellation
+} catch (_: Exception) {
+    null
 }
 
 /** The style from [json] with the place icons it asks for, drawn on [io]. */
