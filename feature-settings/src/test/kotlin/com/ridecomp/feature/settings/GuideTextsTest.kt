@@ -46,6 +46,24 @@ class GuideTextsTest {
         }
     }
 
+    @Test
+    fun `the topics about recording and Strava use the names on the buttons, in both languages`() {
+        LANGUAGES.forEach { folder ->
+            val firstRide = text(SETTINGS, folder, "guide_first_ride_body")
+            listOf("ride_start_button", "ride_pause", "summary_continue").forEach {
+                assertTrue(firstRide.contains(text(RIDE, folder, it)), "$folder $it")
+            }
+            // With the full stop: nothing may follow the name.
+            assertTrue(firstRide.contains(text(RIDE, folder, "ride_finish_save") + "."), "$folder ride_finish_save")
+            assertTrue(firstRide.contains(text(HISTORY, folder, "detail_continue")), "$folder detail_continue")
+
+            val strava = text(SETTINGS, folder, "guide_export_strava_body")
+            listOf("detail_strava_upload", "detail_strava_view", "detail_strava_upload_again").forEach {
+                assertTrue(strava.contains(text(HISTORY, folder, it)), "$folder $it")
+            }
+        }
+    }
+
     private fun text(module: String, folder: String, name: String): String {
         val file = File("../$module/src/main/res/$folder/strings.xml").readText()
         return checkNotNull(Regex("""<string name="$name"[^>]*>(.*?)</string>""").find(file), { "$folder $name" })
@@ -55,6 +73,8 @@ class GuideTextsTest {
     private companion object {
         const val SETTINGS = "feature-settings"
         const val ROUTES = "feature-routes"
+        const val RIDE = "feature-ride"
+        const val HISTORY = "feature-history"
         val LANGUAGES = listOf("values", "values-in")
     }
 }
