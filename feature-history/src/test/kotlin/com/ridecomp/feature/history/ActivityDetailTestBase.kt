@@ -12,6 +12,7 @@ import com.ridecomp.core.testing.FakeElevationPackRepository
 import com.ridecomp.core.testing.FakeExportFileStore
 import com.ridecomp.core.testing.FakeExportedFileHandler
 import com.ridecomp.core.testing.FakeGuideRepository
+import com.ridecomp.core.testing.FakeLocationSource
 import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeOfflineMapRepository
 import com.ridecomp.core.testing.FakePressureSource
@@ -114,9 +115,11 @@ abstract class ActivityDetailTestBase {
     )
     protected val controller = FakeRideController()
     protected val clock = FakeClock(nowMs = 0)
+    protected val location = FakeLocationSource()
     private val canContinue = ObserveCanContinueRideUseCase(repository, stravaUploads, controller, clock)
     private val continueSaved = ContinueSavedRideUseCase(
         canContinue,
+        location,
         FakeActivityAnalysisRepository(repository),
         ContinueFinishedRideUseCase(controller),
         RecordingLogger(),

@@ -533,6 +533,7 @@ private fun ActivityDetail(id: Long, navController: NavHostController) {
         onContinued = {
             navController.navigate(AppRoutes.RIDE) { popUpTo(AppRoutes.ACTIVITY_DETAIL) { inclusive = true } }
         },
+        onContinueFailed = { navController.navigateClearingBackStack(TopLevelDestination.HOME.route) },
         resultsContent = {
             RideResultsCard(
                 id,

@@ -20,7 +20,7 @@
     <string name="detail_continue_text">Ride langsung merekam lagi. Waktu sejak selesai dihitung berhenti, jaraknya tidak bertambah.</string>
     <string name="detail_continue_confirm">Lanjutkan</string>
     <string name="detail_continue_not_allowed">Ride ini tidak bisa dilanjutkan lagi.</string>
-    <string name="detail_continue_failed">Ride belum bisa dilanjutkan. Coba lagi dari Beranda.</string>
+    <string name="detail_continue_no_location">Merekam butuh izin lokasi. Izinkan di Setelan HP, lalu coba lagi.</string>
     <string name="detail_delete">Hapus aktivitas</string>
     <string name="detail_delete_title">Hapus ride ini?</string>
     <string name="detail_delete_message">Ride dan file ekspornya akan dihapus permanen.</string>

@@ -6,6 +6,7 @@
     <string name="ride_recovery_message">Belum disimpan</string>
     <string name="ride_recovery_resume">Lanjutkan</string>
     <string name="ride_recovery_save">Simpan</string>
+    <string name="ride_recovery_no_location">Untuk melanjutkan atau menyimpan ride ini, izinkan lokasi dulu di Setelan HP.</string>
     <string name="ride_recovery_discard">Buang</string>
     <string name="ride_recovery_discard_title">Buang ride ini?</string>
     <string name="ride_recovery_discard_message">Ride yang belum tersimpan akan dihapus permanen.</string>

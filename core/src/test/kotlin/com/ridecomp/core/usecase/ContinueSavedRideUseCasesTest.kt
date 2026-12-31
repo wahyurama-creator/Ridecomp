@@ -14,6 +14,7 @@ import com.ridecomp.core.source.RideController
 import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeLocationSource
 import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeStravaUploadRepository
 import com.ridecomp.core.testing.RecordingLogger
@@ -35,6 +36,7 @@ class ContinueSavedRideUseCasesTest {
     private val uploads = FakeStravaUploadRepository()
     private val controller = FakeRideController()
     private val clock = FakeClock(ENDED + 60_000)
+    private val location = FakeLocationSource()
     private val canContinue = ObserveCanContinueRideUseCase(repository, uploads, controller, clock)
 
     /** The service: the ride records as soon as it is told to resume. */
@@ -45,8 +47,13 @@ class ContinueSavedRideUseCasesTest {
         }
     }
 
-    private fun continueSaved(target: RideController = service) =
-        ContinueSavedRideUseCase(canContinue, analysis, ContinueFinishedRideUseCase(target), RecordingLogger())
+    private fun continueSaved(target: RideController = service) = ContinueSavedRideUseCase(
+        canContinue,
+        location,
+        analysis,
+        ContinueFinishedRideUseCase(target),
+        RecordingLogger(),
+    )
 
     private suspend fun savedRide(startedAtMs: Long = T0, endedAtMs: Long = ENDED): Long {
         val id = repository.create(NewActivity("u$startedAtMs", "Morning ride", startedAtMs))
@@ -135,6 +142,17 @@ class ContinueSavedRideUseCasesTest {
         clock.setWallClock(ENDED + RecordingConfig.CONTINUE_WINDOW_MS + 1)
 
         assertEquals(ContinueRideResult.NOT_ALLOWED, continueSaved()(id))
+
+        assertEquals(ActivityStatus.FINISHED, repository.get(id)?.status)
+        assertTrue(controller.commands.isEmpty())
+    }
+
+    @Test
+    fun `without the location permission the ride stays saved`() = runTest {
+        val id = savedRide()
+        location.isPermissionGrantedValue = false
+
+        assertEquals(ContinueRideResult.NO_LOCATION, continueSaved()(id))
 
         assertEquals(ActivityStatus.FINISHED, repository.get(id)?.status)
         assertTrue(controller.commands.isEmpty())

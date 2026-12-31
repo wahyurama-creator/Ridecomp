@@ -326,7 +326,7 @@ val useCaseModule = module {
     factory { HandleRecoveredRideUseCase(get(), get()) }
     factory { ContinueFinishedRideUseCase(get()) }
     factory { ObserveCanContinueRideUseCase(get(), get(), get(), get()) }
-    factory { ContinueSavedRideUseCase(get(), get(), get(), get()) }
+    factory { ContinueSavedRideUseCase(get(), get(), get(), get(), get()) }
     factory { ObserveGpsStatusUseCase(get()) }
     factory { ReadBatteryUseCase(get()) }
     factory { CheckGpsAvailabilityUseCase(get()) }

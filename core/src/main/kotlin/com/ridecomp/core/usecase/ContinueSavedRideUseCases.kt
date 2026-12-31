@@ -8,6 +8,7 @@ import com.ridecomp.core.repository.ActivityAnalysisRepository
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.StravaUploadRepository
 import com.ridecomp.core.source.Clock
+import com.ridecomp.core.source.LocationSource
 import com.ridecomp.core.source.Logger
 import com.ridecomp.core.source.RideController
 import com.ridecomp.core.util.runCatchingCancellable
@@ -54,6 +55,9 @@ public enum class ContinueRideResult {
     /** Not possible (any more); the ride is untouched. */
     NOT_ALLOWED,
 
+    /** Recording needs the location permission; the ride is untouched. */
+    NO_LOCATION,
+
     /** Opened again but not recording: it waits on the home page as an unsaved ride. */
     FAILED,
 }
@@ -61,13 +65,17 @@ public enum class ContinueRideResult {
 /** Opens a saved ride again and goes on recording it (T37.3). */
 public class ContinueSavedRideUseCase(
     private val canContinue: ObserveCanContinueRideUseCase,
+    private val location: LocationSource,
     private val analysis: ActivityAnalysisRepository,
     private val continueFinished: ContinueFinishedRideUseCase,
     private val logger: Logger,
 ) {
     public suspend operator fun invoke(activityId: Long): ContinueRideResult = runCatchingCancellable {
         when {
-            !canContinue(activityId).first() || !analysis.reopen(activityId) -> ContinueRideResult.NOT_ALLOWED
+            !canContinue(activityId).first() -> ContinueRideResult.NOT_ALLOWED
+            // Before the ride is opened: the recording service cannot start without it.
+            !location.isPermissionGranted() -> ContinueRideResult.NO_LOCATION
+            !analysis.reopen(activityId) -> ContinueRideResult.NOT_ALLOWED
             continueFinished(activityId) -> ContinueRideResult.CONTINUED
             else -> ContinueRideResult.FAILED
         }

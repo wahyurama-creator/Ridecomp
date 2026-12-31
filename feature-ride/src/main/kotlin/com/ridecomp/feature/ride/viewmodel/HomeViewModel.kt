@@ -89,6 +89,9 @@ data class HomeUiState(
             mapOffer != null -> HomeNotice.MAP
             else -> null
         }
+
+    /** An unsaved ride can only be discarded then. */
+    val isLocationMissing: Boolean get() = gps == GpsAvailability.NO_PERMISSION
 }
 
 sealed interface HomeUiEvent {
@@ -272,6 +275,8 @@ class HomeViewModel(private val useCases: HomeUseCases, private val clock: Clock
 
     private fun recover(choice: RecoveryChoice) {
         val ride = currentState.recoverable ?: return
+        // The recording service, which also saves, crashes without it (T37.3).
+        if (choice != RecoveryChoice.DISCARD && currentState.isLocationMissing) return
         updateState { copy(recoverable = null) }
         viewModelScope.launch {
             useCases.handleRecovered(ride.id, choice)

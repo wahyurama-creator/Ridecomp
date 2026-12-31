@@ -83,6 +83,7 @@ import kotlinx.coroutines.test.setMain
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
     private val controller = FakeRideController()
+    private val location = FakeLocationSource()
     private val repository = FakeActivityRepository()
     private val settings = FakeSettingsRepository()
     private val profiles = FakeActivityProfileRepository()
@@ -139,7 +140,7 @@ class HomeViewModelTest {
             HomeDeviceUseCases(
                 ReadBatteryUseCase(FakeBatteryLevelSource()),
                 ObserveSavedSensorsUseCase(FakeSensorRepository()),
-                CheckGpsAvailabilityUseCase(FakeLocationSource()),
+                CheckGpsAvailabilityUseCase(location),
             ),
             trainingUseCases(),
             HomeUpdateUseCases(
@@ -207,6 +208,22 @@ class HomeViewModelTest {
         }
         assertEquals(listOf("RESUME:$id"), controller.commands)
         assertNull(viewModel.uiState.value.recoverable)
+    }
+
+    @Test
+    fun `without the location permission the unsaved ride waits, only discard works`() = runTest {
+        val id = repository.create(NewActivity("u", "Morning ride", 0))
+        location.isPermissionGrantedValue = false
+        val viewModel = homeViewModel()
+        viewModel.onEvent(HomeUiEvent.Refresh)
+
+        viewModel.onEvent(HomeUiEvent.Recover(RecoveryChoice.RESUME))
+        viewModel.onEvent(HomeUiEvent.Recover(RecoveryChoice.SAVE))
+        assertEquals(emptyList(), controller.commands)
+        assertEquals(id, viewModel.uiState.value.recoverable?.id)
+
+        viewModel.onEvent(HomeUiEvent.Recover(RecoveryChoice.DISCARD))
+        assertEquals(null, repository.get(id))
     }
 
     @Test

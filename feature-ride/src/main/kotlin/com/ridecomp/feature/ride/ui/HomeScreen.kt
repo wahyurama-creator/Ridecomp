@@ -254,9 +254,17 @@ private fun RecoveryCard(
             )
         }
         RideCardStats(ride, format)
+        if (state.isLocationMissing) {
+            Text(
+                text = stringResource(R.string.ride_recovery_no_location),
+                style = RideCompTheme.typography.caption,
+                color = colors.danger,
+            )
+        }
         BigButton(
             text = stringResource(R.string.ride_recovery_resume),
             onClick = { onEvent(HomeUiEvent.Recover(RecoveryChoice.RESUME)) },
+            isEnabled = !state.isLocationMissing,
             size = BigButtonSize.SECONDARY,
             iconRes = UiR.drawable.ic_play,
         )
@@ -264,6 +272,7 @@ private fun RecoveryCard(
             BigButton(
                 text = stringResource(R.string.ride_recovery_save),
                 onClick = { onEvent(HomeUiEvent.Recover(RecoveryChoice.SAVE)) },
+                isEnabled = !state.isLocationMissing,
                 style = BigButtonStyle.RAISED,
                 modifier = Modifier.weight(1f),
             )

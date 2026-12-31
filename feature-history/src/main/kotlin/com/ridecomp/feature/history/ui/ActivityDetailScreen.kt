@@ -115,6 +115,8 @@ fun ActivityDetailRoute(
     onOpenMaps: () -> Unit = {},
     /** The ride records again (T37.3): to the ride page. */
     onContinued: () -> Unit = {},
+    /** Opened again but not recording: to the home page. */
+    onContinueFailed: () -> Unit = {},
     viewModel: ActivityDetailViewModel = koinViewModel { parametersOf(activityId) },
 ) {
     val context = LocalContext.current
@@ -128,6 +130,7 @@ fun ActivityDetailRoute(
         when (effect) {
             ActivityDetailEffect.Deleted -> onDeleted()
             ActivityDetailEffect.Continued -> onContinued()
+            ActivityDetailEffect.ContinueFailed -> onContinueFailed()
         }
     }
     val scope = rememberCoroutineScope()
@@ -696,7 +699,7 @@ private fun MessageBanner(message: FileMessage, onShown: () -> Unit) {
         FileMessage.ROUTE_SAVED -> stringResource(R.string.detail_route_saved) to AlertSeverity.OK
         FileMessage.ROUTE_FAILED -> stringResource(R.string.detail_route_save_failed) to AlertSeverity.DANGER
         FileMessage.CONTINUE_NOT_ALLOWED -> stringResource(R.string.detail_continue_not_allowed) to AlertSeverity.DANGER
-        FileMessage.CONTINUE_FAILED -> stringResource(R.string.detail_continue_failed) to AlertSeverity.DANGER
+        FileMessage.CONTINUE_NO_LOCATION -> stringResource(R.string.detail_continue_no_location) to AlertSeverity.DANGER
     }
     AlertBanner(
         message = text,

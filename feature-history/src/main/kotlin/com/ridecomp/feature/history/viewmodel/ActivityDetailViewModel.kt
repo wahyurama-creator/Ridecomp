@@ -71,7 +71,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Outcome message of the last action, shown once. */
-enum class FileMessage { EXPORT_FAILED, SAVED, ROUTE_SAVED, ROUTE_FAILED, CONTINUE_NOT_ALLOWED, CONTINUE_FAILED }
+enum class FileMessage { EXPORT_FAILED, SAVED, ROUTE_SAVED, ROUTE_FAILED, CONTINUE_NOT_ALLOWED, CONTINUE_NO_LOCATION }
 
 @Immutable
 data class ActivityDetailUiState(
@@ -184,6 +184,9 @@ sealed interface ActivityDetailEffect {
 
     /** The ride records again: to the ride page. */
     data object Continued : ActivityDetailEffect
+
+    /** Opened again but not recording: to the home page, where it can be continued or saved. */
+    data object ContinueFailed : ActivityDetailEffect
 }
 
 /** Use cases of the detail screen, grouped to keep the constructor short (KT-05). */
@@ -304,14 +307,14 @@ class ActivityDetailViewModel(
             is ActivityDetailUiEvent.SaveTo -> runFileAction(FileMessage.SAVED) {
                 save(activityId, event.format, event.destinationUri)
             }
-            ActivityDetailUiEvent.Delete -> viewModelScope.launch {
+            ActivityDetailUiEvent.Delete -> unlessWorking {
                 delete(activityId)
                 sendEffect(ActivityDetailEffect.Deleted)
             }
             ActivityDetailUiEvent.MessageShown -> updateState { copy(message = null) }
             ActivityDetailUiEvent.RecalculateClimb -> recalculate()
             ActivityDetailUiEvent.ContinueRide -> continueRide()
-            ActivityDetailUiEvent.UploadToStrava -> viewModelScope.launch { strava.queueUpload(activityId) }
+            ActivityDetailUiEvent.UploadToStrava -> unlessWorking { strava.queueUpload(activityId) }
             ActivityDetailUiEvent.DismissHeartRateTip -> viewModelScope.launch { dismissTip(GuideTip.HEART_RATE_ZONES) }
             ActivityDetailUiEvent.SaveAsRoute -> runFileAction(FileMessage.ROUTE_SAVED, FileMessage.ROUTE_FAILED) {
                 if (saveAsRoute(activityId) != null) Outcome.Success(Unit) else Outcome.Failure(Unit)
@@ -319,19 +322,23 @@ class ActivityDetailViewModel(
         }
     }
 
-    private fun continueRide() {
-        if (uiState.value.isWorking) return
+    /** A ride being opened again must not be deleted or sent half done (T37.3). */
+    private fun unlessWorking(action: suspend () -> Unit) {
+        if (!uiState.value.isWorking) viewModelScope.launch { action() }
+    }
+
+    private fun continueRide() = unlessWorking {
         updateState { copy(isWorking = true) }
-        viewModelScope.launch {
-            val message = when (continueSaved(activityId)) {
-                ContinueRideResult.CONTINUED -> null
-                ContinueRideResult.NOT_ALLOWED -> FileMessage.CONTINUE_NOT_ALLOWED
-                ContinueRideResult.FAILED -> FileMessage.CONTINUE_FAILED
-            }
-            updateState { copy(isWorking = false, message = message) }
-            if (message == null) sendEffect(ActivityDetailEffect.Continued)
+        when (continueSaved(activityId)) {
+            // The page closes: it stays working, so nothing else happens to the ride from here.
+            ContinueRideResult.CONTINUED -> sendEffect(ActivityDetailEffect.Continued)
+            ContinueRideResult.FAILED -> sendEffect(ActivityDetailEffect.ContinueFailed)
+            ContinueRideResult.NOT_ALLOWED -> showContinueRefused(FileMessage.CONTINUE_NOT_ALLOWED)
+            ContinueRideResult.NO_LOCATION -> showContinueRefused(FileMessage.CONTINUE_NO_LOCATION)
         }
     }
+
+    private fun showContinueRefused(message: FileMessage) = updateState { copy(isWorking = false, message = message) }
 
     private fun loadComparable() {
         comparableJob?.cancel()

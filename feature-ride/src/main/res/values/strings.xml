@@ -6,6 +6,7 @@
     <string name="ride_recovery_message">Not saved yet</string>
     <string name="ride_recovery_resume">Resume</string>
     <string name="ride_recovery_save">Save</string>
+    <string name="ride_recovery_no_location">To continue or save this ride, allow location in the phone settings first.</string>
     <string name="ride_recovery_discard">Discard</string>
     <string name="ride_recovery_discard_title">Discard this ride?</string>
     <string name="ride_recovery_discard_message">The unsaved ride will be deleted permanently.</string>
