@@ -35,6 +35,8 @@ Tanpa sensor cadence, selisih tengah yang tampil 17,3 % di ride perbaikan dan 23
 | Menanjak (2 % ke atas) | 26 % | 194 W | 217 W |
 | Menurun (2 % ke atas) | 11 % | 106 W | 64 W |
 
+Koreksi 2026-12-31 (T38.2): pembagian medan di tabel ini memakai kemiringan dari app, yang terlambat 7 sampai 10 detik. Dengan kemiringan pembanding, tanjakan 198 W (asli 205) dan turunan 100 W (asli 79).
+
 Yang bisa dibaca dari sini:
 - Kesalahan yang paling besar dan paling jelas ada di cara menghitung rata-rata ([BUGS #1](BUGS.md)). Kalau itu saja diperbaiki, ride uji yang masuk 10 % naik dari 1 menjadi 23 dari 40.
 - Sisanya banyak ikut pengendaranya, dari -22 % sampai +28 %. Kalau tiap ride dikoreksi dengan ride lain dari pengendara yang sama, ride yang masuk 10 % naik dari 40 ke 63 dari 80, dan di ride uji dari 23 ke 28 dari 40. Koreksi itu butuh power meter, jadi ini gambaran batas atas untuk T38.5 dan bukan hasil yang dijanjikan. Penyebabnya bisa posisi badan, ban, berat sepeda, atau power meter yang meleset; datanya tidak bisa membedakan.
