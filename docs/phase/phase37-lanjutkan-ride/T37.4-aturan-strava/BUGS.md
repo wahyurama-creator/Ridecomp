@@ -8,7 +8,7 @@
 | 4 | Kartu tidak punya tombol tutup. Kalau pengguna tidak pernah upload lagi, kartunya tetap ada di ride itu | wontfix, disebut di rencana yang disetujui pemilik |
 | 5 | Upload lagi tanpa menghapus yang lama, dan Strava tidak mengenalinya sebagai duplikat: kartu hilang dan ada dua aktivitas di Strava. App tidak bisa memeriksanya tanpa izin membaca aktivitas. Langkah hapus sudah disebut di konfirmasi dan di kartu | open, dicek saat uji dengan akun pemilik |
 | 6 | Aktivitas yang dihapus di Strava sebelum app sempat membaca hasilnya membuat ride macet di "Strava sedang memproses", dan tidak bisa di-upload lagi. Bug lama sejak Fase 5. Setelah code review, status itu juga dikenali kalau kalimat dari Strava sedikit berubah | fixed, unit test |
-| 7 | Belum terbukti: kalau sistem mematikan app di latar saat merekam, `startForeground` pada service yang dinyalakan ulang mungkin ditolak Android 12 ke atas dengan `ForegroundServiceStartNotAllowedException`, yang tidak ditangkap. Kode lama sejak Fase 1, tidak berubah di T37.4 | open, diuji di T37.5 |
+| 7 | Belum terbukti: kalau sistem mematikan app di latar saat merekam, `startForeground` pada service yang dinyalakan ulang mungkin ditolak Android 12 ke atas dengan `ForegroundServiceStartNotAllowedException`, yang tidak ditangkap. Kode lama sejak Fase 1, tidak berubah di T37.4 | tidak terbukti: pulih 5 dari 5 kali di Android 17 ([T37.5](../T37.5-uji-menyeluruh/BUGS.md)) |
 
 ## Temuan code review yang tidak diubah
 

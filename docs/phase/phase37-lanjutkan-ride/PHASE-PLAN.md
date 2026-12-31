@@ -5,7 +5,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 **Judul di roadmap:** Fase 37 — Lanjutkan ride
 
 **Hasil/tujuan:** Ride yang tidak sengaja diakhiri bisa dilanjutkan tanpa kehilangan data.
-**Status saat dokumen ini dibuat:** ⬜ Belum mulai. Urutan fase disetujui pemilik 2026-12-28 (D-314). Dua keputusan awal diambil pemilik 2026-12-31 (D-342, D-343). Mockup T37.1 disetujui pemilik 2026-12-31 (D-344, D-345).
+**Status:** ✅ Selesai 2026-12-31, belum dirilis. Urutan fase disetujui pemilik 2026-12-28 (D-314). Dua keputusan awal diambil pemilik 2026-12-31 (D-342, D-343). Mockup T37.1 disetujui pemilik 2026-12-31 (D-344, D-345).
 
 **Terkait:** pemulihan setelah app mati ([03-ARCHITECTURE](../../core/03-ARCHITECTURE.md) §4.5), [upload Strava](../phase05-strava/PHASE-PLAN.md).
 
@@ -53,7 +53,7 @@ Upload otomatis harus ditahan untuk ride ini sampai pengguna menekan Upload lagi
 - [x] T37.2 Lanjutkan dari ringkasan.
 - [x] T37.3 Lanjutkan ride yang sudah disimpan: syarat 12 jam, larangan Buang, dan hitung ulang data turunan (rekor, segmen, beban latihan, jarak komponen sepeda, file FIT).
 - [x] T37.4 Aturan Strava sesuai pilihan pemilik.
-- [ ] T37.5 Uji menyeluruh, laporan, dan panduan pengguna.
+- [x] T37.5 Uji menyeluruh, laporan, dan panduan pengguna.
 
 ## Kasus yang harus benar
 | # | Kasus | Yang terjadi |
