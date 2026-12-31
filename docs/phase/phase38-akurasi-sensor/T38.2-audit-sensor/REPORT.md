@@ -1,6 +1,6 @@
 ---
 Phase: phase38-akurasi-sensor
-Status: in-progress
+Status: done
 Depends on: [T38.1](../T38.1-alat-ukur/REPORT.md)
 Related: [T38.1 BUGS](../T38.1-alat-ukur/BUGS.md)
 ---
@@ -9,12 +9,12 @@ Related: [T38.1 BUGS](../T38.1-alat-ukur/BUGS.md)
 
 **Tanggal:** 2026-12-31
 **Branch:** `feature/T38.2-audit-sensor`
-**Status:** Bagian sensor disetujui 2026-12-31. Bagian rumus menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-31
 
 ## 1. Ringkasan
 Semua pembacaan sensor diperiksa dengan data buatan, karena pemilik tidak punya sensor. Ada 12 temuan dan 3 dugaan yang ternyata salah.
 
-Atas permintaan pemilik, audit lalu diperluas ke semua rumus yang menghasilkan angka di app. Hasilnya 12 temuan lagi (#13 sampai #24) dan satu dugaan yang belum bisa dibuktikan (#25). App tidak berubah.
+Atas permintaan pemilik, audit lalu diperluas ke semua rumus yang menghasilkan angka di app. Hasilnya 12 temuan lagi (#13 sampai #24). App tidak berubah.
 
 ## 2. Temuan sensor
 
@@ -66,11 +66,6 @@ Status putus dan tersambung juga tercampur kalau dua alat sejenis dipasang. Itu 
 | 22 | Matahari terbenam tanggal 31 Desember dan terbit tanggal 1 Januari meleset satu hari. Jamnya benar, tapi pengingat lampu tidak muncul | Dihitung untuk 2026 sampai 2029 di empat kota | T38.3d |
 | 23 | Batas zona di pelatih target berbeda 1 bpm atau 1 W dari zona di ringkasan. Rata-rata segmen dipotong, bukan dibulatkan | HR maks 190: 133 bpm disebut zona 2 di pelatih, zona 3 di ringkasan | Satu sumber batas zona. T38.3d |
 
-### Belum terbukti
-| # | Dugaan | Yang diketahui | Yang dibutuhkan |
-|---|---|---|---|
-| 25 | Jarak GPS terlalu panjang karena titiknya bergoyang | Simulasi: 0,1 sampai 1,6 % di 29 km/jam, 1 sampai 12 % di 11 km/jam, tergantung seberapa bergoyang GPS-nya | Ride asli dengan posisi dan kecepatan. Tanpa itu rumusnya tidak diubah |
-
 Tambahan untuk temuan 8: barometer hanya dikalibrasi sekali di awal. Tekanan udara di daerah tropis naik turun dua kali sehari dengan simpangan lebih dari 1,2 hPa ([Schindelegger, 2014](https://repositum.tuwien.at/bitstream/20.500.12708/174/2/Schindelegger%20Michael%20-%202014%20-%20Surface%20pressure%20tide%20climatologies%20deduced%20from...pdf)). Dari puncak ke lembah itu sekitar 20 m ketinggian dalam enam jam. Dikerjakan di T38.3c.
 
 ### Rumus yang sudah benar
@@ -85,23 +80,26 @@ Sebagian dijalankan dengan jawaban yang diketahui, sebagian dicek dengan membaca
 
 Tanjakan di HP tanpa barometer sengaja tidak diubah. Aturan sekarang kurang hitung, dan cara titik balik malah menambah 130 sampai 690 m tanjakan palsu dalam 5 jam di jalan datar. Koreksi dari data medan (T27.3) tetap jalan keluarnya.
 
-## 4. Usulan urutan
-| Urutan | Task | Temuan | Keadaan |
-|---|---|---|---|
-| 1 | T38.3 | 1, 2, 3, 4, 6, 9, 11 | Disetujui 2026-12-31 (D-357) |
-| 2 | T38.3d Rekor dan angka ringkasan | 13, 20, 22, 23 | Usulan |
-| 3 | T38.3e Kalori, auto-pause, dan beban latihan | 14, 15, 19, 21, 24 | Usulan |
-| 4 | T38.3b POWER EST | 5, 7 | Disetujui 2026-12-31 (D-357) |
-| 5 | T38.3c Ketinggian dan tanjakan | 8 disetujui; 16, 17, 18 | Usulan |
-| 6 | T38.5 | 10, bersama keliling roda | Disetujui 2026-12-31 (D-357) |
+## 4. Urutan perbaikan
+Disetujui pemilik 2026-12-31 (D-357, D-358).
 
-Temuan 12 ditunda. Dugaan 25 menunggu data.
+| Urutan | Task | Temuan |
+|---|---|---|
+| 1 | T38.3 | 1, 2, 3, 4, 6, 9, 11 |
+| 2 | T38.3d Rekor dan angka ringkasan | 13, 20, 22, 23. Rekor ride lama dihitung ulang (D-359) |
+| 3 | T38.3e Kalori, auto-pause, dan beban latihan | 14, 15, 19, 21, 24 |
+| 4 | T38.3b POWER EST | 5, 7 |
+| 5 | T38.3c Ketinggian dan tanjakan | 8, 16, 17, 18 |
+| 6 | T38.5 | 10, bersama keliling roda |
+
+Temuan 12 ditunda.
 
 ## 5. Dugaan yang ternyata salah
 | Dugaan | Hasil |
 |---|---|
 | EST terlalu tinggi di tanjakan dan terlalu rendah di turunan (T38.1 BUGS #3) | Akibat cara mengelompokkan. Dengan kemiringan pembanding: datar 156 W (asli 157), tanjakan 198 W (asli 205), turunan 100 W (asli 79). Sebabnya temuan 7 |
 | Derau kecepatan banyak menaikkan EST (T38.1 BUGS #2) | Kecil. Derau 0,3 m/s menaikkan rata-rata 0,6 poin. Memotong nilai negatif setelah dirata-ratakan 5 sampai 30 detik malah memperburuk hasil |
+| Jarak GPS kepanjangan karena titiknya bergoyang | Kecil. Di satu ride asli milik pemilik (18 km, direkam Strava, dibuka dengan izinnya) goyangannya 0,3 m per titik. Itu menambah sekitar 0,2 % di 25 km/jam dan 0,8 % di 13 km/jam. Aturan jarak app, ditiru di skrip, berbeda 0,6 % dari jarak Strava. Rumusnya tidak diubah |
 | GPS tiap 5 detik (hemat baterai) merusak EST | Kecil. Rata-rata turun 1,8 poin, selisih per 30 detik tetap |
 
 Yang sudah benar: penghitung yang meluap (16 dan 32 bit), paket pendek atau acak, sambung ulang satu alat, nilai basi lebih dari 3 detik, dan perpindahan dari sensor roda ke GPS (14.400 m dari 14.400 m).
@@ -123,5 +121,6 @@ N/A, tidak ada perubahan kode. Temuan 2, 3, dan 9 adalah validasi input luar (SE
 - Definisi yang bisa dibuka tidak menyebut apakah penghitung roda boleh mundur. Kasusnya tetap dijaga lewat batas di temuan 2.
 - Ketinggian "asli" di 77 ride nyata tidak diketahui. Angka 10 % adalah selisih dua cara hitung. Kebenarannya dibuktikan dengan bukit buatan.
 - Temuan 15 memakai pola berhenti buatan (percepatan 8 detik dengan 300 W). Besarnya di jalan tergantung lalu lintas.
+- Kesimpulan soal jarak GPS berasal dari satu ride dan satu HP. Kolom kecepatan di file itu tidak bisa dijadikan pembanding: di 19 dari 30 menit, garis lurusnya saja sudah lebih panjang dari kecepatan kali waktu.
 - Tampilan di layar tidak dibuka di emulator. Yang diperiksa adalah angka yang dikirim ke layar.
 - Pencarian jalan pulang, perencana rute, dan ramalan cuaca tidak diperiksa.
