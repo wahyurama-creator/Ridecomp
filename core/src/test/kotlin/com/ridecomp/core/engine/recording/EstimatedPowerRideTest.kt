@@ -22,13 +22,13 @@ class EstimatedPowerRideTest {
     private val nowMs get() = RIDE_SIM_START_MS + second * 1_000L
 
     /** One second at 6 m/s on a road of [gradePercent]; returns POWER EST on the screen. */
-    private fun ride(gradePercent: Double): Int? {
+    private fun ride(gradePercent: Double, latDeg: Double = -7.0): Int? {
         second++
         northM += SPEED_MPS
         altitudeM += SPEED_MPS * gradePercent / 100
         recorder.onAltitude(altitudeM, nowMs)
         recorder.onLocation(
-            LocationFix(nowMs, -7.0 + northM * RIDE_SIM_METER_IN_LAT_DEG, 110.0, 100.0, 5.0, SPEED_MPS),
+            LocationFix(nowMs, latDeg + northM * RIDE_SIM_METER_IN_LAT_DEG, 110.0, 100.0, 5.0, SPEED_MPS),
         )
         return recorder.tick(nowMs).live.sensors.estimatedPowerW
     }
@@ -55,6 +55,21 @@ class EstimatedPowerRideTest {
 
         val average = assertNotNull(recorder.tick(nowMs + 1).live.sensors.avgEstimatedPowerW)
         assertEquals(riding / 2.0, average.toDouble(), absoluteTolerance = 3.0)
+    }
+
+    @Test
+    fun `warm air makes the same change of the barometer a higher climb`() {
+        fun climb(latDeg: Double): LiveRide {
+            val test = EstimatedPowerRideTest()
+            test.recorder.handle(RideAction.START, test.nowMs)
+            repeat(300) { test.ride(gradePercent = 5.0, latDeg) }
+            return test.recorder.tick(test.nowMs + 1).live
+        }
+        val warm = climb(latDeg = -7.0)
+        val cool = climb(latDeg = 50.0)
+
+        assertEquals(1.046, warm.elevation.ascentM / cool.elevation.ascentM, absoluteTolerance = 0.005)
+        assertTrue(assertNotNull(warm.sensors.estimatedPowerW) > assertNotNull(cool.sensors.estimatedPowerW) + 5)
     }
 
     private companion object {

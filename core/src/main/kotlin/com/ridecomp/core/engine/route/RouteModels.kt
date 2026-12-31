@@ -1,6 +1,7 @@
 package com.ridecomp.core.engine.route
 
 import com.ridecomp.core.config.ElevationConfig
+import com.ridecomp.core.engine.elevation.ClimbCounter
 import com.ridecomp.core.engine.geo.GeoMath
 import com.ridecomp.core.engine.planner.SavedPlan
 import kotlin.math.cos
@@ -82,21 +83,9 @@ public object RouteBuilder {
         return points.asReversed().map { it.copy(cumDistanceM = total - it.cumDistanceM) }
     }
 
-    /** Climb with hysteresis: small ups and downs within the threshold do not count. */
-    public fun ascent(elevations: List<Double>): Double {
-        var anchor = elevations.firstOrNull() ?: return 0.0
-        var total = 0.0
-        elevations.forEach { elevation ->
-            when {
-                elevation - anchor >= RouteConfig.ASCENT_HYSTERESIS_M -> {
-                    total += elevation - anchor
-                    anchor = elevation
-                }
-                anchor - elevation >= RouteConfig.ASCENT_HYSTERESIS_M -> anchor = elevation
-            }
-        }
-        return total
-    }
+    /** Climb counted as during a ride: small ups and downs within the threshold do not count. */
+    public fun ascent(elevations: List<Double>): Double =
+        ClimbCounter(RouteConfig.ASCENT_HYSTERESIS_M).also { elevations.forEach(it::add) }.ascentM
 }
 
 /**

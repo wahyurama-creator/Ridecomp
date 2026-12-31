@@ -127,7 +127,7 @@ val platformModule = module {
         val context = androidContext()
         CrashLogStore({ File(context.filesDir, CrashLogConfig.DIRECTORY_NAME) }, get())
     }
-    single<LocationSource> { AndroidLocationSource(androidContext(), get()) }
+    single<LocationSource> { gpsSource() }
     single<PressureSource> { AndroidPressureSource(androidContext(), get()) }
     single<BatteryLevelSource> { AndroidBatteryLevelSource(androidContext()) }
     single<DeviceCapabilitySource> { AndroidDeviceCapabilitySource(androidContext()) }
@@ -222,6 +222,11 @@ class KoinRecordingDependencies(private val koin: Koin) : RecordingDependencies 
     )(activityId)
 
     override fun newSession(): RecordingSession = koin.get()
+}
+
+/** The real GPS; the debug build can switch to a simulated one. */
+internal fun Scope.gpsSource() = AndroidLocationSource(androidContext(), get(), get(), get()) {
+    androidContext().assets.open(AndroidLocationSource.GEOID_ASSET)
 }
 
 private fun Scope.regionIndex(asset: String) =

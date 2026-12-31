@@ -438,7 +438,7 @@ public class RideRecorder(
     private fun openSecond(nowMs: Long, elevation: ElevationSnapshot, seconds: Double): OpenSecond {
         val speed = metrics.currentSpeedMps(nowMs)
         // Without a barometer the calmer grade of the screen: GPS heights jump too much for a climb rate.
-        val grade = climbRate.gradePercent(nowMs, speed) ?: elevation.gradePercent
+        val grade = climbRate.gradePercent(nowMs, speed)?.times(this.elevation.barometerScale) ?: elevation.gradePercent
         val values = sensors.measure(sensorSnapshot, speed, grade, elevation.altitudeM, seconds)
         val record = buildSample(nowMs, elevation, values)?.let { RecordedSecond(it, isHeld = !isPositionNew) }
         return OpenSecond(nowMs, values, record)
@@ -596,6 +596,7 @@ public class RideRecorder(
             gpsAltitudeM = fix?.altitudeM,
             distanceM = metrics.estimatedDistanceM(nowMs),
             isMoving = status == RideStatus.RECORDING,
+            latDeg = fix?.latDeg,
         )
     }
 

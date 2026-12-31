@@ -56,7 +56,7 @@ Pemilik tidak punya power meter, jadi ukurannya memakai data publik GoldenCheeta
 - [x] T38.3 Data sensor: sinyal putus, pemulihan, watt negatif, dan nilai mustahil.
 - [x] T38.3f Memilih sensor di keramaian, dengan mockup. Dikerjakan tepat setelah T38.3 (D-361).
 - [x] T38.3b POWER EST: detik 0 watt dan waktu kemiringan.
-- [ ] T38.3c Ketinggian dan tanjakan.
+- [x] T38.3c Ketinggian dan tanjakan.
 - [x] T38.3d Rekor dan angka ringkasan. Rekor ride lama dihitung ulang (D-359).
 - [x] T38.3e Kalori, auto-pause, beban latihan, dan detik yang terlewat ([#26](T38.3-data-sensor/BUGS.md)).
 - [ ] T38.4 Angin di POWER EST.

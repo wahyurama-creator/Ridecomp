@@ -174,6 +174,14 @@ public object ElevationConfig {
     public const val CLIMB_RATE_BUFFER_SIZE: Int = 16
     public const val CLIMB_RATE_MIN_READINGS: Int = 4
 
+    /** The height above the sea follows the GPS as the mean of the ride so far, later of about the last hour. */
+    public const val CALIBRATION_S: Int = 3_600
+
+    /** Mean yearly temperature at sea level: 29 °C at the equator, 15 °C (the standard atmosphere) from 35° on. */
+    public const val EQUATOR_TEMPERATURE_K: Double = 302.12
+    public const val POLE_COOLING_K: Double = 42.0
+    public const val STANDARD_TEMPERATURE_K: Double = 288.15
+
     /** Air pressure outside this is a sensor error: about 9 km up to 700 m below the sea. */
     public const val MIN_PRESSURE_HPA: Double = 300.0
     public const val MAX_PRESSURE_HPA: Double = 1_100.0
