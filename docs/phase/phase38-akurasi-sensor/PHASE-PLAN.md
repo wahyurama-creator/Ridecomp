@@ -5,7 +5,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 **Judul di roadmap:** Fase 38 — Akurasi sensor
 
 **Hasil/tujuan:** Pembacaan sensor diaudit, POWER EST lebih dekat ke power meter asli dan terukur.
-**Status saat dokumen ini dibuat:** ⬜ Belum mulai. Urutan fase disetujui pemilik 2026-12-28 (D-314). Rencana ini menunggu persetujuan pemilik.
+**Status:** 🟡 Berjalan sejak 2026-12-31. Urutan fase disetujui pemilik 2026-12-28 (D-314). Rencana tiap task disetujui satu per satu.
 
 **Terkait:** [Fase 14](../phase14-physics-accuracy/PHASE-PLAN.md) (D-152, D-153), [Fase 26 cuaca](../phase26-weather/PHASE-PLAN.md), [05-DATA-MODEL](../../core/05-DATA-MODEL.md) §3.
 
@@ -24,13 +24,16 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 | 5 | Hambatan ban hanya dua angka, hambatan udara hanya tiga | `EstimatedPowerConfig` | Sama untuk semua orang dan sepeda |
 | 6 | Tidak ada kalibrasi nol power meter | `:platform` BLE | Pengguna harus memakai app lain |
 | 7 | Hasil Fase 14 belum pernah dibandingkan dengan ride nyata | D-153 | Besar kesalahan sekarang tidak diketahui |
+| 8 | Rata-rata POWER EST membuang detik 0 watt, padahal rata-rata power meter menghitungnya (ditemukan 2026-12-31) | `AverageMax.add` | Rata-rata EST terlalu tinggi |
 
 ## Urutan: ukur dulu
 Task pertama membuat alat ukur. Ride yang punya power meter dihitung ulang dengan rumus EST, lalu dibandingkan. Tiap perbaikan rumus harus menurunkan kesalahan di alat ini. Kalau tidak, perbaikan itu dibuang.
 
 **Target awal:** selisih rata-rata power per ride paling banyak 10% pada ride uji. Target ditinjau setelah angka awal diketahui.
 
-Butuh minimal 3 ride nyata dengan power meter: datar, menanjak, dan berangin. Kalau tidak ada, pilihannya data publik yang lisensinya mengizinkan.
+**Angka awal (T38.1, 40 ride uji):** selisih tengah rata-rata yang tampil 24,5 %, dan hanya 1 ride masuk 10 %. Setelah temuan 8 diperbaiki, perkiraannya 7,9 % dan 23 ride. Target baru menunggu keputusan pemilik ([laporan](T38.1-alat-ukur/REPORT.md)).
+
+Pemilik tidak punya power meter, jadi ukurannya memakai data publik GoldenCheetah OpenData, lisensi CC0 (D-354). Data itu tidak memuat lokasi, jadi angin (T38.4) butuh sumber lain.
 
 ## Perbaikan
 **Sinyal putus (temuan 1 dan 2).** Terputus: detik itu tidak masuk rata-rata dan NP. Tersambung tapi diam karena kaki berhenti: tetap 0 watt. Aturan yang sama berlaku setelah pemulihan.
@@ -69,14 +72,14 @@ Butuh minimal 3 ride nyata dengan power meter: datar, menanjak, dan berangin. Ka
 | 10 | Ekspor FIT | EST tetap tidak ditulis ke field `power`. |
 
 ## Dampak data
-Jenis ban dan CdA disimpan per sepeda, jadi ada migrasi skema DB (sekarang v18) dengan nilai bawaan setara angka lama. Tanpa migrasi destruktif.
+Jenis ban dan CdA disimpan per sepeda, jadi ada migrasi skema DB (sekarang v19) dengan nilai bawaan setara angka lama. Tanpa migrasi destruktif.
 
 ## Di luar lingkup
 Menghitung ulang ride lama, menyamakan angka dengan Strava, uji meluncur untuk mencari CdA, estimasi keseimbangan kaki.
 
 ## Keputusan yang ditunggu
-1. Apakah Anda punya power meter, atau kenalan yang mau memberi file FIT?
-2. Aturan sinyal putus di atas. Alternatifnya tetap menghitung 0 watt seperti sekarang.
+1. ~~Power meter?~~ Pemilik tidak punya (2026-12-31). Kalibrasi nol (T38.6) tidak bisa diuji dengan alat asli; dibahas lagi sebelum task itu.
+2. Aturan sinyal putus di atas. Alternatifnya tetap menghitung 0 watt seperti sekarang. Dijawab sebelum T38.3.
 
 ## DoD
 - Semua kasus di atas punya unit test atau bukti uji, dicatat per nomor di laporan task.
