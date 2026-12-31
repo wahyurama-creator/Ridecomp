@@ -95,6 +95,12 @@ public interface ActivityAnalysisRepository {
 
     /** Makes [climb] the ride's official climb and descent; its GPS numbers are kept beside it (T27.3c). */
     public suspend fun saveTerrainClimb(activityId: Long, climb: TerrainClimb)
+
+    /**
+     * Makes a saved ride unfinished again (T37.3), as it was before its analysis: with its GPS climb, not analyzed
+     * and without the exported file. False when it is not a saved ride.
+     */
+    public suspend fun reopen(activityId: Long): Boolean
 }
 
 /** A ride waiting for analysis and the version it already reached. */

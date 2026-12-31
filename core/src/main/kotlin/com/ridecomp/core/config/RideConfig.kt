@@ -106,8 +106,11 @@ public object RecordingConfig {
     /** A sensor/GPS value older than this is considered missing in a record (03-ARCHITECTURE §4.3). */
     public const val SAMPLE_MAX_AGE_MS: Long = 3_000L
 
-    /** A finished ride that does not record again within this time is reported on the summary page (T37.2). */
+    /** A finished ride that does not record again within this time is reported to the rider (T37.2). */
     public const val CONTINUE_TIMEOUT_MS: Long = 10_000L
+
+    /** A saved ride can be continued this long after it was saved (T37.3, D-343). */
+    public const val CONTINUE_WINDOW_MS: Long = 12L * 60L * Units.MS_PER_MINUTE
 
     /** Wakelock timeout, renewed while recording (BAT-02). */
     public const val WAKELOCK_TIMEOUT_MS: Long = 10L * Units.MS_PER_MINUTE

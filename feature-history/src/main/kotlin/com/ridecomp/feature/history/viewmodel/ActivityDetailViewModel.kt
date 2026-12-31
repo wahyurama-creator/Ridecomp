@@ -18,6 +18,8 @@ import com.ridecomp.core.usecase.ChartPoint
 import com.ridecomp.core.usecase.ClimbData
 import com.ridecomp.core.usecase.ClimbRecalculation
 import com.ridecomp.core.usecase.ComparableRides
+import com.ridecomp.core.usecase.ContinueRideResult
+import com.ridecomp.core.usecase.ContinueSavedRideUseCase
 import com.ridecomp.core.usecase.DeleteActivityUseCase
 import com.ridecomp.core.usecase.DismissTipUseCase
 import com.ridecomp.core.usecase.ExportFormat
@@ -29,6 +31,7 @@ import com.ridecomp.core.usecase.HrMaxSource
 import com.ridecomp.core.usecase.LoadActivityAnalysisUseCase
 import com.ridecomp.core.usecase.LoadWorkoutResultUseCase
 import com.ridecomp.core.usecase.ObserveActivityUseCase
+import com.ridecomp.core.usecase.ObserveCanContinueRideUseCase
 import com.ridecomp.core.usecase.ObserveClimbDataUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
@@ -67,8 +70,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Outcome message of the last file action, shown once. */
-enum class FileMessage { EXPORT_FAILED, SAVED, ROUTE_SAVED, ROUTE_FAILED }
+/** Outcome message of the last action, shown once. */
+enum class FileMessage { EXPORT_FAILED, SAVED, ROUTE_SAVED, ROUTE_FAILED, CONTINUE_NOT_ALLOWED, CONTINUE_NO_LOCATION }
 
 @Immutable
 data class ActivityDetailUiState(
@@ -110,6 +113,8 @@ data class ActivityDetailUiState(
     val isClimbCalculating: Boolean = false,
     /** How the last recalculation ended; null before it and once other climb data is stored. */
     val climbResult: ClimbRecalculation? = null,
+    /** The ride ended just now and can still go on (T37.3). */
+    val canContinue: Boolean = false,
 ) {
     val hasHeartRate: Boolean get() = sections.any { it.kind == AnalysisSectionKind.HEART_RATE }
 
@@ -168,11 +173,20 @@ sealed interface ActivityDetailUiEvent {
     /** "Hitung ulang tanjakan" from the downloaded climb data (T27.3c). */
     data object RecalculateClimb : ActivityDetailUiEvent
 
+    /** "Lanjutkan ride ini", confirmed (T37.3). */
+    data object ContinueRide : ActivityDetailUiEvent
+
     data object MessageShown : ActivityDetailUiEvent
 }
 
 sealed interface ActivityDetailEffect {
     data object Deleted : ActivityDetailEffect
+
+    /** The ride records again: to the ride page. */
+    data object Continued : ActivityDetailEffect
+
+    /** Opened again but not recording: to the home page, where it can be continued or saved. */
+    data object ContinueFailed : ActivityDetailEffect
 }
 
 /** Use cases of the detail screen, grouped to keep the constructor short (KT-05). */
@@ -195,6 +209,8 @@ data class ActivityDetailUseCases(
     val getComparable: GetComparableRidesUseCase,
     val observeClimbData: ObserveClimbDataUseCase,
     val recalculateClimb: RecalculateRideClimbUseCase,
+    val observeCanContinue: ObserveCanContinueRideUseCase,
+    val continueSaved: ContinueSavedRideUseCase,
 )
 
 /** Activity detail (T1.13): totals, charts, laps; export/share FIT & GPX (T1.14); delete. */
@@ -232,6 +248,7 @@ class ActivityDetailViewModel(
     private val saveAsRoute = useCases.saveAsRoute
     private val getComparable = useCases.getComparable
     private val recalculateClimb = useCases.recalculateClimb
+    private val continueSaved = useCases.continueSaved
     private var comparableJob: Job? = null
 
     init {
@@ -248,6 +265,9 @@ class ActivityDetailViewModel(
             useCases.observeGuide().collect { guide ->
                 updateState { copy(isHeartRateTipDismissed = GuideTip.HEART_RATE_ZONES in guide.dismissed) }
             }
+        }
+        viewModelScope.launch {
+            useCases.observeCanContinue(activityId).collect { updateState { copy(canContinue = it) } }
         }
         viewModelScope.launch {
             strava.observeStatus().collect { status -> updateState { copy(stravaStatus = status) } }
@@ -287,19 +307,38 @@ class ActivityDetailViewModel(
             is ActivityDetailUiEvent.SaveTo -> runFileAction(FileMessage.SAVED) {
                 save(activityId, event.format, event.destinationUri)
             }
-            ActivityDetailUiEvent.Delete -> viewModelScope.launch {
+            ActivityDetailUiEvent.Delete -> unlessWorking {
                 delete(activityId)
                 sendEffect(ActivityDetailEffect.Deleted)
             }
             ActivityDetailUiEvent.MessageShown -> updateState { copy(message = null) }
             ActivityDetailUiEvent.RecalculateClimb -> recalculate()
-            ActivityDetailUiEvent.UploadToStrava -> viewModelScope.launch { strava.queueUpload(activityId) }
+            ActivityDetailUiEvent.ContinueRide -> continueRide()
+            ActivityDetailUiEvent.UploadToStrava -> unlessWorking { strava.queueUpload(activityId) }
             ActivityDetailUiEvent.DismissHeartRateTip -> viewModelScope.launch { dismissTip(GuideTip.HEART_RATE_ZONES) }
             ActivityDetailUiEvent.SaveAsRoute -> runFileAction(FileMessage.ROUTE_SAVED, FileMessage.ROUTE_FAILED) {
                 if (saveAsRoute(activityId) != null) Outcome.Success(Unit) else Outcome.Failure(Unit)
             }
         }
     }
+
+    /** A ride being opened again must not be deleted or sent half done (T37.3). */
+    private fun unlessWorking(action: suspend () -> Unit) {
+        if (!uiState.value.isWorking) viewModelScope.launch { action() }
+    }
+
+    private fun continueRide() = unlessWorking {
+        updateState { copy(isWorking = true) }
+        when (continueSaved(activityId)) {
+            // The page closes: it stays working, so nothing else happens to the ride from here.
+            ContinueRideResult.CONTINUED -> sendEffect(ActivityDetailEffect.Continued)
+            ContinueRideResult.FAILED -> sendEffect(ActivityDetailEffect.ContinueFailed)
+            ContinueRideResult.NOT_ALLOWED -> showContinueRefused(FileMessage.CONTINUE_NOT_ALLOWED)
+            ContinueRideResult.NO_LOCATION -> showContinueRefused(FileMessage.CONTINUE_NO_LOCATION)
+        }
+    }
+
+    private fun showContinueRefused(message: FileMessage) = updateState { copy(isWorking = false, message = message) }
 
     private fun loadComparable() {
         comparableJob?.cancel()

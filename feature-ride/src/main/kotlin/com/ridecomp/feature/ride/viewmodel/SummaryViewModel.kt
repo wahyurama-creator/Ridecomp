@@ -2,7 +2,6 @@ package com.ridecomp.feature.ride.viewmodel
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
-import com.ridecomp.core.config.RecordingConfig
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.RideAction
 import com.ridecomp.core.engine.recording.RideStateMachine
@@ -22,7 +21,6 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 @Immutable
 data class SummaryUiState(
@@ -115,11 +113,8 @@ class SummaryViewModel(
                 // The ride page has no name field, so keep what was typed here.
                 useCases.rename(id, currentState.name)
                 useCases.continueFinished(id)
-                withTimeoutOrNull(RecordingConfig.CONTINUE_TIMEOUT_MS) {
-                    observeLive().first { RideStateMachine.isActive(it.status) }
-                }
             }
-            if (continued.getOrNull() == null) updateState { copy(isWorking = false, hasContinueFailed = true) }
+            if (continued.getOrNull() != true) updateState { copy(isWorking = false, hasContinueFailed = true) }
         }
     }
 

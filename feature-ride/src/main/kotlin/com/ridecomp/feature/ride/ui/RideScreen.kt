@@ -847,7 +847,7 @@ private fun LapProjection(live: State<LiveRide>, formatter: UnitFormatter) {
 
 /**
  * Pause screen (02-DESIGN §3.5, 13-UI-SCREENS #9): moving time, four summary cards, SOS, LANJUTKAN,
- * SELESAI & SIMPAN and "Buang ride" (2-step). Stop exists only here.
+ * SELESAI & SIMPAN and "Buang ride" (2-step, not for a saved ride that goes on). Stop exists only here.
  */
 @Composable
 private fun PauseContent(
@@ -871,7 +871,12 @@ private fun PauseContent(
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             PauseSummary(live, formatter, labels)
-            PauseActions(onAction, onDiscard = { isDiscardDialogShown = true }, sos = sos)
+            PauseActions(
+                onAction,
+                // A saved ride going on would lose its old part too (T37.3).
+                onDiscard = { isDiscardDialogShown = true }.takeUnless { live.isReopened },
+                sos = sos,
+            )
         }
     }
     if (isDiscardDialogShown) {
@@ -926,7 +931,7 @@ private fun PauseSummary(live: LiveRide, formatter: UnitFormatter, labels: Metri
 }
 
 @Composable
-private fun PauseActions(onAction: (RideAction) -> Unit, onDiscard: () -> Unit, sos: @Composable () -> Unit) {
+private fun PauseActions(onAction: (RideAction) -> Unit, onDiscard: (() -> Unit)?, sos: @Composable () -> Unit) {
     Column(
         modifier = Modifier.padding(top = RideCompDimens.blockGap),
         verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
@@ -947,13 +952,15 @@ private fun PauseActions(onAction: (RideAction) -> Unit, onDiscard: () -> Unit, 
             onClick = { onAction(RideAction.FINISH) },
             style = BigButtonStyle.OUTLINE,
         )
-        BigButton(
-            text = stringResource(R.string.ride_discard),
-            onClick = onDiscard,
-            style = BigButtonStyle.TEXT_DANGER,
-        )
+        onDiscard?.let {
+            BigButton(
+                text = stringResource(R.string.ride_discard),
+                onClick = it,
+                style = BigButtonStyle.TEXT_DANGER,
+            )
+        }
         Text(
-            text = stringResource(R.string.ride_discard_note),
+            text = stringResource(if (onDiscard == null) R.string.ride_reopened_note else R.string.ride_discard_note),
             style = RideCompTheme.typography.caption,
             color = RideCompTheme.colors.textSecondary,
             textAlign = TextAlign.Center,

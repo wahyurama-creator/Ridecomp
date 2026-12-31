@@ -241,6 +241,23 @@ public class FakeActivityAnalysisRepository(private val activities: FakeActivity
     override suspend fun saveTerrainClimb(activityId: Long, climb: TerrainClimb) {
         activities.get(activityId)?.let { activities.put(it.withTerrainClimb(climb)) }
     }
+
+    override suspend fun reopen(activityId: Long): Boolean {
+        val ride = activities.get(activityId)?.takeIf { it.status == ActivityStatus.FINISHED } ?: return false
+        val gps = ride.gpsClimb ?: TerrainClimb(ride.totals.ascentM, ride.totals.descentM)
+        activities.put(
+            ride.copy(
+                status = ActivityStatus.PAUSED,
+                totals = ride.totals.copy(ascentM = gps.ascentM, descentM = gps.descentM),
+                gpsClimb = null,
+                fitPath = null,
+                fitExportedAtMs = null,
+            ),
+        )
+        activities.analyzedVersions.remove(activityId)
+        activities.routeTimes.remove(activityId)
+        return true
+    }
 }
 
 /** In-memory [ProfileRepository]. */

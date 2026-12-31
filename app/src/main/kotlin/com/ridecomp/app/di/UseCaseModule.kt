@@ -24,6 +24,7 @@ import com.ridecomp.core.usecase.CompleteOnboardingUseCase
 import com.ridecomp.core.usecase.CompleteStravaAuthUseCase
 import com.ridecomp.core.usecase.ConnectDriveUseCase
 import com.ridecomp.core.usecase.ContinueFinishedRideUseCase
+import com.ridecomp.core.usecase.ContinueSavedRideUseCase
 import com.ridecomp.core.usecase.CorrectRideClimbUseCase
 import com.ridecomp.core.usecase.CreateBackupUseCase
 import com.ridecomp.core.usecase.CreateSegmentFromActivityUseCase
@@ -133,6 +134,7 @@ import com.ridecomp.core.usecase.ObserveAvailableUpdateUseCase
 import com.ridecomp.core.usecase.ObserveBackupReminderUseCase
 import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
 import com.ridecomp.core.usecase.ObserveBikeDistanceUseCase
+import com.ridecomp.core.usecase.ObserveCanContinueRideUseCase
 import com.ridecomp.core.usecase.ObserveClimbDataUseCase
 import com.ridecomp.core.usecase.ObserveComponentWearUseCase
 import com.ridecomp.core.usecase.ObserveDataPagesUseCase
@@ -323,6 +325,8 @@ val useCaseModule = module {
     factory { ObserveLiveRideUseCase(get()) }
     factory { HandleRecoveredRideUseCase(get(), get()) }
     factory { ContinueFinishedRideUseCase(get()) }
+    factory { ObserveCanContinueRideUseCase(get(), get(), get(), get()) }
+    factory { ContinueSavedRideUseCase(get(), get(), get(), get(), get()) }
     factory { ObserveGpsStatusUseCase(get()) }
     factory { ReadBatteryUseCase(get()) }
     factory { CheckGpsAvailabilityUseCase(get()) }

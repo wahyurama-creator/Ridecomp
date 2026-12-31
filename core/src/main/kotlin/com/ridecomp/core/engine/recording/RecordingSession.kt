@@ -113,7 +113,7 @@ public class RecordingSession(
 
     /** Continues a ride interrupted by a crash/kill, from its last checkpoint (03-ARCHITECTURE §4.5). */
     public suspend fun resume(activity: Activity, setup: RideSetup, resumeAs: RideStatus, nowMs: Long) {
-        val restored = setup.newRecorder()
+        val restored = setup.newRecorder(activity.isReopened)
         val totals = activity.totals
         val events = repository.getEvents(activity.id)
         // The lap FINISH closed goes on with the ride: its row is replaced when it closes again, and a workout
@@ -287,12 +287,22 @@ public class RecordingSession(
             logger.error(TAG, error) { "Database write failed ($what); will retry" }
         }.isSuccess
 
-    private fun RideSetup.newRecorder() = RideRecorder(
+    private fun RideSetup.newRecorder(isReopened: Boolean = false) = RideRecorder(
         settings,
         altitudeSource,
         profile,
         ageYears,
-        RideContext(profileId, isGpsEnabled, routeId, routePoints, routeClimbs, routeTurns, segments, workout),
+        RideContext(
+            profileId,
+            isGpsEnabled,
+            routeId,
+            routePoints,
+            routeClimbs,
+            routeTurns,
+            segments,
+            workout,
+            isReopened,
+        ),
     )
 
     private fun RideStatus.toActivityStatus(): ActivityStatus = when (this) {

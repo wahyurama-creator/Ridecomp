@@ -78,7 +78,7 @@ Ikon garis (stroke 2–2.5) sederhana: lokasi, hati (HR), lingkaran+jarum (caden
 | **OptionChips** | #2, #5, #21, #24 | Pilihan tunggal; terpilih = border 2 dp `accent` + `accentTint`. |
 | **Toggle** | #19, #21, #26, #27 | 56×34; aktif = latar `ok`, knob hitam di kanan; `aria-pressed`/semantik switch. |
 | **ListCard** | #13, #19, #26, #27 | Kartu `surface`, baris tinggi 56–64 dengan pemisah; kiri judul, kanan nilai/status. |
-| **WarningCard** | #1, #3, #13, #27 | Border 1 dp `warn`, latar `warnTint`, judul `warn` tebal + keterangan. |
+| **WarningCard** | #1, #13, #27 | Border 1 dp `warn`, latar `warnTint`, judul `warn` tebal + keterangan. |
 | **TopBarBack** | Layar sekunder | Tombol kembali 44×44 `surface` + judul 22–24. |
 | **OnboardingProgress** | #1, #2, #22 | 5 bar 4 dp (D-265); terisi `accent` sesuai langkah, "Langkah n dari 5" dibaca TalkBack. |
 | **MapAttribution** | #7, #12, #16, #26 | "© OpenStreetMap contributors", 10 sp, kiri bawah, latar semi transparan. **Wajib.** |
@@ -100,7 +100,7 @@ Tur 3 layar → #1 Izin → #2 Tentang kamu → Sepeda → Tujuan → #22 Siap g
  │                                                   └─ SELESAI & SIMPAN → #10 Ringkasan
  │                                                                            ├─ Export FIT / panduan Strava
  │                                                                            └─ Bagikan → #21 Kartu share
- ├─ Kartu "Ride belum tersimpan" → lanjutkan / simpan / buang (recovery)
+ ├─ Kartu "Belum disimpan" → lanjutkan / simpan / buang (recovery)
  ├─ Kartu rute aktif → #12 Detail rute
  ├─ Sensor (kartu status) → #4
  └─ BottomNav (T16.5: Ride jadi FAB tengah, Sensor bukan tab)
@@ -142,7 +142,7 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 - **State Tes GPS:** mencari (kuning) / OK (hijau) / izin ditolak (merah + aksi).
 
 #### #3 Home (`Home.dc.html`)
-- **Isi:** header logo "Ride**Comp**" + "Baterai HP 86%" → **kartu recovery** (bila ada ride belum tersimpan): judul `warn`, info waktu · jarak · durasi · alasan, tombol **Lanjutkan** (kuning), **Simpan** (outline kuning), **Buang** (teks merah) → **strip Unduh peta offline** (membuka Setelan → Peta, T16.12) → **4 tile status**: GPS (±akurasi), HR (% baterai sensor), Cadence (%), Power ("Estimasi" bila tidak ada power meter, abu-abu) → **kartu Latihan hari ini** (lingkaran target, T16.12) → **MULAI RIDE** (88, ikon play) → **kartu Rute aktif** (nama, jarak · tanjakan, tombol hapus 44) → **kartu Ride terakhir** (jarak, bergerak, rata-rata) → **BottomNav** (Ride aktif).
+- **Isi:** header logo "Ride**Comp**" + "Baterai HP 86%" → **kartu recovery** (bila ada ride belum tersimpan, T37.3): gaya kartu Ride terakhir, dengan jalur, "Belum disimpan" (`warn`), nama, tanggal, tiga angka, lalu tombol **Lanjutkan** (oranye, ikon play; langsung merekam, D-351), **Simpan** (abu), **Buang** (teks merah; tidak ada untuk ride lama yang dibuka lagi). Tanpa izin lokasi, Lanjutkan dan Simpan mati dan ada penjelasan merah → **strip Unduh peta offline** (membuka Setelan → Peta, T16.12) → **4 tile status**: GPS (±akurasi), HR (% baterai sensor), Cadence (%), Power ("Estimasi" bila tidak ada power meter, abu-abu) → **kartu Latihan hari ini** (lingkaran target, T16.12) → **MULAI RIDE** (88, ikon play) → **kartu Rute aktif** (nama, jarak · tanjakan, tombol hapus 44) → **kartu Ride terakhir** (jarak, bergerak, rata-rata) → **BottomNav** (Ride aktif).
 - **State:** tanpa recovery → kartu hilang; tanpa rute aktif → kartu hilang (opsional: ajakan pilih rute); tanpa ride → kartu ride terakhir hilang. Kartu pengingat backup (#27, 12 §12.4) muncul di posisi yang sama dengan kartu recovery bila relevan (recovery lebih prioritas).
 
 #### #4 Sensor (`Sensors.dc.html`)
@@ -152,7 +152,7 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 
 #### #5 Pre-ride check (`PreRide.dc.html`)
 - **Isi:** TopBarBack (ikon silang = Batal) "Siap berangkat?" → **daftar cek** dalam satu kartu: GPS ("Siap · ±4 m"), Heart rate (bpm saat ini), Speed & cadence ("Tersambung"), Power meter (ikon `warn`, "Tidak ada · pakai estimasi"), Baterai HP ("86% · ±4 jam") → **Profil aktivitas**: chip Road (terpilih) · Gravel · MTB · Indoor · Commute → **Rute** (nama · jarak + link Ganti) → **Mode layar**: Selalu nyala · **Redup otomatis** (terpilih) · Mati → **MULAI** (88).
-- **State:** GPS belum fix → layar #29; profil Indoor → baris GPS disembunyikan/"tidak dipakai".
+- **State:** GPS belum fix → layar #29; profil Indoor → baris GPS disembunyikan/"tidak dipakai". Tanpa izin lokasi, baris GPS "Belum diizinkan" dan MULAI mati, juga untuk Indoor (D-350).
 - **Acuan:** 02 §3.3, 12 §4.
 
 ### Baris 2 — Saat ride
@@ -172,14 +172,14 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 - **Acuan:** 12 §6.
 
 #### #9 Layar pause (`Pause.dc.html`)
-- **Isi:** "● DIJEDA" (`warn`) → waktu bergerak besar (64) + "waktu bergerak · total …" → 4 kartu ringkas 2×2: JARAK, AVG SPEED, TANJAKAN, AVG HR → (spacer) → **SOS · tahan 3 detik** (outline merah 56, ikon segitiga) → **LANJUTKAN** (88, oranye, ikon play) → **SELESAI & SIMPAN** (outline putih 64) → **Buang ride** (teks merah) → catatan "Buang butuh konfirmasi 2 langkah · tombol Stop hanya ada di sini".
+- **Isi:** "● DIJEDA" (`warn`) → waktu bergerak besar (64) + "waktu bergerak · total …" → 4 kartu ringkas 2×2: JARAK, AVG SPEED, TANJAKAN, AVG HR → (spacer) → **SOS · tahan 3 detik** (outline merah 56, ikon segitiga) → **LANJUTKAN** (88, oranye, ikon play) → **SELESAI & SIMPAN** (outline putih 64) → **Buang ride** (teks merah) → catatan "Buang butuh konfirmasi 2 langkah · tombol Stop hanya ada di sini". Untuk ride lama yang dibuka lagi (T37.3), Buang ride hilang dan catatannya "Ride ini sudah pernah disimpan. Kalau mau dihapus, simpan dulu, lalu buka Riwayat."
 - **Aksi:** SOS → tahan 3 dtk dengan indikator progres → #18 (hitung mundur 5 dtk, 12 §5.3). Buang → dialog konfirmasi 2 langkah.
 
 ### Baris 3 — Setelah ride, rute & pengaturan
 
 #### #10 Ringkasan & export FIT (`Summary.dc.html`)
 - **Isi:** input **NAMA AKTIVITAS** (default sesuai waktu: "Gowes Pagi") → peta kecil jejak (statis) → grid 3×3 statistik: JARAK · BERGERAK · TANJAKAN · AVG/MAX speed · AVG HR (+max) · CADENCE · **POWER EST** (label kuning, "W · tidak masuk FIT") · KALORI ("kcal (dari HR)") · LAP (jumlah, "lihat detail") → **kartu PR** (border oranye, ikon piala: "2 PR baru · …") → **Simpan** (64) → baris **Export FIT** (outline, ikon unduh) + **Bagikan** (ikon share) → link "Cara upload file FIT ke Strava".
-- **Tombol bawah (D-344):** **Simpan ride**, lalu **Lanjutkan ride** (abu, ikon play, tanpa dialog, kembali ke layar ride), lalu **Buang ride** (teks merah, dengan konfirmasi). Kalau ride belum bisa dilanjutkan, pesan merah muncul di atas tombol.
+- **Tombol bawah (D-344):** **Simpan ride**, lalu **Lanjutkan ride** (abu, ikon play, tanpa dialog, kembali ke layar ride), lalu **Buang ride** (teks merah, dengan konfirmasi; tidak ada untuk ride lama yang dibuka lagi). Kalau ride belum bisa dilanjutkan, pesan merah muncul di atas tombol.
 - **State:** tanpa PR → kartu PR hilang; dengan power meter → label "POWER" biasa (tanpa EST) dan nilai masuk FIT.
 
 #### #11 Riwayat (`History.dc.html`)
@@ -236,6 +236,7 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 - **Isi:** TopBarBack: nama + "Hari, tanggal · jam · Profil" → kartu ringkas 4 kolom: km · bergerak · m↑ · avg bpm → SegmentedTabs grafik: Speed · **HR** · Cadence · Power · Elevasi → kartu grafik ("HEART RATE vs JARAK", max) dengan area berwarna + sumbu jarak 0–42 km → **tabel lap**: LAP · JARAK · WAKTU · KM/H · HR (lap tercepat disorot oranye) → baris aksi 3: **Export FIT** · **Bagikan** · **Buat segmen** → tombol teks **Hapus aktivitas** (merah, konfirmasi).
 - **State:** tab Power tanpa data → teks "Tidak ada data power" (atau grafik estimasi berlabel EST); grafik di-downsample (≤ 1000 titik).
 - **Redesign (D-77):** sketsa rute (tanpa tile; titik start hijau, finish oranye) → StatGrid 3 kolom (jarak, waktu bergerak, rata/maks kecepatan, tanjakan, total waktu; HR/power/kadens/kalori bila ada; satuan kecil di samping angka) → kartu **Bagikan sebagai gambar** (border oranye) → tab grafik + kartu grafik: judul, ringkasan RATA/MAKS (dari total ride; elevasi MIN/MAKS), angka sumbu kiri (maks/tengah/min) dan bawah (jarak awal/tengah/akhir), area isi, **sentuh/geser untuk membaca nilai** → tabel lap → tips → **EKSPOR & STRAVA** (ListCard ber-ikon: Kirim FIT · Simpan FIT (status "Sudah diekspor") · Kirim GPX · Cara upload ke Strava) → **LAINNYA** (Buat segmen · Hapus aktivitas merah).
+- **Titik tiga (T37.3, D-343):** hanya untuk ride terakhir, paling lama 12 jam setelah disimpan, saat tidak ada ride lain yang berjalan atau belum disimpan. Isinya **Lanjutkan ride ini**, dengan satu konfirmasi, lalu langsung ke layar ride. Tanpa izin lokasi muncul pesan dan ride tidak berubah. Kalau rekaman gagal jalan, app pindah ke Beranda. Ride yang sudah terkirim atau antre ke Strava belum bisa sampai T37.4.
 
 #### #24 Editor halaman data (`DataPageEditor.dc.html`)
 - **Isi:** TopBarBack "Halaman data" + "Profil Road" → chip halaman: **Utama** (aktif, putih) · Peta · Tanjakan · Lap · **+** (tambah) → **JUMLAH KOTAK**: 1 · 2 · 3 · 4 · **6** · 8 → "Tap kotak untuk mengganti metriknya" → pratinjau grid layout (kotak pertama lebar penuh; kotak terpilih ber-border oranye) → **bottom sheet** "Ganti metrik kotak 6": chip kategori (Kecepatan · **Cadence** · Power · Heart rate · Navigasi) + daftar metrik kategori (Cadence ✓ · Avg cadence · Lap avg cadence).

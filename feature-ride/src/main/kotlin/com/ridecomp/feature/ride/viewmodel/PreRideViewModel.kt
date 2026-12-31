@@ -190,7 +190,7 @@ class PreRideViewModel(
     val gpsStatus: StateFlow<GpsStatus> = choice
         .map { it.profile?.isGpsEnabled != false }
         .distinctUntilChanged()
-        .flatMapLatest { isGpsUsed -> if (isGpsUsed) useCases.observeGps() else flowOf(GpsStatus.NotUsed) }
+        .flatMapLatest { isGpsUsed -> useCases.observeGps(isGpsUsed) }
         .onEach { gps ->
             val area = (gps as? GpsStatus.Ready)?.area
             if (area != null) startArea.update { known -> known?.takeIf(area::isNear) ?: area }

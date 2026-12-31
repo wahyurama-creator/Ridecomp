@@ -15,6 +15,12 @@
     <string name="detail_laps">Laps</string>
     <string name="detail_lap_row">Lap %1$d</string>
     <string name="detail_strava_help">Upload manually on strava.com</string>
+    <string name="detail_continue">Continue this ride</string>
+    <string name="detail_continue_title">Continue this ride?</string>
+    <string name="detail_continue_text">The ride records again right away. The time since you finished counts as stopped, and no distance is added for it.</string>
+    <string name="detail_continue_confirm">Continue</string>
+    <string name="detail_continue_not_allowed">This ride can no longer be continued.</string>
+    <string name="detail_continue_no_location">Recording needs the location permission. Allow it in the phone settings, then try again.</string>
     <string name="detail_delete">Delete activity</string>
     <string name="detail_delete_title">Delete this ride?</string>
     <string name="detail_delete_message">The ride and its exported files will be deleted permanently.</string>

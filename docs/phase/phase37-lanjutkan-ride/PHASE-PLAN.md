@@ -28,6 +28,7 @@ Kedua pintu memakai jalur pemulihan yang sudah ada (`RecordingSession.resume`). 
 
 - Dari ringkasan: service menulis sisa data, memulihkan ride yang sama sebagai PAUSED, lalu menjalankan perintah Lanjutkan yang biasa (D-346). Kalau menulis atau membaca gagal, ride tetap di ringkasan dan muncul pesan.
 - Dari detail ride: status ride diubah dari FINISHED ke PAUSED, lalu dipulihkan dan dilanjutkan dengan cara yang sama. Kalau app mati setelah itu, kartu pemulihan yang lama tetap bekerja.
+- Saat dibuka lagi, tanjakan kembali ke angka GPS, tanda analisis dihapus, dan file FIT lama dihapus. Setelah disimpan lagi, semuanya dihitung dari awal (D-347).
 - `ended_at` tidak dihapus saat ride dibuka lagi. Ride belum selesai yang punya `ended_at` berarti ride lama yang dibuka lagi. **Tidak perlu mengubah skema DB.**
 
 **Alternatif yang ditolak:** membuat ride baru lalu menggabungkannya. Butuh penggabung lap, event, dan total, dan hasil akhirnya sama.
@@ -50,7 +51,7 @@ Upload otomatis harus ditahan untuk ride ini sampai pengguna menekan Upload lagi
 ## Daftar task
 - [x] T37.1 Mockup: ringkasan dengan tiga tombol, menu detail ride, konfirmasi, dan pemberitahuan Strava. Butuh persetujuan pemilik.
 - [x] T37.2 Lanjutkan dari ringkasan.
-- [ ] T37.3 Lanjutkan ride yang sudah disimpan: syarat 12 jam, larangan Buang, dan hitung ulang data turunan (rekor, segmen, beban latihan, jarak komponen sepeda, file FIT).
+- [x] T37.3 Lanjutkan ride yang sudah disimpan: syarat 12 jam, larangan Buang, dan hitung ulang data turunan (rekor, segmen, beban latihan, jarak komponen sepeda, file FIT).
 - [ ] T37.4 Aturan Strava sesuai pilihan pemilik.
 - [ ] T37.5 Uji menyeluruh, laporan, dan panduan pengguna.
 
@@ -62,7 +63,7 @@ Upload otomatis harus ditahan untuk ride ini sampai pengguna menekan Upload lagi
 | 3 | Selesai lalu lanjut saat workout | Langkah workout tetap. |
 | 4 | Lanjut, lalu app dimatikan paksa | Kartu pemulihan muncul, data lama dan baru utuh. |
 | 5 | Ride lama dibuka lagi | Buang tidak ada di mana pun. |
-| 6 | Ride lama dibuka lagi lalu langsung disimpan | Total sama seperti sebelumnya. |
+| 6 | Ride lama dibuka lagi lalu langsung disimpan | Jarak dan tanjakan sama. Waktu bergerak bisa bertambah beberapa detik, waktu total bertambah selama jeda (D-348). |
 | 7 | Ride dilanjutkan dan memecahkan rekor | Rekor, segmen, dan beban latihan dihitung sekali, tidak dobel. |
 | 8 | Lebih dari 12 jam, atau bukan ride terakhir | Menu tidak muncul. |
 | 9 | Jam HP dimundurkan | Menu tidak muncul, app tidak crash. |

@@ -83,6 +83,7 @@ import kotlinx.coroutines.test.setMain
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
     private val controller = FakeRideController()
+    private val location = FakeLocationSource()
     private val repository = FakeActivityRepository()
     private val settings = FakeSettingsRepository()
     private val profiles = FakeActivityProfileRepository()
@@ -139,7 +140,7 @@ class HomeViewModelTest {
             HomeDeviceUseCases(
                 ReadBatteryUseCase(FakeBatteryLevelSource()),
                 ObserveSavedSensorsUseCase(FakeSensorRepository()),
-                CheckGpsAvailabilityUseCase(FakeLocationSource()),
+                CheckGpsAvailabilityUseCase(location),
             ),
             trainingUseCases(),
             HomeUpdateUseCases(
@@ -196,7 +197,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `home offers recovery for an unfinished ride and resumes it`() = runTest {
+    fun `home offers recovery for an unfinished ride and records it again`() = runTest {
         val id = repository.create(NewActivity("u", "Ride", 0))
         val viewModel = homeViewModel()
         assertEquals(id, viewModel.uiState.value.recoverable?.id)
@@ -205,8 +206,36 @@ class HomeViewModelTest {
             viewModel.onEvent(HomeUiEvent.Recover(RecoveryChoice.RESUME))
             assertEquals(HomeEffect.OpenRide, awaitItem())
         }
-        assertEquals(listOf("RESUME:$id"), controller.commands)
+        assertEquals(listOf("RESUME:$id", "RESUME"), controller.commands)
         assertNull(viewModel.uiState.value.recoverable)
+    }
+
+    @Test
+    fun `without the location permission the unsaved ride waits, only discard works`() = runTest {
+        val id = repository.create(NewActivity("u", "Morning ride", 0))
+        location.isPermissionGrantedValue = false
+        val viewModel = homeViewModel()
+        viewModel.onEvent(HomeUiEvent.Refresh)
+
+        viewModel.onEvent(HomeUiEvent.Recover(RecoveryChoice.RESUME))
+        viewModel.onEvent(HomeUiEvent.Recover(RecoveryChoice.SAVE))
+        assertEquals(emptyList(), controller.commands)
+        assertEquals(id, viewModel.uiState.value.recoverable?.id)
+
+        viewModel.onEvent(HomeUiEvent.Recover(RecoveryChoice.DISCARD))
+        assertEquals(null, repository.get(id))
+    }
+
+    @Test
+    fun `the unsaved ride shows its own line beside the last one`() = runTest {
+        val saved = repository.create(NewActivity("saved", "Saved", 0))
+        repository.finish(saved, "Saved", RideTotals(), endedAtMs = 1)
+        val unsaved = repository.create(NewActivity("u", "Ride", 2))
+
+        val state = homeViewModel().uiState.value
+
+        assertEquals(unsaved.toDouble(), state.recoverablePoints?.single()?.latDeg)
+        assertEquals(saved.toDouble(), state.lastRidePoints?.single()?.latDeg)
     }
 
     @Test

@@ -172,4 +172,7 @@ public data class Activity(
     val gpsClimb: TerrainClimb? = null,
     /** The workout as it was when the ride started (T23.3a); only read by `ActivityRepository.get`. */
     val workout: Workout? = null,
-)
+) {
+    /** A saved ride the rider goes on with (T37.3): unfinished again, but it keeps the end it had. */
+    public val isReopened: Boolean get() = status != ActivityStatus.FINISHED && endedAtMs != null
+}

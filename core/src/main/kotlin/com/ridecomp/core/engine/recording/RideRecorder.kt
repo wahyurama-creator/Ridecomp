@@ -42,6 +42,7 @@ import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.RiderProfile
 import com.ridecomp.core.model.Workout
 import com.ridecomp.core.util.Outcome
+import com.ridecomp.core.util.asFailure
 import com.ridecomp.core.util.map
 
 /** User actions on a ride. */
@@ -107,6 +108,8 @@ public data class LiveRide(
     val workout: WorkoutStatus? = null,
     /** Race against an earlier ride on this route (T29.1a); null without one. */
     val ghost: GhostStatus? = null,
+    /** A saved ride goes on (T37.3): it cannot be discarded, that would delete its old part too. */
+    val isReopened: Boolean = false,
 )
 
 /** Ride facts that do not change during the ride. */
@@ -122,6 +125,8 @@ public data class RideContext(
     val segments: List<LiveSegment> = emptyList(),
     /** Workout to lead the rider through (T23.3a). */
     val workout: Workout? = null,
+    /** See [LiveRide.isReopened]. */
+    val isReopened: Boolean = false,
 )
 
 /** Result of a tick or an action: new state plus what must be persisted. */
@@ -308,10 +313,10 @@ public class RideRecorder(
     public fun handle(action: RideAction, nowMs: Long): Outcome<RecorderOutput, InvalidRideCommand> {
         val closed = mutableListOf<Lap>()
         val command = STATUS_COMMANDS[action]
-        val result: Outcome<Unit, InvalidRideCommand> = if (command != null) {
-            transition(command, nowMs, closed)
-        } else {
-            Outcome.Success(handleInRideAction(action, nowMs, closed))
+        val result: Outcome<Unit, InvalidRideCommand> = when {
+            command == null -> Outcome.Success(handleInRideAction(action, nowMs, closed))
+            command == RideCommand.DISCARD && context.isReopened -> InvalidRideCommand(status, command).asFailure()
+            else -> transition(command, nowMs, closed)
         }
         return result.map {
             RecorderOutput(live(nowMs), drainEvents(), closed.toList(), workoutCue = workout?.takeCue())
@@ -573,6 +578,7 @@ public class RideRecorder(
             routeId = context.routeId,
             latDeg = fix?.latDeg,
             lonDeg = fix?.lonDeg,
+            isReopened = context.isReopened,
         )
         return workout?.let { ride.copy(workout = it.status(ride)) } ?: ride
     }

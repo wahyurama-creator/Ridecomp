@@ -42,7 +42,7 @@ Dipecah per fase (164 keputusan, D-01–D-164) agar tiap file tetap ringkas. **T
 | 34 — Redesign kartu share | [decisions/phase34-kartu-share.md](decisions/phase34-kartu-share.md) | D-296–D-303 |
 | 35 — Redesign segmen dan bottom nav | [decisions/phase35-segmen-nav.md](decisions/phase35-segmen-nav.md) | D-304–D-306 |
 | 36 — Modernisasi halaman | [decisions/phase36-modernisasi.md](decisions/phase36-modernisasi.md) | D-307 |
-| 37 — Lanjutkan ride | [decisions/phase37-lanjutkan-ride.md](decisions/phase37-lanjutkan-ride.md) | D-342–D-346 |
+| 37 — Lanjutkan ride | [decisions/phase37-lanjutkan-ride.md](decisions/phase37-lanjutkan-ride.md) | D-342–D-351 |
 | 41 — Mesin rute lebih pintar | [decisions/phase41-mesin-rute.md](decisions/phase41-mesin-rute.md) | D-319 sampai D-331 |
 | Lintas-fase & lainnya | [decisions/cross-cutting.md](decisions/cross-cutting.md) | U0–U3a, TB/TL/TM/TU.*, bugfix lintas-fase, dll. |
 

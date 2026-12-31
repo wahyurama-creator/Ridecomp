@@ -55,6 +55,8 @@ enum class HomeNotice { RECOVERY, BACKUP, UPDATE, MAP }
 data class HomeUiState(
     /** A ride interrupted by a crash/kill, offered for resume/save/discard (T1.6). */
     val recoverable: Activity? = null,
+    /** Its line, as [lastRidePoints]. */
+    val recoverablePoints: ImmutableList<MapPoint>? = null,
     val lastRide: Activity? = null,
     /** The last ride's line; null while it loads, empty without GPS. */
     val lastRidePoints: ImmutableList<MapPoint>? = null,
@@ -87,6 +89,9 @@ data class HomeUiState(
             mapOffer != null -> HomeNotice.MAP
             else -> null
         }
+
+    /** An unsaved ride can only be discarded then. */
+    val isLocationMissing: Boolean get() = gps == GpsAvailability.NO_PERMISSION
 }
 
 sealed interface HomeUiEvent {
@@ -200,14 +205,8 @@ class HomeViewModel(private val useCases: HomeUseCases, private val clock: Clock
         viewModelScope.launch {
             useCases.device.observeSensors().collect { updateState { copy(sensors = it.toImmutableList()) } }
         }
-        viewModelScope.launch {
-            uiState.map { it.lastRide?.id }.distinctUntilChanged().collectLatest { id ->
-                updateState { copy(lastRidePoints = null) }
-                if (id == null) return@collectLatest
-                val points = useCases.lastRide.loadPreview(id).map { MapPoint(it.latDeg, it.lonDeg) }.toImmutableList()
-                updateState { copy(lastRidePoints = points) }
-            }
-        }
+        loadLine({ lastRide }) { copy(lastRidePoints = it) }
+        loadLine({ recoverable }) { copy(recoverablePoints = it) }
         viewModelScope.launch {
             val history = useCases.lastRide.observeHistory(page = 0, pageSize = 1)
             combine(useCases.observeLive(), history, useCases.observeSettings()) { live, last, settings ->
@@ -219,6 +218,21 @@ class HomeViewModel(private val useCases: HomeUseCases, private val clock: Clock
                 updateState {
                     copy(recoverable = recoverable, lastRide = last, isRideInProgress = inProgress, unitSystem = units)
                 }
+            }
+        }
+    }
+
+    /** Keeps the line of [ride] in the state: null while it loads. */
+    private fun loadLine(
+        ride: HomeUiState.() -> Activity?,
+        show: HomeUiState.(ImmutableList<MapPoint>?) -> HomeUiState,
+    ) {
+        viewModelScope.launch {
+            uiState.map { it.ride()?.id }.distinctUntilChanged().collectLatest { id ->
+                updateState { show(null) }
+                if (id == null) return@collectLatest
+                val points = useCases.lastRide.loadPreview(id).map { MapPoint(it.latDeg, it.lonDeg) }.toImmutableList()
+                updateState { show(points) }
             }
         }
     }
@@ -261,6 +275,8 @@ class HomeViewModel(private val useCases: HomeUseCases, private val clock: Clock
 
     private fun recover(choice: RecoveryChoice) {
         val ride = currentState.recoverable ?: return
+        // The recording service, which also saves, crashes without it (T37.3).
+        if (choice != RecoveryChoice.DISCARD && currentState.isLocationMissing) return
         updateState { copy(recoverable = null) }
         viewModelScope.launch {
             useCases.handleRecovered(ride.id, choice)
