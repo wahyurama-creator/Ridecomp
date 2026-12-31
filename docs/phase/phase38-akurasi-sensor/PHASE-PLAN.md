@@ -29,9 +29,9 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 ## Urutan: ukur dulu
 Task pertama membuat alat ukur. Ride yang punya power meter dihitung ulang dengan rumus EST, lalu dibandingkan. Tiap perbaikan rumus harus menurunkan kesalahan di alat ini. Kalau tidak, perbaikan itu dibuang.
 
-**Target awal:** selisih rata-rata power per ride paling banyak 10% pada ride uji. Target ditinjau setelah angka awal diketahui.
+**Target (D-355):** di 40 ride uji, selisih tengah rata-rata yang tampil paling banyak 8 %, dan minimal 24 ride berselisih di bawah 10 %. Target lama, semua ride di bawah 10 %, diganti setelah angka awal diketahui.
 
-**Angka awal (T38.1, 40 ride uji):** selisih tengah rata-rata yang tampil 24,5 %, dan hanya 1 ride masuk 10 %. Setelah temuan 8 diperbaiki, perkiraannya 7,9 % dan 23 ride. Target baru menunggu keputusan pemilik ([laporan](T38.1-alat-ukur/REPORT.md)).
+**Angka awal (T38.1, 40 ride uji):** selisih tengah rata-rata yang tampil 24,5 %, dan hanya 1 ride masuk 10 %. Setelah temuan 8 diperbaiki, perkiraannya 7,9 % dan 23 ride ([laporan](T38.1-alat-ukur/REPORT.md)).
 
 Pemilik tidak punya power meter, jadi ukurannya memakai data publik GoldenCheetah OpenData, lisensi CC0 (D-354). Data itu tidak memuat lokasi, jadi angin (T38.4) butuh sumber lain.
 
@@ -49,7 +49,7 @@ Pemilik tidak punya power meter, jadi ukurannya memakai data publik GoldenCheeta
 **Audit sensor lain.** Detak jantung, cadence, kecepatan roda, trainer, dan barometer diperiksa satu per satu: batas nilai, angka yang meluap, sambung ulang, dan nilai basi. Keliling roda dibandingkan dengan GPS di jalan lurus. Kalau selisihnya besar, app menyarankan angka baru dan tidak menggantinya sendiri.
 
 ## Daftar task
-- [ ] T38.1 Alat ukur dan angka awal.
+- [x] T38.1 Alat ukur dan angka awal.
 - [ ] T38.2 Audit semua sensor. Hasilnya tabel temuan, disetujui pemilik sebelum perbaikan di luar daftar ini.
 - [ ] T38.3 Sinyal putus, pemulihan, dan watt negatif.
 - [ ] T38.4 Angin di POWER EST.

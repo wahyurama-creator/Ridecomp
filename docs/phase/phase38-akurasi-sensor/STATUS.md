@@ -4,7 +4,7 @@ Rencana: [PHASE-PLAN.md](PHASE-PLAN.md) · Indeks: [../../MEMORY.md](../../MEMOR
 
 Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 
-- [ ] T38.1 Alat ukur dan angka awal. · Status: menunggu review pemilik ([Report](T38.1-alat-ukur/REPORT.md))
+- [x] T38.1 Alat ukur dan angka awal. · Status: diterima pemilik 2026-12-31 ([Report](T38.1-alat-ukur/REPORT.md))
 - [ ] T38.2 Audit semua sensor. Hasilnya tabel temuan, disetujui pemilik sebelum perbaikan di luar daftar ini.
 - [ ] T38.3 Sinyal putus, pemulihan, dan watt negatif.
 - [ ] T38.4 Angin di POWER EST.

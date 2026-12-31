@@ -1,15 +1,15 @@
 ---
 Phase: phase38-akurasi-sensor
-Status: in-progress
+Status: done
 Depends on: -
-Related: [BUGS.md](BUGS.md), D-354
+Related: [BUGS.md](BUGS.md), D-354, D-355
 ---
 
 # Feature Report — T38.1: Alat ukur dan angka awal
 
 **Tanggal:** 2026-12-31
 **Branch:** `feature/T38.1-alat-ukur`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-31
 
 ## 1. Ringkasan
 POWER EST sekarang bisa diukur terhadap power meter asli. App tidak berubah. Ride pembandingnya dari GoldenCheetah OpenData (CC0): 10 pengendara (80 ride) untuk memperbaiki rumus, dan 5 pengendara lain (40 ride) khusus untuk menguji hasil akhir.
