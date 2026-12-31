@@ -1,6 +1,6 @@
 ---
 Phase: phase37-lanjutkan-ride
-Status: in-progress
+Status: done
 Depends on: T37.1 (mockup)
 Related: T37.3 (lanjutkan ride tersimpan)
 ---
@@ -9,7 +9,7 @@ Related: T37.3 (lanjutkan ride tersimpan)
 
 **Tanggal:** 2026-12-31
 **Branch:** `feature/T37.2-lanjut-dari-ringkasan`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-31
 
 ## 1. Ringkasan
 Halaman ringkasan punya tombol **Lanjutkan ride** di antara Simpan ride dan Buang ride. Sekali tekan, tanpa dialog, ride merekam lagi. Jarak, waktu bergerak, lap, langkah workout, dan nama yang sudah diketik tetap ada. Waktu dan perpindahan di antara selesai dan lanjut tidak dihitung.
