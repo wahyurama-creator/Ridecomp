@@ -115,6 +115,9 @@ class GattClient(private val context: Context, private val device: BluetoothDevi
     /** Services of the device after discovery. */
     fun hasService(uuid: UUID): Boolean = gatt?.getService(uuid) != null
 
+    fun hasCharacteristic(service: UUID, characteristic: UUID): Boolean =
+        gatt?.getService(service)?.getCharacteristic(characteristic) != null
+
     /** Enables notifications of [characteristic] in [service]; false when absent or rejected. */
     suspend fun enableNotifications(service: UUID, characteristic: UUID): Boolean =
         subscribe(service, characteristic, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)

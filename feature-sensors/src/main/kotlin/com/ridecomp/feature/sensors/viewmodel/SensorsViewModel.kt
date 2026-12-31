@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.engine.sensors.DiscoveredSensor
 import com.ridecomp.core.engine.sensors.SavedSensor
 import com.ridecomp.core.engine.sensors.SensorCheck
+import com.ridecomp.core.engine.sensors.ZeroOffsetResult
 import com.ridecomp.core.engine.sensors.withScanResult
 import com.ridecomp.core.model.UnitSystem
+import com.ridecomp.core.usecase.CalibratePowerMeterUseCase
 import com.ridecomp.core.usecase.CheckSensorUseCase
 import com.ridecomp.core.usecase.ForgetSensorUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
@@ -45,7 +47,15 @@ data class SensorsUiState(
     /** The device checked last has nothing RideComp can read (T12.2). */
     val unsupportedName: String? = null,
     val unitSystem: UnitSystem = UnitSystem.METRIC,
+    /** The power meter whose zero is being set (T38.6). */
+    val calibration: Calibration? = null,
+    /** False while a ride holds the sensors. */
+    val canCalibrate: Boolean = true,
 )
+
+/** Setting the zero of [sensor]: first the steps, then waiting ([isRunning]), then the [result] (T38.6). */
+@Immutable
+data class Calibration(val sensor: SavedSensor, val isRunning: Boolean = false, val result: ZeroOffsetResult? = null)
 
 /** [sensor] with [name] is being looked at; it is saved only when the rider says it is theirs (T38.3f). */
 @Immutable
@@ -70,6 +80,14 @@ sealed interface SensorsUiEvent {
 
     data object SaveChecked : SensorsUiEvent
 
+    /** Shows how to hold the bike before the zero of this power meter is set (T38.6). */
+    data class AskCalibration(val sensor: SavedSensor) : SensorsUiEvent
+
+    /** Sets the zero, also again after it did not work. */
+    data object StartCalibration : SensorsUiEvent
+
+    data object CloseCalibration : SensorsUiEvent
+
     data class AskForget(val sensor: SavedSensor) : SensorsUiEvent
 
     data object ConfirmForget : SensorsUiEvent
@@ -80,26 +98,36 @@ sealed interface SensorsUiEvent {
     data class WideScan(val isOn: Boolean) : SensorsUiEvent
 }
 
+/** What can be done with a saved sensor, grouped to keep the constructor short (KT-05). */
+data class SavedSensorUseCases(
+    val observe: ObserveSavedSensorsUseCase,
+    val forget: ForgetSensorUseCase,
+    val setZero: CalibratePowerMeterUseCase,
+)
+
 /**
  * Sensors screen (T2.1, 02-DESIGN §3.8): paired sensors with battery, a bounded scan (stops by itself after
  * the scan timeout and when the screen leaves — `viewModelScope`), a look at a sensor's live value before it is
- * saved (T38.3f), and forgetting.
+ * saved (T38.3f), the zero of a power meter (T38.6), and forgetting.
  */
 class SensorsViewModel(
-    observeSaved: ObserveSavedSensorsUseCase,
+    private val savedSensors: SavedSensorUseCases,
     private val scanSensors: ScanSensorsUseCase,
     private val pairSensor: PairSensorUseCase,
-    private val forgetSensor: ForgetSensorUseCase,
     private val checkSensor: CheckSensorUseCase,
     observeSettings: ObserveRideSettingsUseCase,
 ) : UdfViewModel<SensorsUiState, SensorsUiEvent, NoEffect>(SensorsUiState()) {
     private var scanJob: Job? = null
     private var checkJob: Job? = null
+    private var calibrationJob: Job? = null
 
     init {
         viewModelScope.launch { observeSettings().collect { updateState { copy(unitSystem = it.unitSystem) } } }
         viewModelScope.launch {
-            observeSaved().collect { saved ->
+            savedSensors.setZero.isAvailable().collect { updateState { copy(canCalibrate = it) } }
+        }
+        viewModelScope.launch {
+            savedSensors.observe().collect { saved ->
                 val pairedAddresses = saved.map { it.address }.toSet()
                 updateState {
                     copy(
@@ -119,6 +147,9 @@ class SensorsViewModel(
             is SensorsUiEvent.Check -> check(event.sensor, event.fallbackName)
             SensorsUiEvent.CloseCheck -> closeCheck()
             SensorsUiEvent.SaveChecked -> saveChecked()
+            is SensorsUiEvent.AskCalibration -> askCalibration(event.sensor)
+            SensorsUiEvent.StartCalibration -> startCalibration()
+            SensorsUiEvent.CloseCalibration -> closeCalibration()
             is SensorsUiEvent.AskForget -> updateState { copy(forgetCandidate = event.sensor) }
             SensorsUiEvent.DismissForget -> updateState { copy(forgetCandidate = null) }
             SensorsUiEvent.ConfirmForget -> confirmForget()
@@ -162,6 +193,28 @@ class SensorsViewModel(
         viewModelScope.launch { pairSensor(checked.sensor, checked.name) }
     }
 
+    private fun askCalibration(sensor: SavedSensor) {
+        if (!currentState.canCalibrate) return
+        stopScan()
+        val blocker = scanSensors.blocker()
+        updateState { copy(blocker = blocker, calibration = Calibration(sensor).takeIf { blocker == null }) }
+    }
+
+    private fun startCalibration() {
+        val sensor = currentState.calibration?.takeIf { !it.isRunning }?.sensor ?: return
+        updateState { copy(calibration = Calibration(sensor, isRunning = true)) }
+        calibrationJob = viewModelScope.launch {
+            val result = savedSensors.setZero(sensor)
+            updateState { copy(calibration = Calibration(sensor, result = result)) }
+        }
+    }
+
+    private fun closeCalibration() {
+        calibrationJob?.cancel()
+        calibrationJob = null
+        updateState { copy(calibration = null) }
+    }
+
     private fun setWideScan(isOn: Boolean) {
         if (isOn == currentState.isWideScan) return
         val wasScanning = scanJob?.isActive == true
@@ -202,6 +255,6 @@ class SensorsViewModel(
     private fun confirmForget() {
         val sensor = currentState.forgetCandidate ?: return
         updateState { copy(forgetCandidate = null) }
-        viewModelScope.launch { forgetSensor(sensor.address) }
+        viewModelScope.launch { savedSensors.forget(sensor.address) }
     }
 }

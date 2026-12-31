@@ -5,6 +5,7 @@ import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.sensors.BleConfig
 import com.ridecomp.core.engine.sensors.BleScanner
 import com.ridecomp.core.engine.sensors.DiscoveredSensor
+import com.ridecomp.core.engine.sensors.PowerMeterCalibrator
 import com.ridecomp.core.engine.sensors.SavedSensor
 import com.ridecomp.core.engine.sensors.SensorCheck
 import com.ridecomp.core.engine.sensors.SensorConnector
@@ -15,13 +16,17 @@ import com.ridecomp.core.engine.sensors.SensorReading
 import com.ridecomp.core.engine.sensors.SensorRepository
 import com.ridecomp.core.engine.sensors.TrainerControl
 import com.ridecomp.core.engine.sensors.TrainerState
+import com.ridecomp.core.engine.sensors.ZeroOffsetResult
 import com.ridecomp.core.engine.sensors.sensorCheck
 import com.ridecomp.core.source.Clock
+import com.ridecomp.core.source.RideController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.transformWhile
 
@@ -136,6 +141,16 @@ public class ForgetSensorUseCase(private val repository: SensorRepository) {
     public suspend operator fun invoke(address: String) {
         repository.forget(address)
     }
+}
+
+/** Lets a saved power meter set its zero (T38.6), not while a ride holds it. */
+public class CalibratePowerMeterUseCase(
+    private val calibrator: PowerMeterCalibrator,
+    private val controller: RideController,
+) {
+    public fun isAvailable(): Flow<Boolean> = controller.liveRide.map { !it.isRideInProgress() }.distinctUntilChanged()
+
+    public suspend operator fun invoke(sensor: SavedSensor): ZeroOffsetResult = calibrator.setZero(sensor.address)
 }
 
 /** The smart trainer's link and ERG target (T9.1). */

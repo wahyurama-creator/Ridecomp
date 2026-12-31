@@ -10,12 +10,14 @@ import com.ridecomp.core.engine.sensors.DiscoveredSensor
 import com.ridecomp.core.engine.sensors.ErgConfig
 import com.ridecomp.core.engine.sensors.HeartRateParser
 import com.ridecomp.core.engine.sensors.IndoorBikeDataParser
+import com.ridecomp.core.engine.sensors.PowerMeterCalibrator
 import com.ridecomp.core.engine.sensors.SavedSensor
 import com.ridecomp.core.engine.sensors.SensorConnector
 import com.ridecomp.core.engine.sensors.SensorKind
 import com.ridecomp.core.engine.sensors.SensorLimits
 import com.ridecomp.core.engine.sensors.SensorReading
 import com.ridecomp.core.engine.sensors.TrainerControl
+import com.ridecomp.core.engine.sensors.ZeroOffsetResult
 import com.ridecomp.core.source.Clock
 import kotlin.math.PI
 import kotlin.math.floor
@@ -66,6 +68,9 @@ object SimulatedSensors {
     const val DROP_EVERY_S = 300L
     const val DROP_S = 12L
     const val DROP_AT_S = 90L
+
+    const val ZERO_OFFSET = 842
+    const val ZERO_OFFSET_MS = 4_000L
 
     const val REST_HR_BPM = 95.0
     const val HR_PER_MPS = 7.0
@@ -174,6 +179,26 @@ class DebugSensorConnector(
 
     private suspend fun SendChannel<SensorReading>.connect(sensor: SavedSensor, isConnected: Boolean) {
         sensor.kinds.forEach { send(SensorReading.Connection(it, isConnected, clock.nowMs(), sensor.address)) }
+    }
+}
+
+/** The virtual power meter answers in turn with every way setting its zero can end (T38.6). */
+class DebugPowerMeterCalibrator(private val real: PowerMeterCalibrator) : PowerMeterCalibrator {
+    private var turn = 0
+
+    override suspend fun setZero(address: String): ZeroOffsetResult {
+        if (!SimulatedSensors.isSimulated(address)) return real.setZero(address)
+        delay(SimulatedSensors.ZERO_OFFSET_MS)
+        return ANSWERS[turn++ % ANSWERS.size]
+    }
+
+    private companion object {
+        val ANSWERS = listOf(
+            ZeroOffsetResult.Refused,
+            ZeroOffsetResult.Done(SimulatedSensors.ZERO_OFFSET),
+            ZeroOffsetResult.NoAnswer,
+            ZeroOffsetResult.Unsupported,
+        )
     }
 }
 

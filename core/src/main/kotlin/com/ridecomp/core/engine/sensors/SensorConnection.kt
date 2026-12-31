@@ -24,6 +24,9 @@ public object BleConfig {
     /** A sensor that is only being looked at is let go after this long: its owner may be waiting for it (T38.3f). */
     public const val LIVE_CHECK_TIMEOUT_MS: Long = 60_000L
 
+    /** A power meter that has not set its zero after this long will not (T38.6). */
+    public const val ZERO_OFFSET_TIMEOUT_MS: Long = 30_000L
+
     /** Saved sensors that have not connected this long after the start are named on the ride screen (T38.3f). */
     public const val MISSING_SENSOR_NOTICE_MS: Long = 30_000L
 
