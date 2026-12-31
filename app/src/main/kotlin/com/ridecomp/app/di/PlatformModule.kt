@@ -8,6 +8,7 @@ import com.ridecomp.core.engine.backup.BackupManifestCodec
 import com.ridecomp.core.engine.recording.RecordingSession
 import com.ridecomp.core.engine.safety.IncidentManager
 import com.ridecomp.core.engine.sensors.BleScanner
+import com.ridecomp.core.engine.sensors.PowerMeterCalibrator
 import com.ridecomp.core.engine.sensors.SensorConnector
 import com.ridecomp.core.engine.sensors.SensorProbe
 import com.ridecomp.core.engine.sensors.SensorRepository
@@ -71,6 +72,7 @@ import com.ridecomp.platform.backup.AndroidAppRestarter
 import com.ridecomp.platform.backup.AndroidBackupFiles
 import com.ridecomp.platform.backup.JsonBackupManifestCodec
 import com.ridecomp.platform.ble.AndroidBleScanner
+import com.ridecomp.platform.ble.AndroidPowerMeterCalibrator
 import com.ridecomp.platform.ble.AndroidSensorConnector
 import com.ridecomp.platform.ble.AndroidSensorProbe
 import com.ridecomp.platform.crash.CrashLogConfig
@@ -144,6 +146,7 @@ val platformModule = module {
     single { RideStateHolder() }
     single<BleScanner> { AndroidBleScanner(androidContext()) }
     single<SensorProbe> { AndroidSensorProbe(androidContext(), get(), get()) }
+    single<PowerMeterCalibrator> { AndroidPowerMeterCalibrator(androidContext(), get(), get()) }
     single { TrainerControl() }
     single { AndroidOfflineMapStore(androidContext(), get(), get()) }
     single<OfflineMapRepository> { get<AndroidOfflineMapStore>() }

@@ -93,7 +93,7 @@ Daftar berurutan terbaru (lazy load, 20 per halaman). Detail: ringkasan, grafik 
 ### 3.8 Sensor
 - Tombol **Scan**: daftar perangkat BLE yang mengiklankan service HR (0x180D), CSC (0x1816), atau CP (0x1818); tampilkan nama, tipe, sinyal (RSSI). Tombol **Periksa** memperlihatkan angka langsung sebelum sensor disimpan (T38.3f).
 - Sensor tersimpan: nama, tipe, baterai (%), status, tombol lupakan.
-- Detail sensor CSC/CP: pengaturan keliling roda; untuk power meter, info "kalibrasi dilakukan via app pabrikan".
+- Detail sensor CSC/CP: pengaturan keliling roda; untuk power meter, **Kalibrasi nol** (T38.6).
 
 ### 3.9 Rute
 Daftar ringkas: bentuk garis, nama, jarak, tanjakan, dan asal rute (tanpa gambar peta, T31.5). **Buat rute** dengan mengetuk peta (T31.3–T31.5), dengan alasan kalau rutenya memutar dan pilihan cara per potongan (T41.7). Panel bawahnya bisa dikecilkan jadi satu baris, petanya punya tombol 2D/3D dan zoom, dan garis rute digambar di atas nama jalan (T41.8). Atau import GPX (file picker + intent "Buka dengan"). Detail rute: peta, jarak, total tanjakan, "Simpan file GPX" (T31.7), profil elevasi, tombol "Ride dengan rute ini", "Balik arah rute".

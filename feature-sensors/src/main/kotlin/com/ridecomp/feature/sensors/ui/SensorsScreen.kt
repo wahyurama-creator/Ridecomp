@@ -106,6 +106,7 @@ fun SensorsRoute(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         viewModel.onEvent(SensorsUiEvent.StopScan)
         viewModel.onEvent(SensorsUiEvent.CloseCheck)
+        viewModel.onEvent(SensorsUiEvent.CloseCalibration)
     }
     val fallbackName = stringResource(R.string.sensors_unnamed)
     SensorsScreen(
@@ -164,7 +165,13 @@ fun SensorsScreen(
             discoveredSection(state, sharedNames, onCheck)
             if (state.isLoaded) {
                 item(key = SAVED_KEY) {
-                    SavedSensors(state.saved, sharedNames) { onEvent(SensorsUiEvent.AskForget(it)) }
+                    SavedSensors(
+                        saved = state.saved,
+                        sharedNames = sharedNames,
+                        onForget = { onEvent(SensorsUiEvent.AskForget(it)) },
+                        onCalibrate = { sensor: SavedSensor -> onEvent(SensorsUiEvent.AskCalibration(sensor)) }
+                            .takeIf { state.canCalibrate },
+                    )
                 }
             }
             item(key = HELP_KEY) { Help(state.isWideScan, onOpenWatchGuide) { onEvent(SensorsUiEvent.WideScan(it)) } }
@@ -203,6 +210,7 @@ fun SensorsScreen(
             onClose = { onEvent(SensorsUiEvent.CloseCheck) },
         )
     }
+    state.calibration?.let { CalibrationSheet(it, onEvent) }
     state.forgetCandidate?.let { sensor ->
         ConfirmDialog(
             title = stringResource(R.string.sensors_forget_title, sensor.name),
@@ -264,13 +272,15 @@ private fun SensorsBanner(state: SensorsUiState, onFixBlocker: (ScanBlocker) -> 
 
 /**
  * The saved sensors, then the kinds the rider does not have yet, so all three kinds always show. Saved
- * sensors connect when a ride starts; scans leave them out, so no live status here (D-60).
+ * sensors connect when a ride starts; scans leave them out, so no live status here (D-60). Without [onCalibrate]
+ * a ride holds them.
  */
 @Composable
 private fun SavedSensors(
     saved: ImmutableList<SavedSensor>,
     sharedNames: Set<String?>,
     onForget: (SavedSensor) -> Unit,
+    onCalibrate: ((SavedSensor) -> Unit)?,
 ) {
     val missing = SensorKind.entries - saved.flatMap { it.kinds }.toSet()
     Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
@@ -280,6 +290,9 @@ private fun SavedSensors(
                 // A GloryFit watch is a watch whatever its name (T12.5b).
                 val isWatch = sensor.isGloryFitWatch || isLikelyWatch(sensor.name)
                 val kind = sensor.kinds.firstOrNull()
+                // A trainer has its own way. Whether a meter can do it shows when it is asked.
+                val hasZero = SensorKind.POWER in sensor.kinds && !sensor.isTrainer
+                val isLast = missing.isEmpty() && index == saved.lastIndex
                 ListCardRow(
                     title = if (sensor.name in sharedNames) {
                         stringResource(R.string.sensors_subtitle, sensor.name, shortSensorCode(sensor.address))
@@ -287,7 +300,7 @@ private fun SavedSensors(
                         sensor.name
                     },
                     subtitle = savedSubtitle(sensor),
-                    hasDivider = missing.isNotEmpty() || index < saved.lastIndex,
+                    hasDivider = hasZero || !isLast,
                     leading = { IconTile(if (isWatch) UiR.drawable.ic_watch else kind.iconRes(), tint = kind.tint()) },
                     trailing = {
                         IconSquareButton(
@@ -297,6 +310,7 @@ private fun SavedSensors(
                         )
                     },
                 )
+                if (hasZero) ZeroOffsetRow(onCalibrate?.let { { it(sensor) } }, hasDivider = !isLast)
             }
             missing.forEachIndexed { index, kind ->
                 ListCardRow(
@@ -310,6 +324,21 @@ private fun SavedSensors(
             }
         }
     }
+}
+
+/** Sets the zero of the power meter above it (T38.6); grey without [onClick], during a ride. */
+@Composable
+private fun ZeroOffsetRow(onClick: (() -> Unit)?, hasDivider: Boolean) {
+    val colors = RideCompTheme.colors
+    ListCardRow(
+        title = stringResource(R.string.sensors_zero),
+        subtitle = stringResource(if (onClick == null) R.string.sensors_zero_riding else R.string.sensors_zero_hint),
+        onClick = onClick,
+        hasDivider = hasDivider,
+        leading = {
+            IconTile(UiR.drawable.ic_target, tint = if (onClick == null) colors.textSecondary else colors.warnText)
+        },
+    )
 }
 
 private fun LazyListScope.discoveredSection(
@@ -579,6 +608,7 @@ private const val NONE_FOUND_KEY = "none_found"
 private const val FOUND_KEY_PREFIX = "found_"
 
 private val previewSaved = SavedSensor("AA:BB", "HRM-Dual", setOf(SensorKind.HEART_RATE), lastBatteryPercent = 12)
+private val previewPower = SavedSensor("EE:FF", "Power Meter", setOf(SensorKind.POWER), lastBatteryPercent = 82)
 private val previewFound = DiscoveredSensor("CC:DD", "KICKR", setOf(SensorKind.POWER, SensorKind.SPEED_CADENCE), -60)
 
 @ThemePreviews
@@ -587,7 +617,7 @@ private fun SensorsScreenPreview() {
     RideCompPreview {
         SensorsScreen(
             state = SensorsUiState(
-                saved = persistentListOf(previewSaved),
+                saved = persistentListOf(previewPower, previewSaved),
                 discovered = persistentListOf(previewFound),
                 isScanning = true,
                 isLoaded = true,

@@ -1,6 +1,5 @@
 package com.ridecomp.feature.sensors.ui
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -71,14 +70,16 @@ private fun ColumnScope.SensorCheckContent(
         CheckHeader(checked, code)
         if (isUnreachable) {
             CheckHint(
-                R.string.sensors_check_taken,
-                R.string.sensors_check_taken_hint,
+                stringResource(R.string.sensors_check_taken),
+                stringResource(R.string.sensors_check_taken_hint),
                 TextAlign.Start,
                 Modifier.padding(top = RideCompDimens.spacingSm),
             )
         } else {
             LiveValue(check as? SensorCheck.Live, checked.expectedMetric(), formatter, speedUnit)
-            checked.hint()?.let { (title, text) -> CheckHint(title, text, TextAlign.Center) }
+            checked.hint()?.let { (title, text) ->
+                CheckHint(stringResource(title), stringResource(text), TextAlign.Center)
+            }
         }
     }
     Row(
@@ -185,21 +186,21 @@ private fun LiveValue(
 }
 
 @Composable
-private fun CheckHint(@StringRes title: Int, @StringRes text: Int, align: TextAlign, modifier: Modifier = Modifier) {
+internal fun CheckHint(title: String, text: String, align: TextAlign, modifier: Modifier = Modifier) {
     val colors = RideCompTheme.colors
     Column(
         modifier = modifier.fillMaxWidth().padding(top = RideCompDimens.spacingSm),
         verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
     ) {
         Text(
-            text = stringResource(title),
+            text = title,
             style = RideCompTheme.typography.cardTitle,
             color = colors.textPrimary,
             textAlign = align,
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            text = stringResource(text),
+            text = text,
             style = RideCompTheme.typography.body,
             color = colors.textSecondary,
             textAlign = align,

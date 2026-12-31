@@ -6,6 +6,7 @@ import com.ridecomp.app.map.MapStutterViewModel
 import com.ridecomp.core.engine.backup.BackupManifestCodec
 import com.ridecomp.core.engine.safety.IncidentManager
 import com.ridecomp.core.engine.sensors.BleScanner
+import com.ridecomp.core.engine.sensors.PowerMeterCalibrator
 import com.ridecomp.core.engine.sensors.SensorConnector
 import com.ridecomp.core.engine.sensors.SensorProbe
 import com.ridecomp.core.engine.sensors.SensorRepository
@@ -108,6 +109,7 @@ import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeOfflineMapRepository
 import com.ridecomp.core.testing.FakePickedContactReader
 import com.ridecomp.core.testing.FakePlacePackRepository
+import com.ridecomp.core.testing.FakePowerMeterCalibrator
 import com.ridecomp.core.testing.FakePressureSource
 import com.ridecomp.core.testing.FakeProfileRepository
 import com.ridecomp.core.testing.FakeReleaseSource
@@ -252,6 +254,7 @@ class AppModulesTest {
         single<SensorRepository> { FakeSensorRepository() }
         single<BleScanner> { FakeBleScanner() }
         single<SensorProbe> { FakeSensorProbe() }
+        single<PowerMeterCalibrator> { FakePowerMeterCalibrator() }
         single<SensorConnector> { FakeSensorConnector() }
         single<ActivityProfileRepository> { FakeActivityProfileRepository() }
         single<BikeRepository> { FakeBikeRepository() }

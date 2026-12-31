@@ -13,6 +13,7 @@ import com.ridecomp.core.usecase.AnalyzeActivitiesUseCase
 import com.ridecomp.core.usecase.AuthorizedStravaApi
 import com.ridecomp.core.usecase.BackupWriter
 import com.ridecomp.core.usecase.BestEffortsStep
+import com.ridecomp.core.usecase.CalibratePowerMeterUseCase
 import com.ridecomp.core.usecase.CheckDrivePasswordUseCase
 import com.ridecomp.core.usecase.CheckForUpdateUseCase
 import com.ridecomp.core.usecase.CheckGpsAvailabilityUseCase
@@ -444,6 +445,7 @@ val useCaseModule = module {
     factory { ObserveSavedSensorsUseCase(get()) }
     factory { ScanSensorsUseCase(get()) }
     factory { CheckSensorUseCase(get(), get(), get()) }
+    factory { CalibratePowerMeterUseCase(get(), get()) }
     factory { PairSensorUseCase(get(), get()) }
     factory { ForgetSensorUseCase(get()) }
     factory { ObserveDataPagesUseCase(get(), get()) }

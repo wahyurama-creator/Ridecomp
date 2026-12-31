@@ -1,19 +1,26 @@
 package com.ridecomp.feature.sensors
 
+import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.sensors.BleConfig
 import com.ridecomp.core.engine.sensors.DiscoveredSensor
 import com.ridecomp.core.engine.sensors.HeartRateMeasurement
+import com.ridecomp.core.engine.sensors.SavedSensor
 import com.ridecomp.core.engine.sensors.SensorCheck
 import com.ridecomp.core.engine.sensors.SensorCheckMetric
 import com.ridecomp.core.engine.sensors.SensorKind
 import com.ridecomp.core.engine.sensors.SensorProbeResult
 import com.ridecomp.core.engine.sensors.SensorReading
+import com.ridecomp.core.engine.sensors.ZeroOffsetResult
+import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.testing.FakeBleScanner
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakePowerMeterCalibrator
+import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeSensorConnector
 import com.ridecomp.core.testing.FakeSensorProbe
 import com.ridecomp.core.testing.FakeSensorRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
+import com.ridecomp.core.usecase.CalibratePowerMeterUseCase
 import com.ridecomp.core.usecase.CheckSensorUseCase
 import com.ridecomp.core.usecase.ForgetSensorUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
@@ -21,7 +28,9 @@ import com.ridecomp.core.usecase.ObserveSavedSensorsUseCase
 import com.ridecomp.core.usecase.PairSensorUseCase
 import com.ridecomp.core.usecase.ScanBlocker
 import com.ridecomp.core.usecase.ScanSensorsUseCase
+import com.ridecomp.feature.sensors.viewmodel.Calibration
 import com.ridecomp.feature.sensors.viewmodel.CheckedSensor
+import com.ridecomp.feature.sensors.viewmodel.SavedSensorUseCases
 import com.ridecomp.feature.sensors.viewmodel.SensorsUiEvent
 import com.ridecomp.feature.sensors.viewmodel.SensorsViewModel
 import kotlin.test.AfterTest
@@ -31,6 +40,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -45,6 +55,8 @@ class SensorsViewModelTest {
     private val scanner = FakeBleScanner()
     private val probe = FakeSensorProbe()
     private val connector = FakeSensorConnector()
+    private val calibrator = FakePowerMeterCalibrator()
+    private val controller = FakeRideController()
     private val clock = FakeClock()
     private val gtr3 = DiscoveredSensor("11:22", "GTR 3", emptySet(), -55)
     private val hrm = DiscoveredSensor("AA:BB", "HRM-Dual", setOf(SensorKind.HEART_RATE), -70)
@@ -61,10 +73,13 @@ class SensorsViewModelTest {
     }
 
     private fun viewModel() = SensorsViewModel(
-        ObserveSavedSensorsUseCase(repository),
+        SavedSensorUseCases(
+            ObserveSavedSensorsUseCase(repository),
+            ForgetSensorUseCase(repository),
+            CalibratePowerMeterUseCase(calibrator, controller),
+        ),
         ScanSensorsUseCase(scanner),
         PairSensorUseCase(repository, FakeClock()),
-        ForgetSensorUseCase(repository),
         CheckSensorUseCase(probe, connector, clock),
         ObserveRideSettingsUseCase(FakeSettingsRepository()),
     )
@@ -101,6 +116,69 @@ class SensorsViewModelTest {
         assertNull(viewModel.uiState.value.checking)
         assertEquals(listOf("HRM-Dual"), viewModel.uiState.value.saved.map { it.name })
         assertEquals(0, connector.activeCollectors)
+    }
+
+    private val meter = SavedSensor("CC:DD", "Power Meter", setOf(SensorKind.POWER))
+
+    @Test
+    fun `the zero of a power meter is set after the steps, and again when it did not work`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onEvent(SensorsUiEvent.AskCalibration(meter))
+        assertEquals(Calibration(meter), viewModel.uiState.value.calibration)
+        assertNull(calibrator.connected)
+
+        viewModel.onEvent(SensorsUiEvent.StartCalibration)
+        // A second tap does not start a second one.
+        viewModel.onEvent(SensorsUiEvent.StartCalibration)
+        assertEquals(Calibration(meter, isRunning = true), viewModel.uiState.value.calibration)
+        assertEquals("CC:DD", calibrator.connected)
+        calibrator.answer.complete(ZeroOffsetResult.Refused)
+        assertEquals(Calibration(meter, result = ZeroOffsetResult.Refused), viewModel.uiState.value.calibration)
+
+        calibrator.answer = CompletableDeferred()
+        viewModel.onEvent(SensorsUiEvent.StartCalibration)
+        calibrator.answer.complete(ZeroOffsetResult.Done(842))
+        assertEquals(Calibration(meter, result = ZeroOffsetResult.Done(842)), viewModel.uiState.value.calibration)
+    }
+
+    @Test
+    fun `closing the sheet lets the power meter go`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onEvent(SensorsUiEvent.AskCalibration(meter))
+        viewModel.onEvent(SensorsUiEvent.StartCalibration)
+
+        viewModel.onEvent(SensorsUiEvent.CloseCalibration)
+
+        assertNull(calibrator.connected)
+        calibrator.answer.complete(ZeroOffsetResult.Done(842))
+        assertNull(viewModel.uiState.value.calibration)
+    }
+
+    @Test
+    fun `during a ride the power meter stays with the ride`() = runTest {
+        val viewModel = viewModel()
+        for (status in listOf(RideStatus.RECORDING, RideStatus.PAUSED, RideStatus.AUTO_PAUSED)) {
+            controller.live.value = LiveRide(status = status)
+            assertFalse(viewModel.uiState.value.canCalibrate, "$status")
+            viewModel.onEvent(SensorsUiEvent.AskCalibration(meter))
+            assertNull(viewModel.uiState.value.calibration, "$status")
+        }
+
+        controller.live.value = LiveRide()
+        assertTrue(viewModel.uiState.value.canCalibrate)
+        viewModel.onEvent(SensorsUiEvent.AskCalibration(meter))
+        assertEquals(Calibration(meter), viewModel.uiState.value.calibration)
+    }
+
+    @Test
+    fun `without bluetooth the rider is told so instead`() = runTest {
+        scanner.isEnabled = false
+        val viewModel = viewModel()
+
+        viewModel.onEvent(SensorsUiEvent.AskCalibration(meter))
+
+        assertEquals(ScanBlocker.BLUETOOTH_OFF, viewModel.uiState.value.blocker)
+        assertNull(viewModel.uiState.value.calibration)
     }
 
     @Test

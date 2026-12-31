@@ -4,7 +4,7 @@ Semua nilai disimpan dalam satuan SI. Waktu disimpan sebagai epoch milidetik UTC
 
 ## 1. Skema database (Room / SQLite)
 
-Versi sekarang: **v19**. Skema lengkap per versi ada di `data/schemas/`. Kolom yang murni internal (`analysis_version`, `lap_index`, kotak batas segmen, `notified_due`) hanya tercatat di sana.
+Versi sekarang: **v20**. Skema lengkap per versi ada di `data/schemas/`. Kolom yang murni internal (`analysis_version`, `lap_index`, kotak batas segmen, `notified_due`) hanya tercatat di sana.
 
 ### `profile` (1 baris)
 | Kolom | Tipe | Keterangan |

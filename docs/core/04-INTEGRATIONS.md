@@ -70,6 +70,7 @@ speed_mps   = dRev * wheelCircumference_m / (dTime / 1024)
 - Cadence dari power meter dihitung dari crank data (bit5) dengan rumus seperti A.2.
 - Bila power meter dan CSC sama-sama memberi cadence, prioritaskan sesuai pengaturan (default: power meter).
 - Watt sedikit di bawah 0 (pedal terdorong mundur) menjadi 0 W dan data crank tetap dipakai. Di luar ±3.000 W seluruh paket dibuang. Aturan watt yang sama untuk trainer FTMS (T38.3).
+- **Kalibrasi nol (T38.6, D-372):** Cycling Power Control Point `0x2A66` (tulis, jawabannya indication). Perintah `0x0C` tanpa isi. Jawaban `0x20 0x0C <hasil> <sint16>`: hasil 1 = selesai, dengan angka nol dari alat (`0xFFFF` = tidak diberitahukan); 1 dengan satu byte saja, atau 4 = engkol bergerak atau posisinya salah; 2 dan 3 = alat tidak mengenal perintah ini. Tanpa `0x2A66` = tidak didukung. Paling lama 30 detik seluruhnya, lalu sambungan ditutup. Tidak bisa dipakai saat merekam. Trainer FTMS punya cara sendiri dan tidak ikut.
 - Pedal balance (bit1 = referensi kiri/kanan) disimpan bila ada (opsional untuk ditampilkan).
 
 ### A.4 Battery Service — `0x180F`
