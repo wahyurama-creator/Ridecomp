@@ -53,4 +53,19 @@ class ActivityAnalysisUseCasesTest {
             assertEquals(130.0, value(AnalysisSectionKind.ELEVATION, AnalysisStatKind.MAX))
             assertEquals(90.0, value(AnalysisSectionKind.ELEVATION, AnalysisStatKind.MIN))
         }
+
+    @Test
+    fun `an impossible cadence stored by an older version is not the highest`() = runTest {
+        val id = repository.create(NewActivity("u", "Ride", 0))
+        repository.appendSamples(
+            id,
+            List(100) { i ->
+                RideSample((i + 1) * 1_000L, distanceM = i * 5.0, cadenceRpm = mapOf(50 to 260, 60 to 97)[i] ?: 85)
+            },
+        )
+
+        val cadence = analysisUseCase()(id, totals = null).sections.first { it.kind == AnalysisSectionKind.CADENCE }
+
+        assertEquals(97.0, cadence.stats.first { it.kind == AnalysisStatKind.MAX }.value)
+    }
 }

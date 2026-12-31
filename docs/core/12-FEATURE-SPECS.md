@@ -231,7 +231,7 @@ Dihitung **setelah ride disimpan** (di background coroutine, bukan saat ride), d
 | Lainnya | Ride terjauh, tanjakan total terbanyak, kecepatan rata-rata tertinggi (min. 20 km) |
 
 - Algoritma jendela geser (two-pointer) atas jarak kumulatif / waktu bergerak; **pause tidak dihitung** dalam jendela waktu.
-- Jarak yang ditempuh tanpa sinyal GPS masuk sekaligus saat sinyal kembali. Untuk rekor, jarak itu dibagi rata ke detik-detik yang hilang (T38.3d). Kalau rekaman bolong lebih dari 5 detik dan jaraknya mustahil ditempuh dalam satu detik, bolongnya dihitung sebagai waktu bergerak.
+- Jarak yang ditempuh tanpa sinyal GPS masuk sekaligus saat sinyal kembali. Untuk rekor, jarak itu dibagi rata ke detik-detik yang hilang (T38.3d). Kalau rekaman bolong lebih dari 5 detik (jeda, atau HP tidak mencatat), waktu bergeraknya = jarak di bolongan itu ÷ kecepatan rata-rata ride, minimal 1 detik dan paling lama sepanjang bolongnya. Jadi istirahat tidak menambah waktu, dan bolongan tidak pernah membuat rekor.
 - Aturan rekor berubah = versi analisis naik, lalu rekor semua ride dihitung ulang sekali saat app dibuka, dari ride terlama (D-125, D-359).
 - Hasil disimpan di `best_efforts`; PR baru ditandai dan muncul di ringkasan ride ("PR baru: 10 km tercepat 21:14").
 - Layar **Rekor**: daftar PR per kategori dengan tanggal & tautan ke aktivitas, dipisah per profil aktivitas (Indoor tidak dicampur dengan outdoor).

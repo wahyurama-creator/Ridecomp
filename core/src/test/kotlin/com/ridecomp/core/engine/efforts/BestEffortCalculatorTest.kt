@@ -160,6 +160,16 @@ class BestEffortCalculatorTest {
     }
 
     @Test
+    fun `a few missing seconds of a slow ride are riding time too`() {
+        val ride = track(List(400) { 4.0 } + List<Double?>(7) { null } + (8 * 4.0) + List(400) { 4.0 })
+
+        val efforts = BestEffortCalculator.calculate(ride, RideTotals())
+
+        assertEquals(4.0, efforts.of(BestEffortKey.SPEED_30_S)?.value ?: 0.0, TOLERANCE)
+        assertEquals(250.0, efforts.of(BestEffortKey.FASTEST_1_KM)?.value ?: 0.0, TOLERANCE)
+    }
+
+    @Test
     fun `power is unknown in the seconds the phone did not record`() {
         // 200 W, but 900 W in the first second after 30 s without records.
         val speeds = List(400) { 7.0 } + List<Double?>(30) { null } + (31 * 7.0) + List(400) { 7.0 }

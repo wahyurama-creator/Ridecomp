@@ -2,6 +2,7 @@ package com.ridecomp.core.usecase
 
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.metrics.Zones
+import com.ridecomp.core.engine.sensors.SensorLimits
 import com.ridecomp.core.engine.training.LoadInputs
 import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideTotals
@@ -116,7 +117,9 @@ private class SampleExtremes {
         private set
 
     fun add(sample: RideSample) {
-        sample.cadenceRpm?.let { maxCadenceRpm = maxOf(it, maxCadenceRpm ?: it) }
+        // Before T38.3 a sensor could store more than anybody can pedal.
+        val cadenceRpm = sample.cadenceRpm?.takeIf { it <= SensorLimits.MAX_CADENCE_RPM }
+        cadenceRpm?.let { maxCadenceRpm = maxOf(it, maxCadenceRpm ?: it) }
         sample.altitudeM?.let {
             highestM = maxOf(it, highestM ?: it)
             lowestM = minOf(it, lowestM ?: it)

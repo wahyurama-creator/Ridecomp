@@ -1,6 +1,5 @@
 package com.ridecomp.core.engine.efforts
 
-import com.ridecomp.core.config.GpsConfig
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.track.RideTrack
 import com.ridecomp.core.model.RideTotals
@@ -109,18 +108,40 @@ public object BestEffortCalculator {
         return distances + speeds + powers + wholeRide(totals)
     }
 
-    /** Moving seconds at each sample: gaps longer than a pause threshold count as one interval. */
+    /**
+     * Moving seconds at each sample. A long gap is a pause or seconds the phone did not record. What was ridden in it
+     * (the start after a stop, or all of it) took as long as at the ride's average speed: never faster, so a gap
+     * makes no record, and a stop adds no time.
+     */
     private fun movingSeconds(track: RideTrack): DoubleArray {
+        val averageMps = averageSpeedMps(track)
         val moving = DoubleArray(track.size)
         for (i in 1 until track.size) {
-            val gapS = (track.timeMs(i) - track.timeMs(i - 1)).toDouble() / Units.MS_PER_SECOND
-            val isPause = gapS > BestEffortConfig.MAX_CONTINUOUS_GAP_S &&
-                track.distanceM(i) - track.distanceM(i - 1) <=
-                GpsConfig.MAX_PLAUSIBLE_SPEED_MPS * BestEffortConfig.SAMPLE_INTERVAL_S
-            moving[i] = moving[i - 1] + if (isPause) BestEffortConfig.SAMPLE_INTERVAL_S else gapS
+            val gapS = track.gapS(i)
+            val stepM = track.distanceM(i) - track.distanceM(i - 1)
+            moving[i] = moving[i - 1] + when {
+                gapS <= BestEffortConfig.MAX_CONTINUOUS_GAP_S -> gapS
+                stepM <= averageMps * BestEffortConfig.SAMPLE_INTERVAL_S -> BestEffortConfig.SAMPLE_INTERVAL_S
+                else -> (stepM / averageMps).coerceAtMost(gapS)
+            }
         }
         return moving
     }
+
+    /** Average speed over the seconds that were recorded, stops included. */
+    private fun averageSpeedMps(track: RideTrack): Double {
+        var seconds = 0.0
+        var meters = 0.0
+        for (i in 1 until track.size) {
+            if (track.gapS(i) > BestEffortConfig.MAX_CONTINUOUS_GAP_S) continue
+            seconds += track.gapS(i)
+            meters += track.distanceM(i) - track.distanceM(i - 1)
+        }
+        return if (seconds > 0) meters / seconds else 0.0
+    }
+
+    /** Seconds between sample [i] and the one before. */
+    private fun RideTrack.gapS(i: Int): Double = (timeMs(i) - timeMs(i - 1)).toDouble() / Units.MS_PER_SECOND
 
     /**
      * Meters ridden up to each sample. Without signal the distance stands still and then arrives at once: the seconds
@@ -164,16 +185,15 @@ public object BestEffortCalculator {
 
     /**
      * [moving] without the seconds that have no power value: a lost power meter stands still like a pause (D-356).
-     * After missing records only the last second is known.
+     * After a long gap only the last second is known.
      */
     private fun measuredSeconds(track: RideTrack, moving: DoubleArray): DoubleArray {
         val measured = DoubleArray(track.size)
         for (i in 1 until track.size) {
-            val step = moving[i] - moving[i - 1]
             measured[i] = measured[i - 1] + when {
                 track.powerW(i) == null -> 0.0
-                step > BestEffortConfig.MAX_CONTINUOUS_GAP_S -> BestEffortConfig.SAMPLE_INTERVAL_S
-                else -> step
+                track.gapS(i) > BestEffortConfig.MAX_CONTINUOUS_GAP_S -> BestEffortConfig.SAMPLE_INTERVAL_S
+                else -> moving[i] - moving[i - 1]
             }
         }
         return measured
