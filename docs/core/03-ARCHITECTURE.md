@@ -144,6 +144,7 @@ Setiap transisi dicatat sebagai event (untuk FIT timer start/stop).
 - Buffer record di memori → flush ke `track_points` tiap 5 detik dalam satu transaksi Room.
 - Agregat ride di-checkpoint tiap flush.
 - Saat app dibuka: cek `activities` berstatus `recording|paused` → tawarkan lanjutkan/simpan/buang. Bila service dibangkitkan ulang sistem (`START_STICKY`), lanjutkan dari checkpoint dan catat event `gap`.
+- **Lanjutkan ride** di ringkasan (T37.2) memakai jalur yang sama: service menulis sisa data, memulihkan ride dari database sebagai `PAUSED`, mengganti sesi lama, lalu menjalankan `RESUME`. Event `RESUME` membuat timer di file FIT berjalan lagi setelah `STOP`. Kalau menulis atau membaca gagal, ride tetap di ringkasan.
 - File FIT dibuat saat ride disimpan, bisa dibuat ulang dari DB kapan saja.
 
 ## 5. GPS: pengaturan & filter

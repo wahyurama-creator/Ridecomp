@@ -52,6 +52,8 @@
     <string name="summary_title">Ride summary</string>
     <string name="summary_name">Activity name</string>
     <string name="summary_save">Save ride</string>
+    <string name="summary_continue">Continue ride</string>
+    <string name="summary_continue_failed">The ride could not be continued. It is still here: try again, or save it first.</string>
 
     <string name="metric_speed">Speed</string>
     <string name="metric_avg_speed">Avg speed</string>

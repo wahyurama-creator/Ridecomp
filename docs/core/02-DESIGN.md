@@ -85,7 +85,7 @@ Bila tinggi satu baris kurang untuk menampilkan angka 32 sp utuh (layar pendek, 
 Menampilkan ringkasan sementara + 3 tombol: **LANJUTKAN** (besar), **SELESAI & SIMPAN**, **BUANG** (konfirmasi 2 langkah).
 
 ### 3.6 Ringkasan setelah ride
-Jarak, waktu bergerak, avg/max speed, total tanjakan, avg/max HR, avg/max/NP power, avg cadence, kalori; peta kecil track (render statis sekali); grafik speed/HR/elevasi. Nama aktivitas (default: "Gowes Pagi/Siang/Sore/Malam"). Tombol: **Simpan**, **Export FIT**, **Upload ke Strava (panduan manual)**.
+Jarak, waktu bergerak, avg/max speed, total tanjakan, avg/max HR, avg/max/NP power, avg cadence, kalori; peta kecil track (render statis sekali); grafik speed/HR/elevasi. Nama aktivitas (default: "Gowes Pagi/Siang/Sore/Malam"). Tombol: **Simpan ride**, **Lanjutkan ride** (T37.2), **Buang ride**. Ekspor dan upload ada di detail ride setelah disimpan.
 
 ### 3.7 Riwayat & detail aktivitas
 Daftar berurutan terbaru (lazy load, 20 per halaman). Detail: ringkasan, grafik (speed, HR, cadence, power, elevasi vs jarak), lap, tombol export/hapus.

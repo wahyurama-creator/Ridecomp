@@ -25,6 +25,7 @@ import com.ridecomp.feature.ride.viewmodel.RideMapUseCases
 import com.ridecomp.feature.ride.viewmodel.RideTrainerUseCases
 import com.ridecomp.feature.ride.viewmodel.RideUseCases
 import com.ridecomp.feature.ride.viewmodel.RideViewModel
+import com.ridecomp.feature.ride.viewmodel.SummaryUseCases
 import com.ridecomp.feature.ride.viewmodel.SummaryViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -47,7 +48,8 @@ val rideFeatureModule = module {
     factory { RideMapUseCases(get(), get(), get()) }
     factory { RideTrainerUseCases(get(), get(), get()) }
     viewModel { RideViewModel(get(), get(), get(), get()) }
-    viewModel { SummaryViewModel(get(), get(), get(), get(), get(), get()) }
+    factory { SummaryUseCases(get(), get(), get()) }
+    viewModel { SummaryViewModel(get(), get(), get(), get(), get()) }
     viewModel { params -> DataPagesEditorViewModel(params.getOrNull(), get(), get(), get()) }
     viewModel { ActivityProfilesViewModel(get(), get(), get()) }
     viewModel { params -> ActivityProfileEditorViewModel(params.get(), get(), get()) }

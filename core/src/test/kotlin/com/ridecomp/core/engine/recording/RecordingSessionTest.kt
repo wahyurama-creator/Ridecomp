@@ -1,5 +1,7 @@
 package com.ridecomp.core.engine.recording
 
+import com.ridecomp.core.engine.export.FitDecoder
+import com.ridecomp.core.engine.export.FitProfile
 import com.ridecomp.core.engine.metrics.AltitudeSource
 import com.ridecomp.core.engine.sensors.HeartRateMeasurement
 import com.ridecomp.core.engine.sensors.SensorReading
@@ -8,14 +10,20 @@ import com.ridecomp.core.model.LocationFix
 import com.ridecomp.core.model.RideEventType
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RideStatus
+import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
+import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeExportFileStore
 import com.ridecomp.core.testing.FakeIdGenerator
 import com.ridecomp.core.testing.FakeRideNameProvider
 import com.ridecomp.core.testing.RecordingLogger
+import com.ridecomp.core.usecase.ExportFitUseCase
 import com.ridecomp.core.util.Outcome
 import com.ridecomp.core.util.getOrNull
+import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -28,12 +36,28 @@ private const val T0 = 1_767_225_600_000L
 class RecordingSessionTest {
     private val repository = FakeActivityRepository()
     private val logger = RecordingLogger()
-    private val session = RecordingSession(repository, FakeIdGenerator(), FakeRideNameProvider(), logger)
+    private var session = newSession()
     private val settings = RideSettings(drinkIntervalMin = null, eatIntervalMin = null)
     private val setup = RideSetup(settings, AltitudeSource.GPS)
     private var second = 0L
 
     private val now: Long get() = T0 + second * 1_000
+
+    private fun newSession() = RecordingSession(repository, FakeIdGenerator(), FakeRideNameProvider(), logger)
+
+    /** Pause and FINISH, as on the way to the summary page. */
+    private suspend fun finish() {
+        session.perform(RideAction.PAUSE, now)
+        session.perform(RideAction.FINISH, now)
+    }
+
+    /** What the service does for "continue ride" on the summary page (T37.2). */
+    private suspend fun continueFinished(id: Long) {
+        assertTrue(session.storeFinished(now))
+        session = newSession()
+        session.resume(requireNotNull(repository.get(id)), setup, RideStatus.PAUSED, now)
+        session.perform(RideAction.RESUME, now)
+    }
 
     private suspend fun ride(seconds: Int, mps: Double = 8.0) {
         repeat(seconds) {
@@ -171,6 +195,95 @@ class RecordingSessionTest {
         assertEquals(150, live.sensors.avgHeartRateBpm)
         assertEquals(checkpoint.totals.distanceM, assertNotNull(live.lap).distanceM, 0.001)
         assertEquals(1, live.lap.number)
+    }
+
+    @Test
+    fun `a finished ride continued elsewhere counts neither the wait nor the way there`() = runTest {
+        session.start(setup, now)
+        val id = requireNotNull(session.activityId)
+        ride(20)
+        finish()
+        val before = requireNotNull(repository.get(id)).totals
+
+        // Ten minutes later and 4.8 km further on.
+        second += 600
+        continueFinished(id)
+        ride(20)
+        finish()
+
+        val after = requireNotNull(repository.get(id)).totals
+        assertEquals(before.movingS + 20.0, after.movingS.toDouble(), 1.0)
+        assertEquals(before.distanceM + 160.0, after.distanceM, 20.0)
+        assertEquals(40, repository.getSampleCount(id))
+    }
+
+    @Test
+    fun `the timer of a continued ride runs again in the fit file`() = runTest {
+        session.start(setup, now)
+        val id = requireNotNull(session.activityId)
+        ride(20)
+        finish()
+        second += 600
+        continueFinished(id)
+        ride(20)
+
+        val store = FakeExportFileStore()
+        val file = ExportFitUseCase(repository, store, FakeClock(), ZoneOffset.UTC, FakeActivityProfileRepository())(id)
+        val timer = FitDecoder.decode(requireNotNull(store.files[file.getOrNull()?.fileName]))
+            .filter { it.global == FitProfile.Message.EVENT }
+            .map { it.fields[FitProfile.Event.FIELD_EVENT_TYPE] }
+        // Start, pause, finish, continue, and the end that every file gets.
+        val (start, stop) = FitProfile.Event.TYPE_START to FitProfile.Event.TYPE_STOP_ALL
+        assertEquals(listOf(start, stop, stop, start, stop), timer)
+    }
+
+    @Test
+    fun `the lap that finish closed goes on when the ride is continued`() = runTest {
+        session.start(setup, now)
+        val id = requireNotNull(session.activityId)
+        ride(20)
+        session.perform(RideAction.LAP, now)
+        ride(20)
+        finish()
+        assertEquals(2, repository.getLaps(id).size)
+
+        second += 600
+        continueFinished(id)
+        ride(20)
+        finish()
+
+        val laps = repository.getLaps(id)
+        assertEquals(2, laps.size)
+        assertEquals(40.0, laps.last().movingS.toDouble(), 2.0)
+    }
+
+    @Test
+    fun `a finished ride can go on only once everything is written, and stays until then`() = runTest {
+        session.start(setup, now)
+        val id = requireNotNull(session.activityId)
+        ride(7)
+        session.perform(RideAction.PAUSE, now)
+        repository.isFailing = true
+        session.perform(RideAction.FINISH, now)
+
+        assertFalse(session.storeFinished(now))
+        assertEquals(RideStatus.FINISHED, session.status)
+        assertEquals(id, session.activityId)
+
+        repository.isFailing = false
+        assertTrue(session.storeFinished(now))
+        assertEquals(7, repository.getSampleCount(id))
+        // Still here to save when the ride cannot be read back.
+        assertEquals(id, session.activityId)
+    }
+
+    @Test
+    fun `a ride that is not finished cannot go on`() = runTest {
+        session.start(setup, now)
+        ride(3)
+
+        assertFalse(session.storeFinished(now))
+        assertEquals(RideStatus.RECORDING, session.status)
     }
 
     @Test

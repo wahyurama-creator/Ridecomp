@@ -52,6 +52,8 @@
     <string name="summary_title">Ringkasan ride</string>
     <string name="summary_name">Nama aktivitas</string>
     <string name="summary_save">Simpan ride</string>
+    <string name="summary_continue">Lanjutkan ride</string>
+    <string name="summary_continue_failed">Ride belum bisa dilanjutkan. Datanya masih ada di sini, coba lagi atau simpan dulu.</string>
 
     <string name="metric_speed">Kecepatan</string>
     <string name="metric_avg_speed">Kec. rata-rata</string>

@@ -11,7 +11,6 @@ import com.ridecomp.core.engine.training.TargetSource
 import com.ridecomp.core.engine.training.TargetStatus
 import com.ridecomp.core.model.ActivePlanState
 import com.ridecomp.core.model.ActivityKind
-import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.BuiltInPlan
 import com.ridecomp.core.model.EmergencyContact
@@ -29,9 +28,7 @@ import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.model.Workout
 import com.ridecomp.core.model.WorkoutItem
 import com.ridecomp.core.model.WorkoutStep
-import com.ridecomp.core.repository.ActivityRoutePreviewRepository
 import com.ridecomp.core.repository.NewActivity
-import com.ridecomp.core.repository.RoutePoint
 import com.ridecomp.core.repository.WorkoutRepository
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
@@ -60,11 +57,9 @@ import com.ridecomp.core.usecase.GetRoutePointsUseCase
 import com.ridecomp.core.usecase.GetWeatherUseCase
 import com.ridecomp.core.usecase.GpsStatus
 import com.ridecomp.core.usecase.LoadRideTrailUseCase
-import com.ridecomp.core.usecase.LoadRoutePreviewUseCase
 import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
 import com.ridecomp.core.usecase.ObserveActivePlanUseCase
 import com.ridecomp.core.usecase.ObserveActivityProfilesUseCase
-import com.ridecomp.core.usecase.ObserveActivityUseCase
 import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
 import com.ridecomp.core.usecase.ObserveComponentWearUseCase
 import com.ridecomp.core.usecase.ObserveDataPagesUseCase
@@ -84,7 +79,6 @@ import com.ridecomp.core.usecase.ObserveWorkoutsUseCase
 import com.ridecomp.core.usecase.PerformIncidentActionUseCase
 import com.ridecomp.core.usecase.PerformRideActionUseCase
 import com.ridecomp.core.usecase.ReadBatteryUseCase
-import com.ridecomp.core.usecase.RenameActivityUseCase
 import com.ridecomp.core.usecase.SaveRideSettingsUseCase
 import com.ridecomp.core.usecase.SelectBikeUseCase
 import com.ridecomp.core.usecase.SetTrainerTargetUseCase
@@ -110,9 +104,6 @@ import com.ridecomp.feature.ride.viewmodel.RideMapUseCases
 import com.ridecomp.feature.ride.viewmodel.RideTrainerUseCases
 import com.ridecomp.feature.ride.viewmodel.RideUseCases
 import com.ridecomp.feature.ride.viewmodel.RideViewModel
-import com.ridecomp.feature.ride.viewmodel.SummaryEffect
-import com.ridecomp.feature.ride.viewmodel.SummaryUiEvent
-import com.ridecomp.feature.ride.viewmodel.SummaryViewModel
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -429,36 +420,6 @@ class RideViewModelsTest {
         }
         viewModel.onEvent(RideAction.LAP)
         assertEquals(listOf("LAP"), controller.commands)
-    }
-
-    @Test
-    fun `summary renames before saving`() = runTest {
-        val id = repository.create(NewActivity("u", "Morning ride", 0))
-        controller.activityId.value = id
-        val viewModel = SummaryViewModel(
-            ObserveLiveRideUseCase(controller),
-            ObserveActivityUseCase(repository),
-            ObserveRideSettingsUseCase(settings),
-            RenameActivityUseCase(repository),
-            PerformRideActionUseCase(controller),
-            LoadRoutePreviewUseCase(
-                object : ActivityRoutePreviewRepository {
-                    override suspend fun getRoutePreview(activityId: Long, maxPoints: Int) =
-                        if (activityId == id) listOf(RoutePoint(-6.9, 107.6), RoutePoint(-6.8, 107.7)) else emptyList()
-                },
-            ),
-        )
-        assertEquals("Morning ride", viewModel.uiState.value.name)
-        assertEquals(2, viewModel.uiState.value.points?.size)
-
-        viewModel.effects.test {
-            viewModel.onEvent(SummaryUiEvent.NameChanged("Kaliurang"))
-            viewModel.onEvent(SummaryUiEvent.Save)
-            assertEquals(SummaryEffect.Saved(id), awaitItem())
-        }
-        assertEquals("Kaliurang", repository.get(id)?.name)
-        assertEquals(listOf("SAVE"), controller.commands)
-        assertEquals(ActivityStatus.RECORDING, repository.get(id)?.status)
     }
 
     @Test

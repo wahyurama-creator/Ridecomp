@@ -179,6 +179,7 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 
 #### #10 Ringkasan & export FIT (`Summary.dc.html`)
 - **Isi:** input **NAMA AKTIVITAS** (default sesuai waktu: "Gowes Pagi") → peta kecil jejak (statis) → grid 3×3 statistik: JARAK · BERGERAK · TANJAKAN · AVG/MAX speed · AVG HR (+max) · CADENCE · **POWER EST** (label kuning, "W · tidak masuk FIT") · KALORI ("kcal (dari HR)") · LAP (jumlah, "lihat detail") → **kartu PR** (border oranye, ikon piala: "2 PR baru · …") → **Simpan** (64) → baris **Export FIT** (outline, ikon unduh) + **Bagikan** (ikon share) → link "Cara upload file FIT ke Strava".
+- **Tombol bawah (D-344):** **Simpan ride**, lalu **Lanjutkan ride** (abu, ikon play, tanpa dialog, kembali ke layar ride), lalu **Buang ride** (teks merah, dengan konfirmasi). Kalau ride belum bisa dilanjutkan, pesan merah muncul di atas tombol.
 - **State:** tanpa PR → kartu PR hilang; dengan power meter → label "POWER" biasa (tanpa EST) dan nilai masuk FIT.
 
 #### #11 Riwayat (`History.dc.html`)

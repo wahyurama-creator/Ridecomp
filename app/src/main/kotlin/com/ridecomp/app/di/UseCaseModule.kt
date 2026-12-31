@@ -23,6 +23,7 @@ import com.ridecomp.core.usecase.CompareRidesUseCase
 import com.ridecomp.core.usecase.CompleteOnboardingUseCase
 import com.ridecomp.core.usecase.CompleteStravaAuthUseCase
 import com.ridecomp.core.usecase.ConnectDriveUseCase
+import com.ridecomp.core.usecase.ContinueFinishedRideUseCase
 import com.ridecomp.core.usecase.CorrectRideClimbUseCase
 import com.ridecomp.core.usecase.CreateBackupUseCase
 import com.ridecomp.core.usecase.CreateSegmentFromActivityUseCase
@@ -321,6 +322,7 @@ val useCaseModule = module {
     factory { PerformRideActionUseCase(get()) }
     factory { ObserveLiveRideUseCase(get()) }
     factory { HandleRecoveredRideUseCase(get(), get()) }
+    factory { ContinueFinishedRideUseCase(get()) }
     factory { ObserveGpsStatusUseCase(get()) }
     factory { ReadBatteryUseCase(get()) }
     factory { CheckGpsAvailabilityUseCase(get()) }

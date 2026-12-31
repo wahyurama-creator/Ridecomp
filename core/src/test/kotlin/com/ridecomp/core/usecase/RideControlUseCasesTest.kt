@@ -68,6 +68,13 @@ class RideControlUseCasesTest {
     }
 
     @Test
+    fun `continuing a finished ride recovers it and starts its timer again`() {
+        ContinueFinishedRideUseCase(controller)(activityId = 4)
+
+        assertEquals(listOf("${FakeRideController.RESUME_PREFIX}4", "RESUME"), controller.commands)
+    }
+
+    @Test
     fun `gps status without permission or with gps off never starts gps`() = runTest {
         val noPermission = FakeLocationSource(isPermissionGrantedValue = false)
         ObserveGpsStatusUseCase(noPermission)().test {
