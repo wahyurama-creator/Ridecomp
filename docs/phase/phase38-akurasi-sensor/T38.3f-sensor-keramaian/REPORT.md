@@ -1,6 +1,6 @@
 ---
 Phase: phase38-akurasi-sensor
-Status: in-progress
+Status: done
 Depends on: [T38.3](../T38.3-data-sensor/REPORT.md)
 Related: D-361, D-362, D-364
 ---
@@ -9,7 +9,7 @@ Related: D-361, D-362, D-364
 
 **Tanggal:** 2026-12-31
 **Branch:** `feature/T38.3f-sensor-keramaian`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-31
 
 ## 1. Ringkasan
 Di event sepeda banyak sensor bernama sama. Sekarang angka sensor terlihat dulu, baru disimpan. Semua sesuai mockup yang disetujui (D-362). Tidak ada perubahan database atau dependency baru.
