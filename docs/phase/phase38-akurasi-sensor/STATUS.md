@@ -5,8 +5,12 @@ Rencana: [PHASE-PLAN.md](PHASE-PLAN.md) · Indeks: [../../MEMORY.md](../../MEMOR
 Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 
 - [x] T38.1 Alat ukur dan angka awal. · Status: diterima pemilik 2026-12-31 ([Report](T38.1-alat-ukur/REPORT.md))
-- [ ] T38.2 Audit semua sensor. Hasilnya tabel temuan, disetujui pemilik sebelum perbaikan di luar daftar ini.
-- [ ] T38.3 Sinyal putus, pemulihan, dan watt negatif.
+- [x] T38.2 Audit semua sensor dan rumus. Hasilnya tabel temuan, disetujui pemilik sebelum perbaikan di luar daftar ini. · Status: diterima pemilik 2026-12-31 ([Report](T38.2-audit-sensor/REPORT.md))
+- [ ] T38.3 Data sensor: sinyal putus, pemulihan, watt negatif, dan nilai mustahil.
+- [ ] T38.3b POWER EST: detik 0 watt dan waktu kemiringan.
+- [ ] T38.3c Ketinggian dan tanjakan.
+- [ ] T38.3d Rekor dan angka ringkasan. Rekor ride lama dihitung ulang (D-359).
+- [ ] T38.3e Kalori, auto-pause, dan beban latihan.
 - [ ] T38.4 Angin di POWER EST.
 - [ ] T38.5 Jenis ban, CdA, dan saran keliling roda, dengan mockup.
 - [ ] T38.6 Kalibrasi nol power meter, dengan mockup.

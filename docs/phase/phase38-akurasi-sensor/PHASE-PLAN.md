@@ -48,10 +48,16 @@ Pemilik tidak punya power meter, jadi ukurannya memakai data publik GoldenCheeta
 
 **Audit sensor lain.** Detak jantung, cadence, kecepatan roda, trainer, dan barometer diperiksa satu per satu: batas nilai, angka yang meluap, sambung ulang, dan nilai basi. Keliling roda dibandingkan dengan GPS di jalan lurus. Kalau selisihnya besar, app menyarankan angka baru dan tidak menggantinya sendiri.
 
+**Hasil audit (T38.2).** 24 temuan, dengan bukti dan urutan perbaikan di [laporan T38.2](T38.2-audit-sensor/REPORT.md). Task T38.3b sampai T38.3e berasal dari sana.
+
 ## Daftar task
 - [x] T38.1 Alat ukur dan angka awal.
-- [ ] T38.2 Audit semua sensor. Hasilnya tabel temuan, disetujui pemilik sebelum perbaikan di luar daftar ini.
-- [ ] T38.3 Sinyal putus, pemulihan, dan watt negatif.
+- [x] T38.2 Audit semua sensor dan rumus. Hasilnya tabel temuan, disetujui pemilik sebelum perbaikan di luar daftar ini.
+- [ ] T38.3 Data sensor: sinyal putus, pemulihan, watt negatif, dan nilai mustahil.
+- [ ] T38.3b POWER EST: detik 0 watt dan waktu kemiringan.
+- [ ] T38.3c Ketinggian dan tanjakan.
+- [ ] T38.3d Rekor dan angka ringkasan. Rekor ride lama dihitung ulang (D-359).
+- [ ] T38.3e Kalori, auto-pause, dan beban latihan.
 - [ ] T38.4 Angin di POWER EST.
 - [ ] T38.5 Jenis ban, CdA, dan saran keliling roda, dengan mockup.
 - [ ] T38.6 Kalibrasi nol power meter, dengan mockup.
@@ -68,7 +74,7 @@ Pemilik tidak punya power meter, jadi ukurannya memakai data publik GoldenCheeta
 | 6 | Cuaca mati, tanpa internet, atau ramalan basi | EST sama seperti sebelum fase ini. |
 | 7 | Alat tidak mendukung, menolak, atau tidak menjawab kalibrasi | Pesan jelas, koneksi tidak menggantung. |
 | 8 | Paket sensor acak atau terpotong | Tidak crash. |
-| 9 | Ride lama | Angkanya tidak berubah. |
+| 9 | Ride lama | Angkanya tidak berubah, kecuali rekor yang dihitung ulang (D-359). |
 | 10 | Ekspor FIT | EST tetap tidak ditulis ke field `power`. |
 
 ## Dampak data
@@ -79,7 +85,9 @@ Menghitung ulang ride lama, menyamakan angka dengan Strava, uji meluncur untuk m
 
 ## Keputusan yang ditunggu
 1. ~~Power meter?~~ Pemilik tidak punya (2026-12-31). Kalibrasi nol (T38.6) tidak bisa diuji dengan alat asli; dibahas lagi sebelum task itu.
-2. Aturan sinyal putus di atas. Alternatifnya tetap menghitung 0 watt seperti sekarang. Dijawab sebelum T38.3.
+2. ~~Aturan sinyal putus.~~ Detik putus tidak dihitung (D-356).
+3. ~~Temuan rumus #13 sampai #24 dan urutannya.~~ Disetujui (D-358). Urutan pengerjaan: T38.3, T38.3d, T38.3e, T38.3b, T38.3c.
+4. ~~Rekor ride lama.~~ Dihitung ulang (D-359).
 
 ## DoD
 - Semua kasus di atas punya unit test atau bukti uji, dicatat per nomor di laporan task.
