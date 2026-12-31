@@ -40,7 +40,7 @@ Pemilik tidak punya power meter, jadi ukurannya memakai data publik GoldenCheeta
 
 **Watt negatif (3).** Nilai negatif jadi 0, cadence tetap dipakai. Nilai di atas batas tetap ditolak.
 
-**Angin (4).** Arah angin ditambahkan ke permintaan Open-Meteo yang sudah ada. Kecepatan angin 10 m diturunkan ke tinggi pengendara. Hanya bekerja kalau cuaca dinyalakan. Tanpa ramalan segar, hitungan kembali seperti sekarang.
+**Angin (4).** Tidak dibuat (D-370). Diukur di 193 ride nyata dengan data angin asli: rata-rata ride praktis tetap, selisih per 30 detik hanya turun 1 sampai 2 poin ([laporan](T38.4-angin/REPORT.md)). Kasus 4 dan 5 di bawah tidak berlaku.
 
 **Ban dan posisi (5).** Pilihan jenis ban per sepeda, dan nilai CdA yang bisa diisi sendiri oleh pengguna mahir. Angka bawaan tidak berubah untuk pengguna lama.
 
@@ -59,7 +59,7 @@ Pemilik tidak punya power meter, jadi ukurannya memakai data publik GoldenCheeta
 - [x] T38.3c Ketinggian dan tanjakan.
 - [x] T38.3d Rekor dan angka ringkasan. Rekor ride lama dihitung ulang (D-359).
 - [x] T38.3e Kalori, auto-pause, beban latihan, dan detik yang terlewat ([#26](T38.3-data-sensor/BUGS.md)).
-- [ ] T38.4 Angin di POWER EST.
+- [x] T38.4 Angin di POWER EST.
 - [ ] T38.5 Jenis ban, CdA, dan saran keliling roda, dengan mockup.
 - [ ] T38.6 Kalibrasi nol power meter, dengan mockup.
 - [ ] T38.7 Ukur ulang, uji menyeluruh, laporan, dan panduan pengguna.
