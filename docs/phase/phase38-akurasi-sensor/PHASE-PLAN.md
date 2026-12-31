@@ -96,8 +96,10 @@ Ditanyakan pemilik 2026-12-31. Hasil pemeriksaan kode:
 
 Mockup T38.3f: [canvas](https://claude.ai/artifact/SQsnvzTyMfbesvcnGWXgp8) (privat, milik pemilik), [salinan](mockup/T38.3f-sensor-di-keramaian.png). Disetujui pemilik 2026-12-31: kartu info A, kartu peringatan A (D-362).
 
+Mockup T38.5 dan T38.6: [canvas](https://claude.ai/artifact/Fwyq2aY14i9SDb6W9SEfGr) (privat, milik pemilik), [salinan](mockup/T38.5-T38.6-ban-roda-kalibrasi.png). Dipilih agent atas delegasi pemilik 2027-01-01, belum dilihat pemilik.
+
 ## Dampak data
-Jenis ban dan CdA disimpan per sepeda, jadi ada migrasi skema DB (sekarang v19) dengan nilai bawaan setara angka lama. Tanpa migrasi destruktif.
+Jenis ban dan CdA disimpan per sepeda, jadi ada migrasi skema DB (v19 ke v20) dengan nilai bawaan setara angka lama. Tanpa migrasi destruktif.
 
 ## Di luar lingkup
 Menghitung ulang ride lama, menyamakan angka dengan Strava, uji meluncur untuk mencari CdA, estimasi keseimbangan kaki.

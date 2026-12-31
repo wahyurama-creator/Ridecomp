@@ -156,7 +156,8 @@ fun SummaryScreen(
 private fun WheelSizeCard(setMm: Int, measuredMm: Int, onUse: () -> Unit) {
     val colors = RideCompTheme.colors
     val isUsed = setMm == measuredMm
-    val offPercent = abs(measuredMm.toDouble() / setMm - 1) * Units.PERCENT
+    // Of the real distance, not of the one on the screen.
+    val offPercent = abs(1 - setMm.toDouble() / measuredMm) * Units.PERCENT
     RideCompCard {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -192,8 +193,7 @@ private fun WheelSizeCard(setMm: Int, measuredMm: Int, onUse: () -> Unit) {
             BigButton(
                 text = stringResource(R.string.summary_wheel_use, measuredMm),
                 onClick = onUse,
-                style = BigButtonStyle.SECONDARY,
-                size = BigButtonSize.TERTIARY,
+                style = BigButtonStyle.RAISED,
             )
         }
     }
