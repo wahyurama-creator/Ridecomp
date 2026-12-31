@@ -73,6 +73,7 @@ internal object PowerEstimateBenchmark {
         // The rest as in a new profile: bike weight, road, on the hoods. The data does not have the real values.
         val sensors = SensorRideMetrics(RiderProfile(weightKg = ride.weightKg), ageYears = null)
         val elevation = ElevationTracker(AltitudeSource.BAROMETER)
+        val climbRate = ClimbRate()
         val speed = ExponentialSmoother(GpsConfig.SPEED_EMA_ALPHA)
         val alpha = GpsConfig.speedAlphaFor(GpsConfig.SPEED_EMA_GOOD_ACCURACY_M)
         val seconds = ride.seconds.zipWithNext().mapNotNull { (previous, now) ->
@@ -83,12 +84,15 @@ internal object PowerEstimateBenchmark {
             val speedMps = speed.add((now.distanceM - previous.distanceM) / durationS, alpha)
             val isMoving = speedMps >= AutoPauseConfig.SPEED_THRESHOLD_MPS
             val climb = elevation.add(now.altitudeM, null, now.distanceM, isMoving)
+            val timeMs = now.timeS * Units.MS_PER_SECOND
+            climbRate.add(now.altitudeM, timeMs)
             if (!isMoving) return@mapNotNull null
             val snapshot = SensorSnapshot(
                 cadenceRpm = now.cadenceRpm.takeIf { hasCadenceSensor },
                 hasCadenceSensor = hasCadenceSensor,
             )
-            sensors.measure(snapshot, speedMps, climb.gradePercent, climb.altitudeM)
+            val gradePercent = climbRate.gradePercent(timeMs, speedMps) ?: climb.gradePercent
+            sensors.measure(snapshot, speedMps, gradePercent, climb.altitudeM)
                 .also(sensors::add)
                 .estPowerW
                 ?.let { Second(now.powerW, it, terrainOf(climb.gradePercent)) }

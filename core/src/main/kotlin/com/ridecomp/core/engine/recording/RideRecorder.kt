@@ -11,6 +11,7 @@ import com.ridecomp.core.engine.ghost.GhostFollower
 import com.ridecomp.core.engine.ghost.GhostStatus
 import com.ridecomp.core.engine.ghost.RouteTimeline
 import com.ridecomp.core.engine.metrics.AltitudeSource
+import com.ridecomp.core.engine.metrics.ClimbRate
 import com.ridecomp.core.engine.metrics.ElevationSnapshot
 import com.ridecomp.core.engine.metrics.ElevationTracker
 import com.ridecomp.core.engine.route.RouteClimb
@@ -186,6 +187,7 @@ public class RideRecorder(
     private var sensorSnapshot = SensorSnapshot()
     private val missingSensors = MissingSensors()
     private val elevation = ElevationTracker(altitudeSource)
+    private val climbRate = ClimbRate()
     private val workout = context.workout?.let { WorkoutGuide(it) }
     private val laps = LapTracker(settings.autoLapM) { workout?.isActive == true }
     private val autoPause = AutoPauseDetector(
@@ -318,6 +320,7 @@ public class RideRecorder(
     public fun onAltitude(altitudeM: Double, timeMs: Long) {
         latestAltitudeM = altitudeM
         latestAltitudeTimeMs = timeMs
+        climbRate.add(altitudeM, timeMs)
     }
 
     /** New battery reading (≤ every 30 s). The change is reported with the next tick. */
@@ -434,7 +437,9 @@ public class RideRecorder(
 
     private fun openSecond(nowMs: Long, elevation: ElevationSnapshot, seconds: Double): OpenSecond {
         val speed = metrics.currentSpeedMps(nowMs)
-        val values = sensors.measure(sensorSnapshot, speed, elevation.gradePercent, elevation.altitudeM, seconds)
+        // Without a barometer the calmer grade of the screen: GPS heights jump too much for a climb rate.
+        val grade = climbRate.gradePercent(nowMs, speed) ?: elevation.gradePercent
+        val values = sensors.measure(sensorSnapshot, speed, grade, elevation.altitudeM, seconds)
         val record = buildSample(nowMs, elevation, values)?.let { RecordedSecond(it, isHeld = !isPositionNew) }
         return OpenSecond(nowMs, values, record)
     }

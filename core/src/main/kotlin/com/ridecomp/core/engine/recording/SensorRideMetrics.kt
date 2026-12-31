@@ -73,7 +73,9 @@ public class SensorRideMetrics(private val profile: RiderProfile, private val ag
     private val rollingPower = RollingPower()
     private val heartRate = AverageMax()
     private val cadence = AverageMax()
-    private val estimated = AverageMax()
+
+    /** Coasting is 0 W, as with a power meter. */
+    private val estimated = PowerMetrics()
     private val acceleration = ExponentialSmoother(EstimatedPowerConfig.ACCELERATION_EMA_ALPHA)
     private var previousSpeedMps: Double? = null
     private var kcal = 0.0
@@ -116,7 +118,7 @@ public class SensorRideMetrics(private val profile: RiderProfile, private val ag
         power.addMovingSecond(second.powerW)
         heartRate.add(second.heartRateBpm)
         cadence.add(second.cadenceRpm)
-        second.estPowerW?.let(estimated::add)
+        estimated.addMovingSecond(second.estPowerW)
         addCalories(second)
     }
 
@@ -166,7 +168,7 @@ public class SensorRideMetrics(private val profile: RiderProfile, private val ag
             powerZone = Zones.power(power3sW, profile.ftpW),
             wattsPerKg = power3sW?.let { it / profile.weightKg },
             estimatedPowerW = lastEstimateW,
-            avgEstimatedPowerW = estimated.average(),
+            avgEstimatedPowerW = estimated.averageW(),
             calories = calories(),
             snapshot = snapshot,
         )
@@ -180,7 +182,7 @@ public class SensorRideMetrics(private val profile: RiderProfile, private val ag
         avgPowerW = power.averageW(),
         maxPowerW = power.maxW,
         normalizedPowerW = power.normalizedW(),
-        estAvgPowerW = estimated.average(),
+        estAvgPowerW = estimated.averageW(),
         calories = calories(),
     )
 

@@ -165,6 +165,15 @@ public object ElevationConfig {
     /** Number of distance/altitude pairs kept for the grade window (bounded, MEM-05). */
     public const val GRADE_BUFFER_SIZE: Int = 120
 
+    /**
+     * The barometer over this long gives the grade for POWER EST. Measured on 80 rides with a power meter (T38.3b):
+     * shorter follows the effort better, but adds power with a noisy barometer.
+     */
+    public const val CLIMB_RATE_WINDOW_MS: Long = 8_000L
+    public const val CLIMB_RATE_STEP_MS: Long = 500L
+    public const val CLIMB_RATE_BUFFER_SIZE: Int = 16
+    public const val CLIMB_RATE_MIN_READINGS: Int = 4
+
     /** Air pressure outside this is a sensor error: about 9 km up to 700 m below the sea. */
     public const val MIN_PRESSURE_HPA: Double = 300.0
     public const val MAX_PRESSURE_HPA: Double = 1_100.0

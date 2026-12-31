@@ -21,11 +21,13 @@ import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
@@ -110,10 +112,13 @@ class DebugSensorConnector(
     private val settings: DeveloperSettings,
     private val trainer: TrainerControl,
 ) : SensorConnector {
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun readings(sensors: List<SavedSensor>, canControl: Boolean): Flow<SensorReading> {
         val (simulated, physical) = sensors.partition { SimulatedSensors.isSimulated(it.address) }
         val realFlow = if (physical.isEmpty()) emptyFlow() else real.readings(physical, canControl)
-        val simulatedFlow = if (settings.isSimulatingSensors) simulatedReadings(simulated, canControl) else emptyFlow()
+        // Followed, not read once: after a killed process the ride goes on before the stored switch is loaded.
+        val simulatedFlow = settings.isSimulatingSensorsFlow
+            .flatMapLatest { isOn -> if (isOn) simulatedReadings(simulated, canControl) else emptyFlow() }
         return merge(realFlow, simulatedFlow)
     }
 

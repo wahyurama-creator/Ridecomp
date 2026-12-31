@@ -30,14 +30,13 @@ class PowerEstimateBenchmarkTest {
     }
 
     @Test
-    fun `seconds without pedalling count for the power meter but not for the average the app shows`() {
+    fun `seconds without pedalling count for the power meter and for the average the app shows`() {
         val ride = steadyRide(speedMps = 8.0, seconds = 1_800, coastingFromS = 900)
 
         val result = PowerEstimateBenchmark.measure(ride, hasCadenceSensor = true)
 
         assertTrue(abs(result.errorPercent) < 1.0, "$result")
-        // Half of the ride: twice the average. To be repaired in T38.3.
-        assertTrue(abs(result.shownErrorPercent - 100.0) < 2.0, "$result")
+        assertTrue(abs(result.shownErrorPercent) < 1.0, "$result")
     }
 
     @Test

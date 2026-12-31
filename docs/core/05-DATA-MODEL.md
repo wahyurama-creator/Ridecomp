@@ -201,6 +201,8 @@ P = max(0, (F_roll + F_grav + F_aero + F_acc) · v / η)
 ```
 Default: g = 9.81; η = 0.97; Crr road 0.005 / gravel 0.008; CdA tops 0.40 / hoods 0.32 / drops 0.27.
 ρ (densitas udara) **dinamis dari ketinggian ride** (T14.1, model ISA troposfer, suhu standar — tanpa sensor suhu): `ρ(h) = ρ0 · (1 − L·h/T0)^4.2559`, ρ0 = 1,16 kg/m³ (konstanta lama). Tanpa barometer (altitude null) → fallback ke ρ0 tetap, perilaku sama seperti sebelum T14.1.
+**Kemiringan untuk rumus ini** (T38.3b, D-368): dengan barometer dipakai laju naik, yaitu garis lurus terbaik (kuadrat terkecil) dari bacaan barometer 8 detik terakhir dibagi kecepatan, dibatasi ±30 %. Kemiringan di layar (§3.5) lebih tenang tetapi terlambat 7–10 detik, jadi tenaga tanjakan dulu dihitung dengan kecepatan sesudahnya. Kurang dari 4 bacaan, atau HP tanpa barometer → kemiringan §3.5.
+**Rata-rata** POWER EST memakai semua detik bergerak, termasuk 0 W saat meluncur, sama seperti power meter (§3.6, D-368).
 Jika cadence = 0 (coasting) dan tersedia sensor cadence → P = 0. Tampil dengan label **"EST"**, disimpan di `est_power`, **tidak** di FIT `power`.
 
 ### 3.8 Heart rate & zona
