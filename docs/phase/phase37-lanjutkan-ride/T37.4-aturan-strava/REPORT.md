@@ -1,6 +1,6 @@
 ---
 Phase: phase37-lanjutkan-ride
-Status: menunggu diterima pemilik
+Status: done
 Depends on: T37.3 (lanjutkan ride yang sudah disimpan), phase05-strava (upload)
 Related: T37.5 (uji menyeluruh dan panduan)
 ---
@@ -9,7 +9,7 @@ Related: T37.5 (uji menyeluruh dan panduan)
 
 **Tanggal:** 2026-12-31
 **Branch:** `feature/T37.4-aturan-strava`
-**Status:** Menunggu diterima pemilik
+**Status:** Diterima pemilik 2026-12-31
 
 ## 1. Ringkasan
 Ride yang sudah terkirim atau antre ke Strava sekarang bisa dilanjutkan (D-342). Kalau ride sudah di Strava, konfirmasinya menyebut dua langkah yang harus dilakukan setelah simpan. Setelah disimpan lagi, detail ride menampilkan kartu **Strava masih versi lama** dengan jarak dan waktu di Strava dibandingkan dengan di RideComp (D-345), **View on Strava**, dan **Upload lagi**.
