@@ -341,7 +341,11 @@ class RecordingService : LifecycleService() {
     }
 
     private fun publish(output: RecorderOutput) {
-        val live = output.live.copy(incident = deps.incidentManager.state.value, target = voiceCoach.target)
+        val live = output.live.copy(
+            incident = deps.incidentManager.state.value,
+            target = voiceCoach.target,
+            isBluetoothOff = output.live.missingSensors.isNotEmpty() && !deps.bleScanner.isBluetoothEnabled(),
+        )
         deps.stateHolder.publish(live, session?.activityId)
         notification.update(live, formatter)
         widget.onRideUpdate(live)

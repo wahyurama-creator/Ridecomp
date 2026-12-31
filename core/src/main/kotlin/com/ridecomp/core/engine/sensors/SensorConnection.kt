@@ -175,7 +175,8 @@ public interface SensorProbe {
  * events. Reconnects with [ReconnectBackoff] and never ends the ride; cancelling the collection disconnects
  * and closes every GATT (resource table 09 §1).
  *
- * Without [canControl] it only listens: a smart trainer that may be somebody else's keeps its load (T38.3f).
+ * Without [canControl] a smart trainer that may be somebody else's keeps its load (T38.3f). A GloryFit watch is
+ * still told to measure: without that it has no value to show.
  */
 public interface SensorConnector {
     public fun readings(sensors: List<SavedSensor>, canControl: Boolean = true): Flow<SensorReading>

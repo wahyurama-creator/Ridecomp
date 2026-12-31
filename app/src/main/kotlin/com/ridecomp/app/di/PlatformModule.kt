@@ -211,6 +211,7 @@ class KoinRecordingDependencies(private val koin: Koin) : RecordingDependencies 
     override val getRideForecast get() = koin.get<GetRideForecastUseCase>()
     override val sensorRepository get() = koin.get<SensorRepository>()
     override val sensorConnector get() = koin.get<SensorConnector>()
+    override val bleScanner get() = koin.get<BleScanner>()
 
     override suspend fun checkComponentServiceDue(activityId: Long) = ComponentServiceCheck(
         koin.get<Context>(),

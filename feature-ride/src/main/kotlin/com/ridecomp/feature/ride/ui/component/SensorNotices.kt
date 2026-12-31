@@ -56,7 +56,7 @@ internal fun SensorBanners(alerts: List<SensorAlert>) {
 
 /** Saved sensors that have not connected yet, all in one notice (T38.3f). */
 @Composable
-internal fun MissingSensorsNotice(missing: List<SensorKind>, onClose: () -> Unit) {
+internal fun MissingSensorsNotice(missing: List<SensorKind>, isBluetoothOff: Boolean, onClose: () -> Unit) {
     if (missing.isEmpty()) return
     val names = missing.map { kind ->
         stringResource(
@@ -71,10 +71,11 @@ internal fun MissingSensorsNotice(missing: List<SensorKind>, onClose: () -> Unit
     val isOnBody = missing.all { it == SensorKind.HEART_RATE }
     SensorNotice(
         title = stringResource(R.string.ride_sensor_missing),
-        message = stringResource(
-            if (isOnBody) R.string.ride_sensor_missing_strap else R.string.ride_sensor_missing_pedal,
-            names,
-        ),
+        message = when {
+            isBluetoothOff -> stringResource(R.string.ride_sensor_missing_bluetooth)
+            isOnBody -> stringResource(R.string.ride_sensor_missing_strap, names)
+            else -> stringResource(R.string.ride_sensor_missing_pedal, names)
+        },
         onClose = onClose,
     )
 }
@@ -126,8 +127,9 @@ private fun SensorNotice(title: String, message: String, onClose: (() -> Unit)? 
 private fun SensorNoticesPreview() {
     RideCompPreview {
         Column {
-            MissingSensorsNotice(listOf(SensorKind.SPEED_CADENCE)) {}
-            MissingSensorsNotice(listOf(SensorKind.HEART_RATE)) {}
+            MissingSensorsNotice(listOf(SensorKind.SPEED_CADENCE), isBluetoothOff = false) {}
+            MissingSensorsNotice(listOf(SensorKind.HEART_RATE), isBluetoothOff = false) {}
+            MissingSensorsNotice(listOf(SensorKind.HEART_RATE), isBluetoothOff = true) {}
             SensorBanners(listOf(SensorAlert(SensorKind.HEART_RATE, SensorAlertType.LOST)))
         }
     }

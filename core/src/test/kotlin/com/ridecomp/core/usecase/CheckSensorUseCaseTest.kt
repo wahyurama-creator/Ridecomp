@@ -10,6 +10,7 @@ import com.ridecomp.core.engine.sensors.RevolutionData
 import com.ridecomp.core.engine.sensors.SensorCheck
 import com.ridecomp.core.engine.sensors.SensorCheckMetric
 import com.ridecomp.core.engine.sensors.SensorKind
+import com.ridecomp.core.engine.sensors.SensorProbe
 import com.ridecomp.core.engine.sensors.SensorProbeResult
 import com.ridecomp.core.engine.sensors.SensorReading
 import com.ridecomp.core.source.Clock
@@ -23,6 +24,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -39,11 +41,16 @@ class CheckSensorUseCaseTest {
     private val cadence = DiscoveredSensor("C0:7C:1E", "Cadence S3", setOf(SensorKind.SPEED_CADENCE), -60)
     private val seen = mutableListOf<SensorCheck>()
 
-    private fun TestScope.check(sensor: DiscoveredSensor): Job {
+    private fun TestScope.check(
+        sensor: DiscoveredSensor,
+        probe: SensorProbe = this@CheckSensorUseCaseTest.probe,
+        /** Real time per second of waiting: a busy phone is late every second. */
+        slowness: Double = 1.0,
+    ): Job {
         val clock = object : Clock {
-            override fun nowMs() = currentTime
+            override fun nowMs() = (currentTime * slowness).toLong()
 
-            override fun monotonicMs() = currentTime
+            override fun monotonicMs() = nowMs()
         }
         val job = backgroundScope.launch { CheckSensorUseCase(probe, connector, clock)(sensor).collect { seen += it } }
         runCurrent()
@@ -169,6 +176,38 @@ class CheckSensorUseCaseTest {
 
         assertEquals(SensorCheck.Live(strap, SensorCheckMetric.HEART_RATE, null, isConnected = false), live())
         assertEquals(0, connector.activeCollectors)
+    }
+
+    @Test
+    fun `the minute is a minute on a busy phone too`() = runTest {
+        check(strap, slowness = 1.25)
+        link(strap)
+
+        advanceTimeBy(47_001)
+        assertTrue(live().isConnected)
+        second()
+
+        assertFalse(live().isConnected)
+        assertEquals(0, connector.activeCollectors)
+    }
+
+    @Test
+    fun `asking what a device is counts for the minute`() = runTest {
+        val watch = strap.copy(kinds = emptySet())
+        val slowProbe = object : SensorProbe {
+            override suspend fun probe(address: String): SensorProbeResult {
+                delay(15_000)
+                return SensorProbeResult.Supported(strap.kinds, isTrainer = false)
+            }
+        }
+        check(watch, slowProbe)
+        advanceTimeBy(15_001)
+        link(strap)
+
+        advanceTimeBy(43_999)
+        assertTrue(live().isConnected)
+        advanceTimeBy(1_001)
+        assertFalse(live().isConnected)
     }
 
     @Test

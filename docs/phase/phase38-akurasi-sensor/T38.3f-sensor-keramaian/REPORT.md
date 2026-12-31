@@ -29,7 +29,7 @@ Di event sepeda banyak sensor bernama sama. Sekarang angka sensor terlihat dulu,
 | Domain (`:core`) | `CheckSensorUseCase`, `SensorCheck` | Menyambung, membaca angka tiap detik, lalu melepas. Menggantikan `ProbeSensorUseCase` |
 | | `SensorConnection` (`withScanResult`, `sharedNames`, `shortSensorCode`) | Urutan daftar tetap, kode untuk nama kembar |
 | | `MissingSensors`, `RideRecorder` | Sensor tersimpan yang belum tersambung, per jenis |
-| | `SensorConnector.readings(canControl)` | `false` = hanya mendengar |
+| | `SensorConnector.readings(canControl)` | `false` = beban smart trainer tidak disentuh |
 | Platform (`:platform`) | `AndroidSensorConnector`, `RecordingService` | Saat memeriksa, smart trainer tidak dikendalikan. Service memberi tahu sensor mana yang ditunggu |
 | Presentation | `SensorCheckSheet`, `SensorsScreen`, `SensorsViewModel` | Lembar periksa, kartu tiga langkah |
 | | `SensorNotices` (`:feature-ride`) | Kartu gelap bergaris kuning, dipakai juga oleh "sensor terputus" |
@@ -53,7 +53,13 @@ Dependency rule, penamaan, konstanta di `BleConfig`, KDoc, `when` lengkap, dua b
 
 ## 6. Hasil testing
 - Test `:core` ditulis dulu dan gagal, lalu lulus: `CheckSensorUseCaseTest`, `MissingSensorsTest`, `ScanResultsTest`. Test layar Sensor ditulis bersamaan dengan kodenya: `SensorsViewModelTest`, `SensorCheckHintTest`.
-- `./gradlew ktlintCheck detekt lint test koverVerify`: BUILD SUCCESSFUL, 1.697 test, 0 gagal, 2 dilewati.
+- `./gradlew ktlintCheck detekt lint test koverVerify`: BUILD SUCCESSFUL, 1.699 test, 0 gagal, 2 dilewati.
+- Code review: 11 temuan. Dua benar dan sudah diperbaiki ([R1 dan R2](BUGS.md)). Satu bagian kecil dibiarkan terbuka (R3). Sembilan lainnya tidak diubah setelah dicek ke kode:
+  - Jam GloryFit disuruh mulai mengukur saat diperiksa: memang harus, tanpa itu tidak ada angkanya (§9).
+  - Peringatan bisa hilang kalau perekam belum siap: tidak bisa, perekam selalu dibuat lebih dulu.
+  - Pemeriksaan lama menimpa yang baru: tidak bisa, pekerjaan yang dibatalkan tidak mengirim apa pun lagi.
+  - Simpan bisa ditekan sebelum angkanya muncul (dua temuan): sengaja, supaya sensor yang sedang tidur tetap bisa disimpan. Tombolnya baru oranye setelah ada angka.
+  - Sinyal yang sama kuat tidak menggantikan yang lama di daftar penuh, nama kosong saat memeriksa, ikon kuning di baris status, dan urutan warna lencana: tidak ada akibat bagi pesepeda.
 - Membaca ulang kode menemukan satu celah sebelum uji emulator: smart trainer di rumah akan disebut "Belum tersambung" di setiap ride luar. Sudah diperbaiki, dengan test yang gagal dulu.
 - Uji emulator (AVD Android 17, sensor simulasi):
 
@@ -71,11 +77,11 @@ Dependency rule, penamaan, konstanta di `BleConfig`, KDoc, `when` lengkap, dua b
 | Huruf 1,3 kali | Tidak ada teks terpotong |
 | Logcat | Tidak ada crash, temuan StrictMode, atau kebocoran memori dari app |
 
-![Daftar, periksa, tidak bisa tersambung, tidak ada sensor, belum tersambung, terputus](hasil.png)
+![Daftar, periksa, tidak bisa tersambung, tidak ada sensor, Bluetooth mati, terputus](hasil.png)
 
-- Waktu di emulator 3 sampai 5 detik lebih lama dari batasnya, karena dihitung per detik di emulator yang sibuk (sebab yang sama dengan [#26](../T38.3-data-sensor/BUGS.md)).
+- Angka 24 dan 63 detik di tabel diambil sebelum perbaikan R1. Sesudahnya: gagal di 22,3 detik, dilepas di antara 59,4 dan 63,7 detik. Alat ukurnya sendiri meleset 1 sampai 2 detik, jadi ketepatan batasnya dibuktikan lewat test.
 - Keadaan 0 rpm ("Putar pedalmu") tidak sempat muncul di emulator. Teksnya dibuktikan lewat test.
-- Setelah foto diambil, teks kode dibuat putih seperti mockup dan jarak di lembar gagal dilonggarkan. Emulator tidak diulang untuk dua hal ini.
+- Uji ulang setelah code review: teks kode putih seperti mockup, dan jarak di lembar gagal longgar. Ride dengan Bluetooth mati menampilkan "Bluetooth HP mati · nyalakan dulu" di waktu bergerak 0:36. Barisnya ganti 1 sampai 2 detik setelah Bluetooth dinyalakan, dan kembali saat dimatikan. Ditutup, tidak muncul lagi selama 60 detik. Di huruf 1,3 kali barisnya jadi dua dan tetap terbaca. Logcat bersih.
 
 ## 7. Keamanan
 Yang disentuh: BLE (§D poin 1). Sambungan hanya terjadi atas ketukan pesepeda, tanpa bonding, dan paling lama 60 detik. Smart trainer orang lain tidak diambil alih. Paket sensor lewat parser yang sama dengan ride. Kode sensor hanya empat karakter alamat, tampil di layar dan tidak ditulis ke log. Poin lain: N/A. Lint Security 0 temuan.
@@ -94,7 +100,7 @@ Yang tidak digambar di mockup dan kuputuskan sendiri:
 - Belum pernah dicoba dengan sensor asli atau di keramaian sungguhan.
 - Sensor yang tidak bisa tersambung tidak bisa disimpan dari lembar gagal. Harus dibangunkan dulu, atau ditekan Simpan selagi menyambung.
 - "Belum tersambung" dihitung per jenis. Sepeda yang tidak punya cadence tetap diperingatkan kalau sensor cadence sepeda lain tersimpan, sekali per ride.
-- Bluetooth HP yang mati saat ride juga tampil sebagai "Belum tersambung", tanpa saran menyalakannya.
+- Izin Bluetooth yang dicabut setelah sensor disimpan tetap tampil sebagai "cek sensornya" ([R3](BUGS.md)).
 - Memeriksa perangkat yang ternyata jam GloryFit menyalakan mode olahraga di jam itu sampai lembar ditutup.
 
 ## 10. Cara menguji

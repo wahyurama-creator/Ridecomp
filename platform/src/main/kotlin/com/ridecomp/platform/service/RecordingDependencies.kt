@@ -4,6 +4,7 @@ import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.RecordingSession
 import com.ridecomp.core.engine.safety.IncidentManager
+import com.ridecomp.core.engine.sensors.BleScanner
 import com.ridecomp.core.engine.sensors.SensorConnector
 import com.ridecomp.core.engine.sensors.SensorRepository
 import com.ridecomp.core.engine.sensors.TrainerControl
@@ -52,6 +53,7 @@ interface RecordingDependencies {
     val alertPlayer: AlertPlayer
     val sensorRepository: SensorRepository
     val sensorConnector: SensorConnector
+    val bleScanner: BleScanner
 
     /** Writes the temporary emergency FIT at ≤ 5 % battery (12-FEATURE-SPECS §3). */
     val exportFit: ExportFitUseCase

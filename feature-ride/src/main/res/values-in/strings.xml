@@ -546,5 +546,6 @@
     <string name="ride_sensor_missing_power">Power</string>
     <string name="ride_sensor_missing_pedal">%1$s · putar pedalnya</string>
     <string name="ride_sensor_missing_strap">%1$s · cek sensornya</string>
+    <string name="ride_sensor_missing_bluetooth">Bluetooth HP mati · nyalakan dulu</string>
     <string name="ride_sensor_missing_close">Tutup peringatan</string>
 </resources>

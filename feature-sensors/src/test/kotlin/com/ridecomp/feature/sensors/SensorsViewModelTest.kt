@@ -123,12 +123,17 @@ class SensorsViewModelTest {
     fun `a sensor out of reach can be tried again`() = runTest {
         val viewModel = viewModel()
         viewModel.onEvent(SensorsUiEvent.Check(hrm, fallbackName = "Unnamed"))
-        advanceTimeBy(BleConfig.CONNECT_TIMEOUT_MS + 1)
+        clock.advanceBy(BleConfig.CONNECT_TIMEOUT_MS)
+        advanceTimeBy(1_001)
         assertEquals<SensorCheck?>(SensorCheck.Unreachable, viewModel.uiState.value.checking?.check)
 
         viewModel.onEvent(SensorsUiEvent.Check(hrm, fallbackName = "Unnamed"))
         assertEquals<SensorCheck?>(SensorCheck.Connecting, viewModel.uiState.value.checking?.check)
         assertEquals(1, connector.activeCollectors)
+
+        // The test clock stands still: left open, this check would wait forever.
+        viewModel.onEvent(SensorsUiEvent.CloseCheck)
+        assertEquals(0, connector.activeCollectors)
     }
 
     @Test

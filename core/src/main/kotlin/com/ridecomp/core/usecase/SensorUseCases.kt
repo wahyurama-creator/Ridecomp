@@ -60,6 +60,7 @@ public class CheckSensorUseCase(
     private val clock: Clock,
 ) {
     public operator fun invoke(sensor: DiscoveredSensor): Flow<SensorCheck> = flow {
+        val releaseAtMs = clock.monotonicMs() + BleConfig.LIVE_CHECK_TIMEOUT_MS
         emit(SensorCheck.Connecting)
         val offer = if (sensor.kinds.isEmpty()) {
             probe.probe(sensor.address)
@@ -76,16 +77,17 @@ public class CheckSensorUseCase(
                         isTrainer = offer.isTrainer,
                         isGloryFitWatch = offer.isGloryFitWatch,
                     ),
+                    releaseAtMs,
                 ),
             )
         }
     }
 
-    private fun live(sensor: DiscoveredSensor): Flow<SensorCheck> = flow {
+    private fun live(sensor: DiscoveredSensor, releaseAtMs: Long): Flow<SensorCheck> = flow {
         // Only has to follow the wheel: the size of the rider's own wheel does not matter here.
         val fusion = SensorFusion(ProfileDefaults.WHEEL_CIRCUMFERENCE_MM / Units.MM_PER_METER)
         var last: SensorCheck.Live? = null
-        var elapsedMs = 0L
+        val giveUpAtMs = minOf(clock.monotonicMs() + BleConfig.CONNECT_TIMEOUT_MS, releaseAtMs)
         val everySecond = flow<SensorReading?> {
             while (true) {
                 delay(Units.MS_PER_SECOND)
@@ -99,15 +101,16 @@ public class CheckSensorUseCase(
                     fusion.onReading(reading)
                     return@transformWhile true
                 }
-                elapsedMs += Units.MS_PER_SECOND
+                // By the clock: on a busy phone a turn takes longer than its second.
+                val nowMs = clock.monotonicMs()
                 last = sensorCheck(sensor, fusion.snapshot(clock.nowMs()), last)
-                val isTooLong = elapsedMs >= BleConfig.LIVE_CHECK_TIMEOUT_MS
+                val isTooLong = nowMs >= releaseAtMs
                 val live = last
                 when {
                     live != null -> emit(if (isTooLong) live.copy(value = null, isConnected = false) else live)
-                    elapsedMs >= BleConfig.CONNECT_TIMEOUT_MS -> emit(SensorCheck.Unreachable)
+                    nowMs >= giveUpAtMs -> emit(SensorCheck.Unreachable)
                 }
-                !isTooLong && (live != null || elapsedMs < BleConfig.CONNECT_TIMEOUT_MS)
+                !isTooLong && (live != null || nowMs < giveUpAtMs)
             },
         )
     }

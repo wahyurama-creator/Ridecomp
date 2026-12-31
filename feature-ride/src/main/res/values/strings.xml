@@ -560,5 +560,6 @@
     <string name="ride_sensor_missing_power">Power</string>
     <string name="ride_sensor_missing_pedal">%1$s · turn the pedals</string>
     <string name="ride_sensor_missing_strap">%1$s · check the sensor</string>
+    <string name="ride_sensor_missing_bluetooth">Bluetooth is off · turn it on</string>
     <string name="ride_sensor_missing_close">Close the notice</string>
 </resources>

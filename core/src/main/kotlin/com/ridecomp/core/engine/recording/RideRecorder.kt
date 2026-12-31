@@ -96,6 +96,8 @@ public data class LiveRide(
     val sensors: LiveSensors = LiveSensors(),
     /** Saved sensors that never connected, shown until they do or the rider closes the notice (T38.3f). */
     val missingSensors: List<SensorKind> = emptyList(),
+    /** Why [missingSensors] cannot connect at all; set by the recording service. */
+    val isBluetoothOff: Boolean = false,
     /** False for an Indoor ride: GPS state is not shown (12-FEATURE-SPECS §4). */
     val isGpsEnabled: Boolean = true,
     val profileId: Long? = null,

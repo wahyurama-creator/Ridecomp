@@ -233,7 +233,7 @@ fun RideBanners(live: LiveRide, formatter: UnitFormatter, onAction: (RideAction)
         )
     }
     SensorBanners(live.sensors.snapshot.alerts())
-    MissingSensorsNotice(live.missingSensors) { onAction(RideAction.DISMISS_MISSING_SENSORS) }
+    MissingSensorsNotice(live.missingSensors, live.isBluetoothOff) { onAction(RideAction.DISMISS_MISSING_SENSORS) }
     if (live.isIdlePromptVisible) {
         AlertBanner(
             message = stringResource(R.string.ride_idle_prompt),
