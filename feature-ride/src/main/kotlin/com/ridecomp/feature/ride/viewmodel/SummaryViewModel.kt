@@ -111,13 +111,15 @@ class SummaryViewModel(
         val id = currentState.activityId ?: return
         updateState { copy(isWorking = true, hasContinueFailed = false) }
         viewModelScope.launch {
-            // The ride page has no name field, so keep what was typed here.
-            val isContinued = runCatchingCancellable { useCases.rename(id, currentState.name) }.isSuccess &&
+            val continued = runCatchingCancellable {
+                // The ride page has no name field, so keep what was typed here.
+                useCases.rename(id, currentState.name)
+                useCases.continueFinished(id)
                 withTimeoutOrNull(RecordingConfig.CONTINUE_TIMEOUT_MS) {
-                    useCases.continueFinished(id)
                     observeLive().first { RideStateMachine.isActive(it.status) }
-                } != null
-            if (!isContinued) updateState { copy(isWorking = false, hasContinueFailed = true) }
+                }
+            }
+            if (continued.getOrNull() == null) updateState { copy(isWorking = false, hasContinueFailed = true) }
         }
     }
 

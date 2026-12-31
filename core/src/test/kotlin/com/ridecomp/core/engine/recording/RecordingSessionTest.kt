@@ -53,7 +53,7 @@ class RecordingSessionTest {
 
     /** What the service does for "continue ride" on the summary page (T37.2). */
     private suspend fun continueFinished(id: Long) {
-        assertTrue(session.release(now))
+        assertTrue(session.storeFinished(now))
         session = newSession()
         session.resume(requireNotNull(repository.get(id)), setup, RideStatus.PAUSED, now)
         session.perform(RideAction.RESUME, now)
@@ -258,7 +258,7 @@ class RecordingSessionTest {
     }
 
     @Test
-    fun `a finished ride is not let go before everything is written`() = runTest {
+    fun `a finished ride can go on only once everything is written, and stays until then`() = runTest {
         session.start(setup, now)
         val id = requireNotNull(session.activityId)
         ride(7)
@@ -266,22 +266,23 @@ class RecordingSessionTest {
         repository.isFailing = true
         session.perform(RideAction.FINISH, now)
 
-        assertFalse(session.release(now))
+        assertFalse(session.storeFinished(now))
         assertEquals(RideStatus.FINISHED, session.status)
         assertEquals(id, session.activityId)
 
         repository.isFailing = false
-        assertTrue(session.release(now))
+        assertTrue(session.storeFinished(now))
         assertEquals(7, repository.getSampleCount(id))
-        assertNull(session.activityId)
+        // Still here to save when the ride cannot be read back.
+        assertEquals(id, session.activityId)
     }
 
     @Test
-    fun `a ride that is not finished is never let go`() = runTest {
+    fun `a ride that is not finished cannot go on`() = runTest {
         session.start(setup, now)
         ride(3)
 
-        assertFalse(session.release(now))
+        assertFalse(session.storeFinished(now))
         assertEquals(RideStatus.RECORDING, session.status)
     }
 

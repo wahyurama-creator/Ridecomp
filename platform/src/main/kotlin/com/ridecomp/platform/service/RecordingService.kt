@@ -32,6 +32,7 @@ import com.ridecomp.core.model.withBike
 import com.ridecomp.core.model.withProfile
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.core.util.onSuccess
+import com.ridecomp.core.util.runCatchingCancellable
 import com.ridecomp.platform.locale.AppLocale
 import com.ridecomp.platform.voice.RideVoiceCoach
 import kotlinx.coroutines.CoroutineScope
@@ -156,15 +157,21 @@ class RecordingService : LifecycleService() {
     }
 
     /**
-     * Recovers a ride: as RECORDING after a system restart of a recording ride, else PAUSED (user decides). The ride
-     * on the summary page goes the same way when the rider continues it (T37.2).
+     * Recovers a ride after a crash or a system restart, or continues the one on the summary page (T37.2). That one
+     * stays in [session] until it is read back, so it can still be saved when reading fails.
      */
     private suspend fun resumeRide(activityId: Long, storedStatus: ActivityStatus?) = sessionLock.withLock {
-        session?.let { current ->
-            if (current.activityId != activityId || !current.release(deps.clock.nowMs())) return@withLock
-            session = null
-        }
-        val activity = deps.activityRepository.get(activityId) ?: return@withLock
+        val current = session
+        val isFree = current == null ||
+            (current.activityId == activityId && current.storeFinished(deps.clock.nowMs()))
+        if (!isFree) return@withLock
+        runCatchingCancellable { restoreRide(activityId, storedStatus) }
+            .onFailure { deps.logger.error(TAG, it) { "Ride not restored" } }
+    }
+
+    /** As RECORDING after a system restart of a recording ride, else PAUSED (user decides). */
+    private suspend fun restoreRide(activityId: Long, storedStatus: ActivityStatus?) {
+        val activity = deps.activityRepository.get(activityId) ?: return
         val settings = deps.settingsRepository.getRideSettings()
         formatter = UnitFormatter(settings.unitSystem)
         val setup = rideSetup(settings, activity.profileId, activity.routeId)

@@ -232,14 +232,10 @@ public class RecordingSession(
     }
 
     /**
-     * Lets go of a finished ride without ending it, so [resume] can continue it from the database (T37.2). False
-     * when the ride is not finished or its last seconds cannot be written: it then stays as it is.
+     * Whether a new session can continue this ride from the database with [resume] (T37.2): it is finished and its
+     * last seconds are written, which is tried again here.
      */
-    public suspend fun release(nowMs: Long): Boolean {
-        val isReleased = status == RideStatus.FINISHED && flush(nowMs)
-        if (isReleased) end()
-        return isReleased
-    }
+    public suspend fun storeFinished(nowMs: Long): Boolean = status == RideStatus.FINISHED && flush(nowMs)
 
     private suspend fun persist(output: RecorderOutput, nowMs: Long) {
         val id = activityId ?: return

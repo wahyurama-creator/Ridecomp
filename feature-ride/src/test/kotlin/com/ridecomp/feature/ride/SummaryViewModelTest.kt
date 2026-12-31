@@ -8,6 +8,7 @@ import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.repository.ActivityRoutePreviewRepository
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.repository.RoutePoint
+import com.ridecomp.core.source.RideController
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeSettingsRepository
@@ -53,7 +54,7 @@ class SummaryViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun summaryViewModel(id: Long) = SummaryViewModel(
+    private fun summaryViewModel(id: Long, continuing: RideController = controller) = SummaryViewModel(
         ObserveLiveRideUseCase(controller),
         ObserveActivityUseCase(repository),
         ObserveRideSettingsUseCase(settings),
@@ -66,7 +67,7 @@ class SummaryViewModelTest {
         SummaryUseCases(
             RenameActivityUseCase(repository),
             PerformRideActionUseCase(controller),
-            ContinueFinishedRideUseCase(controller),
+            ContinueFinishedRideUseCase(continuing),
         ),
     )
 
@@ -134,5 +135,18 @@ class SummaryViewModelTest {
 
         assertTrue(viewModel.uiState.value.hasContinueFailed)
         assertTrue(controller.commands.isEmpty())
+    }
+
+    @Test
+    fun `a service that cannot start is reported, not thrown`() = runTest {
+        val broken = object : RideController by controller {
+            override fun resumeRecovered(activityId: Long) = error("simulated start failure")
+        }
+        val viewModel = summaryViewModel(finishedRide(), broken)
+
+        viewModel.onEvent(SummaryUiEvent.Continue)
+
+        assertTrue(viewModel.uiState.value.hasContinueFailed)
+        assertFalse(viewModel.uiState.value.isWorking)
     }
 }

@@ -19,9 +19,9 @@ Halaman ringkasan punya tombol **Lanjutkan ride** di antara Simpan ride dan Buan
 ## 2. Perubahan per lapisan
 | Lapisan | File/kelas | Keterangan |
 |---|---|---|
-| Domain (`:core`) | `RecordingSession.release` | Menulis sisa data lalu melepas ride yang sudah selesai tanpa mengakhirinya. Menolak kalau ride belum selesai atau data gagal ditulis |
+| Domain (`:core`) | `RecordingSession.storeFinished` | Menulis sisa data ride yang sudah selesai. Menolak kalau ride belum selesai atau data gagal ditulis |
 | Domain (`:core`) | `ContinueFinishedRideUseCase`, `RecordingConfig.CONTINUE_TIMEOUT_MS` | Pulihkan, lalu `RESUME` (D-346). Batas tunggu 10 detik |
-| Platform (`:platform`) | `RecordingService.resumeRide` | Ride di ringkasan boleh dipulihkan. Ride lain yang sedang berjalan tetap tidak disentuh |
+| Platform (`:platform`) | `RecordingService.resumeRide` | Ride di ringkasan boleh dipulihkan dan baru diganti setelah berhasil dibaca. Ride lain yang sedang berjalan tetap tidak disentuh. Gagal membaca database dicatat di log, tidak membuat crash |
 | Presentation (`:feature-ride`) | `SummaryScreen`, `SummaryViewModel`, `SummaryUseCases` | Tombol, pesan gagal, dan pindah ke layar ride setelah rekaman jalan |
 | App (`:app`) | `RideCompNavHost`, `UseCaseModule` | Navigasi dan DI |
 
@@ -39,7 +39,7 @@ Tidak ada. Skema database tidak berubah.
 Tanpa `!!`, magic number, atau teks di luar `strings.xml` (Indonesia dan Inggris). Tidak ada jalur pemulihan kedua. State machine tidak berubah.
 
 ## 6. Hasil testing
-- 9 unit test baru. Delapan gagal dulu sebelum kodenya ditulis. Yang kesembilan, ride yang masih merekam tidak boleh dilepas, sudah lulus sejak kerangka kosong.
+- 10 unit test baru. Sembilan gagal dulu sebelum kodenya ditulis. Satu lagi, ride yang masih merekam tidak boleh dilepas, sudah lulus sejak kerangka kosong.
 - `./gradlew ktlintCheck detekt lint test koverVerify`: BUILD SUCCESSFUL.
 - Emulator Android 17, build release, GPS simulasi:
 
@@ -52,6 +52,7 @@ Tanpa `!!`, magic number, atau teks di luar `strings.xml` (Indonesia dan Inggris
 | 12. GPS dan sensor setelah lanjut | GPS menyala, lalu mati setelah simpan. Sensor BLE tidak dicoba |
 
 - Juga dicoba: lanjut dua kali, tombol Kembali tepat setelah lanjut, Buang, 320 dp huruf 130%, posisi mendatar. Tidak ada crash atau ANR di logcat.
+- Code review: 4 temuan. Dua diperbaiki ([BUGS.md](BUGS.md) 2 dan 3). Dua ditolak: tombol Buang memang sudah nonaktif saat menunggu, dan dua perintah ke service selalu diproses berurutan. Memulihkan langsung sebagai RECORDING akan mengembalikan masalah timer FIT (D-346).
 - Timer di file FIT dicek dengan unit test yang membaca file hasil ekspor: mulai, jeda, selesai, mulai lagi, selesai.
 - Belum dicek: tema terang, bahasa Inggris, pesan gagal di layar, LeakCanary dan StrictMode (build debug), HP fisik.
 
