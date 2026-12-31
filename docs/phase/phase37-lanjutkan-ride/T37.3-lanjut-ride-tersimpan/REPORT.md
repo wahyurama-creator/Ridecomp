@@ -1,6 +1,6 @@
 ---
 Phase: phase37-lanjutkan-ride
-Status: menunggu diterima pemilik
+Status: done
 Depends on: T37.2 (lanjutkan dari ringkasan)
 Related: T37.4 (aturan Strava)
 ---
@@ -9,7 +9,7 @@ Related: T37.4 (aturan Strava)
 
 **Tanggal:** 2026-12-31
 **Branch:** `feature/T37.3-lanjut-ride-tersimpan`
-**Status:** Menunggu diterima pemilik
+**Status:** Diterima pemilik 2026-12-31
 
 ## 1. Ringkasan
 Detail ride punya titik tiga berisi **Lanjutkan ride ini**, dengan satu konfirmasi. Tombolnya hanya ada untuk ride terakhir, paling lama 12 jam setelah disimpan, dan saat tidak ada ride lain yang berjalan atau belum disimpan. Ride lama yang dibuka lagi tidak bisa dibuang. Kartu kuning di Beranda diganti dengan kartu bergaya "Ride terakhir", juga untuk ride biasa, dan tombol Lanjutkan di sana langsung merekam. Dua crash lama karena izin lokasi ikut diperbaiki ([BUGS.md](BUGS.md) #8 dan #9).
