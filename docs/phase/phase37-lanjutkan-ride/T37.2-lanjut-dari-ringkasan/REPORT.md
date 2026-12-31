@@ -33,7 +33,7 @@ Tidak ada. Skema database tidak berubah.
 |---|---|---|---|
 | GPS | Lagi saat lanjut (`startPipeline`) | Saat SELESAI dan simpan | `dumpsys location`: aktif setelah lanjut, `OFF` setelah simpan |
 | Foreground service | Tetap hidup selama ringkasan (perilaku lama) | Saat simpan atau buang | `dumpsys activity services`: foreground setelah lanjut, kosong setelah simpan |
-| Wakelock | Lagi saat lanjut | Saat SELESAI dan simpan | Riwayat `dumpsys power`: dilepas saat simpan |
+| Wakelock | Lagi saat lanjut | Saat SELESAI dan simpan | `dumpsys power`: `RideComp:recording` ada saat merekam, tidak ada setelah simpan |
 
 ## 5. Checklist kode
 Tanpa `!!`, magic number, atau teks di luar `strings.xml` (Indonesia dan Inggris). Tidak ada jalur pemulihan kedua. State machine tidak berubah.
@@ -54,7 +54,8 @@ Tanpa `!!`, magic number, atau teks di luar `strings.xml` (Indonesia dan Inggris
 - Juga dicoba: lanjut dua kali, tombol Kembali tepat setelah lanjut, Buang, 320 dp huruf 130%, posisi mendatar. Tidak ada crash atau ANR di logcat.
 - Code review: 4 temuan. Dua diperbaiki ([BUGS.md](BUGS.md) 2 dan 3). Dua ditolak: tombol Buang memang sudah nonaktif saat menunggu, dan dua perintah ke service selalu diproses berurutan. Memulihkan langsung sebagai RECORDING akan mengembalikan masalah timer FIT (D-346).
 - Timer di file FIT dicek dengan unit test yang membaca file hasil ekspor: mulai, jeda, selesai, mulai lagi, selesai.
-- Belum dicek: tema terang, bahasa Inggris, pesan gagal di layar, LeakCanary dan StrictMode (build debug), HP fisik.
+- Sesudah perbaikan review, kasus 1, 4, 12, lanjut dua kali, simpan, dan Buang diulang di emulator dengan build release baru. Semuanya lulus. Tema terang dan bahasa Inggris juga dilihat.
+- Belum dicek: pesan gagal di layar, database yang gagal dibaca di service (hanya diperiksa dari kode), LeakCanary dan StrictMode (build debug), sensor BLE, HP fisik.
 
 ## 7. Keamanan
 Tidak ada izin, komponen ter-export, input luar, jaringan, atau SQL baru. Pesan gagal bersifat umum, tanpa detail error. Poin lain di §D tidak berlaku.
