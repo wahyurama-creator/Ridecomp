@@ -54,6 +54,7 @@ Pemilik tidak punya power meter, jadi ukurannya memakai data publik GoldenCheeta
 - [x] T38.1 Alat ukur dan angka awal.
 - [x] T38.2 Audit semua sensor dan rumus. Hasilnya tabel temuan, disetujui pemilik sebelum perbaikan di luar daftar ini.
 - [ ] T38.3 Data sensor: sinyal putus, pemulihan, watt negatif, dan nilai mustahil.
+- [ ] T38.3f Memilih sensor di keramaian, dengan mockup. Dikerjakan tepat setelah T38.3 (D-361).
 - [ ] T38.3b POWER EST: detik 0 watt dan waktu kemiringan.
 - [ ] T38.3c Ketinggian dan tanjakan.
 - [ ] T38.3d Rekor dan angka ringkasan. Rekor ride lama dihitung ulang (D-359).
@@ -76,6 +77,24 @@ Pemilik tidak punya power meter, jadi ukurannya memakai data publik GoldenCheeta
 | 8 | Paket sensor acak atau terpotong | Tidak crash. |
 | 9 | Ride lama | Angkanya tidak berubah, kecuali rekor yang dihitung ulang (D-359). |
 | 10 | Ekspor FIT | EST tetap tidak ditulis ke field `power`. |
+| 11 | Ride di keramaian, banyak sensor orang lain di sekitar | Hanya sensor yang sudah dipasangkan yang tersambung. |
+| 12 | Beberapa sensor bernama sama saat mencari | Bisa dibedakan, dan urutannya tidak meloncat saat mau ditekan. |
+| 13 | Sensor orang lain terpasang karena salah pilih | Ketahuan sebelum ride, karena angkanya terlihat saat memasangkan. |
+| 14 | Sensor sendiri sedang dipakai HP atau cycling computer lain | Ada pesan yang menjelaskan sebabnya. |
+| 15 | Sensor tersimpan tidak pernah tersambung sejak ride dimulai | Ada peringatan. |
+
+## Sensor di keramaian
+Ditanyakan pemilik 2026-12-31. Hasil pemeriksaan kode:
+
+| Kasus | Sekarang |
+|---|---|
+| 11 | Benar. Sensor dikenali dari alamat Bluetooth, tidak pernah dipilih otomatis, dan sambung ulang langsung ke alamat itu. |
+| 12 | Belum. Kartu hasil pencarian hanya berisi nama, jenis, dan sinyal kuat atau lemah. Daftar diurutkan ulang setiap ada sinyal masuk. |
+| 13 | Belum. Halaman Sensor tidak menampilkan angka dari sensor. Sensor teman yang salah terpasang juga bisa menjadi tidak tersedia untuk pemiliknya. |
+| 14 | Belum. Pesan "tidak ada sensor baru" tidak menyebut kemungkinan ini. |
+| 15 | Belum. Peringatan hanya muncul untuk sensor yang pernah tersambung lalu putus. Halaman sebelum ride hanya menulis "Tersimpan". |
+
+Mockup T38.3f: [canvas](https://claude.ai/artifact/SQsnvzTyMfbesvcnGWXgp8) (privat, milik pemilik), [salinan](mockup/T38.3f-sensor-di-keramaian.png). Disetujui pemilik 2026-12-31: kartu info A, kartu peringatan A (D-362).
 
 ## Dampak data
 Jenis ban dan CdA disimpan per sepeda, jadi ada migrasi skema DB (sekarang v19) dengan nilai bawaan setara angka lama. Tanpa migrasi destruktif.
@@ -86,7 +105,7 @@ Menghitung ulang ride lama, menyamakan angka dengan Strava, uji meluncur untuk m
 ## Keputusan yang ditunggu
 1. ~~Power meter?~~ Pemilik tidak punya (2026-12-31). Kalibrasi nol (T38.6) tidak bisa diuji dengan alat asli; dibahas lagi sebelum task itu.
 2. ~~Aturan sinyal putus.~~ Detik putus tidak dihitung (D-356).
-3. ~~Temuan rumus #13 sampai #24 dan urutannya.~~ Disetujui (D-358). Urutan pengerjaan: T38.3, T38.3d, T38.3e, T38.3b, T38.3c.
+3. ~~Temuan rumus #13 sampai #24 dan urutannya.~~ Disetujui (D-358). Urutan pengerjaan: T38.3, T38.3f (D-361), T38.3d, T38.3e, T38.3b, T38.3c.
 4. ~~Rekor ride lama.~~ Dihitung ulang (D-359).
 
 ## DoD
