@@ -199,6 +199,7 @@ Open-Meteo (`api.open-meteo.com`, D-244), mati secara bawaan. Lokasi dibulatkan 
 4. Polling status: `GET /uploads/{id}` hingga `activity_id` terisi atau `error` (interval 2–5 dtk, maks ~1 menit). Duplikat → tandai sebagai sudah ter-upload.
 5. Antrian: jika offline, simpan di antrian dan coba lagi saat ada internet (manual retry dari riwayat).
 6. Hormati header rate limit (`X-RateLimit-*`).
+7. Ride yang dilanjutkan setelah terkirim (T37.4, D-342, D-352): API Strava tidak bisa mengganti isi aktivitas, dan izin `activity:write` tidak cukup untuk memeriksa apakah yang lama sudah dihapus. App menandai versi di Strava sebagai versi lama, tidak mengirim ulang sendiri, dan menunggu **Upload lagi**. Duplikat dari aktivitas yang sama berarti yang lama belum dihapus. Kiriman yang antre ditahan selama ride berjalan, lalu versi lengkapnya terkirim setelah disimpan.
 
 **Perubahan yang sudah dijadwalkan Strava (wajib diikuti):**
 - Token otorisasi dikirim lewat header `Authorization: Bearer <token>` (jangan lewat query string).
