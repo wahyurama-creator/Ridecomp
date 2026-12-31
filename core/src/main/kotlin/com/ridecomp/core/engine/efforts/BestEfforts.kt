@@ -15,6 +15,9 @@ public object BestEffortConfig {
     /** One sample interval (1 Hz recording). */
     public const val SAMPLE_INTERVAL_S: Double = 1.0
 
+    /** A power effort with more of its time without a value (lost power meter) is unknown, not a record (D-363). */
+    public const val MAX_MISSING_POWER_SHARE: Double = 0.05
+
     /** "Highest average speed" only counts rides at least this long. */
     public const val MIN_AVG_SPEED_DISTANCE_M: Double = 20_000.0
 }
@@ -92,10 +95,12 @@ public object BestEffortCalculator {
             .mapNotNull { fastestDistance(track, moving, it) }
         val distanceSum = DoubleArray(track.size) { track.distanceM(it) - track.distanceM(0) }
         val speeds = keys.filter { it.type == BestEffortType.SPEED }
-            .mapNotNull { bestAverage(track, moving, distanceSum, it) }
+            .mapNotNull { bestAverage(track, moving, moving, distanceSum, it) }
         val powers = if (track.hasPower) {
+            val measured = measuredSeconds(track, moving)
             val energy = energy(track, moving)
-            keys.filter { it.type == BestEffortType.POWER }.mapNotNull { bestAverage(track, moving, energy, it) }
+            keys.filter { it.type == BestEffortType.POWER }
+                .mapNotNull { bestAverage(track, moving, measured, energy, it) }
         } else {
             emptyList()
         }
@@ -134,28 +139,46 @@ public object BestEffortCalculator {
         return best
     }
 
-    /** Energy in joules up to each sample; missing power-meter samples count as 0 W. */
+    /** [moving] without the seconds that have no power value: a lost power meter stands still like a pause (D-356). */
+    private fun measuredSeconds(track: RideTrack, moving: DoubleArray): DoubleArray {
+        val measured = DoubleArray(track.size)
+        for (i in 1 until track.size) {
+            measured[i] = measured[i - 1] + if (track.powerW(i) != null) moving[i] - moving[i - 1] else 0.0
+        }
+        return measured
+    }
+
+    /** Energy in joules up to each sample. */
     private fun energy(track: RideTrack, moving: DoubleArray): DoubleArray {
         val energy = DoubleArray(track.size)
         for (i in 1 until track.size) {
-            energy[i] = energy[i - 1] + track.powerW(i) * (moving[i] - moving[i - 1])
+            energy[i] = energy[i - 1] + (track.powerW(i) ?: 0) * (moving[i] - moving[i - 1])
         }
         return energy
     }
 
     /**
-     * Highest average of a quantity over [key]'s moving duration: [sum] holds the quantity accumulated up to
-     * each sample (joules for watts, meters for m/s). Nothing when the ride is shorter or the best is 0.
+     * Highest average of a quantity over [key]'s duration in [measured] seconds: [sum] holds the quantity
+     * accumulated up to each sample (joules for watts, meters for m/s). Nothing when the ride is shorter, the best
+     * is 0 or too many of the [moving] seconds have no value.
      */
-    private fun bestAverage(track: RideTrack, moving: DoubleArray, sum: DoubleArray, key: BestEffortKey): BestEffort? {
+    private fun bestAverage(
+        track: RideTrack,
+        moving: DoubleArray,
+        measured: DoubleArray,
+        sum: DoubleArray,
+        key: BestEffortKey,
+    ): BestEffort? {
         var start = 0
         var best: BestEffort? = null
         for (end in 1 until track.size) {
-            if (moving[end] < key.target) continue
-            while (moving[end] - moving[start + 1] >= key.target) start++
-            val seconds = moving[end] - moving[start]
+            if (measured[end] < key.target) continue
+            while (measured[end] - measured[start + 1] >= key.target) start++
+            val seconds = measured[end] - measured[start]
+            val missing = moving[end] - moving[start] - seconds
+            val isKnown = missing <= key.target * BestEffortConfig.MAX_MISSING_POWER_SHARE
             val average = (sum[end] - sum[start]) / seconds
-            if (average > 0 && key.isBetter(average, best?.value)) {
+            if (isKnown && average > 0 && key.isBetter(average, best?.value)) {
                 best = BestEffort(key, average, track.timeMs(start), track.timeMs(end))
             }
         }

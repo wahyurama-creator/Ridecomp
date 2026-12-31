@@ -64,7 +64,9 @@ public class SensorRideMetrics(private val profile: RiderProfile, private val ag
         fusion.onReading(reading)
     }
 
-    public fun snapshot(nowMs: Long): SensorSnapshot = fusion.snapshot(nowMs)
+    /** A ride recovered with power stays a power-meter ride, also before the power meter is back. */
+    public fun snapshot(nowMs: Long): SensorSnapshot =
+        fusion.snapshot(nowMs).let { if (power.hasData) it.copy(hasPowerMeter = true) else it }
 
     /** One moving second: aggregates and the per-second estimate. Returns the estimated power (or null). */
     public fun onMovingSecond(
@@ -74,27 +76,26 @@ public class SensorRideMetrics(private val profile: RiderProfile, private val ag
         altitudeM: Double? = null,
     ): Int? {
         val estimate = if (snapshot.hasPowerMeter) null else estimate(snapshot, speedMps, gradePercent, altitudeM)
-        accumulate(snapshot.heartRateBpm, snapshot.cadenceRpm, snapshot.powerW, snapshot.hasPowerMeter, estimate)
+        accumulate(snapshot.heartRateBpm, snapshot.cadenceRpm, snapshot.powerW, estimate)
         lastEstimateW = estimate
         return estimate
     }
 
     /**
      * One stored moving second, replayed after a crash/kill so averages, NP, best efforts and calories
-     * include the part of the ride before it (03-ARCHITECTURE §4.5). A stored power value means a power meter.
+     * include the part of the ride before it (03-ARCHITECTURE §4.5).
      */
     public fun restoreSecond(sample: RideSample) {
         accumulate(
             sample.heartRateBpm,
             sample.cadenceRpm,
             sample.powerW,
-            hasPowerMeter = sample.powerW != null,
             estimate = sample.estPowerW,
         )
     }
 
-    private fun accumulate(heartRateBpm: Int?, cadenceRpm: Int?, powerW: Int?, hasPowerMeter: Boolean, estimate: Int?) {
-        if (hasPowerMeter) power.addMovingSecond(powerW)
+    private fun accumulate(heartRateBpm: Int?, cadenceRpm: Int?, powerW: Int?, estimate: Int?) {
+        power.addMovingSecond(powerW)
         heartRate.add(heartRateBpm)
         cadence.add(cadenceRpm)
         heartRateBpm?.let { bpm ->
@@ -109,26 +110,30 @@ public class SensorRideMetrics(private val profile: RiderProfile, private val ag
         }
     }
 
-    public fun live(snapshot: SensorSnapshot): LiveSensors = LiveSensors(
-        heartRateBpm = snapshot.heartRateBpm,
-        heartRateZone = Zones.heartRate(snapshot.heartRateBpm, profile.hrMaxBpm),
-        avgHeartRateBpm = heartRate.average(),
-        maxHeartRateBpm = heartRate.max,
-        cadenceRpm = snapshot.cadenceRpm,
-        avgCadenceRpm = cadence.average(),
-        powerW = snapshot.powerW,
-        power3sW = power.threeSecondW().takeIf { power.hasData },
-        power10sW = power.tenSecondW().takeIf { power.hasData },
-        avgPowerW = power.averageW(),
-        maxPowerW = power.maxW,
-        normalizedPowerW = power.normalizedW(),
-        powerZone = Zones.power(power.threeSecondW().takeIf { power.hasData }, profile.ftpW),
-        wattsPerKg = power.threeSecondW()?.takeIf { power.hasData }?.let { it / profile.weightKg },
-        estimatedPowerW = lastEstimateW,
-        avgEstimatedPowerW = estimated.average(),
-        calories = calories(),
-        snapshot = snapshot,
-    )
+    public fun live(snapshot: SensorSnapshot): LiveSensors {
+        // Without a value now the rolling averages are the past: no value either.
+        val power3sW = power.threeSecondW().takeIf { snapshot.powerW != null }
+        return LiveSensors(
+            heartRateBpm = snapshot.heartRateBpm,
+            heartRateZone = Zones.heartRate(snapshot.heartRateBpm, profile.hrMaxBpm),
+            avgHeartRateBpm = heartRate.average(),
+            maxHeartRateBpm = heartRate.max,
+            cadenceRpm = snapshot.cadenceRpm,
+            avgCadenceRpm = cadence.average(),
+            powerW = snapshot.powerW,
+            power3sW = power3sW,
+            power10sW = power.tenSecondW().takeIf { snapshot.powerW != null },
+            avgPowerW = power.averageW(),
+            maxPowerW = power.maxW,
+            normalizedPowerW = power.normalizedW(),
+            powerZone = Zones.power(power3sW, profile.ftpW),
+            wattsPerKg = power3sW?.let { it / profile.weightKg },
+            estimatedPowerW = lastEstimateW,
+            avgEstimatedPowerW = estimated.average(),
+            calories = calories(),
+            snapshot = snapshot,
+        )
+    }
 
     /** Adds the sensor totals to [base] (session/activity). */
     public fun totals(base: RideTotals): RideTotals = base.copy(

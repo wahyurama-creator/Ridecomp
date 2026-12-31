@@ -364,12 +364,7 @@ public class RideRecorder(
         if (status == RideStatus.RECORDING) {
             val (grade, altitude) = elevationSnapshot.gradePercent to elevationSnapshot.altitudeM
             estimatedPowerW = sensors.onMovingSecond(sensorSnapshot, metrics.currentSpeedMps(nowMs), grade, altitude)
-            laps.onSensorSecond(
-                sensorSnapshot.heartRateBpm,
-                sensorSnapshot.cadenceRpm,
-                sensorSnapshot.powerW,
-                sensorSnapshot.hasPowerMeter,
-            )
+            laps.onSensorSecond(sensorSnapshot.heartRateBpm, sensorSnapshot.cadenceRpm, sensorSnapshot.powerW)
             closeDueLap(nowMs)?.let {
                 closed += it
                 pendingEvents += RideEvent(nowMs, RideEventType.LAP)

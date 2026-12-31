@@ -36,15 +36,21 @@ public class PowerMetrics {
     /** True once any power-meter value arrived during the ride. */
     public val hasData: Boolean get() = seconds > 0
 
-    /** Adds one moving second; a missing value counts as 0 (coasting / dropout while moving). */
+    /** Adds one moving second; without a value (power meter lost) it is left out, coasting is 0 W (D-356). */
     public fun addMovingSecond(powerW: Int?) {
-        val value = (powerW ?: 0).toDouble()
+        if (powerW == null) {
+            // What came before the gap is no longer the last 3 or 10 seconds.
+            short.clear()
+            medium.clear()
+            return
+        }
+        val value = powerW.toDouble()
         short.add(value)
         medium.add(value)
         npWindow.add(value)
         sum += value
         seconds++
-        powerW?.let { maxW = max(maxW ?: 0, it) }
+        maxW = max(maxW ?: 0, powerW)
         npWindow.fullAverageOrNull()?.let {
             npFourthSum += it.pow(PowerConfig.NP_EXPONENT)
             npCount++

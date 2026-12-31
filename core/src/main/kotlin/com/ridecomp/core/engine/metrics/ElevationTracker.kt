@@ -20,10 +20,13 @@ public data class ElevationSnapshot(
     val gradePercent: Double?,
 )
 
-/** Converts barometric pressure to altitude with the standard atmosphere formula. */
+/** Converts barometric pressure to altitude with the standard atmosphere formula; null for an impossible pressure. */
 public object BarometricAltitude {
-    public fun altitudeM(pressureHpa: Double): Double = ElevationConfig.BAROMETRIC_SCALE_M *
-        (1.0 - (pressureHpa / ElevationConfig.SEA_LEVEL_PRESSURE_HPA).pow(ElevationConfig.BAROMETRIC_EXPONENT))
+    public fun altitudeM(pressureHpa: Double): Double? {
+        if (pressureHpa !in ElevationConfig.MIN_PRESSURE_HPA..ElevationConfig.MAX_PRESSURE_HPA) return null
+        return ElevationConfig.BAROMETRIC_SCALE_M *
+            (1.0 - (pressureHpa / ElevationConfig.SEA_LEVEL_PRESSURE_HPA).pow(ElevationConfig.BAROMETRIC_EXPONENT))
+    }
 }
 
 /**

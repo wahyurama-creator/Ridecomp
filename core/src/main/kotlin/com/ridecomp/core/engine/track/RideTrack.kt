@@ -63,8 +63,8 @@ public class RideTrack(capacity: Int = INITIAL_CAPACITY) {
 
     public fun heartRateBpm(index: Int): Int? = heartRates[index].takeIf { it != NO_VALUE }
 
-    /** Power-meter watts; a missing sample counts as 0 W (coasting or dropout). */
-    public fun powerW(index: Int): Int = powers[index].takeIf { it != NO_VALUE } ?: 0
+    /** Power-meter watts, null when it was lost; coasting is 0 W. */
+    public fun powerW(index: Int): Int? = powers[index].takeIf { it != NO_VALUE }
 
     private fun grow() {
         val newSize = minOf(times.size * GROWTH_FACTOR, RideTrackConfig.MAX_SAMPLES)

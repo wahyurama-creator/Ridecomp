@@ -19,7 +19,9 @@ Semua UUID adalah UUID 16-bit standar Bluetooth SIG (base `0000xxxx-0000-1000-80
 | berikut | Energy expended (uint16) | jika bit3 |
 | berikut | RR-Interval (uint16, satuan 1/1024 dtk), bisa beberapa | jika bit4 |
 
-Validasi: abaikan nilai 0 atau > 240 bpm.
+Validasi: abaikan nilai < 30 atau > 240 bpm.
+
+Kontak kulit: bit2 = sensor bisa melapor, bit1 = sedang menempel. Nilai saat "tidak menempel" dibuang, tetapi baru setelah sensor itu pernah melapor menempel. Sensor murah yang tandanya selalu salah tetap bisa dipakai (T38.3, D-360).
 
 ### A.2 Cycling Speed and Cadence Service — `0x1816`
 
@@ -42,7 +44,7 @@ cadence_rpm = dRev / (dTime / 1024) * 60
 speed_mps   = dRev * wheelCircumference_m / (dTime / 1024)
 ```
 - Sensor magnet-less sering hanya mengirim salah satu (speed **atau** cadence); deteksi lewat flags.
-- Buang lonjakan tidak masuk akal (cadence > 200 rpm, speed > 120 km/h).
+- Lonjakan tidak masuk akal (cadence > 200 rpm, speed > 120 km/h) tidak punya nilai, begitu juga putaran pertama setelah berhenti lebih lama dari satu putaran jam sensor (64 detik). Hitungan mulai lagi dari paket itu. Kecepatan jatuh ke GPS selama tidak ada nilai (T38.3).
 
 ### A.3 Cycling Power Service — `0x1818`
 
@@ -66,6 +68,7 @@ speed_mps   = dRev * wheelCircumference_m / (dTime / 1024)
 - Parser harus melewati field opsional sesuai urutan di atas untuk sampai ke data crank.
 - Cadence dari power meter dihitung dari crank data (bit5) dengan rumus seperti A.2.
 - Bila power meter dan CSC sama-sama memberi cadence, prioritaskan sesuai pengaturan (default: power meter).
+- Watt sedikit di bawah 0 (pedal terdorong mundur) menjadi 0 W dan data crank tetap dipakai. Di luar ±3.000 W seluruh paket dibuang. Aturan watt yang sama untuk trainer FTMS (T38.3).
 - Pedal balance (bit1 = referensi kiri/kanan) disimpan bila ada (opsional untuk ditampilkan).
 
 ### A.4 Battery Service — `0x180F`
@@ -75,6 +78,7 @@ Battery Level `0x2A19` (Read/Notify), uint8 0–100%. Baca saat connect dan tiap
 - Scan dengan filter service UUID (`0x180D`, `0x1816`, `0x1818`), timeout 15 detik.
 - Simpan `remoteId` sensor yang dipairing; auto-connect di pre-ride.
 - Satu perangkat bisa menyediakan beberapa service (mis. power meter + CSC); daftarkan semua yang relevan.
+- Setiap nilai membawa alamat perangkatnya. Penghitung putaran, status sambungan, dan baterai disimpan per perangkat (T38.3). Kalau dua perangkat memberi nilai yang sama, yang pertama terdengar dipakai dan yang lain menggantikan selama yang pertama diam. Satu perangkat putus sudah cukup untuk memunculkan peringatan.
 - Tidak ada ANT+.
 
 ### A.5a Jam tangan tanpa standar — Aolon GTR 3 / GloryFit (T12.5a, eksperimental)

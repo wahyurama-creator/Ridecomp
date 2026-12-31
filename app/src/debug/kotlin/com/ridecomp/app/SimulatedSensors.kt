@@ -34,8 +34,8 @@ import kotlinx.coroutines.launch
  * Debug-only virtual BLE sensors (owner request: test HR, cadence and power without real sensors). They
  * follow [SimulatedRide] (stopped = no cadence or power, HR settles) and send real BLE packets: Heart Rate
  * 0x2A37, CSC 0x2A5B, Cycling Power 0x2A63 and Battery 0x2A19 bytes go through the app's own parsers, so
- * the whole path from bytes to the FIT file is exercised. The HR strap drops out briefly now and then to
- * test the "sensor lost" alert and the reconnect. Debug source set only (SEC-BLD-04).
+ * the whole path from bytes to the FIT file is exercised. The HR strap and the power meter drop out briefly now
+ * and then to test the "sensor lost" alert, the reconnect and the averages (T38.3). Debug source set only (SEC-BLD-04).
  */
 object SimulatedSensors {
     const val ADDRESS_PREFIX = "SIM:"
@@ -57,7 +57,7 @@ object SimulatedSensors {
     const val TICK_MS = 1_000L
     const val BATTERY_PERCENT = 82
 
-    /** The HR strap is silent for [DROP_S] seconds every [DROP_EVERY_S] seconds. */
+    /** The HR strap and the power meter are silent for [DROP_S] seconds every [DROP_EVERY_S] seconds. */
     const val DROP_EVERY_S = 300L
     const val DROP_S = 12L
     const val DROP_AT_S = 90L
@@ -130,14 +130,14 @@ class DebugSensorConnector(
         while (true) {
             delay(SimulatedSensors.TICK_MS)
             second++
-            val isDropped = SensorKind.HEART_RATE in sensor.kinds &&
+            val isDropped = SensorKind.SPEED_CADENCE !in sensor.kinds &&
                 (second - SimulatedSensors.DROP_AT_S).mod(SimulatedSensors.DROP_EVERY_S) < SimulatedSensors.DROP_S &&
                 second >= SimulatedSensors.DROP_AT_S
             if (isDropped != !isConnected) {
                 isConnected = !isDropped
                 connect(sensor, isConnected)
             }
-            if (isConnected) packets.next(second, sensor.kinds, clock.nowMs()).forEach { send(it) }
+            if (isConnected) packets.next(second, sensor, clock.nowMs()).forEach { send(it) }
         }
     }
 
@@ -156,7 +156,7 @@ class DebugSensorConnector(
                 val kmh = SimulatedSensors.TRAINER_BASE_KMH + SimulatedSensors.TRAINER_KMH_PER_W * watts
                 val cadence = SimulatedSensors.BASE_CADENCE_RPM + SimulatedSensors.CADENCE_SWING_RPM * swing
                 IndoorBikeDataParser.parse(indoorBikePacket(kmh, cadence, watts.roundToInt()))
-                    ?.let { send(SensorReading.Trainer(it, clock.nowMs())) }
+                    ?.let { send(SensorReading.Trainer(it, clock.nowMs(), sensor.address)) }
             }
         } finally {
             trainer.onLink(isConnected = false, isControlled = false)
@@ -164,7 +164,7 @@ class DebugSensorConnector(
     }
 
     private suspend fun SendChannel<SensorReading>.connect(sensor: SavedSensor, isConnected: Boolean) {
-        sensor.kinds.forEach { send(SensorReading.Connection(it, isConnected, clock.nowMs())) }
+        sensor.kinds.forEach { send(SensorReading.Connection(it, isConnected, clock.nowMs(), sensor.address)) }
     }
 }
 
@@ -176,7 +176,8 @@ private class PacketBuilder {
     private var lastCrankTicks = 0
     private val wheelM = ProfileDefaults.WHEEL_CIRCUMFERENCE_MM / Units.MM_PER_METER
 
-    fun next(second: Long, kinds: Set<SensorKind>, nowMs: Long): List<SensorReading> {
+    fun next(second: Long, sensor: SavedSensor, nowMs: Long): List<SensorReading> {
+        val kinds = sensor.kinds
         val speed = SimulatedRide.speedMps(second)
         val swing = sin(2 * PI * second / SimulatedSensors.SWING_PERIOD_S)
         val isMoving = speed > 0
@@ -199,10 +200,10 @@ private class PacketBuilder {
                 val bpm = SimulatedSensors.REST_HR_BPM + SimulatedSensors.HR_PER_MPS * speed +
                     SimulatedSensors.HR_SWING_BPM * swing
                 HeartRateParser.parse(byteArrayOf(0, bpm.roundToInt().toByte()))
-                    ?.let { add(SensorReading.HeartRate(it, nowMs)) }
+                    ?.let { add(SensorReading.HeartRate(it, nowMs, sensor.address)) }
             }
             if (SensorKind.SPEED_CADENCE in kinds) {
-                CscParser.parse(cscPacket())?.let { add(SensorReading.SpeedCadence(it, nowMs)) }
+                CscParser.parse(cscPacket())?.let { add(SensorReading.SpeedCadence(it, nowMs, sensor.address)) }
             }
             if (SensorKind.POWER in kinds) {
                 val watts = if (isMoving) {
@@ -211,7 +212,7 @@ private class PacketBuilder {
                     0.0
                 }
                 CyclingPowerParser.parse(powerPacket(watts.roundToInt().coerceAtLeast(0)))
-                    ?.let { add(SensorReading.Power(it, nowMs)) }
+                    ?.let { add(SensorReading.Power(it, nowMs, sensor.address)) }
             }
         }
     }

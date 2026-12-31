@@ -48,6 +48,15 @@ class LapTrackerTest {
     }
 
     @Test
+    fun `seconds without a power value are left out of the lap average`() {
+        val tracker = LapTracker()
+        tracker.start(RideProgress(0, 0.0, 0, 0.0))
+        listOf(200, null, null, 0).forEach { tracker.onSensorSecond(null, null, it) }
+
+        assertEquals(100, tracker.finish(RideProgress(4_000, 40.0, 4_000, 0.0))?.avgPowerW)
+    }
+
+    @Test
     fun `manual lap closes the running lap with averages`() {
         val tracker = LapTracker()
         tracker.start(progress(0, 0.0))
