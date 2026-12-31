@@ -19,13 +19,14 @@ Detail ride punya titik tiga berisi **Lanjutkan ride ini**, dengan satu konfirma
 ## 2. Perubahan per lapisan
 | Lapisan | File/kelas | Keterangan |
 |---|---|---|
-| Domain (`:core`) | `ObserveCanContinueRideUseCase`, `ContinueSavedRideUseCase` | Syarat tombol, lalu buka lagi dan lanjutkan. Syarat dicek ulang saat ditekan |
+| Domain (`:core`) | `ObserveCanContinueRideUseCase`, `ContinueSavedRideUseCase` | Syarat tombol, lalu buka lagi dan lanjutkan. Syarat dan izin lokasi dicek saat ditekan |
 | Domain (`:core`) | `Activity.isReopened`, `LiveRide.isReopened` | Ride belum selesai yang punya `ended_at` |
 | Domain (`:core`) | `RideRecorder`, `HandleRecoveredRideUseCase` | Menolak Buang untuk ride yang dibuka lagi |
 | Domain (`:core`) | `ExportFitUseCase` | File FIT darurat (baterai ≤ 5 %) memakai akhir yang baru, bukan `ended_at` lama |
 | Domain (`:core`) | `ContinueFinishedRideUseCase` | Menunggu rekaman jalan dipindah ke sini, dipakai ringkasan dan detail ride |
 | Data (`:data`) | `ActivityAnalysisRepository.reopen` | Status `paused`, tanjakan GPS, analisis diulang, file FIT lama dihapus |
 | Data (`:data`) | `ActivityDao` | Hasil analisis dan ekspor hanya ditulis ke ride yang sudah disimpan |
+| Presentation | `ActivityDetailViewModel`, `HomeViewModel` | Pindah ke Beranda kalau rekaman gagal jalan. Hapus dan Upload tidak bekerja selama ride dibuka lagi. Tanpa izin lokasi, tombol di kartu Beranda mati |
 | Presentation | `ActivityDetailScreen`, `RideScreen`, `SummaryScreen`, `HomeScreen` | Menu, konfirmasi, pesan gagal, Buang disembunyikan, kartu Beranda |
 | UI bersama (`:ui-common`) | `BigButtonStyle` | `RAISED` baru. `WARN` dan `WARN_OUTLINE` dihapus karena tidak terpakai lagi |
 | App (`:app`) | `RideCompNavHost`, `UseCaseModule`, `DataModule` | Navigasi dan DI |
@@ -40,8 +41,8 @@ Tidak ada resource baru. Setelah lanjut, `dumpsys` menunjukkan GPS, foreground s
 Tanpa `!!`, magic number, atau teks di luar `strings.xml` (Indonesia dan Inggris). Jalur pemulihan tetap satu. Ada satu `shortcut:` di `ObserveCanContinueRideUseCase`: ride yang terkirim atau antre ke Strava ditolak sampai T37.4.
 
 ## 6. Hasil testing
-- 16 unit test dan 1 test database baru. Dua belas test di `:core` gagal dulu sebelum kodenya ditulis. Empat test ViewModel dan test database ditulis bersama kodenya.
-- `./gradlew ktlintCheck detekt lint test koverVerify :app:assembleRelease`: BUILD SUCCESSFUL.
+- 20 unit test dan 1 test database baru. Enam belas unit test gagal dulu sebelum kodenya ditulis. Empat test ViewModel dan test database ditulis bersama kodenya.
+- `./gradlew ktlintCheck detekt lint test koverVerify :app:assembleRelease`: BUILD SUCCESSFUL, diulang setelah perbaikan dari code review.
 - Di emulator: `RideCompDatabaseTest` dan `RideCompMigrationTest`, 26 test, 0 gagal.
 - Emulator Android 17, build release, GPS simulasi:
 
@@ -56,10 +57,12 @@ Tanpa `!!`, magic number, atau teks di luar `strings.xml` (Indonesia dan Inggris
 | 9. Jam HP dimundurkan | Menu hilang, tidak crash |
 | 11. Backup saat ride dibuka lagi | Backup menyalin seluruh database, jadi ride ikut. Dicek dari kode, tidak dicoba |
 | 12. GPS dan sensor | Lihat §4. Sensor BLE tidak dicoba |
+| Tanpa izin lokasi (tambahan) | Sebelum diperbaiki: crash. Sesudah: pesan di detail ride dan ride tetap tersimpan; di Beranda Lanjutkan dan Simpan mati, Buang ride biasa tetap jalan. Setelah izin diberikan lewat Setelan HP, tombolnya aktif tanpa membuka ulang app |
 
+- Setelah perbaikan dari code review, alur utama diulang di emulator: lanjut dari titik tiga, lanjut dari ringkasan, lalu Lanjutkan dan Simpan dari kartu Beranda. Semua lolos.
 - Kasus 2 (lap) dan 3 (workout) memakai jalur T37.2 dan tidak diulang untuk ride tersimpan. Kasus 10 (antrean Strava) dikerjakan di T37.4; sekarang menunya disembunyikan.
 - Juga dicoba: Batal di konfirmasi, lanjut dua kali, Simpan dari kartu Beranda, Buang ride biasa, halaman yang dibiarkan terbuka sampai lewat 12 jam (muncul pesan, ride tidak berubah), 320 dp huruf 130 %, tema terang, Inggris, mendatar. Tidak ada crash atau ANR di logcat.
-- Belum dicek: tanjakan dari data medan di emulator (hanya unit test dan test database), pesan "belum bisa dilanjutkan" di layar, LeakCanary dan StrictMode (build debug), sensor BLE, HP fisik.
+- Belum dicek: tanjakan dari data medan di emulator (hanya unit test dan test database), pindah ke Beranda saat rekaman gagal jalan (hanya unit test), LeakCanary dan StrictMode (build debug), sensor BLE, HP fisik.
 
 ## 7. Keamanan
 Tidak ada izin, komponen ter-export, input luar, atau jaringan baru. Query baru memakai parameter Room. Log hanya memuat ID ride. Poin lain di §D tidak berlaku.
