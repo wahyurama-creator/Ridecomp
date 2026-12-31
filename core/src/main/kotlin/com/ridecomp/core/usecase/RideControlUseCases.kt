@@ -60,7 +60,10 @@ public class HandleRecoveredRideUseCase(
 ) {
     public suspend operator fun invoke(activityId: Long, choice: RecoveryChoice) {
         when (choice) {
-            RecoveryChoice.RESUME -> controller.resumeRecovered(activityId)
+            RecoveryChoice.RESUME -> {
+                controller.resumeRecovered(activityId)
+                controller.perform(RideAction.RESUME)
+            }
             RecoveryChoice.SAVE -> {
                 controller.resumeRecovered(activityId)
                 controller.perform(RideAction.FINISH)
@@ -107,8 +110,10 @@ public sealed interface GpsStatus {
  * lifecycle-aware and stop when leaving the screen.
  */
 public class ObserveGpsStatusUseCase(private val locationSource: LocationSource) {
-    public operator fun invoke(): Flow<GpsStatus> = when {
+    public operator fun invoke(isGpsUsed: Boolean = true): Flow<GpsStatus> = when {
+        // Also for a ride without GPS: the recording service cannot start without it.
         !locationSource.isPermissionGranted() -> flowOf(GpsStatus.NoPermission)
+        !isGpsUsed -> flowOf(GpsStatus.NotUsed)
         !locationSource.isGpsEnabled() -> flowOf(GpsStatus.Disabled)
         else -> locationSource.fixes(GpsConfig.INTERVAL_MS)
             .map<_, GpsStatus> { fix ->

@@ -34,7 +34,7 @@ Home
 - Status bar mini: GPS (mencari/siap + akurasi), sensor tersambung (ikon HR, cadence, power, dengan indikator baterai sensor).
 - Rute aktif (bila dipilih) + tombol hapus.
 - Ringkasan ride terakhir.
-- Kartu "Belum disimpan" bila ada ride yang belum selesai: lanjutkan, simpan, atau buang. Ride lama yang dibuka lagi (T37.3) tidak punya Buang.
+- Kartu "Belum disimpan" bila ada ride yang belum selesai: lanjutkan (langsung merekam), simpan, atau buang. Ride lama yang dibuka lagi (T37.3) tidak punya Buang.
 
 ### 3.3 Pre-ride check
 Tampil singkat sebelum ride dimulai: status GPS fix (wajib ada fix atau pilih "mulai tanpa menunggu"), sensor terhubung, sisa baterai HP. Tombol **MULAI**.

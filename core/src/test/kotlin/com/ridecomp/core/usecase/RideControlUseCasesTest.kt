@@ -61,6 +61,7 @@ class RideControlUseCasesTest {
         assertEquals(
             listOf(
                 "${FakeRideController.RESUME_PREFIX}$id",
+                "RESUME",
                 "${FakeRideController.RESUME_PREFIX}$id",
                 "FINISH",
                 "SAVE",
@@ -102,6 +103,21 @@ class RideControlUseCasesTest {
             awaitComplete()
         }
         assertEquals(0, noPermission.activeCollectors + gpsOff.activeCollectors)
+    }
+
+    @Test
+    fun `an indoor ride uses no gps but still needs the location permission`() = runTest {
+        val source = FakeLocationSource()
+        ObserveGpsStatusUseCase(source)(isGpsUsed = false).test {
+            assertEquals(GpsStatus.NotUsed, awaitItem())
+            awaitComplete()
+        }
+        source.isPermissionGrantedValue = false
+        ObserveGpsStatusUseCase(source)(isGpsUsed = false).test {
+            assertEquals(GpsStatus.NoPermission, awaitItem())
+            awaitComplete()
+        }
+        assertEquals(0, source.activeCollectors)
     }
 
     @Test

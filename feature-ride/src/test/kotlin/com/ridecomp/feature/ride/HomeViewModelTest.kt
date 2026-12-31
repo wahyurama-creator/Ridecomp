@@ -197,7 +197,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `home offers recovery for an unfinished ride and resumes it`() = runTest {
+    fun `home offers recovery for an unfinished ride and records it again`() = runTest {
         val id = repository.create(NewActivity("u", "Ride", 0))
         val viewModel = homeViewModel()
         assertEquals(id, viewModel.uiState.value.recoverable?.id)
@@ -206,7 +206,7 @@ class HomeViewModelTest {
             viewModel.onEvent(HomeUiEvent.Recover(RecoveryChoice.RESUME))
             assertEquals(HomeEffect.OpenRide, awaitItem())
         }
-        assertEquals(listOf("RESUME:$id"), controller.commands)
+        assertEquals(listOf("RESUME:$id", "RESUME"), controller.commands)
         assertNull(viewModel.uiState.value.recoverable)
     }
 

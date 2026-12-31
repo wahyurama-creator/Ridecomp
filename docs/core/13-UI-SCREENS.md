@@ -142,7 +142,7 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 - **State Tes GPS:** mencari (kuning) / OK (hijau) / izin ditolak (merah + aksi).
 
 #### #3 Home (`Home.dc.html`)
-- **Isi:** header logo "Ride**Comp**" + "Baterai HP 86%" → **kartu recovery** (bila ada ride belum tersimpan, T37.3): gaya kartu Ride terakhir, dengan jalur, "Belum disimpan" (`warn`), nama, tanggal, tiga angka, lalu tombol **Lanjutkan** (oranye, ikon play), **Simpan** (abu), **Buang** (teks merah; tidak ada untuk ride lama yang dibuka lagi). Tanpa izin lokasi, Lanjutkan dan Simpan mati dan ada penjelasan merah → **strip Unduh peta offline** (membuka Setelan → Peta, T16.12) → **4 tile status**: GPS (±akurasi), HR (% baterai sensor), Cadence (%), Power ("Estimasi" bila tidak ada power meter, abu-abu) → **kartu Latihan hari ini** (lingkaran target, T16.12) → **MULAI RIDE** (88, ikon play) → **kartu Rute aktif** (nama, jarak · tanjakan, tombol hapus 44) → **kartu Ride terakhir** (jarak, bergerak, rata-rata) → **BottomNav** (Ride aktif).
+- **Isi:** header logo "Ride**Comp**" + "Baterai HP 86%" → **kartu recovery** (bila ada ride belum tersimpan, T37.3): gaya kartu Ride terakhir, dengan jalur, "Belum disimpan" (`warn`), nama, tanggal, tiga angka, lalu tombol **Lanjutkan** (oranye, ikon play; langsung merekam, D-351), **Simpan** (abu), **Buang** (teks merah; tidak ada untuk ride lama yang dibuka lagi). Tanpa izin lokasi, Lanjutkan dan Simpan mati dan ada penjelasan merah → **strip Unduh peta offline** (membuka Setelan → Peta, T16.12) → **4 tile status**: GPS (±akurasi), HR (% baterai sensor), Cadence (%), Power ("Estimasi" bila tidak ada power meter, abu-abu) → **kartu Latihan hari ini** (lingkaran target, T16.12) → **MULAI RIDE** (88, ikon play) → **kartu Rute aktif** (nama, jarak · tanjakan, tombol hapus 44) → **kartu Ride terakhir** (jarak, bergerak, rata-rata) → **BottomNav** (Ride aktif).
 - **State:** tanpa recovery → kartu hilang; tanpa rute aktif → kartu hilang (opsional: ajakan pilih rute); tanpa ride → kartu ride terakhir hilang. Kartu pengingat backup (#27, 12 §12.4) muncul di posisi yang sama dengan kartu recovery bila relevan (recovery lebih prioritas).
 
 #### #4 Sensor (`Sensors.dc.html`)
@@ -152,7 +152,7 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 
 #### #5 Pre-ride check (`PreRide.dc.html`)
 - **Isi:** TopBarBack (ikon silang = Batal) "Siap berangkat?" → **daftar cek** dalam satu kartu: GPS ("Siap · ±4 m"), Heart rate (bpm saat ini), Speed & cadence ("Tersambung"), Power meter (ikon `warn`, "Tidak ada · pakai estimasi"), Baterai HP ("86% · ±4 jam") → **Profil aktivitas**: chip Road (terpilih) · Gravel · MTB · Indoor · Commute → **Rute** (nama · jarak + link Ganti) → **Mode layar**: Selalu nyala · **Redup otomatis** (terpilih) · Mati → **MULAI** (88).
-- **State:** GPS belum fix → layar #29; profil Indoor → baris GPS disembunyikan/"tidak dipakai".
+- **State:** GPS belum fix → layar #29; profil Indoor → baris GPS disembunyikan/"tidak dipakai". Tanpa izin lokasi, baris GPS "Belum diizinkan" dan MULAI mati, juga untuk Indoor (D-350).
 - **Acuan:** 02 §3.3, 12 §4.
 
 ### Baris 2 — Saat ride

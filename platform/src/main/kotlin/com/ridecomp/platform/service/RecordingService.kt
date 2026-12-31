@@ -1,5 +1,7 @@
 package com.ridecomp.platform.service
 
+import android.app.Notification
+import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -12,7 +14,6 @@ import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.metrics.AltitudeSource
 import com.ridecomp.core.engine.metrics.BarometricAltitude
 import com.ridecomp.core.engine.recording.BatteryModePolicy
-import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.RecorderOutput
 import com.ridecomp.core.engine.recording.RecordingSession
 import com.ridecomp.core.engine.recording.RideAction
@@ -30,6 +31,7 @@ import com.ridecomp.core.model.Workout
 import com.ridecomp.core.model.ageYears
 import com.ridecomp.core.model.withBike
 import com.ridecomp.core.model.withProfile
+import com.ridecomp.core.source.Logger
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.core.util.onSuccess
 import com.ridecomp.core.util.runCatchingCancellable
@@ -49,6 +51,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
+private const val TAG = "RecordingService"
 
 /**
  * Foreground service that owns the whole recording pipeline (03-ARCHITECTURE §4.1). It only wires
@@ -103,8 +107,12 @@ class RecordingService : LifecycleService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
         // STB-03: foreground first, before any other work.
-        enterForeground(deps.stateHolder.liveRide.value)
-        val scope = serviceScope ?: return START_NOT_STICKY
+        val scope = serviceScope
+        val ride = notification.build(deps.stateHolder.liveRide.value, formatter)
+        if (!enterForeground(ride, deps.logger) || scope == null) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         scope.launch { handle(intent) }
         return START_STICKY
     }
@@ -339,22 +347,6 @@ class RecordingService : LifecycleService() {
         widget.onRideUpdate(live)
     }
 
-    private fun enterForeground(live: LiveRide) {
-        val type = if (Build.VERSION.SDK_INT >=
-            Build.VERSION_CODES.Q
-        ) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-        } else {
-            0
-        }
-        ServiceCompat.startForeground(
-            this,
-            RecordingNotification.NOTIFICATION_ID,
-            notification.build(live, formatter),
-            type,
-        )
-    }
-
     private fun stopPipeline() {
         voiceCoach.shutdown()
         // The trainer is free again once the ride is over (T9.1).
@@ -418,7 +410,21 @@ class RecordingService : LifecycleService() {
         if (deps.pressureSource.hasBarometer) AltitudeSource.BAROMETER else AltitudeSource.GPS
 
     private companion object {
-        const val TAG = "RecordingService"
         const val SOURCE_RETRY_MS = 5L * Units.MS_PER_SECOND
+    }
+}
+
+/**
+ * False without the location permission. Taken away while recording, the system kills the app and starts the
+ * service again (STB-04): the ride then waits on the home page. Every page asks for it before a ride starts.
+ */
+private fun Service.enterForeground(ride: Notification, logger: Logger): Boolean {
+    val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
+    return try {
+        ServiceCompat.startForeground(this, RecordingNotification.NOTIFICATION_ID, ride, type)
+        true
+    } catch (e: SecurityException) {
+        logger.error(TAG, e) { "Recording not started" }
+        false
     }
 }
