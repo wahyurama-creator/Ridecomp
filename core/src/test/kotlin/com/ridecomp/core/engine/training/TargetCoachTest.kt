@@ -1,5 +1,6 @@
 package com.ridecomp.core.engine.training
 
+import com.ridecomp.core.engine.metrics.Zones
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.LiveSensors
 import com.ridecomp.core.model.Intensity
@@ -20,10 +21,31 @@ class TargetCoachTest {
 
     @Test
     fun `zone bounds come from HR max and FTP`() {
-        assertEquals(114 to 133, TargetConfig.heartRateBounds(Intensity.ENDURANCE, 190))
-        assertEquals(null to 114, TargetConfig.heartRateBounds(Intensity.RECOVERY, 190))
+        assertEquals(114 to 132, TargetConfig.heartRateBounds(Intensity.ENDURANCE, 190))
+        assertEquals(null to 113, TargetConfig.heartRateBounds(Intensity.RECOVERY, 190))
         assertEquals(171 to null, TargetConfig.heartRateBounds(Intensity.VO2MAX, 190))
-        assertEquals(189 to 221, TargetConfig.powerBounds(Intensity.THRESHOLD, 210))
+        assertEquals(190 to 220, TargetConfig.powerBounds(Intensity.THRESHOLD, 210))
+    }
+
+    @Test
+    fun `the coach and the ride summary name the same zone`() {
+        fun Pair<Int?, Int?>.has(value: Int) = value in (first ?: 0)..(second ?: Int.MAX_VALUE)
+        Intensity.entries.forEach { intensity ->
+            for (hrMax in 140..220) {
+                val bounds = TargetConfig.heartRateBounds(intensity, hrMax)
+                for (bpm in 60..hrMax) {
+                    val isZone = Zones.heartRate(bpm, hrMax) == intensity.zone
+                    assertEquals(isZone, bounds.has(bpm), "$bpm bpm of $hrMax, $intensity")
+                }
+            }
+            for (ftp in 80..450) {
+                val bounds = TargetConfig.powerBounds(intensity, ftp)
+                for (watts in 0..2 * ftp) {
+                    val isZone = Zones.power(watts, ftp) == intensity.zone
+                    assertEquals(isZone, bounds.has(watts), "$watts W of $ftp, $intensity")
+                }
+            }
+        }
     }
 
     @Test

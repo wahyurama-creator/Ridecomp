@@ -135,6 +135,54 @@ class BestEffortCalculatorTest {
     }
 
     @Test
+    fun `the way ridden without signal is no record`() {
+        // 7 m/s all along. Without signal the distance stands still, then comes in at once.
+        listOf(10, 60, 120).forEach { lostS ->
+            val lost = List(lostS) { 0.0 } + (lostS + 1) * 7.0
+            val ride = track(List(400) { 7.0 } + lost + List(400) { 7.0 })
+
+            val efforts = BestEffortCalculator.calculate(ride, RideTotals())
+
+            assertEquals(1_000 / 7.0, efforts.of(BestEffortKey.FASTEST_1_KM)?.value ?: 0.0, TOLERANCE)
+            assertEquals(7.0, efforts.of(BestEffortKey.SPEED_30_S)?.value ?: 0.0, TOLERANCE)
+            assertEquals(7.0, efforts.of(BestEffortKey.SPEED_5_MIN)?.value ?: 0.0, TOLERANCE)
+        }
+    }
+
+    @Test
+    fun `seconds the phone did not record are riding time when the ride went on`() {
+        val ride = track(List(400) { 7.0 } + List<Double?>(30) { null } + (31 * 7.0) + List(400) { 7.0 })
+
+        val efforts = BestEffortCalculator.calculate(ride, RideTotals())
+
+        assertEquals(1_000 / 7.0, efforts.of(BestEffortKey.FASTEST_1_KM)?.value ?: 0.0, TOLERANCE)
+        assertEquals(7.0, efforts.of(BestEffortKey.SPEED_30_S)?.value ?: 0.0, TOLERANCE)
+    }
+
+    @Test
+    fun `power is unknown in the seconds the phone did not record`() {
+        // 200 W, but 900 W in the first second after 30 s without records.
+        val speeds = List(400) { 7.0 } + List<Double?>(30) { null } + (31 * 7.0) + List(400) { 7.0 }
+        val ride = track(speeds, power = { if (it == 430) 900 else 200 })
+
+        val efforts = BestEffortCalculator.calculate(ride, RideTotals())
+
+        assertEquals(200.0, efforts.of(BestEffortKey.POWER_30_S)?.value ?: 0.0, TOLERANCE)
+        assertEquals(200.0, efforts.of(BestEffortKey.POWER_5_MIN)?.value ?: 0.0, TOLERANCE)
+    }
+
+    @Test
+    fun `a stop at a red light takes nothing from the efforts around it`() {
+        val ride = track(List(300) { 10.0 } + List(40) { 0.0 } + List(300) { 10.0 })
+
+        val efforts = BestEffortCalculator.calculate(ride, RideTotals())
+
+        assertEquals(100.0, efforts.of(BestEffortKey.FASTEST_1_KM)?.value ?: 0.0, TOLERANCE)
+        assertEquals(540.0, efforts.of(BestEffortKey.FASTEST_5_KM)?.value ?: 0.0, TOLERANCE)
+        assertEquals(10.0, efforts.of(BestEffortKey.SPEED_1_MIN)?.value ?: 0.0, TOLERANCE)
+    }
+
+    @Test
     fun `power has 30 s and 3 min efforts`() {
         val ride = track(List(400) { 10.0 }, power = { if (it in 100..129) 500 else 200 })
 

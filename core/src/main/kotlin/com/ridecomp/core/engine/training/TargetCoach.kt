@@ -1,13 +1,11 @@
 package com.ridecomp.core.engine.training
 
-import com.ridecomp.core.config.HeartRateConfig
-import com.ridecomp.core.config.PowerConfig
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.metrics.Zones
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.model.Intensity
 import com.ridecomp.core.model.PlanSession
 import com.ridecomp.core.model.RideStatus
-import kotlin.math.roundToInt
 
 /** What the target is measured with (D-94): heart rate, else power, else by feel. */
 public enum class TargetSource { HEART_RATE, POWER, FEEL }
@@ -50,21 +48,16 @@ public object TargetConfig {
     /** Sessions up to this zone warn when ridden too hard (zone 2 discipline); harder ones only inform. */
     public const val WARN_UP_TO_ZONE: Int = 2
 
-    private const val PERCENT = 100.0
+    /** HR bounds of a zone (5 zones of % HR max, 05-DATA-MODEL §3.8), both inside it. */
+    public fun heartRateBounds(intensity: Intensity, hrMaxBpm: Int): Pair<Int?, Int?> {
+        val starts = Zones.heartRateStarts(hrMaxBpm)
+        return starts[intensity.zone - 1].takeIf { it > 0 } to starts.getOrNull(intensity.zone)?.minus(1)
+    }
 
-    /** HR bounds of a zone (5 zones of % HR max, 05-DATA-MODEL §3.8). */
-    public fun heartRateBounds(intensity: Intensity, hrMaxBpm: Int): Pair<Int?, Int?> =
-        bounds(intensity, HeartRateConfig.ZONE_UPPER_PERCENT_HR_MAX, hrMaxBpm)
-
-    /** Power bounds of a zone: the first five zones of % FTP (§3.9). */
-    public fun powerBounds(intensity: Intensity, ftpW: Int): Pair<Int?, Int?> =
-        bounds(intensity, PowerConfig.ZONE_UPPER_PERCENT_FTP, ftpW)
-
-    private fun bounds(intensity: Intensity, uppers: List<Double>, base: Int): Pair<Int?, Int?> {
-        val index = intensity.zone - 1
-        val low = uppers.getOrNull(index - 1)?.let { (it * base / PERCENT).roundToInt() }
-        val high = uppers.getOrNull(index)?.let { (it * base / PERCENT).roundToInt() }
-        return low to high
+    /** Power bounds of a zone: the first five zones of % FTP (§3.9), both inside it. */
+    public fun powerBounds(intensity: Intensity, ftpW: Int): Pair<Int?, Int?> {
+        val tops = Zones.powerTops(ftpW)
+        return tops.getOrNull(intensity.zone - 2)?.plus(1) to tops.getOrNull(intensity.zone - 1)
     }
 }
 

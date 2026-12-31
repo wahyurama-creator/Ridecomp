@@ -1,14 +1,14 @@
 package com.ridecomp.core.usecase
 
-import com.ridecomp.core.config.HeartRateConfig
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.metrics.Zones
 import com.ridecomp.core.engine.training.LoadInputs
+import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.ProfileRepository
 import com.ridecomp.core.source.Clock
 import com.ridecomp.core.source.PressureSource
-import kotlin.math.ceil
 
 /** Sections of the ride detail, in the order they are shown (14-PHASE11-PLAN T11.2). */
 public enum class AnalysisSectionKind { SPEED, ELEVATION, HEART_RATE, POWER, CADENCE }
@@ -73,24 +73,26 @@ public class LoadActivityAnalysisUseCase(
         splitUnitM: Double = Units.METERS_PER_KM,
     ): ActivityAnalysis {
         val points = loadChart(activityId)
-        val sections = AnalysisSectionKind.entries.mapNotNull { kind ->
-            val values = points.mapNotNull { kind.valueOf(it) }
-            if (values.size < MIN_SECTION_VALUES) null else AnalysisSection(kind, kind.stats(values, totals))
-        }
-        if (points.isEmpty()) return ActivityAnalysis(points, sections)
+        if (points.isEmpty()) return ActivityAnalysis(points, emptyList())
+        val values = AnalysisSectionKind.entries
+            .associateWith { kind -> points.mapNotNull { kind.valueOf(it) } }
+            .filterValues { it.size >= MIN_SECTION_VALUES }
         // Zones from every sample (1 Hz), not the averaged chart points: one more pass over the ride.
         val profile = profiles.get()
         val hrMax = LoadInputs.of(profile, clock.nowMs()).hrMaxBpm
         val ftp = estimateFtp()
-        val isMeter = sections.any { it.kind == AnalysisSectionKind.POWER }
+        val isMeter = AnalysisSectionKind.POWER in values
         val counter = ZoneCounter(hrMax, ftp.ftpW, isMeter)
         val splits = SplitCounter(points.last().distanceM, splitUnitM)
         val cadence = CadenceCounter()
+        val extremes = SampleExtremes()
         activities.forEachSample(activityId) { sample ->
             counter.add(sample)
             splits.add(sample)
             cadence.add(sample)
+            extremes.add(sample)
         }
+        val sections = values.map { (kind, charted) -> AnalysisSection(kind, kind.stats(charted, totals, extremes)) }
         val heartRateZones = hrMax?.takeIf { counter.hasHeartRate }?.let {
             val source = if (profile.hrMaxBpm != null) HrMaxSource.PROFILE else HrMaxSource.AGE
             HeartRateZones(it, source, HeartRateZoneBounds.of(it).withSeconds(counter.heartRate))
@@ -104,14 +106,31 @@ public class LoadActivityAnalysisUseCase(
     }
 }
 
+/** The highest and lowest single seconds of a ride: a chart point averages them away on a longer one (T38.3d). */
+private class SampleExtremes {
+    var maxCadenceRpm: Int? = null
+        private set
+    var highestM: Double? = null
+        private set
+    var lowestM: Double? = null
+        private set
+
+    fun add(sample: RideSample) {
+        sample.cadenceRpm?.let { maxCadenceRpm = maxOf(it, maxCadenceRpm ?: it) }
+        sample.altitudeM?.let {
+            highestM = maxOf(it, highestM ?: it)
+            lowestM = minOf(it, lowestM ?: it)
+        }
+    }
+}
+
 private fun List<ZoneTimeSlice>.withSeconds(seconds: LongArray): List<ZoneTimeSlice> =
     mapIndexed { index, slice -> slice.copy(seconds = seconds[index]) }
 
 /** The bpm range of each zone for [hrMax], as `Zones.heartRate` assigns them (upper bound starts the next). */
 public object HeartRateZoneBounds {
     public fun of(hrMax: Int): List<ZoneTimeSlice> {
-        val starts =
-            listOf(0) + HeartRateConfig.ZONE_UPPER_PERCENT_HR_MAX.map { ceil(hrMax * it / Units.PERCENT).toInt() }
+        val starts = Zones.heartRateStarts(hrMax)
         return starts.mapIndexed { index, start ->
             ZoneTimeSlice(zone = index + 1, low = start, high = starts.getOrNull(index + 1)?.minus(1), seconds = 0)
         }
@@ -127,9 +146,13 @@ public fun AnalysisSectionKind.valueOf(point: ChartPoint): Double? = when (this)
     AnalysisSectionKind.CADENCE -> point.cadenceRpm?.toDouble()
 }
 
-private fun AnalysisSectionKind.stats(values: List<Double>, totals: RideTotals?): List<AnalysisStat> = when (this) {
+private fun AnalysisSectionKind.stats(
+    values: List<Double>,
+    totals: RideTotals?,
+    extremes: SampleExtremes,
+): List<AnalysisStat> = when (this) {
     AnalysisSectionKind.SPEED -> speedStats(values, totals)
-    AnalysisSectionKind.ELEVATION -> elevationStats(values, totals)
+    AnalysisSectionKind.ELEVATION -> elevationStats(totals, extremes)
     AnalysisSectionKind.HEART_RATE -> listOfNotNull(
         stat(AnalysisStatKind.AVG, totals?.avgHeartRateBpm?.toDouble() ?: values.average()),
         stat(AnalysisStatKind.MAX, totals?.maxHeartRateBpm?.toDouble() ?: values.max()),
@@ -142,7 +165,7 @@ private fun AnalysisSectionKind.stats(values: List<Double>, totals: RideTotals?)
     // Cadence averages only while pedaling (zeros left out), as the ride totals do.
     AnalysisSectionKind.CADENCE -> listOfNotNull(
         stat(AnalysisStatKind.AVG, totals?.avgCadenceRpm?.toDouble() ?: values.filter { it > 0 }.averageOrNull()),
-        stat(AnalysisStatKind.MAX, values.max()),
+        stat(AnalysisStatKind.MAX, extremes.maxCadenceRpm?.toDouble()),
     )
 }
 
@@ -159,11 +182,11 @@ private fun speedStats(values: List<Double>, totals: RideTotals?): List<Analysis
 )
 
 /** Elevation analysis (T11.4): gain and highest point first, then descent and lowest point. */
-private fun elevationStats(values: List<Double>, totals: RideTotals?): List<AnalysisStat> = listOfNotNull(
+private fun elevationStats(totals: RideTotals?, extremes: SampleExtremes): List<AnalysisStat> = listOfNotNull(
     stat(AnalysisStatKind.ASCENT, totals?.ascentM),
-    stat(AnalysisStatKind.MAX, values.max()),
+    stat(AnalysisStatKind.MAX, extremes.highestM),
     stat(AnalysisStatKind.DESCENT, totals?.descentM),
-    stat(AnalysisStatKind.MIN, values.min()),
+    stat(AnalysisStatKind.MIN, extremes.lowestM),
 )
 
 private fun stat(kind: AnalysisStatKind, value: Double?): AnalysisStat? = value?.let { AnalysisStat(kind, it) }

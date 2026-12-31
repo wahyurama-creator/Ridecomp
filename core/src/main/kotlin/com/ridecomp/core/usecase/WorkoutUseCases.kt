@@ -1,7 +1,5 @@
 package com.ridecomp.core.usecase
 
-import com.ridecomp.core.config.HeartRateConfig
-import com.ridecomp.core.config.Units
 import com.ridecomp.core.config.WorkoutConfig
 import com.ridecomp.core.engine.metrics.Zones
 import com.ridecomp.core.model.FlatStep
@@ -12,7 +10,6 @@ import com.ridecomp.core.model.WorkoutIssue
 import com.ridecomp.core.model.WorkoutItem
 import com.ridecomp.core.model.WorkoutStep
 import com.ridecomp.core.model.WorkoutTotals
-import kotlin.math.floor
 
 /** Expands repeat blocks into the steps in execution order (T23.1). */
 public class FlattenWorkoutUseCase {
@@ -75,13 +72,11 @@ public class ValidateWorkoutUseCase(private val flatten: FlattenWorkoutUseCase =
 
 /** A zone chip in the step editor turned into an absolute range (T23.1), using the app's zone bounds. */
 public class ResolveZoneTargetUseCase {
-    /** HR zone [zone] (1..5) of [hrMaxBpm]; a zone's upper bound starts the next zone, as `Zones.heartRate`. */
+    /** HR zone [zone] (1..5) of [hrMaxBpm], as `HeartRateZoneBounds`. */
     public fun heartRate(zone: Int, hrMaxBpm: Int): StepTarget.HeartRate {
         require(zone in 1..WorkoutConfig.MAX_HEART_RATE_ZONE && hrMaxBpm > 0)
-        val bounds = HeartRateConfig.ZONE_UPPER_PERCENT_HR_MAX.map { floor(hrMaxBpm * it / Units.PERCENT).toInt() }
-        val low = if (zone == 1) 0 else bounds[zone - 2]
-        val high = bounds.getOrNull(zone - 1)?.minus(1) ?: hrMaxBpm
-        return StepTarget.HeartRate(low, high)
+        val slice = HeartRateZoneBounds.of(hrMaxBpm)[zone - 1]
+        return StepTarget.HeartRate(slice.low, slice.high ?: hrMaxBpm)
     }
 
     /** Power zone [zone] (1..6) of [ftpW], as `PowerZoneBounds`. */

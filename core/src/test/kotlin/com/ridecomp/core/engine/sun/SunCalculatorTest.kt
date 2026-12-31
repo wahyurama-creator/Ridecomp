@@ -92,6 +92,31 @@ class SunCalculatorTest {
         assertTrue("expected an evening hour, got ${honoluluLocal.hour}", honoluluLocal.hour in 18..20)
     }
 
+    @Test
+    fun `every day has its own sunrise and sunset, also around New Year`() {
+        val cities = mapOf(
+            "Jakarta" to (-6.2 to 106.8),
+            "London" to (51.5 to -0.1),
+            "Honolulu" to (21.3 to -157.9),
+            "Auckland" to (-36.8 to 174.8),
+        )
+        val events = mapOf("sunrise" to SunCalculator::sunriseUtc, "sunset" to SunCalculator::sunsetUtc)
+        val days = generateSequence(LocalDate.of(2026, 1, 1)) { it.plusDays(1) }
+            .takeWhile { it < LocalDate.of(2030, 1, 1) }.toList()
+        cities.forEach { (city, position) ->
+            val (lat, lon) = position
+            events.forEach { (name, event) ->
+                days.zipWithNext { day, next ->
+                    val first = requireNotNull(event(lat, lon, day))
+                    val second = requireNotNull(event(lat, lon, next))
+                    assertEquals("$city $name", day, SunCalculator.localDateAt(first.toInstant().toEpochMilli(), lon))
+                    val driftMin = java.time.Duration.between(first, second).toMinutes() - 24 * 60
+                    assertTrue("$city $name $day: $driftMin min", driftMin in -4..4)
+                }
+            }
+        }
+    }
+
     private fun assertNotNullWithinMinutesOf(
         actual: ZonedDateTime?,
         expectedHourUtc: Int,

@@ -1,5 +1,6 @@
 package com.ridecomp.core.usecase
 
+import com.ridecomp.core.engine.efforts.BestEffort
 import com.ridecomp.core.engine.efforts.BestEffortKey
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityKind
@@ -109,6 +110,29 @@ class BestEffortUseCasesTest {
     }
 
     @Test
+    fun `a false record of an older version is replaced, and the ride that really holds it gets the flag`() =
+        runTest(dispatcher) {
+            ride(id = 1, startedAtMs = 1 * DAY_MS, speedMps = 8.0)
+            ride(id = 2, startedAtMs = 2 * DAY_MS, speedMps = 10.0)
+            // As 0.9.x stored them (D-359): a lost signal gave ride 1 a kilometer in 20 s.
+            fun stored(value: Double, isPr: Boolean) =
+                listOf(RideEffort(BestEffort(BestEffortKey.FASTEST_1_KM, value, 0, 1), isPr))
+            efforts.replace(1, ActivityKind.ROAD, stored(20.0, isPr = true))
+            efforts.replace(2, ActivityKind.ROAD, stored(100.0, isPr = false))
+            activities.analyzedVersions[1] = VERSION_WITH_FALSE_RECORDS
+            activities.analyzedVersions[2] = VERSION_WITH_FALSE_RECORDS
+
+            analyze()
+
+            assertEquals(true, prOf(2, BestEffortKey.FASTEST_1_KM))
+            val record = efforts.observeRecords(ActivityKind.ROAD).first().first {
+                it.key == BestEffortKey.FASTEST_1_KM
+            }
+            assertEquals(2L, record.activityId)
+            assertEquals(100.0, record.value, TOLERANCE)
+        }
+
+    @Test
     fun `indoor records are kept apart from outdoor ones`() = runTest(dispatcher) {
         ride(id = 1, startedAtMs = 1 * DAY_MS, speedMps = 10.0)
         ride(id = 2, startedAtMs = 2 * DAY_MS, speedMps = 8.0, profileId = INDOOR_ID)
@@ -159,6 +183,8 @@ class BestEffortUseCasesTest {
     }
 
     private companion object {
+        /** Best efforts before T38.3d. */
+        const val VERSION_WITH_FALSE_RECORDS = 4
         const val ROAD_ID = 1L
         const val INDOOR_ID = 4L
         const val MS = 1_000L

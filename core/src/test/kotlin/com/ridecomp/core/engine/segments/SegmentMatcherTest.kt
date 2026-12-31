@@ -90,6 +90,11 @@ class SegmentMatcherTest {
                 },
             ).single().avgPowerW,
         )
+        // About 200.75 W: rounded, like every other average.
+        assertEquals(
+            201,
+            SegmentMatcher.match(segment, withPower { if (it % 4 == 0) 200 else 201 }).single().avgPowerW,
+        )
         // The power meter worked before the segment only.
         assertNull(SegmentMatcher.match(segment, withPower { if (it < 5) 200 else null }).single().avgPowerW)
     }

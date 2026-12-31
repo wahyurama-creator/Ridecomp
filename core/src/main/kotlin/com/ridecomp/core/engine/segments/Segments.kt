@@ -10,6 +10,7 @@ import com.ridecomp.core.engine.track.RideTrack
 import com.ridecomp.core.util.Outcome
 import com.ridecomp.core.util.asFailure
 import com.ridecomp.core.util.asSuccess
+import kotlin.math.roundToInt
 
 /** Personal segment rules (12-FEATURE-SPECS §9). */
 public object SegmentConfig {
@@ -257,8 +258,8 @@ public object SegmentMatcher {
             endMs = track.timeMs(end),
             elapsedS = elapsedS,
             avgSpeedMps = if (elapsedS > 0) segment.lengthM / elapsedS else 0.0,
-            avgHeartRateBpm = heartRates.takeIf { it.isNotEmpty() }?.average()?.toInt(),
-            avgPowerW = powers.takeIf { it.isNotEmpty() }?.average()?.toInt(),
+            avgHeartRateBpm = heartRates.takeIf { it.isNotEmpty() }?.average()?.roundToInt(),
+            avgPowerW = powers.takeIf { it.isNotEmpty() }?.average()?.roundToInt(),
         )
     }
 

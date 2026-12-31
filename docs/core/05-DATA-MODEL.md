@@ -206,12 +206,13 @@ Jika cadence = 0 (coasting) dan tersedia sensor cadence → P = 0. Tampil dengan
 ### 3.8 Heart rate & zona
 - Avg HR: rata-rata detik moving dengan HR valid. Max HR: nilai maksimum.
 - Zona HR default (% HR max): Z1 < 60, Z2 60–70, Z3 70–80, Z4 80–90, Z5 ≥ 90. Bisa diedit.
+- Batas bpm: bawah zona = `ceil(HR max × %)`, atas = bawah zona berikutnya − 1. Angka yang sama dipakai di layar ride, pelatih target, target latihan, dan ringkasan (`Zones.heartRateStarts`, T38.3d).
 - Jika HR max tidak diisi: tawarkan estimasi 220 − umur (ditandai sebagai perkiraan, sarankan uji lapangan).
 
 ### 3.9 Zona power (berdasarkan FTP)
 Z1 < 55%, Z2 56–75%, Z3 76–90%, Z4 91–105%, Z5 106–120%, Z6 121–150%, Z7 > 150%.
 
-Batas watt: atas zona = `floor(FTP × %)` (inklusif), bawah = atas zona sebelumnya + 1; Z1 mulai 0 W, Z7 tanpa batas atas.
+Batas watt: atas zona = `floor(FTP × %)` (inklusif), bawah = atas zona sebelumnya + 1; Z1 mulai 0 W, Z7 tanpa batas atas. Dipakai di semua tempat (`Zones.powerTops`, T38.3d).
 Waktu di zona dihitung dari sampel 1 Hz **saat bergerak** (kecepatan > 0): power meter bila ride punya power, selain itu estimated power (§3.7, berlabel "Perkiraan", hanya untuk tampilan — tidak pernah ditulis ke FIT `power`).
 
 **Perkiraan FTP** (urutan prioritas, T11.6):

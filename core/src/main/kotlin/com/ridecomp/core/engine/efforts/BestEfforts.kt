@@ -1,5 +1,6 @@
 package com.ridecomp.core.engine.efforts
 
+import com.ridecomp.core.config.GpsConfig
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.track.RideTrack
 import com.ridecomp.core.model.RideTotals
@@ -8,7 +9,8 @@ import com.ridecomp.core.model.RideTotals
 public object BestEffortConfig {
     /**
      * Samples are written once a second while the timer runs (03-ARCHITECTURE §4.3), so a longer gap is a
-     * pause: it counts as one sample interval, never as moving time.
+     * pause: it counts as one sample interval, never as moving time. Unless the rider got further than one interval
+     * allows: then the ride went on and only the records are missing.
      */
     public const val MAX_CONTINUOUS_GAP_S: Double = 5.0
 
@@ -90,15 +92,15 @@ public data class BestEffort(val key: BestEffortKey, val value: Double, val star
 public object BestEffortCalculator {
     public fun calculate(track: RideTrack, totals: RideTotals): List<BestEffort> {
         val moving = movingSeconds(track)
+        val ridden = riddenMeters(track, moving)
         val keys = BestEffortKey.entries
         val distances = keys.filter { it.type == BestEffortType.DISTANCE }
-            .mapNotNull { fastestDistance(track, moving, it) }
-        val distanceSum = DoubleArray(track.size) { track.distanceM(it) - track.distanceM(0) }
+            .mapNotNull { fastestDistance(track, moving, ridden, it) }
         val speeds = keys.filter { it.type == BestEffortType.SPEED }
-            .mapNotNull { bestAverage(track, moving, moving, distanceSum, it) }
+            .mapNotNull { bestAverage(track, moving, moving, ridden, it) }
         val powers = if (track.hasPower) {
             val measured = measuredSeconds(track, moving)
-            val energy = energy(track, moving)
+            val energy = energy(track, measured)
             keys.filter { it.type == BestEffortType.POWER }
                 .mapNotNull { bestAverage(track, moving, measured, energy, it) }
         } else {
@@ -112,24 +114,45 @@ public object BestEffortCalculator {
         val moving = DoubleArray(track.size)
         for (i in 1 until track.size) {
             val gapS = (track.timeMs(i) - track.timeMs(i - 1)).toDouble() / Units.MS_PER_SECOND
-            val step = if (gapS <= BestEffortConfig.MAX_CONTINUOUS_GAP_S) gapS else BestEffortConfig.SAMPLE_INTERVAL_S
-            moving[i] = moving[i - 1] + step
+            val isPause = gapS > BestEffortConfig.MAX_CONTINUOUS_GAP_S &&
+                track.distanceM(i) - track.distanceM(i - 1) <=
+                GpsConfig.MAX_PLAUSIBLE_SPEED_MPS * BestEffortConfig.SAMPLE_INTERVAL_S
+            moving[i] = moving[i - 1] + if (isPause) BestEffortConfig.SAMPLE_INTERVAL_S else gapS
         }
         return moving
     }
 
+    /**
+     * Meters ridden up to each sample. Without signal the distance stands still and then arrives at once: the seconds
+     * in between share it, as in `ShareSplits`. At a real stop there is next to nothing to share.
+     */
+    private fun riddenMeters(track: RideTrack, moving: DoubleArray): DoubleArray {
+        val ridden = DoubleArray(track.size) { track.distanceM(it) - track.distanceM(0) }
+        var last = 0
+        for (i in 1 until track.size) {
+            if (ridden[i] <= ridden[last]) continue
+            val speedMps = (ridden[i] - ridden[last]) / (moving[i] - moving[last])
+            for (j in last + 1 until i) ridden[j] = ridden[last] + speedMps * (moving[j] - moving[last])
+            last = i
+        }
+        return ridden
+    }
+
     /** Shortest moving time over [key]'s distance; the window start is interpolated between samples. */
-    private fun fastestDistance(track: RideTrack, moving: DoubleArray, key: BestEffortKey): BestEffort? {
+    private fun fastestDistance(
+        track: RideTrack,
+        moving: DoubleArray,
+        ridden: DoubleArray,
+        key: BestEffortKey,
+    ): BestEffort? {
         val target = key.target
         var start = 0
         var best: BestEffort? = null
         for (end in 1 until track.size) {
-            val endDistance = track.distanceM(end)
-            if (endDistance - track.distanceM(0) < target) continue
-            while (start + 1 < end && endDistance - track.distanceM(start + 1) >= target) start++
-            val startDistance = endDistance - target
-            val span = track.distanceM(start + 1) - track.distanceM(start)
-            val fraction = if (span > 0) ((startDistance - track.distanceM(start)) / span).coerceIn(0.0, 1.0) else 0.0
+            if (ridden[end] < target) continue
+            while (start + 1 < end && ridden[end] - ridden[start + 1] >= target) start++
+            val span = ridden[start + 1] - ridden[start]
+            val fraction = if (span > 0) ((ridden[end] - target - ridden[start]) / span).coerceIn(0.0, 1.0) else 0.0
             val startMoving = moving[start] + fraction * (moving[start + 1] - moving[start])
             val seconds = moving[end] - startMoving
             if (seconds > 0 && key.isBetter(seconds, best?.value)) {
@@ -139,20 +162,28 @@ public object BestEffortCalculator {
         return best
     }
 
-    /** [moving] without the seconds that have no power value: a lost power meter stands still like a pause (D-356). */
+    /**
+     * [moving] without the seconds that have no power value: a lost power meter stands still like a pause (D-356).
+     * After missing records only the last second is known.
+     */
     private fun measuredSeconds(track: RideTrack, moving: DoubleArray): DoubleArray {
         val measured = DoubleArray(track.size)
         for (i in 1 until track.size) {
-            measured[i] = measured[i - 1] + if (track.powerW(i) != null) moving[i] - moving[i - 1] else 0.0
+            val step = moving[i] - moving[i - 1]
+            measured[i] = measured[i - 1] + when {
+                track.powerW(i) == null -> 0.0
+                step > BestEffortConfig.MAX_CONTINUOUS_GAP_S -> BestEffortConfig.SAMPLE_INTERVAL_S
+                else -> step
+            }
         }
         return measured
     }
 
-    /** Energy in joules up to each sample. */
-    private fun energy(track: RideTrack, moving: DoubleArray): DoubleArray {
+    /** Energy in joules up to each sample, over the [measured] seconds. */
+    private fun energy(track: RideTrack, measured: DoubleArray): DoubleArray {
         val energy = DoubleArray(track.size)
         for (i in 1 until track.size) {
-            energy[i] = energy[i - 1] + (track.powerW(i) ?: 0) * (moving[i] - moving[i - 1])
+            energy[i] = energy[i - 1] + (track.powerW(i) ?: 0) * (measured[i] - measured[i - 1])
         }
         return energy
     }

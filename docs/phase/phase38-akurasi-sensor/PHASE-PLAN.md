@@ -86,7 +86,7 @@ Pemilik tidak punya power meter, jadi ukurannya memakai data publik GoldenCheeta
 ## Sensor di keramaian
 Ditanyakan pemilik 2026-12-31. Hasil pemeriksaan kode:
 
-| Kasus | Sekarang |
+| Kasus | Sebelum T38.3f |
 |---|---|
 | 11 | Benar. Sensor dikenali dari alamat Bluetooth, tidak pernah dipilih otomatis, dan sambung ulang langsung ke alamat itu. |
 | 12 | Belum. Kartu hasil pencarian hanya berisi nama, jenis, dan sinyal kuat atau lemah. Daftar diurutkan ulang setiap ada sinyal masuk. |
