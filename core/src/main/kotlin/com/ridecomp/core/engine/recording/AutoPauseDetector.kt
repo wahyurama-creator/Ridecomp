@@ -56,8 +56,8 @@ public class AutoPauseDetector(private val settings: AutoPauseSettings) {
     /** Evaluates [sample] while recording. Returns [AutoPauseDecision.PAUSE] when the ride should pause. */
     public fun onRecording(sample: MotionSample): AutoPauseDecision {
         val speed = sample.speedMps
+        followStill(sample)
         if (!settings.isEnabled || speed == null) return AutoPauseDecision.NONE
-        followStill(sample, speed)
         val start = slowSince
         val decision = when {
             speed >= settings.speedThresholdMps -> null.also { slowSince = null }
@@ -109,8 +109,8 @@ public class AutoPauseDetector(private val settings: AutoPauseSettings) {
         autoPausedAtMs = null
     }
 
-    private fun followStill(sample: MotionSample, speedMps: Double) {
-        val isStill = (sample.momentarySpeedMps ?: speedMps) < settings.speedThresholdMps
+    private fun followStill(sample: MotionSample) {
+        val isStill = settings.isEnabled && sample.momentarySpeedMps?.let { it < settings.speedThresholdMps } == true
         stillSinceMs = if (isStill) stillSinceMs ?: sample.timeMs else null
     }
 

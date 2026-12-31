@@ -4,13 +4,20 @@ import com.ridecomp.core.engine.training.LoadMethod
 import com.ridecomp.core.engine.training.RideLoad
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityStatus
+import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideTotals
+import com.ridecomp.core.model.RiderProfile
+import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
+import com.ridecomp.core.testing.FakePressureSource
+import com.ridecomp.core.testing.FakeProfileRepository
+import com.ridecomp.core.testing.FakeTerrainSource
 import com.ridecomp.core.testing.FakeTrainingGoalRepository
 import com.ridecomp.core.testing.FakeTrainingRepository
+import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -81,6 +88,34 @@ class TrainingUseCasesTest {
         assertEquals((2..10).map { LocalDate.of(2026, 11, it) }, days.map { it.date })
         val afterFirst = days.first().ctl
         assertEquals(afterFirst * (1 - 1 / 42.0).let { f -> Math.pow(f, 8.0) }, days.last().ctl, 1e-9)
+    }
+
+    @Test
+    fun `a new segment leaves the load of earlier rides alone`() = runTest(dispatcher) {
+        val startedAtMs = LocalDate.of(2026, 11, 2).atTime(7, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+        val profiles = FakeProfileRepository(RiderProfile(ftpW = 200))
+        val totals = RideTotals(movingS = 3_600, normalizedPowerW = 200)
+        activities.put(Activity(1, "u1", "Ride", ActivityStatus.FINISHED, startedAtMs, null, totals, startedAtMs))
+        activities.samples[1] = MutableList(60) { RideSample(startedAtMs + it * 1_000L, powerW = 200) }
+        val analysis = FakeActivityAnalysisRepository(activities)
+        val requests = AnalysisRequests()
+        val analyze = AnalyzeActivitiesUseCase(
+            analysis,
+            ReadRideTrackUseCase(activities, dispatchers),
+            listOf(TrainingLoadStep(training, profiles, recompute, generateDailyPlan, clock, dispatchers)),
+            requests,
+            RecordingLogger(),
+            CorrectRideClimbUseCase(FakeTerrainSource(), analysis, FakePressureSource()),
+        )
+        analyze()
+        assertEquals(100.0, training.loads.value[1]?.load)
+
+        // The rider got stronger since, and only now makes a segment.
+        profiles.save(RiderProfile(ftpW = 250))
+        RequestReanalysisUseCase(analysis, requests)(AnalysisConfig.SEGMENTS_VERSION)
+        analyze()
+
+        assertEquals(100.0, training.loads.value[1]?.load)
     }
 
     @Test

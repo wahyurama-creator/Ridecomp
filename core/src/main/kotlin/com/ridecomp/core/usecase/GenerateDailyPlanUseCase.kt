@@ -3,6 +3,7 @@ package com.ridecomp.core.usecase
 import com.ridecomp.core.engine.training.DailyPlan
 import com.ridecomp.core.engine.training.DailyPlanConfig
 import com.ridecomp.core.engine.training.DailyPlanEngine
+import com.ridecomp.core.engine.training.TrainingTrend
 import com.ridecomp.core.repository.ActivityDayRepository
 import com.ridecomp.core.repository.ActivityProfileRepository
 import com.ridecomp.core.repository.DailyPlanRepository
@@ -33,9 +34,10 @@ public class GenerateDailyPlanUseCase(
         val sinceMs = calendar.startOfDayMs(today.minusWeeks(DailyPlanConfig.HISTORY_WEEKS))
         val totals = training.observeTotalsSince(sinceMs).first()
         val avgDurationS = if (totals.rides > 0) (totals.movingS / totals.rides).toInt() else null
-        val latest = training.latestDayBefore(tomorrow)
-        // The form of a day is what the day before left behind (TrainingTrend).
-        val form = mapOf(today to (latest?.tsb ?: 0.0), tomorrow to (latest?.let { it.ctl - it.atl } ?: 0.0))
+        // The stored days may end before today; those since had no ride.
+        val form = training.latestDayBefore(tomorrow)?.let { latest ->
+            listOf(latest) + TrainingTrend.compute(latest.date.plusDays(1), tomorrow, latest, emptyMap())
+        }.orEmpty().associate { it.date to it.tsb }
 
         activityProfiles.observeAll().first().forEach { profile ->
             val goal = goals.get(profile.id) ?: return@forEach
@@ -46,7 +48,7 @@ public class GenerateDailyPlanUseCase(
                 val decision = DailyPlanEngine.decide(
                     date,
                     goal.goal,
-                    form.getValue(date),
+                    form[date] ?: 0.0,
                     avgDurationS,
                     daysUntilEvent,
                 )
