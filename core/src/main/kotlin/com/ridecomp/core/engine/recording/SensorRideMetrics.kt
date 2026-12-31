@@ -203,6 +203,8 @@ public class SensorRideMetrics(private val profile: RiderProfile, private val ag
                     gradePercent = gradePercent ?: 0.0,
                     surface = profile.surface,
                     position = profile.ridingPosition,
+                    tyre = profile.tyre,
+                    cdaM2 = profile.cdaM2,
                     airDensityKgM3 = altitudeM?.let(EstimatedPowerConfig::airDensityKgM3)
                         ?: EstimatedPowerConfig.AIR_DENSITY_KG_M3,
                 ),

@@ -45,6 +45,7 @@ speed_mps   = dRev * wheelCircumference_m / (dTime / 1024)
 ```
 - Sensor magnet-less sering hanya mengirim salah satu (speed **atau** cadence); deteksi lewat flags.
 - Lonjakan tidak masuk akal (cadence > 200 rpm, speed > 120 km/h) tidak punya nilai, begitu juga putaran pertama setelah berhenti lebih lama dari satu putaran jam sensor (64 detik). Hitungan mulai lagi dari paket itu. Kecepatan jatuh ke GPS selama tidak ada nilai (T38.3).
+- Jarak dari sensor roda dihitung dari jumlah putaran, jadi paket yang hilang tidak menghilangkan jarak (`05-DATA-MODEL.md` §3.1, T38.5).
 
 ### A.3 Cycling Power Service — `0x1818`
 

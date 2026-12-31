@@ -3,6 +3,7 @@ package com.ridecomp.feature.ride.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -13,10 +14,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.recording.LiveRide
+import com.ridecomp.core.model.Bike
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.ride.R
 import com.ridecomp.feature.ride.viewmodel.SummaryEffect
@@ -28,6 +32,8 @@ import com.ridecomp.ui.component.BigButton
 import com.ridecomp.ui.component.BigButtonSize
 import com.ridecomp.ui.component.BigButtonStyle
 import com.ridecomp.ui.component.ConfirmDialog
+import com.ridecomp.ui.component.IconTile
+import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.RideCompTextField
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.StatGrid
@@ -40,6 +46,7 @@ import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import com.ridecomp.ui.udf.ObserveEffects
 import com.ridecomp.ui.util.isLandscape
+import kotlin.math.abs
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -107,6 +114,12 @@ fun SummaryScreen(
             )
             StatGrid(summaryStats(state.live, formatter))
             state.activityId?.let { id -> newRecordsContent?.invoke(id) }
+            val measuredMm = state.live.suggestedWheelMm
+            if (measuredMm != null && state.bike != null) {
+                WheelSizeCard(state.bike.wheelCircumferenceMm, measuredMm) {
+                    onEvent(SummaryUiEvent.UseMeasuredWheel)
+                }
+            }
             RideCompTextField(
                 label = stringResource(R.string.summary_name),
                 value = state.name,
@@ -135,6 +148,54 @@ fun SummaryScreen(
             },
             onDismiss = { isDiscardDialogShown = false },
         )
+    }
+}
+
+/** The bike's wheel ([setMm]) is not as big as GPS says (T38.5). Nothing changes unless the rider wants it to. */
+@Composable
+private fun WheelSizeCard(setMm: Int, measuredMm: Int, onUse: () -> Unit) {
+    val colors = RideCompTheme.colors
+    val isUsed = setMm == measuredMm
+    val offPercent = abs(measuredMm.toDouble() / setMm - 1) * Units.PERCENT
+    RideCompCard {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+        ) {
+            IconTile(
+                if (isUsed) UiR.drawable.ic_check else UiR.drawable.ic_cadence,
+                tint = if (isUsed) colors.ok else colors.track,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs)) {
+                Text(
+                    text = if (isUsed) {
+                        stringResource(R.string.summary_wheel_used, measuredMm)
+                    } else {
+                        stringResource(R.string.summary_wheel_title)
+                    },
+                    style = RideCompTheme.typography.cardTitle,
+                    color = colors.textPrimary,
+                )
+                Text(
+                    text = when {
+                        isUsed -> stringResource(R.string.summary_wheel_used_text)
+                        measuredMm > setMm ->
+                            stringResource(R.string.summary_wheel_short, measuredMm, setMm, offPercent)
+                        else -> stringResource(R.string.summary_wheel_long, measuredMm, setMm, offPercent)
+                    },
+                    style = RideCompTheme.typography.body,
+                    color = colors.textTertiary,
+                )
+            }
+        }
+        if (!isUsed) {
+            BigButton(
+                text = stringResource(R.string.summary_wheel_use, measuredMm),
+                onClick = onUse,
+                style = BigButtonStyle.SECONDARY,
+                size = BigButtonSize.TERTIARY,
+            )
+        }
     }
 }
 
@@ -231,5 +292,11 @@ private fun summaryStats(live: LiveRide, f: UnitFormatter): ImmutableList<StatIt
 @ThemePreviews
 @Composable
 private fun SummaryScreenPreview() {
-    RideCompPreview { SummaryScreen(state = SummaryUiState(name = "Gowes Pagi", activityId = 1), onEvent = {}) }
+    val state = SummaryUiState(
+        live = LiveRide(suggestedWheelMm = 2_131),
+        name = "Gowes Pagi",
+        activityId = 1,
+        bike = Bike(profileId = 1),
+    )
+    RideCompPreview { SummaryScreen(state = state, onEvent = {}) }
 }

@@ -27,6 +27,7 @@ import com.ridecomp.core.engine.sensors.SavedSensor
 import com.ridecomp.core.engine.sensors.SensorKind
 import com.ridecomp.core.engine.sensors.SensorReading
 import com.ridecomp.core.engine.sensors.SensorSnapshot
+import com.ridecomp.core.engine.sensors.WheelSizeCheck
 import com.ridecomp.core.engine.training.TargetStatus
 import com.ridecomp.core.engine.training.WorkoutCue
 import com.ridecomp.core.engine.training.WorkoutGuide
@@ -120,6 +121,8 @@ public data class LiveRide(
     val ghost: GhostStatus? = null,
     /** A saved ride goes on (T37.3): it cannot be discarded, that would delete its old part too. */
     val isReopened: Boolean = false,
+    /** The wheel circumference GPS measured, when it clearly differs from the one of the bike (T38.5). */
+    val suggestedWheelMm: Int? = null,
 )
 
 /** Ride facts that do not change during the ride. */
@@ -184,6 +187,7 @@ public class RideRecorder(
     private val segments = LiveSegmentFollower(context.segments)
     private val ghost = GhostFollower()
     private val sensors = SensorRideMetrics(profile, ageYears)
+    private val wheelSize = WheelSizeCheck(profile.wheelCircumferenceMm)
     private var sensorSnapshot = SensorSnapshot()
     private val missingSensors = MissingSensors()
     private val elevation = ElevationTracker(altitudeSource)
@@ -382,7 +386,7 @@ public class RideRecorder(
         val interval = lastTickMs?.let { nowMs - it } ?: 0L
         sensorSnapshot = sensors.snapshot(nowMs)
         sensors.onSecond(sensorSnapshot)
-        metrics.updateWheel(sensorSnapshot.wheelSpeedMps)
+        metrics.updateWheel(sensorSnapshot.wheelSpeedMps, sensorSnapshot.wheelCount)
         val mode = countingMode(metrics.momentarySpeedMps(nowMs))
         val isGap = metrics.onTickInterval(interval, mode)
         if (status == RideStatus.AUTO_PAUSED) followSetOff(mode, if (isGap) nowMs else nowMs - interval)
@@ -405,9 +409,10 @@ public class RideRecorder(
     }
 
     private fun followFix() {
-        val fixTimeMs = metrics.latestFix?.timeMs
-        isPositionNew = !metrics.isSlowGps || fixTimeMs != usedFixTimeMs
-        usedFixTimeMs = fixTimeMs
+        val fix = metrics.latestFix
+        isPositionNew = !metrics.isSlowGps || fix?.timeMs != usedFixTimeMs
+        if (fix != null && fix.timeMs != usedFixTimeMs) wheelSize.add(fix, sensorSnapshot.wheelCount)
+        usedFixTimeMs = fix?.timeMs
     }
 
     /** During an automatic pause: remembers since when the rider moves again, or that it was a false start. */
@@ -643,9 +648,7 @@ public class RideRecorder(
             isGpsIntervalNew = gpsIntervalChangedAtMs?.let { nowMs - it < AdaptiveGpsConfig.NOTICE_MS } == true,
             pausedSinceMs = pausedSinceMs,
             reminder = reminders.active,
-            isIdlePromptVisible = status == RideStatus.AUTO_PAUSED &&
-                !isIdlePromptDismissed &&
-                autoPause.isIdlePromptDue(nowMs),
+            isIdlePromptVisible = isIdlePromptVisible(nowMs),
             sensors = sensors.live(sensorSnapshot),
             missingSensors = missingSensors.at(nowMs, sensorSnapshot),
             isGpsEnabled = context.isGpsEnabled,
@@ -657,9 +660,13 @@ public class RideRecorder(
             latDeg = fix?.latDeg,
             lonDeg = fix?.lonDeg,
             isReopened = context.isReopened,
+            suggestedWheelMm = wheelSize.suggestedMm,
         )
         return workout?.let { ride.copy(workout = it.status(ride)) } ?: ride
     }
+
+    private fun isIdlePromptVisible(nowMs: Long) =
+        status == RideStatus.AUTO_PAUSED && !isIdlePromptDismissed && autoPause.isIdlePromptDue(nowMs)
 
     private fun progress(nowMs: Long) =
         RideProgress(nowMs, metrics.distanceM, metrics.movingMs, elevation.snapshot().ascentM)

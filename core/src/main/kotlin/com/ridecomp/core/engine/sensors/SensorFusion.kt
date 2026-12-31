@@ -72,6 +72,8 @@ public data class SensorSnapshot(
     val cadenceRpm: Int? = null,
     val powerW: Int? = null,
     val wheelSpeedMps: Double? = null,
+    /** Of the sensor [wheelSpeedMps] comes from; null for a trainer, which only tells its speed. */
+    val wheelCount: WheelCount? = null,
     val hasCadenceSensor: Boolean = false,
     val hasPowerMeter: Boolean = false,
     val states: Map<SensorKind, SensorState> = emptyMap(),
@@ -101,6 +103,7 @@ public class SensorFusion(
             CadencePriority.POWER_METER -> pm ?: csc
             CadencePriority.SPEED_CADENCE -> csc ?: pm
         } ?: first { it.trainerCadenceRpm.fresh(nowMs) }
+        val wheel = devices.values.firstOrNull { it.wheelSpeedMps(nowMs) != null }
         return SensorSnapshot(
             heartRateBpm = first { it.heartRateBpm.fresh(nowMs) } ?: first { it.trainerHeartRateBpm.fresh(nowMs) },
             cadenceRpm = cadence?.toInt(),
@@ -108,7 +111,8 @@ public class SensorFusion(
             powerW = first { it.powerW.fresh(nowMs) }
                 ?: first { it.trainerPowerW.fresh(nowMs) }
                 ?: first { device -> 0.takeIf { device.isResting } },
-            wheelSpeedMps = first { it.wheelSpeedMps(nowMs) } ?: first { it.trainerSpeedMps.fresh(nowMs) },
+            wheelSpeedMps = wheel?.wheelSpeedMps(nowMs) ?: first { it.trainerSpeedMps.fresh(nowMs) },
+            wheelCount = wheel?.wheelCount,
             hasCadenceSensor = devices.values.any { it.hasCadence },
             hasPowerMeter = devices.values.any { it.hasPower },
             states = SensorKind.entries.mapNotNull { kind -> state(kind)?.let { kind to it } }.toMap(),
@@ -132,6 +136,7 @@ public class SensorFusion(
 /** What one device sent. Revolution counters of two devices have nothing to do with each other. */
 private class SensorDevice(wheelCircumferenceM: Double) {
     private val wheelSpeed = WheelSpeedCalculator(wheelCircumferenceM)
+    private val wheelCounter = WheelCounter(wheelCircumferenceM)
     private val cscCadence = CadenceCalculator()
     private val powerCadence = CadenceCalculator()
     private var lastWheelAtMs: Long? = null
@@ -160,6 +165,7 @@ private class SensorDevice(wheelCircumferenceM: Double) {
     var trainerHeartRateBpm: Pair<Int, Long>? = null
         private set
 
+    val wheelCount: WheelCount? get() = wheelCounter.count
     val hasPower: Boolean get() = powerW != null || trainerPowerW != null
     val hasCadence: Boolean
         get() = lastCscCrankAtMs != null || lastPowerCrankAtMs != null || trainerCadenceRpm != null
@@ -176,7 +182,11 @@ private class SensorDevice(wheelCircumferenceM: Double) {
         when (reading) {
             is SensorReading.HeartRate -> onHeartRate(reading.measurement, at)
             is SensorReading.SpeedCadence -> {
-                reading.measurement.wheel?.let { wheelSpeed.add(it, at).also { lastWheelAtMs = at } }
+                reading.measurement.wheel?.let {
+                    wheelSpeed.add(it, at)
+                    wheelCounter.add(reading.address, it, at)
+                    lastWheelAtMs = at
+                }
                 reading.measurement.crank?.let { cscCadence.add(it, at).also { lastCscCrankAtMs = at } }
             }
             is SensorReading.Power -> {
@@ -204,6 +214,7 @@ private class SensorDevice(wheelCircumferenceM: Double) {
                 SensorKind.HEART_RATE -> Unit
                 SensorKind.SPEED_CADENCE -> {
                     wheelSpeed.reset()
+                    wheelCounter.reset()
                     cscCadence.reset()
                 }
                 SensorKind.POWER -> {

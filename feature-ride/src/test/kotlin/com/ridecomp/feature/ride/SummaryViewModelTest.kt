@@ -1,24 +1,29 @@
 package com.ridecomp.feature.ride
 
 import app.cash.turbine.test
+import com.ridecomp.core.config.ProfileDefaults
 import com.ridecomp.core.config.RecordingConfig
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.model.ActivityStatus
+import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.repository.ActivityRoutePreviewRepository
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.repository.RoutePoint
 import com.ridecomp.core.source.RideController
 import com.ridecomp.core.testing.FakeActivityRepository
+import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.usecase.ContinueFinishedRideUseCase
+import com.ridecomp.core.usecase.GetBikeUseCase
 import com.ridecomp.core.usecase.LoadRoutePreviewUseCase
 import com.ridecomp.core.usecase.ObserveActivityUseCase
 import com.ridecomp.core.usecase.ObserveLiveRideUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.PerformRideActionUseCase
 import com.ridecomp.core.usecase.RenameActivityUseCase
+import com.ridecomp.core.usecase.SaveBikeUseCase
 import com.ridecomp.feature.ride.viewmodel.SummaryEffect
 import com.ridecomp.feature.ride.viewmodel.SummaryUiEvent
 import com.ridecomp.feature.ride.viewmodel.SummaryUseCases
@@ -28,6 +33,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,6 +49,7 @@ class SummaryViewModelTest {
     private val controller = FakeRideController()
     private val repository = FakeActivityRepository()
     private val settings = FakeSettingsRepository()
+    private val bikes = FakeBikeRepository()
 
     @BeforeTest
     fun setUp() {
@@ -68,6 +75,8 @@ class SummaryViewModelTest {
             RenameActivityUseCase(repository),
             PerformRideActionUseCase(controller),
             ContinueFinishedRideUseCase(continuing),
+            GetBikeUseCase(bikes),
+            SaveBikeUseCase(bikes),
         ),
     )
 
@@ -95,6 +104,33 @@ class SummaryViewModelTest {
         assertEquals("Kaliurang", repository.get(id)?.name)
         assertEquals(listOf("SAVE"), controller.commands)
         assertEquals(ActivityStatus.RECORDING, repository.get(id)?.status)
+    }
+
+    @Test
+    fun `the measured wheel size goes to the bike of the ride only when the rider asks for it`() = runTest {
+        bikes.save(Bike(name = "MTB", profileId = 3, weightKg = 13.5, wheelCircumferenceMm = 2_200))
+        val id = repository.create(NewActivity("u", "Morning ride", 0, bikeId = 2))
+        controller.activityId.value = id
+        controller.live.value = LiveRide(status = RideStatus.FINISHED, suggestedWheelMm = 2_273)
+        val viewModel = summaryViewModel(id)
+        assertEquals(2_200, viewModel.uiState.value.bike?.wheelCircumferenceMm)
+        assertEquals(2_200, bikes.get(2)?.wheelCircumferenceMm)
+
+        viewModel.onEvent(SummaryUiEvent.UseMeasuredWheel)
+
+        val fixed = Bike(2, "MTB", 3, weightKg = 13.5, wheelCircumferenceMm = 2_273)
+        assertEquals(listOf(fixed, fixed), listOf(viewModel.uiState.value.bike, bikes.get(2)))
+        assertEquals(ProfileDefaults.WHEEL_CIRCUMFERENCE_MM, bikes.get(1)?.wheelCircumferenceMm)
+    }
+
+    @Test
+    fun `a ride without a bike or a measured wheel changes nothing`() = runTest {
+        val viewModel = summaryViewModel(finishedRide())
+
+        viewModel.onEvent(SummaryUiEvent.UseMeasuredWheel)
+
+        assertNull(viewModel.uiState.value.bike)
+        assertEquals(ProfileDefaults.WHEEL_CIRCUMFERENCE_MM, bikes.get(1)?.wheelCircumferenceMm)
     }
 
     @Test

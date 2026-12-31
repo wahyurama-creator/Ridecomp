@@ -297,6 +297,12 @@
     <string name="pre_ride_gps_tips">• Move to an open area, away from tall buildings\n• Set phone location to \"High accuracy\"\n• The first fix after a long time off can take 1–2 minutes</string>
     <string name="pre_ride_show_options">Show ride options</string>
     <string name="pre_ride_start_without_fix_hint">Recording starts now; position follows once there is a signal</string>
+    <string name="summary_wheel_title">Wheel size looks off</string>
+    <string name="summary_wheel_short">GPS says %1$d mm, this bike has %2$d mm. The distance of this ride is %3$.1f%% too short.</string>
+    <string name="summary_wheel_long">GPS says %1$d mm, this bike has %2$d mm. The distance of this ride is %3$.1f%% too long.</string>
+    <string name="summary_wheel_use">Use %1$d mm</string>
+    <string name="summary_wheel_used">Wheel size is now %1$d mm</string>
+    <string name="summary_wheel_used_text">From the next ride on. The distance of this ride stays.</string>
     <string name="summary_moving">Moving</string>
     <string name="summary_ascent">Climbing</string>
     <string name="summary_avg_speed">Average</string>
@@ -365,6 +371,16 @@
     <string name="bike_weight">Bike weight</string>
     <string name="bike_wheel">Wheel circumference</string>
     <string name="bike_wheel_common">Common tyre sizes</string>
+    <string name="bike_tyre">Tyre type</string>
+    <string name="bike_tyre_by_type">By bike type</string>
+    <string name="bike_tyre_racing">Racing</string>
+    <string name="bike_tyre_road">Road</string>
+    <string name="bike_tyre_puncture_proof">Puncture-proof</string>
+    <string name="bike_tyre_gravel">Gravel</string>
+    <string name="bike_tyre_mtb">MTB</string>
+    <string name="bike_cda" translatable="false">CdA</string>
+    <string name="bike_cda_unknown">Not known</string>
+    <string name="bike_power_hint">Tyre type and CdA are used for POWER EST. CdA is the air drag of your body. Leave it empty if you don\'t know it.</string>
     <string name="bike_error_invalid">Check this value</string>
     <string name="bike_save">Save</string>
     <string name="bike_delete">Delete bike</string>
@@ -372,6 +388,7 @@
     <string name="bike_delete_message">Only the saved bike is removed; your rides stay.</string>
     <string name="unit_kg" translatable="false">kg</string>
     <string name="unit_mm" translatable="false">mm</string>
+    <string name="unit_m2" translatable="false">m²</string>
     <string name="pre_ride_bike">Bike</string>
     <string name="pre_ride_manage_bikes">Manage</string>
     <string name="pre_ride_manage_sensors">Manage sensors</string>

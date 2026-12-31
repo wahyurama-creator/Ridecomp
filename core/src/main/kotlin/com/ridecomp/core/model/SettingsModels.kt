@@ -31,6 +31,9 @@ public enum class RidingPosition { TOPS, HOODS, DROPS }
 /** Surface → rolling resistance for estimated power. */
 public enum class Surface { ROAD, GRAVEL }
 
+/** Tyre → rolling resistance for estimated power, instead of the one of the [Surface] (T38.5). */
+public enum class Tyre { RACING, ROAD, PUNCTURE_PROOF, GRAVEL, MTB }
+
 public enum class UnitSystem { METRIC, IMPERIAL }
 
 /** Screen behaviour during a ride (02-DESIGN §6). */
@@ -51,6 +54,9 @@ public data class RiderProfile(
     val sex: Sex? = null,
     val ridingPosition: RidingPosition = RidingPosition.HOODS,
     val surface: Surface = Surface.ROAD,
+    /** Of the bike being ridden, see [Bike.tyre] and [Bike.cdaM2]. */
+    val tyre: Tyre? = null,
+    val cdaM2: Double? = null,
 )
 
 /**

@@ -213,6 +213,19 @@ class MigrationSqlTest {
     }
 
     @Test
+    fun `migration 19 to 20 adds an empty tyre and CdA to every bike`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_19_20.migrate(it) }
+
+        val table = DbNames.TABLE_BIKES
+        assertEquals(
+            listOf("ALTER TABLE `$table` ADD COLUMN `tyre` TEXT", "ALTER TABLE `$table` ADD COLUMN `cda_m2` REAL"),
+            executed,
+        )
+        val created = exportedCreateSql(20, table).first()
+        assertTrue(created.contains("`tyre` TEXT") && created.contains("`cda_m2` REAL"))
+    }
+
+    @Test
     fun `every schema version has a migration path`() {
         val versions = File(SCHEMA_DIR).listFiles().orEmpty().mapNotNull { it.nameWithoutExtension.toIntOrNull() }
 

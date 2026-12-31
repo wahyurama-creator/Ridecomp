@@ -131,7 +131,7 @@ abstract class RideCompDatabase : RoomDatabase() {
     abstract fun workoutDao(): WorkoutDao
 
     companion object {
-        const val VERSION = 19
+        const val VERSION = 20
 
         /**
          * Builds the database in internal storage (SEC-STO-01). Destructive migration is never enabled:
@@ -427,6 +427,14 @@ object RideCompMigrations {
         }
     }
 
+    /** v20 (T38.5): tyre and air drag of a bike; empty = as estimated power was before. */
+    val MIGRATION_19_20: Migration = object : Migration(19, 20) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `${DbNames.TABLE_BIKES}` ADD COLUMN `tyre` TEXT")
+            db.execSQL("ALTER TABLE `${DbNames.TABLE_BIKES}` ADD COLUMN `cda_m2` REAL")
+        }
+    }
+
     private const val CASCADE_ACTIVITY_PROFILES =
         "REFERENCES `${DbNames.TABLE_ACTIVITY_PROFILES}`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE"
     private const val CASCADE_ACTIVITIES =
@@ -506,6 +514,7 @@ object RideCompMigrations {
             MIGRATION_16_17,
             MIGRATION_17_18,
             MIGRATION_18_19,
+            MIGRATION_19_20,
         )
 }
 
