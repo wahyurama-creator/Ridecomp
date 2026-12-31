@@ -179,6 +179,7 @@ Sebagai alternatif FIT: track dengan `time`, `ele`, dan extension Garmin TrackPo
 - Mode breadcrumb (tanpa tile) selalu tersedia sebagai cadangan.
 - **Yang dipakai sekarang:** peta online dari OpenFreeMap (D-90) dengan cache MapLibre, dan peta offline berupa satu file PMTiles per provinsi (38 provinsi, T27.4) yang diunduh dari GitHub Releases proyek ini. Indeks file ada di dalam APK, isinya dicek dengan SHA-256.
 - **Data ketinggian (T27.3):** file `.rcel` per provinsi dari Copernicus GLO-30 (D-247), juga dari GitHub Releases. Atribusinya wajib tampil persis seperti di `strings.xml` (`elevation_source`).
+- **Tinggi permukaan laut (T38.3c):** EGM96 dari NGA dan NASA (domain publik), tiap setengah derajat, 260 KB di dalam APK. Dibuat dari paket GeographicLib dengan [make_geoid.py](../../scripts/geoid/make_geoid.py). Tidak wajib atribusi.
 - **Nama tempat (T27.7):** file `places-<id>.pmtiles` per provinsi dari OpenStreetMap dan Overture Maps, juga dari GitHub Releases ([cara membuat](../../scripts/places/README.md)). Peta yang membuka file ini wajib menambah "Overture Maps Foundation" di atribusinya. Lisensi Overture (CDLA-Permissive-2.0, Apache-2.0, CC0) dan NOTICE Foursquare ada di halaman Lisensi.
 - **Jalan untuk jalur balik dan buat rute** dibaca dari file PMTiles yang sama, tanpa internet dan tanpa routing server (D-261, D-266).
 

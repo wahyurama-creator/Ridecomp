@@ -2,6 +2,9 @@ package com.ridecomp.core.engine.metrics
 
 import com.ridecomp.core.config.ElevationConfig
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.elevation.ClimbCounter
+import com.ridecomp.core.engine.elevation.HeightCounter
+import com.ridecomp.core.engine.elevation.StepCounter
 import com.ridecomp.core.util.RingBuffer
 import com.ridecomp.core.util.RollingAverage
 import com.ridecomp.core.util.RollingMedian
@@ -32,10 +35,10 @@ public object BarometricAltitude {
 /**
  * Smoothed altitude, total ascent/descent with hysteresis and grade (05-DATA-MODEL §3.5).
  *
- * - Source: barometer when present (offset calibrated once to the first GPS altitude), else GPS.
+ * - Source: barometer when present (height from the GPS, slowly: [BarometerCalibration]), else GPS.
  * - Smoothing: barometer 10 s moving average; GPS 30 s median, then at most 0.5 m per sample (D-148).
- * - Ascent: an anchor moves only when altitude changed by ≥ threshold (2 m barometer / 10 m GPS),
- *   so noise is never counted.
+ * - Ascent: changes of ≥ threshold (2 m barometer / 10 m GPS), so noise is never counted. What the weather or a
+ *   lift changes during a pause is no climb.
  * - Grade: Δalt / Δdist over the last ~50 m (≥ 30 m covered), clamped to ±30 %.
  *
  * Feed one value per second; all buffers are bounded (MEM-05).
@@ -45,27 +48,35 @@ public class ElevationTracker(private val source: AltitudeSource) {
     private val gpsMedian = RollingMedian(ElevationConfig.GPS_SMOOTHING_WINDOW_S)
     private var gpsFilteredM: Double? = null
     private val gradeWindow = RingBuffer<Pair<Double, Double>>(ElevationConfig.GRADE_BUFFER_SIZE)
-    private var anchorM: Double? = null
-    private var barometerOffsetM: Double? = null
-    private var ascentM = 0.0
-    private var descentM = 0.0
+    private val calibration = BarometerCalibration()
+    private var restoredAscentM = 0.0
+    private var restoredDescentM = 0.0
+    private var lastSmoothedM: Double? = null
+    private var pausedS = 0
     private var altitudeM: Double? = null
     private var gradePercent: Double? = null
 
-    private val thresholdM: Double = when (source) {
-        AltitudeSource.BAROMETER -> ElevationConfig.HYSTERESIS_BAROMETER_M
-        AltitudeSource.GPS -> ElevationConfig.HYSTERESIS_GPS_M
+    private val climbs: HeightCounter = when (source) {
+        AltitudeSource.BAROMETER -> ClimbCounter(ElevationConfig.HYSTERESIS_BAROMETER_M)
+        AltitudeSource.GPS -> StepCounter(ElevationConfig.HYSTERESIS_GPS_M)
     }
+    private val smoothingS = when (source) {
+        AltitudeSource.BAROMETER -> ElevationConfig.SMOOTHING_WINDOW_S
+        AltitudeSource.GPS -> ElevationConfig.GPS_SMOOTHING_WINDOW_S
+    }
+
+    /** Real meters in one meter of the barometer, also for climb rates. */
+    public val barometerScale: Double get() = calibration.scale
 
     /** Restores totals after a crash/kill recovery. */
     public fun restore(ascentM: Double, descentM: Double) {
-        this.ascentM = ascentM
-        this.descentM = descentM
+        restoredAscentM = ascentM
+        restoredDescentM = descentM
     }
 
     /**
      * Adds one second of data. [rawAltitudeM] is GPS altitude or, for [AltitudeSource.BAROMETER], the
-     * altitude computed from pressure; [gpsAltitudeM] calibrates the barometer offset once.
+     * altitude computed from pressure; [gpsAltitudeM] and [latDeg] calibrate the barometer.
      * [isMoving] = recording and moving: totals and grade only change then.
      */
     public fun add(
@@ -73,19 +84,29 @@ public class ElevationTracker(private val source: AltitudeSource) {
         gpsAltitudeM: Double?,
         distanceM: Double,
         isMoving: Boolean,
+        latDeg: Double? = null,
     ): ElevationSnapshot {
+        pausedS = if (isMoving) 0 else pausedS + 1
         val raw = rawAltitudeM?.takeIf { it.isFinite() }
         if (raw != null) {
-            calibrateOffsetOnce(raw, gpsAltitudeM)
-            val smoothed = smooth(calibrate(raw))
-            altitudeM = smoothed
-            if (smoothed != null) updateTotals(smoothed, isMoving)
-            if (smoothed != null && isMoving) updateGrade(smoothed, distanceM)
+            calibrate(raw, gpsAltitudeM?.takeIf { it.isFinite() }, latDeg)
+            // Climbs and grade from the barometer alone: a better height is not a climb.
+            val smoothed = smooth(raw * calibration.scale)
+            if (smoothed != null) {
+                altitudeM = smoothed + calibration.offsetM
+                updateTotals(smoothed, isMoving)
+                if (isMoving) updateGrade(smoothed, distanceM)
+            }
         }
         return snapshot()
     }
 
-    public fun snapshot(): ElevationSnapshot = ElevationSnapshot(altitudeM, ascentM, descentM, gradePercent)
+    public fun snapshot(): ElevationSnapshot = ElevationSnapshot(
+        altitudeM = altitudeM,
+        ascentM = restoredAscentM + climbs.ascentM,
+        descentM = restoredDescentM + climbs.descentM,
+        gradePercent = gradePercent,
+    )
 
     private fun smooth(valueM: Double): Double? = when (source) {
         AltitudeSource.BAROMETER -> {
@@ -107,39 +128,25 @@ public class ElevationTracker(private val source: AltitudeSource) {
         return next
     }
 
-    private fun calibrate(rawM: Double): Double = when (source) {
-        AltitudeSource.GPS -> rawM
-        AltitudeSource.BAROMETER -> rawM + (barometerOffsetM ?: 0.0)
-    }
-
-    /**
-     * The barometer gives good relative but poor absolute altitude: the first GPS altitude sets the
-     * offset. Smoothing and the ascent anchor restart then, so the offset jump is never counted as a climb.
-     */
-    private fun calibrateOffsetOnce(rawM: Double, gpsAltitudeM: Double?) {
-        val gps = gpsAltitudeM?.takeIf { it.isFinite() }
-        if (source == AltitudeSource.BAROMETER && barometerOffsetM == null && gps != null) {
-            barometerOffsetM = gps - rawM
+    private fun calibrate(rawM: Double, gpsAltitudeM: Double?, latDeg: Double?) {
+        if (source != AltitudeSource.BAROMETER || gpsAltitudeM == null) return
+        if (calibration.add(gpsAltitudeM, rawM, latDeg)) {
             smoother.clear()
             gradeWindow.clear()
-            anchorM = null
+            climbs.startStretch()
+            lastSmoothedM = null
         }
     }
 
     private fun updateTotals(smoothedM: Double, isMoving: Boolean) {
-        val anchor = anchorM
-        when {
-            anchor == null -> anchorM = smoothedM
-            !isMoving -> Unit
-            smoothedM - anchor >= thresholdM -> {
-                ascentM += smoothedM - anchor
-                anchorM = smoothedM
-            }
-            anchor - smoothedM >= thresholdM -> {
-                descentM += anchor - smoothedM
-                anchorM = smoothedM
-            }
+        if (isMoving) {
+            climbs.add(smoothedM)
+        } else if (pausedS > smoothingS) {
+            // Before that the smoothing still catches up with the road up to the stop.
+            climbs.shift(smoothedM - (lastSmoothedM ?: smoothedM))
+            gradeWindow.clear()
         }
+        lastSmoothedM = smoothedM
     }
 
     private fun updateGrade(smoothedM: Double, distanceM: Double) {

@@ -1,5 +1,7 @@
 package com.ridecomp.core.engine.metrics
 
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -105,6 +107,77 @@ class ElevationTrackerTest {
 
         assertEquals(0.0, tracker.snapshot().ascentM)
         assertEquals(300.0, requireNotNull(tracker.snapshot().altitudeM), absoluteTolerance = 0.01)
+    }
+
+    @Test
+    fun `a hill counts from the valley to the top`() {
+        val tracker = ElevationTracker(AltitudeSource.BAROMETER)
+        // Ten hills of 20 m, 200 s each.
+        (0..2_000).forEach {
+            val height = 110.0 - 10 * cos(2 * PI * it / 200)
+            tracker.add(height, null, distanceM = it * 6.0, isMoving = true)
+        }
+
+        assertEquals(200.0, tracker.snapshot().ascentM, absoluteTolerance = 5.0)
+        assertEquals(200.0, tracker.snapshot().descentM, absoluteTolerance = 5.0)
+    }
+
+    @Test
+    fun `weather during a long stop is no climb`() {
+        val tracker = ElevationTracker(AltitudeSource.BAROMETER)
+        (0..60).forEach { tracker.add(100.0, null, distanceM = it * 6.0, isMoving = true) }
+        (1..3_600).forEach { tracker.add(100.0 + it * 8 / 3_600.0, null, distanceM = 360.0, isMoving = false) }
+        (1..60).forEach { tracker.add(108.0, null, distanceM = 360 + it * 6.0, isMoving = true) }
+
+        assertEquals(0.0, tracker.snapshot().ascentM)
+        assertEquals(0.0, assertNotNull(tracker.snapshot().gradePercent), absoluteTolerance = 0.1)
+    }
+
+    @Test
+    fun `a climb up to a stop counts in full`() {
+        val tracker = ElevationTracker(AltitudeSource.BAROMETER)
+        (0..60).forEach { tracker.add(100.0 + it * 0.5, null, distanceM = it * 6.0, isMoving = true) }
+        repeat(120) { tracker.add(130.0, null, distanceM = 360.0, isMoving = false) }
+        (1..60).forEach { tracker.add(130.0, null, distanceM = 360 + it * 6.0, isMoving = true) }
+
+        assertEquals(30.0, tracker.snapshot().ascentM, absoluteTolerance = 0.5)
+    }
+
+    @Test
+    fun `the height follows gps slowly and that is no climb`() {
+        val tracker = ElevationTracker(AltitudeSource.BAROMETER)
+        // The first GPS heights are 30 m too high.
+        (0..3_600).forEach {
+            tracker.add(80.0, gpsAltitudeM = if (it < 60) 130.0 else 100.0, distanceM = it * 6.0, isMoving = true)
+        }
+
+        assertEquals(100.0, assertNotNull(tracker.snapshot().altitudeM), absoluteTolerance = 2.0)
+        assertEquals(0.0, tracker.snapshot().ascentM)
+        assertEquals(0.0, tracker.snapshot().descentM)
+    }
+
+    @Test
+    fun `wild gps heights at the start do not stay`() {
+        val tracker = ElevationTracker(AltitudeSource.BAROMETER)
+        (0..60).forEach {
+            tracker.add(80.0, gpsAltitudeM = if (it < 5) 400.0 else 100.0, distanceM = it * 6.0, isMoving = true)
+        }
+
+        assertEquals(100.0, assertNotNull(tracker.snapshot().altitudeM), absoluteTolerance = 0.5)
+    }
+
+    @Test
+    fun `warm air makes a climb higher than the barometer says`() {
+        fun climbAt(latDeg: Double) = ElevationTracker(AltitudeSource.BAROMETER).run {
+            (0..1_000).forEach {
+                add(it * 0.5, gpsAltitudeM = 20 + it * 0.5, distanceM = it * 6.0, isMoving = true, latDeg = latDeg)
+            }
+            snapshot().ascentM
+        }
+
+        // 28 °C at sea level near the equator, 15 °C or less far from it.
+        assertEquals(climbAt(latDeg = 50.0) * 1.046, climbAt(latDeg = -7.0), absoluteTolerance = 1.0)
+        assertEquals(500.0, climbAt(latDeg = 50.0), absoluteTolerance = 5.0)
     }
 
     @Test

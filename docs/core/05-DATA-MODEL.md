@@ -175,9 +175,13 @@ Default: pause bila speed < 2 km/h (≈ 0.56 m/s) dan tidak ada perpindahan bera
 
 ### 3.5 Elevasi, tanjakan, grade
 - Tekanan di luar 300 sampai 1.100 hPa dan kecepatan GPS di luar 0 sampai 120 km/jam (atau NaN) adalah kesalahan sensor: nilainya dibuang, posisi GPS-nya tetap dipakai (T38.3).
-- Sumber: barometer (bila ada sensor tekanan, dikalibrasi ke altitude GPS di awal) > altitude GPS. **Satu sumber per ride**: di mode barometer, detik tanpa bacaan barometer yang segar dilewati, tidak diganti altitude GPS (D-148).
+- Ketinggian adalah **di atas permukaan laut** (T38.3c, D-369): GPS mengukur dari elipsoid, jadi tinggi permukaan laut di tempat itu dikurangkan dulu (EGM96, `assets/elevation/geoid.bin`, [cara membuat](../../scripts/geoid/make_geoid.py)). Jakarta 18 m, Makassar 53 m, Medan −16 m. Ride lama tetap memakai angka lamanya.
+- Sumber: barometer (bila ada sensor tekanan) > altitude GPS. **Satu sumber per ride**: di mode barometer, detik tanpa bacaan barometer yang segar dilewati, tidak diganti altitude GPS (D-148).
 - Smoothing: barometer moving average 10 detik; GPS **median 30 detik** lalu perubahan dibatasi **0,5 m per sampel 1 detik** (lonjakan GPS ratusan meter diabaikan, D-148).
-- Total tanjakan dengan histeresis: simpan `anchor`; jika `alt − anchor ≥ threshold` → `ascent += alt − anchor`, `anchor = alt`; jika `anchor − alt ≥ threshold` → `descent += ...`, `anchor = alt`. Threshold: 2 m (barometer), 10 m (GPS). Tanpa barometer, tanjakan tetap kebesaran (altitude GPS melayang ±40 m dalam hitungan menit) → ditampilkan sebagai **perkiraan** di detail ride.
+- **Barometer** (T38.3c, D-369): tekanan dikali skala suhu udara, `max(1, (302,12 − 42·sin²(lintang)) / 288,15)`, karena rumus standar memakai 15 °C dan udara hangat lebih renggang (+4,6 % di Jawa). Ketinggiannya mengikuti rata-rata GPS sejak awal ride, lalu kira-kira satu jam terakhir, karena cuaca menggeser barometer sampai 20 m sehari. Tanjakan dan grade hanya dari barometer, jadi koreksi ini tidak pernah dihitung sebagai tanjakan.
+- **Total tanjakan, barometer dan rute GPX:** dari titik balik ke titik balik, kalau selisihnya minimal 2 m, dihitung penuh (`ClimbCounter`). **GPS:** langkah minimal 10 m, sisanya dibuang (`StepCounter`), karena ketinggian GPS melayang.
+- Ketinggian yang berubah saat jeda (cuaca, lift, feri) tidak dihitung, kecuali 10 detik pertama (GPS 30 detik) selama penghalusan masih mengejar jalan sebelum berhenti.
+- Tanpa barometer, tanjakan tetap kebesaran (altitude GPS melayang ±40 m dalam hitungan menit) → ditampilkan sebagai **perkiraan** di detail ride.
 - Grade = Δalt / Δdist pada jendela jarak ~50 m (minimal 30 m ditempuh), dibatasi ±30%, tampil 0 decimal.
 
 ### 3.6 Power (power meter)
