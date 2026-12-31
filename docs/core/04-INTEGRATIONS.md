@@ -79,6 +79,8 @@ Battery Level `0x2A19` (Read/Notify), uint8 0–100%. Baca saat connect dan tiap
 - Simpan `remoteId` sensor yang dipairing; auto-connect di pre-ride.
 - Satu perangkat bisa menyediakan beberapa service (mis. power meter + CSC); daftarkan semua yang relevan.
 - Setiap nilai membawa alamat perangkatnya. Penghitung putaran, status sambungan, dan baterai disimpan per perangkat (T38.3). Kalau dua perangkat memberi nilai yang sama, yang pertama terdengar dipakai dan yang lain menggantikan selama yang pertama diam. Satu perangkat putus sudah cukup untuk memunculkan peringatan.
+- Sebelum disimpan, sensor disambungkan sebentar supaya pesepeda melihat angkanya (T38.3f). Paling lama 20 detik untuk tersambung dan 60 detik seluruhnya, lalu dilepas. Selama itu RideComp hanya mendengar: beban smart trainer tidak diubah, karena bisa jadi milik orang lain. Jam GloryFit tetap harus diminta mulai mengukur (§A.5a).
+- Daftar hasil scan memuat paling banyak 20 perangkat. Kalau penuh, perangkat yang lebih kuat menggantikan yang paling lemah.
 - Tidak ada ANT+.
 
 ### A.5a Jam tangan tanpa standar — Aolon GTR 3 / GloryFit (T12.5a, eksperimental)

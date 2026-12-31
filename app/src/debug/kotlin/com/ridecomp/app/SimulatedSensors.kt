@@ -50,7 +50,10 @@ object SimulatedSensors {
         -52,
         isTrainer = true,
     )
-    val ALL = listOf(HEART_RATE, SPEED_CADENCE, POWER, TRAINER)
+
+    /** Somebody else's strap with the same name, held by their own phone: it never connects (T38.3f). */
+    val HEART_RATE_TAKEN = DiscoveredSensor("${ADDRESS_PREFIX}05", "SIM HR Strap", setOf(SensorKind.HEART_RATE), -84)
+    val ALL = listOf(HEART_RATE, SPEED_CADENCE, HEART_RATE_TAKEN, POWER, TRAINER)
 
     /** One device shows up after another, like a real scan. */
     const val FOUND_EVERY_MS = 700L
@@ -107,19 +110,20 @@ class DebugSensorConnector(
     private val settings: DeveloperSettings,
     private val trainer: TrainerControl,
 ) : SensorConnector {
-    override fun readings(sensors: List<SavedSensor>): Flow<SensorReading> {
+    override fun readings(sensors: List<SavedSensor>, canControl: Boolean): Flow<SensorReading> {
         val (simulated, physical) = sensors.partition { SimulatedSensors.isSimulated(it.address) }
-        val realFlow = if (physical.isEmpty()) emptyFlow() else real.readings(physical)
-        val simulatedFlow = if (settings.isSimulatingSensors) simulatedReadings(simulated) else emptyFlow()
+        val realFlow = if (physical.isEmpty()) emptyFlow() else real.readings(physical, canControl)
+        val simulatedFlow = if (settings.isSimulatingSensors) simulatedReadings(simulated, canControl) else emptyFlow()
         return merge(realFlow, simulatedFlow)
     }
 
-    private fun simulatedReadings(sensors: List<SavedSensor>): Flow<SensorReading> = channelFlow {
-        sensors.forEach { sensor -> launch { stream(sensor) } }
+    private fun simulatedReadings(sensors: List<SavedSensor>, canControl: Boolean) = channelFlow {
+        sensors.filter { it.address != SimulatedSensors.HEART_RATE_TAKEN.address }
+            .forEach { sensor -> launch { stream(sensor, canControl) } }
     }
 
-    private suspend fun SendChannel<SensorReading>.stream(sensor: SavedSensor) {
-        if (sensor.isTrainer) return streamTrainer(sensor)
+    private suspend fun SendChannel<SensorReading>.stream(sensor: SavedSensor, canControl: Boolean) {
+        if (sensor.isTrainer) return streamTrainer(sensor, canControl)
         val packets = PacketBuilder()
         connect(sensor, isConnected = true)
         BatteryLevelParser.parse(byteArrayOf(SimulatedSensors.BATTERY_PERCENT.toByte()))?.let { percent ->
@@ -142,9 +146,9 @@ class DebugSensorConnector(
     }
 
     /** A controllable trainer: Indoor Bike Data at the ERG target, through the real FTMS parser (T9.1). */
-    private suspend fun SendChannel<SensorReading>.streamTrainer(sensor: SavedSensor) {
+    private suspend fun SendChannel<SensorReading>.streamTrainer(sensor: SavedSensor, canControl: Boolean) {
         connect(sensor, isConnected = true)
-        trainer.onLink(isConnected = true, isControlled = true)
+        if (canControl) trainer.onLink(isConnected = true, isControlled = true)
         try {
             var second = 0L
             while (true) {
@@ -159,7 +163,7 @@ class DebugSensorConnector(
                     ?.let { send(SensorReading.Trainer(it, clock.nowMs(), sensor.address)) }
             }
         } finally {
-            trainer.onLink(isConnected = false, isControlled = false)
+            if (canControl) trainer.onLink(isConnected = false, isControlled = false)
         }
     }
 

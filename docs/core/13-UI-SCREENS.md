@@ -146,8 +146,10 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 - **State:** tanpa recovery → kartu hilang; tanpa rute aktif → kartu hilang (opsional: ajakan pilih rute); tanpa ride → kartu ride terakhir hilang. Kartu pengingat backup (#27, 12 §12.4) muncul di posisi yang sama dengan kartu recovery bila relevan (recovery lebih prioritas).
 
 #### #4 Sensor (`Sensors.dc.html`)
-- **Isi:** TopBarBack "Sensor" → seksi **Tersimpan**: kartu per sensor (ikon tipe berwarna, nama, "tipe · baterai %", status "● Tersambung" hijau) → seksi **Ditemukan di sekitar** + "Mencari… 9 dtk" (hitung mundur scan) → kartu hasil scan (nama, layanan, kekuatan sinyal; tombol **Pair** — oranye penuh untuk sinyal kuat, outline untuk lemah) → info box (hanya BLE; ANT+ tidak; kalibrasi via app pabrikan) → **Scan ulang**.
-- **State:** scan selesai tanpa hasil → pesan + tips; Bluetooth mati → banner + aksi nyalakan; sensor tersimpan offline → status abu "Tidak terlihat".
+- **Isi:** TopBarBack "Sensor" → seksi **Tersimpan**: kartu per sensor (ikon tipe berwarna, nama, "tipe · baterai %", status "● Tersambung" hijau) → seksi **Ditemukan di sekitar** + "Mencari… 9 dtk" (hitung mundur scan) → kalimat "Banyak orang di sekitar? Periksa dulu angkanya, baru simpan." → kartu hasil scan (nama, jenis, kekuatan sinyal; tombol **Periksa**, selalu garis tepi) → info box (hanya BLE; ANT+ tidak; kalibrasi via app pabrikan) → **Scan ulang**.
+- **Di keramaian (T38.3f):** kode empat huruf dari ujung alamat muncul di samping nama kalau ada nama yang sama. Kartu tidak berpindah tempat selama mencari, dan yang baru muncul di bawah. Tidak ada tombol yang menonjol untuk sinyal kuat, karena sinyal terkuat bisa milik orang di sebelah.
+- **Lembar Periksa (T38.3f):** nama dan kode, "Tersambung · belum disimpan", angka besar yang berubah tiap detik (bpm, rpm, km/h atau mph, watt), petunjuk gerakan, lalu **Bukan ini** dan **Simpan**. Simpan berwarna oranye setelah angkanya di atas 0. Tidak bisa tersambung: "Mungkin sedang dipakai alat lain" dengan **Pilih lain** dan **Coba lagi**. Perangkat dari Pindai luas baru bisa disimpan setelah jenisnya diketahui.
+- **State:** scan selesai tanpa hasil → kartu gelap "Belum ada sensor baru" dengan tiga langkah (D-362); Bluetooth mati → banner + aksi nyalakan; sensor tersimpan offline → status abu "Tidak terlihat".
 - **Acuan:** 04 §A.5, 02 §3.8.
 
 #### #5 Pre-ride check (`PreRide.dc.html`)
@@ -266,8 +268,9 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 - **Catatan:** tanpa animasi berat (HP low-end); begitu akurasi ≤ 20 m → kembali ke #5 dengan status GPS "Siap".
 
 #### #30 State error: sensor putus (`SensorLost.dc.html`)
-- **Isi:** status strip (ikon HR kuning) → **banner kuning** (teks hitam): ikon Bluetooth dicoret, "HR Strap terputus", "Menyambung ulang… percobaan 3 · rekaman tetap jalan" → grid: SPEED (hero) · JARAK · BERGERAK · **HEART RATE** (label & tag "terputus" kuning, nilai `--` abu) · CADENCE → RideControlBar.
+- **Isi:** status strip (ikon HR kuning) → **kartu gelap bergaris kuning** (D-362, `warnTint` dengan garis `warn`): kotak ikon kuning dengan Bluetooth dicoret, "Sensor detak jantung terputus", "Menyambung ulang… · rekaman tetap jalan" → grid: SPEED (hero) · JARAK · BERGERAK · **HEART RATE** (label & tag "terputus" kuning, nilai `--` abu) · CADENCE → RideControlBar.
 - **Aturan:** data lain tetap tampil; banner mengecil/hilang setelah 5 dtk dan muncul lagi saat sambung kembali ("HR Strap tersambung", hijau). Pola sama untuk GPS hilang/izin dicabut (banner `danger` + aksi). **Acuan:** 02 §3.13.
+- **Belum pernah tersambung (T38.3f):** 30 detik setelah mulai, sensor tersimpan yang belum tersambung sama sekali disebut dalam satu kartu dengan gaya yang sama: "Belum tersambung", "Speed/cadence · putar pedalnya", dan tombol silang. Kalau Bluetooth HP mati, baris keduanya "Bluetooth HP mati · nyalakan dulu". Hilang sendiri setelah tersambung. Setelah ditutup tidak muncul lagi di ride itu. Dihitung per jenis: dari dua sensor cadence di dua sepeda, satu yang tersambung sudah cukup. Smart trainer hanya ditunggu di ride indoor.
 
 #### #31 Tema terang (`RideLight.dc.html`)
 - **Isi:** identik dengan #6 tetapi: latar putih, teks hitam, label `#4A4A4A`, pemisah field 2 dp `#BDBDBD`, ikon status hijau tua `#1B7A3E`, REC `#B3261E`, tag zona/EST `#8A6100`, **PAUSE** latar `#C2410C` dengan teks **putih**, LAP outline hitam, indikator halaman hitam/abu.

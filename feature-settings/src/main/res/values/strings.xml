@@ -356,7 +356,7 @@
     <string name="guide_tip_close">Close tip</string>
     <string name="guide_tip_first_ride">Tap START RIDE. The ride keeps recording with the screen off; pause and save when you finish.</string>
     <string name="guide_tip_routes">Tap the map to draw a route, or import a GPX file from Strava or Komoot.</string>
-    <string name="guide_tip_sensors">Heart-rate, cadence, speed and power sensors connect over Bluetooth. Wake the sensor, then tap it in the list to pair once.</string>
+    <string name="guide_tip_sensors">Heart-rate, cadence, speed and power sensors connect over Bluetooth. Wake the sensor, tap Check in the list, see its value move with you, then save it. Only once.</string>
     <string name="guide_tip_export">Tap Upload to Strava below; link your account once in Settings → Strava. For other apps, send the FIT file.</string>
     <string name="guide_tip_backup">Connect Google Drive once and every new ride is backed up by itself. Or make a backup file yourself now and then.</string>
     <string name="guide_tip_offline_maps">Maps seen online show again without internet. For areas you have not viewed, download the province map.</string>

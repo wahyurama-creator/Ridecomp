@@ -76,10 +76,13 @@ public class FakeSensorConnector : SensorConnector {
         private set
     public var lastSensors: List<SavedSensor> = emptyList()
         private set
+    public var lastCanControl: Boolean = true
+        private set
 
-    override fun readings(sensors: List<SavedSensor>): Flow<SensorReading> = readingsFlow
+    override fun readings(sensors: List<SavedSensor>, canControl: Boolean): Flow<SensorReading> = readingsFlow
         .onStart {
             lastSensors = sensors
+            lastCanControl = canControl
             activeCollectors++
         }
         .onCompletion { activeCollectors-- }

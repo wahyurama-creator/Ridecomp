@@ -10,6 +10,7 @@ import com.ridecomp.core.engine.route.RouteClimb
 import com.ridecomp.core.engine.route.RoutePoint
 import com.ridecomp.core.engine.route.RouteTurn
 import com.ridecomp.core.engine.segments.LiveSegment
+import com.ridecomp.core.engine.sensors.SavedSensor
 import com.ridecomp.core.engine.sensors.SensorReading
 import com.ridecomp.core.engine.weather.WeatherForecast
 import com.ridecomp.core.model.Activity
@@ -172,6 +173,11 @@ public class RecordingSession(
         recorder?.onSensor(reading)
     }
 
+    /** The saved sensors the BLE layer looks for from now on (T38.3f). */
+    public fun expectSensors(sensors: List<SavedSensor>, nowMs: Long) {
+        recorder?.expectSensors(sensors, nowMs)
+    }
+
     public fun onAltitude(altitudeM: Double, timeMs: Long) {
         recorder?.onAltitude(altitudeM, timeMs)
     }
@@ -216,7 +222,7 @@ public class RecordingSession(
                 RideAction.SAVE -> save(nowMs)
                 RideAction.DISCARD -> discard()
                 RideAction.START, RideAction.PAUSE, RideAction.RESUME, RideAction.LAP, RideAction.ACK_REMINDER,
-                RideAction.SNOOZE_REMINDER, RideAction.KEEP_RIDING,
+                RideAction.SNOOZE_REMINDER, RideAction.KEEP_RIDING, RideAction.DISMISS_MISSING_SENSORS,
                 -> Unit
             }
         }

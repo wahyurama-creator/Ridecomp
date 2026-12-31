@@ -95,7 +95,7 @@ An APK signed with a different key is not an official build.
 
 1. **First launch.** After a short tour, tap **"Allow all & continue"** for the permissions. Location is required. Notifications and Bluetooth are optional. Then fill in your weight, your bike and your training goal.
 2. **Your bikes.** Add more bikes under **My bikes**, then pick one before each ride.
-3. **Pair sensors (optional).** Go to **Sensors → Scan** and tap **Pair** next to your heart rate strap, speed/cadence sensor, power meter or smart trainer.
+3. **Pair sensors (optional).** Go to **Sensors → Scan** and tap **Check** next to your heart rate strap, speed/cadence sensor, power meter or smart trainer. Move or turn the pedals to see that the value is yours, then tap **Save**.
 4. **Ride.** Tap **Start ride** on the **Ride** tab, then **Start**. Swipe between data pages, map and route. Recording keeps going with the screen off. **Pause** and **Lap** are always on screen. Tap **Finish** to save.
 5. **Afterwards.** Open **History** for the activity, map, charts and records. Export a **FIT** or **GPX** file or upload to **Strava** (connect it in Settings).
 6. **Routes.** Under **Routes**, tap **Create route** and tap the map to draw one, or import a GPX file. Open the route and tap **Ride this route** to get turn guidance. Lines follow roads once the map of the province is downloaded. If there are other good ways, you can choose: balanced, shortest, flatter, main roads or small roads.

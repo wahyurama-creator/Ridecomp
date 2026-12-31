@@ -22,6 +22,8 @@ import com.ridecomp.core.engine.safety.IncidentState
 import com.ridecomp.core.engine.segments.LiveSegment
 import com.ridecomp.core.engine.segments.LiveSegmentFollower
 import com.ridecomp.core.engine.segments.LiveSegmentState
+import com.ridecomp.core.engine.sensors.SavedSensor
+import com.ridecomp.core.engine.sensors.SensorKind
 import com.ridecomp.core.engine.sensors.SensorReading
 import com.ridecomp.core.engine.sensors.SensorSnapshot
 import com.ridecomp.core.engine.training.TargetStatus
@@ -59,6 +61,9 @@ public enum class RideAction {
 
     /** "Continue" on the "Finish ride?" prompt: hide it and keep waiting for movement. */
     KEEP_RIDING,
+
+    /** Closes the notice about saved sensors that did not connect, for the rest of the ride (T38.3f). */
+    DISMISS_MISSING_SENSORS,
 }
 
 /** Everything the ride screen and notification show, refreshed at most once per second. */
@@ -89,6 +94,10 @@ public data class LiveRide(
     val isIdlePromptVisible: Boolean = false,
     /** Heart rate, cadence, power, estimates and sensor states (Phase 2). */
     val sensors: LiveSensors = LiveSensors(),
+    /** Saved sensors that never connected, shown until they do or the rider closes the notice (T38.3f). */
+    val missingSensors: List<SensorKind> = emptyList(),
+    /** Why [missingSensors] cannot connect at all; set by the recording service. */
+    val isBluetoothOff: Boolean = false,
     /** False for an Indoor ride: GPS state is not shown (12-FEATURE-SPECS §4). */
     val isGpsEnabled: Boolean = true,
     val profileId: Long? = null,
@@ -171,6 +180,7 @@ public class RideRecorder(
     private val ghost = GhostFollower()
     private val sensors = SensorRideMetrics(profile, ageYears)
     private var sensorSnapshot = SensorSnapshot()
+    private val missingSensors = MissingSensors()
     private var estimatedPowerW: Int? = null
     private val elevation = ElevationTracker(altitudeSource)
     private val workout = context.workout?.let { WorkoutGuide(it) }
@@ -285,10 +295,18 @@ public class RideRecorder(
         }
     }
 
-    /** New barometric altitude (already converted from pressure). */
+    /** The saved sensors, from the moment the BLE layer starts looking for them (T38.3f). */
+    public fun expectSensors(sensors: List<SavedSensor>, nowMs: Long): Unit =
+        // A smart trainer stays at home on an outdoor ride.
+        missingSensors.expect(
+            sensors.filter { !it.isTrainer || !context.isGpsEnabled }.flatMap { it.kinds }.toSet(),
+            nowMs,
+        )
+
     /** The forecast asked for with [RecorderOutput.forecastRequest]; the ride goes on without it. */
     public fun onForecast(forecast: WeatherForecast, nowMs: Long): Unit = reminders.rain.onForecast(forecast, nowMs)
 
+    /** New barometric altitude (already converted from pressure). */
     public fun onAltitude(altitudeM: Double, timeMs: Long) {
         latestAltitudeM = altitudeM
         latestAltitudeTimeMs = timeMs
@@ -337,6 +355,7 @@ public class RideRecorder(
                 }
             RideAction.SNOOZE_REMINDER -> reminders.snooze(metrics.movingMs, metrics.distanceM)
             RideAction.KEEP_RIDING -> isIdlePromptDismissed = true
+            RideAction.DISMISS_MISSING_SENSORS -> missingSensors.dismiss()
             RideAction.START, RideAction.PAUSE, RideAction.RESUME, RideAction.FINISH, RideAction.SAVE,
             RideAction.DISCARD,
             -> Unit
@@ -565,6 +584,7 @@ public class RideRecorder(
                 !isIdlePromptDismissed &&
                 autoPause.isIdlePromptDue(nowMs),
             sensors = sensors.live(sensorSnapshot),
+            missingSensors = missingSensors.at(nowMs, sensorSnapshot),
             isGpsEnabled = context.isGpsEnabled,
             profileId = context.profileId,
             route = route.progress,

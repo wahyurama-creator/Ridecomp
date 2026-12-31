@@ -288,6 +288,7 @@ class RecordingService : LifecycleService() {
     private suspend fun collectSensors() {
         val sensors = deps.sensorRepository.getAutoConnect()
         if (sensors.isEmpty()) return
+        sessionLock.withLock { session?.expectSensors(sensors, deps.clock.nowMs()) }
         deps.sensorConnector.readings(sensors)
             .retryWhen { cause, _ ->
                 deps.logger.warn(TAG, cause) { "Sensors unavailable, retrying" }
@@ -340,7 +341,11 @@ class RecordingService : LifecycleService() {
     }
 
     private fun publish(output: RecorderOutput) {
-        val live = output.live.copy(incident = deps.incidentManager.state.value, target = voiceCoach.target)
+        val live = output.live.copy(
+            incident = deps.incidentManager.state.value,
+            target = voiceCoach.target,
+            isBluetoothOff = output.live.missingSensors.isNotEmpty() && !deps.bleScanner.isBluetoothEnabled(),
+        )
         deps.stateHolder.publish(live, session?.activityId)
         notification.update(live, formatter)
         widget.onRideUpdate(live)
