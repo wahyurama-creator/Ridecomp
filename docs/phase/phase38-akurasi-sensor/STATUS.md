@@ -11,7 +11,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [ ] T38.3b POWER EST: detik 0 watt dan waktu kemiringan.
 - [ ] T38.3c Ketinggian dan tanjakan.
 - [x] T38.3d Rekor dan angka ringkasan. Rekor ride lama dihitung ulang (D-359). · Status: diterima pemilik 2027-01-01 ([Report](T38.3d-rekor-ringkasan/REPORT.md))
-- [ ] T38.3e Kalori, auto-pause, beban latihan, dan detik yang terlewat (#26).
+- [x] T38.3e Kalori, auto-pause, beban latihan, dan detik yang terlewat (#26). · Status: diterima pemilik 2027-01-01 ([Report](T38.3e-kalori-auto-pause/REPORT.md))
 - [ ] T38.4 Angin di POWER EST.
 - [ ] T38.5 Jenis ban, CdA, dan saran keliling roda, dengan mockup.
 - [ ] T38.6 Kalibrasi nol power meter, dengan mockup.

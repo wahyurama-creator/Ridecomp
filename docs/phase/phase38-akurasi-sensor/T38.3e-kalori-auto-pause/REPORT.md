@@ -82,7 +82,17 @@ Dependency rule, penamaan, konstanta di config, KDoc: ya. Tidak ada `!!`, catch 
 | POWER EST ikut tersimpan di detik pertama walau ada power meter | Tanda power meter datang dari sensornya, sejak paket pertama |
 | Pemulihan mencampur POWER EST dengan power meter | Sampel dengan power tidak pernah punya POWER EST |
 
-UJI_EMULATOR
+**Emulator** (build debug, GPS dan sensor simulasi, database ditarik lalu diperiksa per detik):
+
+| Ride | Detik terekam | Waktu bergerak | Detik hilang | Detik dobel | Terekam saat jeda |
+|---|---|---|---|---|---|
+| A. 10 menit, 3 kali jeda otomatis | 488 | 488 | 0 | 0 | 0 |
+| B. App dimatikan paksa di menit ke-3, lalu dipulihkan | 386 | 383 | 5, saat app mati | 0 | 0 |
+| C. 5 menit dengan HP dibuat sibuk | 244 | 243 | 0 | 0 | 0 |
+
+- Power 3 detik turun ke 0 W saat jeda otomatis dan naik lagi setelah jalan. Tidak ada crash, temuan StrictMode, laporan kebocoran memori, atau galat database.
+- B: jarak tidak pernah mundur dan rekaman lanjut sendiri. Selisih 3 detik berasal dari detik pertama setelah pulih, saat GPS belum siap, dan pembulatan. Lihat N1 di [BUGS](BUGS.md).
+- B: sensor simulasi tidak kembali setelah app pulih. Sebabnya ada di alat simulasi, tidak di app (N2). Jadi sensor setelah pemulihan belum terbukti di emulator dalam task ini.
 
 ## 7. Keamanan
 N/A: tidak ada input luar, izin, komponen, jaringan, atau log baru. Lint Security 0 temuan.
