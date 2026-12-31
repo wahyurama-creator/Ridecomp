@@ -19,7 +19,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 1. **Layar ringkasan:** tombol ketiga, **Lanjutkan ride**, tanpa dialog. Ride langsung merekam lagi.
 2. **Detail ride:** menu titik tiga berisi **Lanjutkan ride ini**, dengan satu konfirmasi. Hanya untuk ride yang direkam di RideComp, ride terakhir, paling lama 12 jam setelah disimpan, dan saat tidak ada ride lain yang berjalan. Halaman ini belum punya titik tiga, jadi tombolnya baru dan hanya muncul saat syaratnya terpenuhi.
 
-Mockup: [ringkasan](mockup/01-ringkasan.png) · [detail ride](mockup/02-detail-ride.png) · [Strava](mockup/03-strava.png) · [ride yang dibuka lagi](mockup/04-ride-dibuka-lagi.png)
+Mockup: [canvas](https://claude.ai/artifact/GSm1MNP3FiXQEaFHB8zfra) · [ringkasan](mockup/01-ringkasan.png) · [detail ride](mockup/02-detail-ride.png) · [Strava](mockup/03-strava.png) · [ride yang dibuka lagi](mockup/04-ride-dibuka-lagi.png)
 
 Waktu di antara selesai dan lanjut dihitung berhenti. Jarak tidak ditarik lurus dari titik terakhir ke titik baru.
 
