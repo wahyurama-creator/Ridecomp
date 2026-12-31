@@ -164,12 +164,14 @@ private fun SummaryButtons(state: SummaryUiState, onEvent: (SummaryUiEvent) -> U
             isEnabled = isReady,
             iconRes = UiR.drawable.ic_play,
         )
-        BigButton(
-            text = stringResource(R.string.ride_discard),
-            onClick = onDiscard,
-            style = BigButtonStyle.TEXT_DANGER,
-            isEnabled = !state.isWorking,
-        )
+        if (!state.live.isReopened) {
+            BigButton(
+                text = stringResource(R.string.ride_discard),
+                onClick = onDiscard,
+                style = BigButtonStyle.TEXT_DANGER,
+                isEnabled = !state.isWorking,
+            )
+        }
     }
 }
 

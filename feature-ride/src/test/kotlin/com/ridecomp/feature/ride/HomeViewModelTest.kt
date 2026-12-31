@@ -210,6 +210,18 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `the unsaved ride shows its own line beside the last one`() = runTest {
+        val saved = repository.create(NewActivity("saved", "Saved", 0))
+        repository.finish(saved, "Saved", RideTotals(), endedAtMs = 1)
+        val unsaved = repository.create(NewActivity("u", "Ride", 2))
+
+        val state = homeViewModel().uiState.value
+
+        assertEquals(unsaved.toDouble(), state.recoverablePoints?.single()?.latDeg)
+        assertEquals(saved.toDouble(), state.lastRidePoints?.single()?.latDeg)
+    }
+
+    @Test
     fun `the ride currently recorded is never offered for recovery`() = runTest {
         repository.create(NewActivity("u", "Ride", 0))
         controller.live.value = LiveRide(status = RideStatus.RECORDING)

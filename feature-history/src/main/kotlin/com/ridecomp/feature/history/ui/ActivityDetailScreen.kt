@@ -65,7 +65,10 @@ import com.ridecomp.ui.component.FoldIcon
 import com.ridecomp.ui.component.IconTile
 import com.ridecomp.ui.component.ListCard
 import com.ridecomp.ui.component.ListCardRow
+import com.ridecomp.ui.component.MenuAction
+import com.ridecomp.ui.component.OverflowMenu
 import com.ridecomp.ui.component.RideCompCard
+import com.ridecomp.ui.component.RideCompDialog
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SectionHeader
 import com.ridecomp.ui.component.TipCard
@@ -110,6 +113,8 @@ fun ActivityDetailRoute(
     onCompare: (otherId: Long?) -> Unit = {},
     /** Climb data is downloaded on the Maps screen (T27.3c). */
     onOpenMaps: () -> Unit = {},
+    /** The ride records again (T37.3): to the ride page. */
+    onContinued: () -> Unit = {},
     viewModel: ActivityDetailViewModel = koinViewModel { parametersOf(activityId) },
 ) {
     val context = LocalContext.current
@@ -122,6 +127,7 @@ fun ActivityDetailRoute(
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             ActivityDetailEffect.Deleted -> onDeleted()
+            ActivityDetailEffect.Continued -> onContinued()
         }
     }
     val scope = rememberCoroutineScope()
@@ -204,6 +210,7 @@ fun ActivityDetailScreen(
         banner = state.message?.let { message ->
             { MessageBanner(message, onShown = { onEvent(ActivityDetailUiEvent.MessageShown) }) }
         },
+        action = continueMenu(state, onEvent),
     ) {
         when {
             state.isMissing -> ErrorState(message = stringResource(R.string.detail_not_found))
@@ -263,6 +270,38 @@ fun ActivityDetailScreen(
                 }
             }
         }
+    }
+}
+
+/** The three dots, only while the ride can go on (T37.3). */
+private fun continueMenu(
+    state: ActivityDetailUiState,
+    onEvent: (ActivityDetailUiEvent) -> Unit,
+): (@Composable () -> Unit)? = if (state.canContinue && !state.isWorking) {
+    { ContinueMenu { onEvent(ActivityDetailUiEvent.ContinueRide) } }
+} else {
+    null
+}
+
+/** "Lanjutkan ride ini", asked once: the ride records at once. */
+@Composable
+private fun ContinueMenu(onContinue: () -> Unit) {
+    var isAsking by rememberSaveable { mutableStateOf(false) }
+    val label = stringResource(R.string.detail_continue)
+    OverflowMenu(persistentListOf(MenuAction(label, UiR.drawable.ic_play) { isAsking = true }))
+    if (isAsking) {
+        RideCompDialog(
+            title = stringResource(R.string.detail_continue_title),
+            subtitle = stringResource(R.string.detail_continue_text),
+            confirmLabel = stringResource(R.string.detail_continue_confirm),
+            dismissLabel = stringResource(R.string.detail_cancel),
+            onConfirm = {
+                isAsking = false
+                onContinue()
+            },
+            onDismiss = { isAsking = false },
+            iconRes = UiR.drawable.ic_play,
+        )
     }
 }
 
@@ -656,6 +695,8 @@ private fun MessageBanner(message: FileMessage, onShown: () -> Unit) {
         FileMessage.SAVED -> stringResource(R.string.detail_saved_copy) to AlertSeverity.OK
         FileMessage.ROUTE_SAVED -> stringResource(R.string.detail_route_saved) to AlertSeverity.OK
         FileMessage.ROUTE_FAILED -> stringResource(R.string.detail_route_save_failed) to AlertSeverity.DANGER
+        FileMessage.CONTINUE_NOT_ALLOWED -> stringResource(R.string.detail_continue_not_allowed) to AlertSeverity.DANGER
+        FileMessage.CONTINUE_FAILED -> stringResource(R.string.detail_continue_failed) to AlertSeverity.DANGER
     }
     AlertBanner(
         message = text,

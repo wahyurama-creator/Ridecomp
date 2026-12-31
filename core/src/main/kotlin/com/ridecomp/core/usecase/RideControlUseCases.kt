@@ -1,9 +1,11 @@
 package com.ridecomp.core.usecase
 
 import com.ridecomp.core.config.GpsConfig
+import com.ridecomp.core.config.RecordingConfig
 import com.ridecomp.core.engine.recording.BatteryStatus
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.RideAction
+import com.ridecomp.core.engine.recording.RideStateMachine
 import com.ridecomp.core.engine.safety.IncidentAction
 import com.ridecomp.core.engine.weather.WeatherArea
 import com.ridecomp.core.model.RideStatus
@@ -14,9 +16,11 @@ import com.ridecomp.core.source.RideController
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Starts a new ride (foreground service). */
 public class StartRideUseCase(private val controller: RideController) {
@@ -62,16 +66,23 @@ public class HandleRecoveredRideUseCase(
                 controller.perform(RideAction.FINISH)
                 controller.perform(RideAction.SAVE)
             }
-            RecoveryChoice.DISCARD -> repository.delete(activityId)
+            // Never a saved ride opened again: its old part would go too (T37.3).
+            RecoveryChoice.DISCARD -> if (repository.get(activityId)?.isReopened != true) repository.delete(activityId)
         }
     }
 }
 
-/** Continues the ride on the summary page (T37.2). The resume event starts its timer again in the FIT file. */
+/**
+ * Continues a finished ride (T37.2). The resume event starts its timer again in the FIT file. False when the ride
+ * does not record again in time.
+ */
 public class ContinueFinishedRideUseCase(private val controller: RideController) {
-    public operator fun invoke(activityId: Long) {
+    public suspend operator fun invoke(activityId: Long): Boolean {
         controller.resumeRecovered(activityId)
         controller.perform(RideAction.RESUME)
+        return withTimeoutOrNull(RecordingConfig.CONTINUE_TIMEOUT_MS) {
+            controller.liveRide.first { RideStateMachine.isActive(it.status) }
+        } != null
     }
 }
 

@@ -2,6 +2,7 @@ package com.ridecomp.feature.history
 
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.repository.NewActivity
+import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBestEffortRepository
@@ -15,6 +16,7 @@ import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeOfflineMapRepository
 import com.ridecomp.core.testing.FakePressureSource
 import com.ridecomp.core.testing.FakeProfileRepository
+import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeRouteRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeStravaAccountStore
@@ -23,9 +25,12 @@ import com.ridecomp.core.testing.FakeStravaUploadRepository
 import com.ridecomp.core.testing.FakeTerrainSource
 import com.ridecomp.core.testing.FakeTrainingGoalRepository
 import com.ridecomp.core.testing.FakeTrainingRepository
+import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.AnalysisSectionKind
 import com.ridecomp.core.usecase.AnalysisStatKind
+import com.ridecomp.core.usecase.ContinueFinishedRideUseCase
+import com.ridecomp.core.usecase.ContinueSavedRideUseCase
 import com.ridecomp.core.usecase.DeleteActivityUseCase
 import com.ridecomp.core.usecase.DismissTipUseCase
 import com.ridecomp.core.usecase.EstimateFtpUseCase
@@ -42,6 +47,7 @@ import com.ridecomp.core.usecase.LoadRideChartUseCase
 import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
 import com.ridecomp.core.usecase.LoadWorkoutResultUseCase
 import com.ridecomp.core.usecase.ObserveActivityUseCase
+import com.ridecomp.core.usecase.ObserveCanContinueRideUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveProfileUseCase
@@ -101,6 +107,20 @@ abstract class ActivityDetailTestBase {
 
     protected val stravaStore = FakeStravaAccountStore()
     protected val stravaUploads = FakeStravaUploadRepository()
+    private val strava = ActivityStravaUseCases(
+        ObserveStravaStatusUseCase(stravaStore, FakeStravaApi.SETUP),
+        ObserveStravaUploadUseCase(stravaUploads),
+        QueueStravaUploadUseCase(stravaUploads, StravaUploadRequests(), FakeClock()),
+    )
+    protected val controller = FakeRideController()
+    protected val clock = FakeClock(nowMs = 0)
+    private val canContinue = ObserveCanContinueRideUseCase(repository, stravaUploads, controller, clock)
+    private val continueSaved = ContinueSavedRideUseCase(
+        canContinue,
+        FakeActivityAnalysisRepository(repository),
+        ContinueFinishedRideUseCase(controller),
+        RecordingLogger(),
+    )
 
     protected suspend fun savedRide(startedAt: Long): Long {
         val id = repository.create(NewActivity("u$startedAt", "Ride $startedAt", startedAt))
@@ -162,11 +182,8 @@ abstract class ActivityDetailTestBase {
             getComparable = getComparable,
             observeClimbData = observeClimbData(elevation, dispatcher),
             recalculateClimb = recalculateClimb(repository, terrain, dispatcher),
-        )
-        val strava = ActivityStravaUseCases(
-            ObserveStravaStatusUseCase(stravaStore, FakeStravaApi.SETUP),
-            ObserveStravaUploadUseCase(stravaUploads),
-            QueueStravaUploadUseCase(stravaUploads, StravaUploadRequests(), FakeClock()),
+            observeCanContinue = canContinue,
+            continueSaved = continueSaved,
         )
         return ActivityDetailViewModel(id, useCases, strava, TestDispatcherProvider(dispatcher))
     }

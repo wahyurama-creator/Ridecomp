@@ -145,6 +145,7 @@ Setiap transisi dicatat sebagai event (untuk FIT timer start/stop).
 - Agregat ride di-checkpoint tiap flush.
 - Saat app dibuka: cek `activities` berstatus `recording|paused` → tawarkan lanjutkan/simpan/buang. Bila service dibangkitkan ulang sistem (`START_STICKY`), lanjutkan dari checkpoint dan catat event `gap`.
 - **Lanjutkan ride** di ringkasan (T37.2) memakai jalur yang sama: service menulis sisa data, memulihkan ride dari database sebagai `PAUSED`, mengganti sesi lama, lalu menjalankan `RESUME`. Event `RESUME` membuat timer di file FIT berjalan lagi setelah `STOP`. Kalau menulis atau membaca gagal, ride tetap di ringkasan.
+- **Lanjutkan ride ini** di detail ride (T37.3, D-343): ride tersimpan diubah kembali jadi `paused` (`ActivityAnalysisRepository.reopen`), lalu dilanjutkan lewat jalur yang sama. Tanjakan kembali ke angka GPS, `analysis_version` ke 0, dan file FIT lama dihapus, supaya semua dihitung ulang setelah disimpan lagi. `ended_at` tetap ada: ride belum selesai yang punya `ended_at` adalah ride lama yang dibuka lagi (`Activity.isReopened`). Ride seperti ini tidak bisa dibuang. Hasil analisis atau ekspor yang masih berjalan tidak ditulis ke ride yang belum selesai.
 - File FIT dibuat saat ride disimpan, bisa dibuat ulang dari DB kapan saja.
 
 ## 5. GPS: pengaturan & filter

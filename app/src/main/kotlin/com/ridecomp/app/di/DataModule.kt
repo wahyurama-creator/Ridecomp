@@ -116,7 +116,7 @@ val dataModule = module {
     single<IncidentRepository> { IncidentRepositoryImpl(get()) }
     single<RouteRepository> { RouteRepositoryImpl(get()) }
     single<BestEffortRepository> { BestEffortRepositoryImpl(get()) }
-    single<ActivityAnalysisRepository> { ActivityAnalysisRepositoryImpl(get()) }
+    single<ActivityAnalysisRepository> { ActivityAnalysisRepositoryImpl(get(), get()) }
     single<SegmentRepository> { SegmentRepositoryImpl(get()) }
     single<TrainingRepository> { TrainingRepositoryImpl(get()) }
     single<TrainingGoalRepository> { TrainingGoalRepositoryImpl(get()) }

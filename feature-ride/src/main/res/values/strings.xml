@@ -3,7 +3,7 @@
     <string name="ride_start_button">START RIDE</string>
     <string name="ride_home_in_progress">Ride in progress</string>
     <string name="ride_home_open_ride">OPEN RIDE</string>
-    <string name="ride_recovery_message">An unsaved ride was found.</string>
+    <string name="ride_recovery_message">Not saved yet</string>
     <string name="ride_recovery_resume">Resume</string>
     <string name="ride_recovery_save">Save</string>
     <string name="ride_recovery_discard">Discard</string>
@@ -229,6 +229,7 @@
     <string name="ride_sensor_lost_title">%1$s lost</string>
     <string name="ride_paused_label">PAUSED</string>
     <string name="ride_moving_total">moving time · total %1$s</string>
+    <string name="ride_reopened_note">This ride was saved before. To delete it, save it first, then open History.</string>
     <string name="ride_discard_note">Discarding needs 2-step confirmation · Stop is only here</string>
     <string name="ride_page_indicator">Page %1$d of %2$d</string>
     <string name="ride_lap_title">LAP %1$d</string>

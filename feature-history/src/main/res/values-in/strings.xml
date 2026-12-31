@@ -15,6 +15,12 @@
     <string name="detail_laps">Lap</string>
     <string name="detail_lap_row">Lap %1$d</string>
     <string name="detail_strava_help">Upload manual di strava.com</string>
+    <string name="detail_continue">Lanjutkan ride ini</string>
+    <string name="detail_continue_title">Lanjutkan ride ini?</string>
+    <string name="detail_continue_text">Ride langsung merekam lagi. Waktu sejak selesai dihitung berhenti, jaraknya tidak bertambah.</string>
+    <string name="detail_continue_confirm">Lanjutkan</string>
+    <string name="detail_continue_not_allowed">Ride ini tidak bisa dilanjutkan lagi.</string>
+    <string name="detail_continue_failed">Ride belum bisa dilanjutkan. Coba lagi dari Beranda.</string>
     <string name="detail_delete">Hapus aktivitas</string>
     <string name="detail_delete_title">Hapus ride ini?</string>
     <string name="detail_delete_message">Ride dan file ekspornya akan dihapus permanen.</string>

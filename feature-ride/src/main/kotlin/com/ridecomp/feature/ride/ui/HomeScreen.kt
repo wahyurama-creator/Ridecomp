@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -55,8 +56,11 @@ import com.ridecomp.core.engine.training.DailyPlan
 import com.ridecomp.core.engine.training.PlanReason
 import com.ridecomp.core.engine.training.TrainingDayType
 import com.ridecomp.core.model.Activity
+import com.ridecomp.core.model.ActivityStatus
+import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.TrainingGoal
 import com.ridecomp.core.model.TrainingGoalType
+import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.usecase.BackupReminder
 import com.ridecomp.core.usecase.GpsAvailability
 import com.ridecomp.core.usecase.MapRegionOffer
@@ -73,7 +77,6 @@ import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.component.BigButton
 import com.ridecomp.ui.component.BigButtonSize
 import com.ridecomp.ui.component.BigButtonStyle
-import com.ridecomp.ui.component.CardTone
 import com.ridecomp.ui.component.ConfirmDialog
 import com.ridecomp.ui.component.FittingLabels
 import com.ridecomp.ui.component.IconTile
@@ -81,6 +84,7 @@ import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.StatusTone
 import com.ridecomp.ui.component.TrackSketch
 import com.ridecomp.ui.component.relativeDay
+import com.ridecomp.ui.map.MapPoint
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
@@ -93,7 +97,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.androidx.compose.koinViewModel
 
@@ -173,9 +177,7 @@ fun HomeScreen(
     ) {
         HomeHeader(state.battery)
         when (state.notice) {
-            HomeNotice.RECOVERY -> state.recoverable?.let {
-                RecoveryCard(it, format, onEvent, onDiscard = { isDiscardDialogShown = true })
-            }
+            HomeNotice.RECOVERY -> RecoveryCard(state, format, onEvent, onDiscard = { isDiscardDialogShown = true })
             HomeNotice.BACKUP -> state.backupReminder?.let { BackupNotice(it, onEvent) }
             HomeNotice.UPDATE -> state.update?.let {
                 UpdateCard(it, state.installedVersion, onEvent, onOpenDetails = onOpenUpdate)
@@ -231,39 +233,48 @@ private fun HomeHeader(battery: BatteryStatus?) {
     }
 }
 
-/** Unsaved ride after a crash/kill (T1.6): resume, save or discard (2-step). */
+/** Unsaved ride after a crash/kill (T1.6): resume, save or discard (2-step); see [Activity.isReopened]. */
 @Composable
-private fun RecoveryCard(ride: Activity, format: UnitFormatter, onEvent: (HomeUiEvent) -> Unit, onDiscard: () -> Unit) {
-    RideCompCard(tone = CardTone.WARNING) {
-        Text(
-            text = stringResource(R.string.ride_recovery_message),
-            style = RideCompTheme.typography.cardTitle,
-            color = RideCompTheme.colors.warnText,
-        )
-        Text(
-            text = rideSummary(ride, format),
-            style = RideCompTheme.typography.body,
-            color = RideCompTheme.colors.textTertiary,
-        )
-        // Resume is what most riders want: full width; three buttons in a row cut the labels (novice test).
+private fun RecoveryCard(
+    state: HomeUiState,
+    format: UnitFormatter,
+    onEvent: (HomeUiEvent) -> Unit,
+    onDiscard: () -> Unit,
+) {
+    val ride = state.recoverable ?: return
+    val colors = RideCompTheme.colors
+    val startedAt = START_FORMAT.withLocale(LocalConfiguration.current.locales[0])
+        .format(Instant.ofEpochMilli(ride.startedAtMs).atZone(ZoneId.systemDefault()))
+    RideCompCard {
+        RideCardTitle(ride.name, state.recoverablePoints, below = startedAt) {
+            Text(
+                text = stringResource(R.string.ride_recovery_message),
+                style = RideCompTheme.typography.caption.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.warnText,
+            )
+        }
+        RideCardStats(ride, format)
         BigButton(
             text = stringResource(R.string.ride_recovery_resume),
             onClick = { onEvent(HomeUiEvent.Recover(RecoveryChoice.RESUME)) },
-            style = BigButtonStyle.WARN,
+            size = BigButtonSize.SECONDARY,
+            iconRes = UiR.drawable.ic_play,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
             BigButton(
                 text = stringResource(R.string.ride_recovery_save),
                 onClick = { onEvent(HomeUiEvent.Recover(RecoveryChoice.SAVE)) },
-                style = BigButtonStyle.WARN_OUTLINE,
+                style = BigButtonStyle.RAISED,
                 modifier = Modifier.weight(1f),
             )
-            BigButton(
-                text = stringResource(R.string.ride_recovery_discard),
-                onClick = onDiscard,
-                style = BigButtonStyle.TEXT_DANGER,
-                modifier = Modifier.weight(1f),
-            )
+            if (!ride.isReopened) {
+                BigButton(
+                    text = stringResource(R.string.ride_recovery_discard),
+                    onClick = onDiscard,
+                    style = BigButtonStyle.TEXT_DANGER,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -411,38 +422,16 @@ private fun SensorKind.tileLabel(): Int = when (this) {
 @Composable
 private fun LastRideCard(ride: Activity, state: HomeUiState, format: UnitFormatter, onClick: () -> Unit) {
     val colors = RideCompTheme.colors
-    val points = state.lastRidePoints
     RideCompCard(onClick = onClick) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
         ) {
-            // An empty box while the line loads; nothing for a ride without GPS.
-            if (points == null || points.isNotEmpty()) {
-                TrackSketch(
-                    points = points ?: persistentListOf(),
-                    description = "",
-                    modifier = Modifier.size(RideCompDimens.rideSketchSize),
-                    lineColor = colors.accent,
-                    contentPadding = RideCompDimens.spacingSm,
-                    backgroundColor = colors.surfaceRaised,
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
-            ) {
+            RideCardTitle(ride.name, state.lastRidePoints, modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.home_last_ride_title, relativeDay(ride.startedAtMs, state.nowMs)),
                     style = RideCompTheme.typography.caption,
                     color = colors.textSecondary,
-                )
-                Text(
-                    text = ride.name,
-                    style = RideCompTheme.typography.cardTitle,
-                    color = colors.textPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Icon(
@@ -452,41 +441,79 @@ private fun LastRideCard(ride: Activity, state: HomeUiState, format: UnitFormatt
                 modifier = Modifier.size(RideCompDimens.iconSize),
             )
         }
-        Row {
-            LastRideStat(format.distance(ride.totals.distanceM), format.distanceUnit, Modifier.weight(1f))
-            LastRideStat(
-                format.duration(ride.totals.movingS * Units.MS_PER_SECOND),
-                stringResource(R.string.home_last_ride_moving),
-                Modifier.weight(1f),
+        RideCardStats(ride, format)
+    }
+}
+
+/** The line of a ride beside its name, with [above] and [below] around the name. */
+@Composable
+private fun RideCardTitle(
+    name: String,
+    points: ImmutableList<MapPoint>?,
+    modifier: Modifier = Modifier,
+    below: String? = null,
+    above: @Composable () -> Unit,
+) {
+    val colors = RideCompTheme.colors
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+    ) {
+        // An empty box while the line loads; nothing for a ride without GPS.
+        if (points == null || points.isNotEmpty()) {
+            TrackSketch(
+                points = points ?: persistentListOf(),
+                description = "",
+                modifier = Modifier.size(RideCompDimens.rideSketchSize),
+                lineColor = colors.accent,
+                contentPadding = RideCompDimens.spacingSm,
+                backgroundColor = colors.surfaceRaised,
             )
-            LastRideStat(
-                format.speed(ride.totals.avgSpeedMps),
-                stringResource(R.string.home_last_ride_avg, format.speedUnit),
-                Modifier.weight(1f),
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
+        ) {
+            above()
+            Text(
+                text = name,
+                style = RideCompTheme.typography.cardTitle,
+                color = colors.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
+            below?.let { Text(it, style = RideCompTheme.typography.caption, color = colors.textSecondary) }
         }
     }
 }
 
 @Composable
-private fun LastRideStat(value: String, caption: String, modifier: Modifier) {
+private fun RideCardStats(ride: Activity, format: UnitFormatter) {
+    Row {
+        RideCardStat(format.distance(ride.totals.distanceM), format.distanceUnit, Modifier.weight(1f))
+        RideCardStat(
+            format.duration(ride.totals.movingS * Units.MS_PER_SECOND),
+            stringResource(R.string.home_last_ride_moving),
+            Modifier.weight(1f),
+        )
+        RideCardStat(
+            format.speed(ride.totals.avgSpeedMps),
+            stringResource(R.string.home_last_ride_avg, format.speedUnit),
+            Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun RideCardStat(value: String, caption: String, modifier: Modifier) {
     Column(modifier = modifier) {
         Text(text = value, style = RideCompTheme.typography.statValue, color = RideCompTheme.colors.textPrimary)
         Text(text = caption, style = RideCompTheme.typography.caption, color = RideCompTheme.colors.textSecondary)
     }
 }
 
-/** "12 Nov 06:12 · 12,40 km · 0:31:05" for the recovery card. */
-private fun rideSummary(ride: Activity, format: UnitFormatter): String = listOf(
-    START_FORMAT.withLocale(
-        Locale.getDefault(),
-    ).format(Instant.ofEpochMilli(ride.startedAtMs).atZone(ZoneId.systemDefault())),
-    "${format.distance(ride.totals.distanceM)} ${format.distanceUnit}",
-    format.duration(ride.totals.movingS * Units.MS_PER_SECOND),
-).joinToString(SEPARATOR)
-
-private val START_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM HH:mm")
-private const val SEPARATOR = " · "
+private val START_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM, HH:mm")
 
 /** Shown when opening the app, never by a background job (12-FEATURE-SPECS §12.4, BAT-05). */
 @Composable
@@ -627,5 +654,19 @@ private fun HomeScreenPreview() {
             ),
             onEvent = {},
         )
+    }
+}
+
+@ThemePreviews
+@Composable
+private fun RecoveryCardPreview() {
+    val totals = RideTotals(movingS = 3_186, distanceM = 24_410.0, avgSpeedMps = 7.67)
+    val ride = Activity(1, "u", "Gowes Pagi", ActivityStatus.PAUSED, 0, null, totals, 0)
+    RideCompPreview {
+        Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap)) {
+            listOf(ride, ride.copy(endedAtMs = 1)).forEach {
+                RecoveryCard(HomeUiState(recoverable = it), UnitFormatter(UnitSystem.METRIC), {}, {})
+            }
+        }
     }
 }

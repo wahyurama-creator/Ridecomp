@@ -1,5 +1,6 @@
 package com.ridecomp.core.engine.recording
 
+import com.ridecomp.core.engine.export.FitActivityWriter
 import com.ridecomp.core.engine.export.FitDecoder
 import com.ridecomp.core.engine.export.FitProfile
 import com.ridecomp.core.engine.metrics.AltitudeSource
@@ -10,6 +11,7 @@ import com.ridecomp.core.model.LocationFix
 import com.ridecomp.core.model.RideEventType
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RideStatus
+import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeClock
@@ -284,6 +286,55 @@ class RecordingSessionTest {
 
         assertFalse(session.storeFinished(now))
         assertEquals(RideStatus.RECORDING, session.status)
+    }
+
+    @Test
+    fun `a saved ride opened again can be saved but not discarded`() = runTest {
+        session.start(setup, now)
+        val id = requireNotNull(session.activityId)
+        ride(20)
+        finish()
+        session.perform(RideAction.SAVE, now)
+        val before = requireNotNull(repository.get(id)).totals
+        second += 600
+        FakeActivityAnalysisRepository(repository).reopen(id)
+        session.resume(requireNotNull(repository.get(id)), setup, RideStatus.PAUSED, now)
+
+        val refused = session.perform(RideAction.DISCARD, now)
+
+        assertIs<Outcome.Failure<SessionError.Rejected>>(refused)
+        assertEquals(id, session.activityId)
+        val live = assertNotNull(session.perform(RideAction.FINISH, now).getOrNull()).live
+        assertTrue(live.isReopened)
+        session.perform(RideAction.SAVE, now)
+        val saved = requireNotNull(repository.get(id))
+        assertEquals(ActivityStatus.FINISHED, saved.status)
+        assertEquals(now, saved.endedAtMs)
+        // Nothing was ridden: only the time from start to end has grown.
+        assertEquals(before, saved.totals.copy(elapsedS = before.elapsedS))
+    }
+
+    @Test
+    fun `the fit file of a ride opened again ends with its new part`() = runTest {
+        session.start(setup, now)
+        val id = requireNotNull(session.activityId)
+        ride(20)
+        finish()
+        session.perform(RideAction.SAVE, now)
+        second += 600
+        FakeActivityAnalysisRepository(repository).reopen(id)
+        session.resume(requireNotNull(repository.get(id)), setup, RideStatus.PAUSED, now)
+        session.perform(RideAction.RESUME, now)
+        ride(20)
+        session.emergencyCheckpoint(now)
+
+        val store = FakeExportFileStore()
+        val export = ExportFitUseCase(repository, store, FakeClock(), ZoneOffset.UTC, FakeActivityProfileRepository())
+        val file = export(id, isEmergency = true)
+        val last = FitDecoder.decode(requireNotNull(store.files[file.getOrNull()?.fileName]))
+            .last { it.global == FitProfile.Message.EVENT }
+
+        assertEquals(FitActivityWriter.fitTime(now), last.fields[FitProfile.Common.TIMESTAMP])
     }
 
     @Test

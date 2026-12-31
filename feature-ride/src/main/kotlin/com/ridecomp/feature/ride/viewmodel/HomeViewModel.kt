@@ -55,6 +55,8 @@ enum class HomeNotice { RECOVERY, BACKUP, UPDATE, MAP }
 data class HomeUiState(
     /** A ride interrupted by a crash/kill, offered for resume/save/discard (T1.6). */
     val recoverable: Activity? = null,
+    /** Its line, as [lastRidePoints]. */
+    val recoverablePoints: ImmutableList<MapPoint>? = null,
     val lastRide: Activity? = null,
     /** The last ride's line; null while it loads, empty without GPS. */
     val lastRidePoints: ImmutableList<MapPoint>? = null,
@@ -200,14 +202,8 @@ class HomeViewModel(private val useCases: HomeUseCases, private val clock: Clock
         viewModelScope.launch {
             useCases.device.observeSensors().collect { updateState { copy(sensors = it.toImmutableList()) } }
         }
-        viewModelScope.launch {
-            uiState.map { it.lastRide?.id }.distinctUntilChanged().collectLatest { id ->
-                updateState { copy(lastRidePoints = null) }
-                if (id == null) return@collectLatest
-                val points = useCases.lastRide.loadPreview(id).map { MapPoint(it.latDeg, it.lonDeg) }.toImmutableList()
-                updateState { copy(lastRidePoints = points) }
-            }
-        }
+        loadLine({ lastRide }) { copy(lastRidePoints = it) }
+        loadLine({ recoverable }) { copy(recoverablePoints = it) }
         viewModelScope.launch {
             val history = useCases.lastRide.observeHistory(page = 0, pageSize = 1)
             combine(useCases.observeLive(), history, useCases.observeSettings()) { live, last, settings ->
@@ -219,6 +215,21 @@ class HomeViewModel(private val useCases: HomeUseCases, private val clock: Clock
                 updateState {
                     copy(recoverable = recoverable, lastRide = last, isRideInProgress = inProgress, unitSystem = units)
                 }
+            }
+        }
+    }
+
+    /** Keeps the line of [ride] in the state: null while it loads. */
+    private fun loadLine(
+        ride: HomeUiState.() -> Activity?,
+        show: HomeUiState.(ImmutableList<MapPoint>?) -> HomeUiState,
+    ) {
+        viewModelScope.launch {
+            uiState.map { it.ride()?.id }.distinctUntilChanged().collectLatest { id ->
+                updateState { show(null) }
+                if (id == null) return@collectLatest
+                val points = useCases.lastRide.loadPreview(id).map { MapPoint(it.latDeg, it.lonDeg) }.toImmutableList()
+                updateState { show(points) }
             }
         }
     }

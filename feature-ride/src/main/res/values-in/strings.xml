@@ -3,7 +3,7 @@
     <string name="ride_start_button">MULAI RIDE</string>
     <string name="ride_home_in_progress">Ride sedang berjalan</string>
     <string name="ride_home_open_ride">BUKA RIDE</string>
-    <string name="ride_recovery_message">Ride belum tersimpan ditemukan.</string>
+    <string name="ride_recovery_message">Belum disimpan</string>
     <string name="ride_recovery_resume">Lanjutkan</string>
     <string name="ride_recovery_save">Simpan</string>
     <string name="ride_recovery_discard">Buang</string>
@@ -223,6 +223,7 @@
     <string name="ride_sensor_lost_title">%1$s terputus</string>
     <string name="ride_paused_label">DIJEDA</string>
     <string name="ride_moving_total">waktu bergerak · total %1$s</string>
+    <string name="ride_reopened_note">Ride ini sudah pernah disimpan. Kalau mau dihapus, simpan dulu, lalu buka Riwayat.</string>
     <string name="ride_discard_note">Buang butuh konfirmasi 2 langkah · tombol Stop hanya ada di sini</string>
     <string name="ride_page_indicator">Halaman %1$d dari %2$d</string>
     <string name="ride_lap_title">LAP %1$d</string>

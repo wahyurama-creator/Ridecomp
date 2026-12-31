@@ -19,7 +19,7 @@ val historyFeatureModule = module {
     factory {
         ActivityDetailUseCases(
             get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
-            get(), get(), get(),
+            get(), get(), get(), get(), get(),
         )
     }
     viewModel { HistoryViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
