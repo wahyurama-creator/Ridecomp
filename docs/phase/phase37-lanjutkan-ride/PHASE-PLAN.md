@@ -75,6 +75,9 @@ Menggabungkan dua ride yang sudah disimpan, memotong ride, melanjutkan ride yang
 
 ## Keputusan yang ditunggu
 1. Susunan tombol di ringkasan: A sejajar atau B bertumpuk ([mockup](mockup/01-ringkasan.png)).
+2. Kartu Strava setelah disimpan lagi: A perbandingan atau B dua langkah ([mockup](mockup/03-strava.png)). Pilihan A perlu menyimpan jarak dan waktu lama saat ride dibuka lagi.
+
+Kartu kuning di Beranda untuk ride yang belum disimpan diganti dengan gaya kartu "Ride terakhir", juga untuk ride biasa (masukan pemilik 2026-12-31, [mockup](mockup/04-ride-dibuka-lagi.png)).
 
 Sudah diputuskan: Strava pilihan A (D-342), batas 12 jam dan hanya ride rekaman RideComp (D-343).
 
