@@ -5,7 +5,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 **Judul di roadmap:** Fase 37 — Lanjutkan ride
 
 **Hasil/tujuan:** Ride yang tidak sengaja diakhiri bisa dilanjutkan tanpa kehilangan data.
-**Status saat dokumen ini dibuat:** ⬜ Belum mulai. Urutan fase disetujui pemilik 2026-12-28 (D-314). Dua keputusan awal diambil pemilik 2026-12-31 (D-342, D-343). Mockup T37.1 menunggu persetujuan pemilik.
+**Status saat dokumen ini dibuat:** ⬜ Belum mulai. Urutan fase disetujui pemilik 2026-12-28 (D-314). Dua keputusan awal diambil pemilik 2026-12-31 (D-342, D-343). Mockup T37.1 disetujui pemilik 2026-12-31 (D-344, D-345).
 
 **Terkait:** pemulihan setelah app mati ([03-ARCHITECTURE](../../core/03-ARCHITECTURE.md) §4.5), [upload Strava](../phase05-strava/PHASE-PLAN.md).
 
@@ -48,7 +48,7 @@ Dengan A, app memberi tahu sebelum melanjutkan dan menampilkan langkahnya setela
 Upload otomatis harus ditahan untuk ride ini sampai pengguna menekan Upload lagi. Kalau dikirim selagi aktivitas lama masih ada, Strava menjawab duplikat, dan app sekarang mencatat duplikat sebagai "sudah di Strava" (`StravaUploadState.DUPLICATE`), padahal isinya versi lama. App tidak bisa memeriksa sendiri apakah yang lama sudah dihapus, karena izinnya hanya `activity:write`.
 
 ## Daftar task
-- [ ] T37.1 Mockup: ringkasan dengan tiga tombol, menu detail ride, konfirmasi, dan pemberitahuan Strava. Butuh persetujuan pemilik.
+- [x] T37.1 Mockup: ringkasan dengan tiga tombol, menu detail ride, konfirmasi, dan pemberitahuan Strava. Butuh persetujuan pemilik.
 - [ ] T37.2 Lanjutkan dari ringkasan.
 - [ ] T37.3 Lanjutkan ride yang sudah disimpan: syarat 12 jam, larangan Buang, dan hitung ulang data turunan (rekor, segmen, beban latihan, jarak komponen sepeda, file FIT).
 - [ ] T37.4 Aturan Strava sesuai pilihan pemilik.
@@ -73,13 +73,14 @@ Upload otomatis harus ditahan untuk ride ini sampai pengguna menekan Upload lagi
 ## Di luar lingkup
 Menggabungkan dua ride yang sudah disimpan, memotong ride, melanjutkan ride yang lebih lama dari 12 jam.
 
-## Keputusan yang ditunggu
-1. Susunan tombol di ringkasan: A sejajar atau B bertumpuk ([mockup](mockup/01-ringkasan.png)).
-2. Kartu Strava setelah disimpan lagi: A perbandingan atau B dua langkah ([mockup](mockup/03-strava.png)). Pilihan A perlu menyimpan jarak dan waktu lama saat ride dibuka lagi.
+## Keputusan pemilik
+1. Tombol di ringkasan: B bertumpuk (D-344, [mockup](mockup/01-ringkasan.png)).
+2. Kartu Strava setelah disimpan lagi: A perbandingan (D-345, [mockup](mockup/03-strava.png)). Jarak dan waktu lama disimpan saat ride dibuka lagi.
+3. Strava pilihan A (D-342), batas 12 jam dan hanya ride rekaman RideComp (D-343).
 
 Kartu kuning di Beranda untuk ride yang belum disimpan diganti dengan gaya kartu "Ride terakhir", juga untuk ride biasa (masukan pemilik 2026-12-31, [mockup](mockup/04-ride-dibuka-lagi.png)).
 
-Sudah diputuskan: Strava pilihan A (D-342), batas 12 jam dan hanya ride rekaman RideComp (D-343).
+"View on Strava" membuka halaman aktivitas itu di strava.com, memakai tautan yang sudah ada di app (`StravaConfig.ACTIVITY_URL_PREFIX`). Browser atau app Strava yang terbuka ditentukan oleh HP.
 
 ## DoD
 - Semua kasus di atas punya unit test atau bukti uji, dicatat per nomor di laporan task.
