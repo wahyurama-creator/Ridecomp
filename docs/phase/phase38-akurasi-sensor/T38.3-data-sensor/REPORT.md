@@ -1,6 +1,6 @@
 ---
 Phase: phase38-akurasi-sensor
-Status: in-progress
+Status: done
 Depends on: [T38.2](../T38.2-audit-sensor/REPORT.md)
 Related: D-356, D-357, D-360
 ---
@@ -9,7 +9,7 @@ Related: D-356, D-357, D-360
 
 **Tanggal:** 2026-12-31
 **Branch:** `feature/T38.3-data-sensor`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2026-12-31
 
 ## 1. Ringkasan
 Tujuh temuan audit T38.2 diperbaiki: #1, #2, #3, #4, #6, #9, dan #11. Sinyal yang putus tidak lagi menurunkan rata-rata, dua sensor sejenis tidak saling merusak, dan nilai mustahil tidak sampai ke layar atau rekaman. Tidak ada layar baru, perubahan database, atau dependency baru. Ride lama tidak berubah.

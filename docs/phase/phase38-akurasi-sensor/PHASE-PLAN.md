@@ -53,12 +53,12 @@ Pemilik tidak punya power meter, jadi ukurannya memakai data publik GoldenCheeta
 ## Daftar task
 - [x] T38.1 Alat ukur dan angka awal.
 - [x] T38.2 Audit semua sensor dan rumus. Hasilnya tabel temuan, disetujui pemilik sebelum perbaikan di luar daftar ini.
-- [ ] T38.3 Data sensor: sinyal putus, pemulihan, watt negatif, dan nilai mustahil.
+- [x] T38.3 Data sensor: sinyal putus, pemulihan, watt negatif, dan nilai mustahil.
 - [ ] T38.3f Memilih sensor di keramaian, dengan mockup. Dikerjakan tepat setelah T38.3 (D-361).
 - [ ] T38.3b POWER EST: detik 0 watt dan waktu kemiringan.
 - [ ] T38.3c Ketinggian dan tanjakan.
 - [ ] T38.3d Rekor dan angka ringkasan. Rekor ride lama dihitung ulang (D-359).
-- [ ] T38.3e Kalori, auto-pause, dan beban latihan.
+- [ ] T38.3e Kalori, auto-pause, beban latihan, dan detik yang terlewat ([#26](T38.3-data-sensor/BUGS.md)).
 - [ ] T38.4 Angin di POWER EST.
 - [ ] T38.5 Jenis ban, CdA, dan saran keliling roda, dengan mockup.
 - [ ] T38.6 Kalibrasi nol power meter, dengan mockup.
