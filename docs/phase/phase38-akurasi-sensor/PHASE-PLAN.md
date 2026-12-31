@@ -61,7 +61,7 @@ Pemilik tidak punya power meter, jadi ukurannya memakai data publik GoldenCheeta
 - [x] T38.3e Kalori, auto-pause, beban latihan, dan detik yang terlewat ([#26](T38.3-data-sensor/BUGS.md)).
 - [x] T38.4 Angin di POWER EST.
 - [x] T38.5 Jenis ban, CdA, dan saran keliling roda, dengan mockup.
-- [ ] T38.6 Kalibrasi nol power meter, dengan mockup.
+- [x] T38.6 Kalibrasi nol power meter, dengan mockup.
 - [ ] T38.7 Ukur ulang, uji menyeluruh, laporan, dan panduan pengguna.
 
 ## Kasus yang harus benar

@@ -14,5 +14,5 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T38.3e Kalori, auto-pause, beban latihan, dan detik yang terlewat (#26). · Status: diterima agent atas delegasi pemilik 2027-01-01 ([Report](T38.3e-kalori-auto-pause/REPORT.md))
 - [x] T38.4 Angin di POWER EST. · Status: diterima agent atas delegasi pemilik 2027-01-01 ([Report](T38.4-angin/REPORT.md))
 - [x] T38.5 Jenis ban, CdA, dan saran keliling roda, dengan mockup. · Status: diterima agent atas delegasi pemilik 2027-01-01 ([Report](T38.5-ban-cda-roda/REPORT.md))
-- [ ] T38.6 Kalibrasi nol power meter, dengan mockup.
+- [x] T38.6 Kalibrasi nol power meter, dengan mockup. · Status: diterima agent atas delegasi pemilik 2027-01-01 ([Report](T38.6-kalibrasi-nol/REPORT.md))
 - [ ] T38.7 Ukur ulang, uji menyeluruh, laporan, dan panduan pengguna.

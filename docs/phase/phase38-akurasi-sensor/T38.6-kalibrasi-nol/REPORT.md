@@ -38,7 +38,18 @@ Dependency rule, penamaan, konstanta, string dua bahasa, preview, KDoc: ya. Tida
 - `./gradlew ktlintCheck detekt lint test koverVerify :app:assembleDebug`: BUILD SUCCESSFUL, 1.790 test, 0 gagal, 2 dilewati.
 - 9 test baru: jawaban alat (termasuk angka negatif, paket pendek, dan paket acak) dan alur lembarnya. Dijalankan dulu tanpa perilakunya: 7 gagal, dua lainnya menjaga yang memang harus diam.
 
-UJI_EMULATOR
+Uji emulator (Android 17, build debug, power meter simulasi):
+
+| Kasus | Hasil |
+|---|---|
+| Baris Kalibrasi nol | Hanya di bawah power meter. Sensor jantung, cadence, dan smart trainer tidak punya |
+| Ditolak, selesai (842), tidak menjawab, tidak didukung | Keempat pesan dan tombolnya benar, Indonesia dan Inggris |
+| Batal saat menunggu | Lembar tertutup, tidak ada hasil yang muncul belakangan |
+| Tombol Home saat menunggu | Lembar sudah tertutup waktu app dibuka lagi |
+| Saat merekam | Baris abu "Tidak bisa saat merekam", ditekan tidak terjadi apa-apa |
+| Log | Tidak ada crash, pelanggaran StrictMode, atau kebocoran |
+
+Setelah uji ini garis pemisah di bawah sensor terakhir dibetulkan, dan dicek lagi di uji T38.7. Penyambung Bluetooth aslinya (`AndroidPowerMeterCalibrator`) tidak terpakai di uji ini, karena emulator tidak punya power meter.
 
 ## 7. Keamanan
 - Input luar: jawaban alat. Panjang diperiksa per byte, op code lain diabaikan, dan 1.000 paket acak tidak membuat crash (SEC-IN-03).
