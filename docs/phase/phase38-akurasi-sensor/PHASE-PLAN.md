@@ -48,10 +48,16 @@ Pemilik tidak punya power meter, jadi ukurannya memakai data publik GoldenCheeta
 
 **Audit sensor lain.** Detak jantung, cadence, kecepatan roda, trainer, dan barometer diperiksa satu per satu: batas nilai, angka yang meluap, sambung ulang, dan nilai basi. Keliling roda dibandingkan dengan GPS di jalan lurus. Kalau selisihnya besar, app menyarankan angka baru dan tidak menggantinya sendiri.
 
+**Hasil audit (T38.2).** 24 temuan dan satu dugaan, dengan bukti dan usulan urutan di [laporan T38.2](T38.2-audit-sensor/REPORT.md). Task T38.3b sampai T38.3e berasal dari sana.
+
 ## Daftar task
 - [x] T38.1 Alat ukur dan angka awal.
-- [ ] T38.2 Audit semua sensor. Hasilnya tabel temuan, disetujui pemilik sebelum perbaikan di luar daftar ini.
-- [ ] T38.3 Sinyal putus, pemulihan, dan watt negatif.
+- [ ] T38.2 Audit semua sensor dan rumus. Hasilnya tabel temuan, disetujui pemilik sebelum perbaikan di luar daftar ini.
+- [ ] T38.3 Data sensor: sinyal putus, pemulihan, watt negatif, dan nilai mustahil.
+- [ ] T38.3b POWER EST: detik 0 watt dan waktu kemiringan.
+- [ ] T38.3c Ketinggian dan tanjakan. (temuan 16 sampai 18 menunggu persetujuan)
+- [ ] T38.3d Rekor dan angka ringkasan. (menunggu persetujuan)
+- [ ] T38.3e Kalori, auto-pause, dan beban latihan. (menunggu persetujuan)
 - [ ] T38.4 Angin di POWER EST.
 - [ ] T38.5 Jenis ban, CdA, dan saran keliling roda, dengan mockup.
 - [ ] T38.6 Kalibrasi nol power meter, dengan mockup.
@@ -79,7 +85,9 @@ Menghitung ulang ride lama, menyamakan angka dengan Strava, uji meluncur untuk m
 
 ## Keputusan yang ditunggu
 1. ~~Power meter?~~ Pemilik tidak punya (2026-12-31). Kalibrasi nol (T38.6) tidak bisa diuji dengan alat asli; dibahas lagi sebelum task itu.
-2. Aturan sinyal putus di atas. Alternatifnya tetap menghitung 0 watt seperti sekarang. Dijawab sebelum T38.3.
+2. ~~Aturan sinyal putus.~~ Detik putus tidak dihitung (D-356).
+3. Temuan rumus #13 sampai #24 dan urutannya.
+4. Rekor ride lama: dihitung ulang supaya rekor palsu hilang, atau dibiarkan. Menyentuh kasus nomor 9 di atas. Dijawab sebelum T38.3d.
 
 ## DoD
 - Semua kasus di atas punya unit test atau bukti uji, dicatat per nomor di laporan task.
