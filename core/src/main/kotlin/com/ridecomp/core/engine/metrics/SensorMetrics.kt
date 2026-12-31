@@ -38,7 +38,13 @@ public class PowerMetrics {
 
     /** Adds one moving second; without a value (power meter lost) it is left out, coasting is 0 W (D-356). */
     public fun addMovingSecond(powerW: Int?) {
-        val value = powerW?.toDouble() ?: return
+        if (powerW == null) {
+            // What came before the gap is no longer the last 3 or 10 seconds.
+            short.clear()
+            medium.clear()
+            return
+        }
+        val value = powerW.toDouble()
         short.add(value)
         medium.add(value)
         npWindow.add(value)

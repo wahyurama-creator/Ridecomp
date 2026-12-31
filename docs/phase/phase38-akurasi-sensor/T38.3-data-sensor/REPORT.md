@@ -52,8 +52,20 @@ Dependency rule, penamaan, konstanta di config, KDoc, dan `when` lengkap: ya. Ti
 
 ## 6. Hasil testing
 - 26 test gagal dulu sebelum perbaikan, lalu lulus. Test baru yang utama: `SeveralSensorsTest` (dua sensor, putus, kontak kulit) dan `SensorDropoutRideTest` (ride penuh dengan putus, pemulihan, roda ganda, GPS rusak).
-- `./gradlew ktlintCheck detekt lint test koverVerify`: BUILD SUCCESSFUL, 1.683 test, 0 gagal, 2 dilewati.
+- `./gradlew ktlintCheck detekt lint test koverVerify`: BUILD SUCCESSFUL, 1.686 test, 0 gagal, 2 dilewati (setelah perbaikan code review).
 - Review kode sendiri menemukan satu celah: power meter yang tersambung lagi dianggap 0 W sampai paket pertamanya datang. Sudah diperbaiki, dengan test.
+- Code review: 8 temuan. Dua benar dan sudah diperbaiki ([R1 dan R2](BUGS.md)), dengan test yang gagal dulu. Enam tidak diubah:
+
+| Temuan review | Alasan |
+|---|---|
+| Diam setelah 0 W dihitung 0 W | Keputusan D-360. Kalau baterainya habis, Android melaporkan putus dan nilainya jadi kosong |
+| Tanda "menempel di kulit" tidak direset saat putus | Direset malah menerima angka dari strap yang sudah dilepas |
+| Alamat sensor boleh kosong | Semua 16 pemanggil di app mengisinya. Hanya test yang tidak |
+| Peringatan muncul walau sensor kedua masih jalan | Disengaja. Hanya untuk sensor yang tadinya tersambung di ride itu |
+| Cadence kosong di putaran pertama setelah berhenti lebih dari 64 detik | Nilainya memang belum diketahui. Mengisinya 0 salah, karena pedalnya berputar |
+| Cadence trainer dipakai saat sensor pilihan diam | Perilaku lama dan memang cadangan |
+
+- Uji emulator dilakukan sebelum R1 dan R2. Keduanya hanya perhitungan di `:core` dan diuji lewat test.
 - Uji emulator (AVD Android 17, sensor simulasi), dua ride. Angka dibaca dari layar dan dari data per detik di database:
 
 | Yang diuji | Hasil |

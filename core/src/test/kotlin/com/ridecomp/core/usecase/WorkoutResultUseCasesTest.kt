@@ -211,6 +211,17 @@ class WorkoutResultUseCasesTest {
     }
 
     @Test
+    fun `the power before a dropout is not in the 3 s average after it`() = runTest {
+        val id = ride(StepTarget.Power(190, 210))
+        repository.saveLap(id, lap(0, 0, 20))
+        samples(id, 1..7) { RideSample(0, powerW = 300) }
+        samples(id, 8..14) { RideSample(0) }
+        samples(id, 15..20) { RideSample(0, powerW = 200) }
+
+        assertEquals(TargetSeconds(inTarget = 6, above = 7), result(id).steps.single().seconds)
+    }
+
+    @Test
     fun `cadence below the target is told as below`() = runTest {
         val id = ride(StepTarget.Cadence(85, 95))
         repository.saveLap(id, lap(0, 0, 10))

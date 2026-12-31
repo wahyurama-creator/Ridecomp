@@ -138,8 +138,8 @@ private class StepCounter(
     private var lapPosition = 0
 
     fun add(sample: RideSample) {
-        // The 3 s power the ride screen steered by; a second without a value is left out there too.
-        sample.powerW?.let { power.add(it.toDouble()) }
+        // The 3 s power the ride screen steered by: it starts again after a second without a value there too.
+        sample.powerW?.let { power.add(it.toDouble()) } ?: power.clear()
         val second = sample.timeMs / Units.MS_PER_SECOND
         // The second a lap ends in still belongs to it: the lap is closed after that second is counted.
         while (lapPosition < laps.size && laps[lapPosition].endTimeMs / Units.MS_PER_SECOND < second) lapPosition++

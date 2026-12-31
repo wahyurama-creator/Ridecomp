@@ -55,8 +55,19 @@ class PowerMetricsTest {
         power.addMovingSecond(0)
 
         assertEquals(150, power.averageW())
-        assertEquals(150, power.threeSecondW())
         assertEquals(300, power.maxW)
+    }
+
+    @Test
+    fun `the 3 s and 10 s averages start again after a dropout`() {
+        val power = PowerMetrics()
+
+        repeat(10) { power.addMovingSecond(300) }
+        power.addMovingSecond(null)
+        power.addMovingSecond(100)
+
+        assertEquals(100, power.threeSecondW())
+        assertEquals(100, power.tenSecondW())
     }
 
     @Test

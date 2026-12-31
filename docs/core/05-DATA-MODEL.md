@@ -182,7 +182,8 @@ Default: pause bila speed < 2 km/h (≈ 0.56 m/s) dan tidak ada perpindahan bera
 
 ### 3.6 Power (power meter)
 - Detik bergerak **tanpa nilai** (power meter terputus) tidak dihitung di mana pun: rata-rata, NP, lap, rekor, segmen, hasil latihan. Coasting tetap 0 W. Aturan yang sama saat ride dipulihkan (D-356).
-- Power 3s / 10s: rata-rata bergulir 3/10 detik yang punya nilai. Tampil `--` selama tidak ada nilai.
+- Rekor power hanya sah kalau detik tanpa nilai di dalamnya paling banyak 5 % dari durasinya. Lebih dari itu, potongan sebelum dan sesudah putus tidak digabung (D-363).
+- Power 3s / 10s: rata-rata bergulir 3/10 detik terakhir. Tampil `--` selama tidak ada nilai, dan mulai dari awal lagi setelahnya.
 - Avg power: rata-rata semua detik moving yang punya nilai (termasuk 0 saat coasting).
 - **Normalized Power (NP):** rata-rata bergulir 30 detik → pangkat 4 → rata-rata → akar pangkat 4. Hanya bila ≥ 30 detik data.
 - W/kg = power / weight_kg.
