@@ -10,7 +10,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T38.3f Memilih sensor di keramaian, dengan mockup. Dikerjakan tepat setelah T38.3 (D-361). · Status: diterima pemilik 2026-12-31 ([Report](T38.3f-sensor-keramaian/REPORT.md))
 - [ ] T38.3b POWER EST: detik 0 watt dan waktu kemiringan.
 - [ ] T38.3c Ketinggian dan tanjakan.
-- [ ] T38.3d Rekor dan angka ringkasan. Rekor ride lama dihitung ulang (D-359). · Status: menunggu review pemilik ([Report](T38.3d-rekor-ringkasan/REPORT.md))
+- [x] T38.3d Rekor dan angka ringkasan. Rekor ride lama dihitung ulang (D-359). · Status: diterima pemilik 2027-01-01 ([Report](T38.3d-rekor-ringkasan/REPORT.md))
 - [ ] T38.3e Kalori, auto-pause, beban latihan, dan detik yang terlewat (#26).
 - [ ] T38.4 Angin di POWER EST.
 - [ ] T38.5 Jenis ban, CdA, dan saran keliling roda, dengan mockup.

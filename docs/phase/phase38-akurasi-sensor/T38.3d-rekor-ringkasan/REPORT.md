@@ -1,6 +1,6 @@
 ---
 Phase: phase38-akurasi-sensor
-Status: in-progress
+Status: done
 Depends on: [T38.2](../T38.2-audit-sensor/REPORT.md), [T38.3](../T38.3-data-sensor/REPORT.md)
 Related: [BUGS](BUGS.md), D-125, D-359, D-363, D-365
 ---
@@ -9,7 +9,7 @@ Related: [BUGS](BUGS.md), D-125, D-359, D-363, D-365
 
 **Tanggal:** 2027-01-01
 **Branch:** `feature/T38.3d-rekor-ringkasan`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2027-01-01
 
 ## 1. Ringkasan
 Empat temuan audit T38.2 diperbaiki: #13, #20, #22, dan #23. Rekor palsu setelah sinyal GPS hilang tidak muncul lagi, dan rekor semua ride lama dihitung ulang sekali setelah update. Tidak ada layar baru, perubahan skema database, atau dependency baru.
