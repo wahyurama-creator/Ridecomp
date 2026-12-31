@@ -290,6 +290,9 @@ private fun SavedSensors(
                 // A GloryFit watch is a watch whatever its name (T12.5b).
                 val isWatch = sensor.isGloryFitWatch || isLikelyWatch(sensor.name)
                 val kind = sensor.kinds.firstOrNull()
+                // A trainer has its own way. Whether a meter can do it shows when it is asked.
+                val hasZero = SensorKind.POWER in sensor.kinds && !sensor.isTrainer
+                val isLast = missing.isEmpty() && index == saved.lastIndex
                 ListCardRow(
                     title = if (sensor.name in sharedNames) {
                         stringResource(R.string.sensors_subtitle, sensor.name, shortSensorCode(sensor.address))
@@ -297,7 +300,7 @@ private fun SavedSensors(
                         sensor.name
                     },
                     subtitle = savedSubtitle(sensor),
-                    hasDivider = missing.isNotEmpty() || index < saved.lastIndex || kind == SensorKind.POWER,
+                    hasDivider = hasZero || !isLast,
                     leading = { IconTile(if (isWatch) UiR.drawable.ic_watch else kind.iconRes(), tint = kind.tint()) },
                     trailing = {
                         IconSquareButton(
@@ -307,24 +310,7 @@ private fun SavedSensors(
                         )
                     },
                 )
-                // A trainer has its own way. Whether a meter can do it shows when it is asked.
-                if (SensorKind.POWER in sensor.kinds && !sensor.isTrainer) {
-                    ListCardRow(
-                        title = stringResource(R.string.sensors_zero),
-                        subtitle = stringResource(
-                            if (onCalibrate == null) R.string.sensors_zero_riding else R.string.sensors_zero_hint,
-                        ),
-                        onClick = onCalibrate?.let { { it(sensor) } },
-                        hasDivider = missing.isNotEmpty() || index < saved.lastIndex,
-                        leading = {
-                            val colors = RideCompTheme.colors
-                            IconTile(
-                                UiR.drawable.ic_target,
-                                tint = if (onCalibrate == null) colors.textSecondary else colors.warnText,
-                            )
-                        },
-                    )
-                }
+                if (hasZero) ZeroOffsetRow(onCalibrate?.let { { it(sensor) } }, hasDivider = !isLast)
             }
             missing.forEachIndexed { index, kind ->
                 ListCardRow(
@@ -338,6 +324,21 @@ private fun SavedSensors(
             }
         }
     }
+}
+
+/** Sets the zero of the power meter above it (T38.6); grey without [onClick], during a ride. */
+@Composable
+private fun ZeroOffsetRow(onClick: (() -> Unit)?, hasDivider: Boolean) {
+    val colors = RideCompTheme.colors
+    ListCardRow(
+        title = stringResource(R.string.sensors_zero),
+        subtitle = stringResource(if (onClick == null) R.string.sensors_zero_riding else R.string.sensors_zero_hint),
+        onClick = onClick,
+        hasDivider = hasDivider,
+        leading = {
+            IconTile(UiR.drawable.ic_target, tint = if (onClick == null) colors.textSecondary else colors.warnText)
+        },
+    )
 }
 
 private fun LazyListScope.discoveredSection(
