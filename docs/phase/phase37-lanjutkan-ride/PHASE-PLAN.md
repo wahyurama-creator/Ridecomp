@@ -26,8 +26,8 @@ Waktu di antara selesai dan lanjut dihitung berhenti. Jarak tidak ditarik lurus 
 ## Cara kerja
 Kedua pintu memakai jalur pemulihan yang sudah ada (`RecordingSession.resume`). Jalur itu sudah mengembalikan total, sensor, lap terakhir, dan langkah workout. Tidak ada jalur kedua.
 
-- Dari ringkasan: data sudah ditulis saat SELESAI, jadi service menutup sesi di memori tanpa menyimpan, lalu memulihkan ride yang sama sebagai RECORDING.
-- Dari detail ride: status ride diubah dari FINISHED ke RECORDING, lalu dipulihkan. Kalau app mati setelah itu, kartu pemulihan yang lama tetap bekerja.
+- Dari ringkasan: service menulis sisa data, melepas sesi di memori, memulihkan ride yang sama sebagai PAUSED, lalu menjalankan perintah Lanjutkan yang biasa (D-346). Kalau sisa data gagal ditulis, ride tetap di ringkasan dan muncul pesan.
+- Dari detail ride: status ride diubah dari FINISHED ke PAUSED, lalu dipulihkan dan dilanjutkan dengan cara yang sama. Kalau app mati setelah itu, kartu pemulihan yang lama tetap bekerja.
 - `ended_at` tidak dihapus saat ride dibuka lagi. Ride belum selesai yang punya `ended_at` berarti ride lama yang dibuka lagi. **Tidak perlu mengubah skema DB.**
 
 **Alternatif yang ditolak:** membuat ride baru lalu menggabungkannya. Butuh penggabung lap, event, dan total, dan hasil akhirnya sama.

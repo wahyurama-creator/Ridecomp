@@ -155,9 +155,15 @@ class RecordingService : LifecycleService() {
         }
     }
 
-    /** Recovers a ride: as RECORDING after a system restart of a recording ride, else PAUSED (user decides). */
+    /**
+     * Recovers a ride: as RECORDING after a system restart of a recording ride, else PAUSED (user decides). The ride
+     * on the summary page goes the same way when the rider continues it (T37.2).
+     */
     private suspend fun resumeRide(activityId: Long, storedStatus: ActivityStatus?) = sessionLock.withLock {
-        if (session != null) return@withLock
+        session?.let { current ->
+            if (current.activityId != activityId || !current.release(deps.clock.nowMs())) return@withLock
+            session = null
+        }
         val activity = deps.activityRepository.get(activityId) ?: return@withLock
         val settings = deps.settingsRepository.getRideSettings()
         formatter = UnitFormatter(settings.unitSystem)

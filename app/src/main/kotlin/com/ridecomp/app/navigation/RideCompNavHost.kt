@@ -426,6 +426,9 @@ private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
                 navController.navigateClearingBackStack(TopLevelDestination.HISTORY.route)
                 navController.navigate(AppRoutes.activityDetail(activityId))
             },
+            onContinued = {
+                navController.navigate(AppRoutes.RIDE) { popUpTo(AppRoutes.SUMMARY) { inclusive = true } }
+            },
             onDiscarded = { navController.navigateClearingBackStack(TopLevelDestination.HOME.route) },
             newRecordsContent = { activityId -> NewRecordsCard(activityId) },
         )

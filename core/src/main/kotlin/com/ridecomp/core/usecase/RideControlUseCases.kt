@@ -67,6 +67,14 @@ public class HandleRecoveredRideUseCase(
     }
 }
 
+/** Continues the ride on the summary page (T37.2). The resume event starts its timer again in the FIT file. */
+public class ContinueFinishedRideUseCase(private val controller: RideController) {
+    public operator fun invoke(activityId: Long) {
+        controller.resumeRecovered(activityId)
+        controller.perform(RideAction.RESUME)
+    }
+}
+
 /** GPS readiness shown in the pre-ride check (02-DESIGN §3.3). */
 public sealed interface GpsStatus {
     public data object NoPermission : GpsStatus

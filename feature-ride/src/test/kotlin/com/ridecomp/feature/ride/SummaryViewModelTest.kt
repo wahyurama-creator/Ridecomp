@@ -1,0 +1,138 @@
+package com.ridecomp.feature.ride
+
+import app.cash.turbine.test
+import com.ridecomp.core.config.RecordingConfig
+import com.ridecomp.core.engine.recording.LiveRide
+import com.ridecomp.core.model.ActivityStatus
+import com.ridecomp.core.model.RideStatus
+import com.ridecomp.core.repository.ActivityRoutePreviewRepository
+import com.ridecomp.core.repository.NewActivity
+import com.ridecomp.core.repository.RoutePoint
+import com.ridecomp.core.testing.FakeActivityRepository
+import com.ridecomp.core.testing.FakeRideController
+import com.ridecomp.core.testing.FakeSettingsRepository
+import com.ridecomp.core.usecase.ContinueFinishedRideUseCase
+import com.ridecomp.core.usecase.LoadRoutePreviewUseCase
+import com.ridecomp.core.usecase.ObserveActivityUseCase
+import com.ridecomp.core.usecase.ObserveLiveRideUseCase
+import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
+import com.ridecomp.core.usecase.PerformRideActionUseCase
+import com.ridecomp.core.usecase.RenameActivityUseCase
+import com.ridecomp.feature.ride.viewmodel.SummaryEffect
+import com.ridecomp.feature.ride.viewmodel.SummaryUiEvent
+import com.ridecomp.feature.ride.viewmodel.SummaryUseCases
+import com.ridecomp.feature.ride.viewmodel.SummaryViewModel
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+
+/** The summary page: save, continue (T37.2). */
+@OptIn(ExperimentalCoroutinesApi::class)
+class SummaryViewModelTest {
+    private val controller = FakeRideController()
+    private val repository = FakeActivityRepository()
+    private val settings = FakeSettingsRepository()
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun summaryViewModel(id: Long) = SummaryViewModel(
+        ObserveLiveRideUseCase(controller),
+        ObserveActivityUseCase(repository),
+        ObserveRideSettingsUseCase(settings),
+        LoadRoutePreviewUseCase(
+            object : ActivityRoutePreviewRepository {
+                override suspend fun getRoutePreview(activityId: Long, maxPoints: Int) =
+                    if (activityId == id) listOf(RoutePoint(-6.9, 107.6), RoutePoint(-6.8, 107.7)) else emptyList()
+            },
+        ),
+        SummaryUseCases(
+            RenameActivityUseCase(repository),
+            PerformRideActionUseCase(controller),
+            ContinueFinishedRideUseCase(controller),
+        ),
+    )
+
+    /** A ride on the summary page. */
+    private suspend fun finishedRide(): Long {
+        val id = repository.create(NewActivity("u", "Morning ride", 0))
+        controller.activityId.value = id
+        controller.live.value = LiveRide(status = RideStatus.FINISHED)
+        return id
+    }
+
+    @Test
+    fun `summary renames before saving`() = runTest {
+        val id = repository.create(NewActivity("u", "Morning ride", 0))
+        controller.activityId.value = id
+        val viewModel = summaryViewModel(id)
+        assertEquals("Morning ride", viewModel.uiState.value.name)
+        assertEquals(2, viewModel.uiState.value.points?.size)
+
+        viewModel.effects.test {
+            viewModel.onEvent(SummaryUiEvent.NameChanged("Kaliurang"))
+            viewModel.onEvent(SummaryUiEvent.Save)
+            assertEquals(SummaryEffect.Saved(id), awaitItem())
+        }
+        assertEquals("Kaliurang", repository.get(id)?.name)
+        assertEquals(listOf("SAVE"), controller.commands)
+        assertEquals(ActivityStatus.RECORDING, repository.get(id)?.status)
+    }
+
+    @Test
+    fun `continuing from the summary keeps the typed name and opens the ride once it records`() = runTest {
+        val id = finishedRide()
+        val viewModel = summaryViewModel(id)
+
+        viewModel.effects.test {
+            viewModel.onEvent(SummaryUiEvent.NameChanged("Kaliurang"))
+            viewModel.onEvent(SummaryUiEvent.Continue)
+            assertTrue(viewModel.uiState.value.isWorking)
+            expectNoEvents()
+
+            controller.live.value = LiveRide(status = RideStatus.RECORDING)
+            assertEquals(SummaryEffect.Continued, awaitItem())
+        }
+        assertEquals("Kaliurang", repository.get(id)?.name)
+        assertEquals(listOf("${FakeRideController.RESUME_PREFIX}$id", "RESUME"), controller.commands)
+    }
+
+    @Test
+    fun `a ride that does not continue in time stays on the summary with a message`() = runTest {
+        val viewModel = summaryViewModel(finishedRide())
+
+        viewModel.onEvent(SummaryUiEvent.Continue)
+        advanceTimeBy(RecordingConfig.CONTINUE_TIMEOUT_MS + 1)
+
+        assertFalse(viewModel.uiState.value.isWorking)
+        assertTrue(viewModel.uiState.value.hasContinueFailed)
+    }
+
+    @Test
+    fun `a broken database is reported at once and the ride is not touched`() = runTest {
+        val viewModel = summaryViewModel(finishedRide())
+        repository.isFailing = true
+
+        viewModel.onEvent(SummaryUiEvent.Continue)
+
+        assertTrue(viewModel.uiState.value.hasContinueFailed)
+        assertTrue(controller.commands.isEmpty())
+    }
+}

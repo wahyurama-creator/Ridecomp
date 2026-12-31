@@ -231,6 +231,16 @@ public class RecordingSession(
         flush(nowMs)
     }
 
+    /**
+     * Lets go of a finished ride without ending it, so [resume] can continue it from the database (T37.2). False
+     * when the ride is not finished or its last seconds cannot be written: it then stays as it is.
+     */
+    public suspend fun release(nowMs: Long): Boolean {
+        val isReleased = status == RideStatus.FINISHED && flush(nowMs)
+        if (isReleased) end()
+        return isReleased
+    }
+
     private suspend fun persist(output: RecorderOutput, nowMs: Long) {
         val id = activityId ?: return
         output.sample?.let { spreader.add(it, output.isSampleHeld).forEach(buffer::add) }
@@ -242,12 +252,13 @@ public class RecordingSession(
         if (laps.isNotEmpty() || buffer.isFlushDue(nowMs)) flush(nowMs)
     }
 
-    /** Writes pending points then the checkpoint. On failure points stay buffered for the next try. */
-    private suspend fun flush(nowMs: Long) {
-        val id = activityId ?: return
-        val active = recorder ?: return
+    /** Writes pending points then the checkpoint. False on failure: points stay buffered for the next try. */
+    private suspend fun flush(nowMs: Long): Boolean {
+        val id = activityId
+        val active = recorder
+        if (id == null || active == null) return false
         val points = buffer.peekAll()
-        safely("flush") {
+        return safely("flush") {
             if (points.isNotEmpty()) repository.appendSamples(id, points)
             buffer.onFlushed(points.size, nowMs)
             repository.checkpoint(id, active.currentStatus.toActivityStatus(), active.totals(nowMs), nowMs)
@@ -275,11 +286,10 @@ public class RecordingSession(
         buffer.onFlushed(buffer.size, 0L)
     }
 
-    private suspend fun safely(what: String, block: suspend () -> Unit) {
+    private suspend fun safely(what: String, block: suspend () -> Unit): Boolean =
         runCatchingCancellable { block() }.onFailure { error ->
             logger.error(TAG, error) { "Database write failed ($what); will retry" }
-        }
-    }
+        }.isSuccess
 
     private fun RideSetup.newRecorder() = RideRecorder(
         settings,
