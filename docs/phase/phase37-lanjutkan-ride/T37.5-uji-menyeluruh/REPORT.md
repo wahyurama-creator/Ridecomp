@@ -1,6 +1,6 @@
 ---
 Phase: phase37-lanjutkan-ride
-Status: menunggu diterima pemilik
+Status: done
 Depends on: T37.2, T37.3, T37.4
 Related: T5.3 (upload Strava), T30.0 (backup)
 ---
@@ -9,7 +9,7 @@ Related: T5.3 (upload Strava), T30.0 (backup)
 
 **Tanggal:** 2026-12-31
 **Branch:** `feature/T37.5-uji-menyeluruh`
-**Status:** Menunggu diterima pemilik
+**Status:** Diterima pemilik 2026-12-31
 
 ## 1. Ringkasan
 Seluruh alur Lanjutkan ride diuji di emulator, termasuk update dari rilis publik 0.14.0, ride 6 jam, dan app yang dimatikan sistem saat merekam. Tidak ada crash dan tidak ada ride yang hilang. Kode app tidak berubah di task ini, hanya teks panduan.
