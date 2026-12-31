@@ -18,6 +18,9 @@
     <string name="detail_continue">Lanjutkan ride ini</string>
     <string name="detail_continue_title">Lanjutkan ride ini?</string>
     <string name="detail_continue_text">Ride langsung merekam lagi. Waktu sejak selesai dihitung berhenti, jaraknya tidak bertambah.</string>
+    <string name="detail_continue_strava_text">Ride ini sudah ada di Strava, dan isinya di sana tidak ikut berubah. Setelah disimpan lagi:</string>
+    <string name="detail_continue_strava_step_1">Hapus aktivitas lama di Strava</string>
+    <string name="detail_continue_strava_step_2">Upload lagi dari halaman ride</string>
     <string name="detail_continue_confirm">Lanjutkan</string>
     <string name="detail_continue_not_allowed">Ride ini tidak bisa dilanjutkan lagi.</string>
     <string name="detail_continue_no_location">Merekam butuh izin lokasi. Izinkan di Setelan HP, lalu coba lagi.</string>
@@ -168,6 +171,11 @@
     <string name="detail_strava_view">View on Strava</string>
     <string name="detail_strava_on_strava">Ride ini sudah ada di Strava</string>
     <string name="detail_strava_sent">Terkirim</string>
+    <string name="detail_strava_outdated_title">Strava masih versi lama</string>
+    <string name="detail_strava_outdated_text">Hapus yang lama, lalu upload lagi.</string>
+    <string name="detail_strava_outdated_still_there">Aktivitas lama masih ada di Strava. Hapus dulu, lalu upload lagi.</string>
+    <string name="detail_in_ridecomp">Di RideComp</string>
+    <string name="detail_strava_upload_again">Upload lagi</string>
     <string name="history_on_strava">Di Strava</string>
     <string name="detail_zones_based_on">Berdasarkan HR max %1$d bpm</string>
     <string name="detail_zones_based_on_age">Berdasarkan HR max %1$d bpm (perkiraan dari umur)</string>

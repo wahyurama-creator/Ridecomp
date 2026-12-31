@@ -111,7 +111,7 @@ abstract class ActivityDetailTestBase {
     private val strava = ActivityStravaUseCases(
         ObserveStravaStatusUseCase(stravaStore, FakeStravaApi.SETUP),
         ObserveStravaUploadUseCase(stravaUploads),
-        QueueStravaUploadUseCase(stravaUploads, StravaUploadRequests(), FakeClock()),
+        QueueStravaUploadUseCase(stravaUploads, repository, StravaUploadRequests(), FakeClock()),
     )
     protected val controller = FakeRideController()
     protected val clock = FakeClock(nowMs = 0)

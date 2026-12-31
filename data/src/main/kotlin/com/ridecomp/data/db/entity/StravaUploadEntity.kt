@@ -28,4 +28,7 @@ data class StravaUploadEntity(
     @ColumnInfo(name = "strava_activity_id") val stravaActivityId: Long?,
     @ColumnInfo(name = "error") val error: String?,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    /** The ride as `strava_activity_id` has it (v19, T37.4). */
+    @ColumnInfo(name = "sent_distance_m") val sentDistanceM: Double? = null,
+    @ColumnInfo(name = "sent_moving_s") val sentMovingS: Long? = null,
 )

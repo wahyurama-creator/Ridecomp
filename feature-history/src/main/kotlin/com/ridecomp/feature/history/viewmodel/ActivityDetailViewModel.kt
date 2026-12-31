@@ -7,8 +7,10 @@ import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.GuideTip
 import com.ridecomp.core.model.Lap
 import com.ridecomp.core.model.RideTotals
+import com.ridecomp.core.model.SentRide
 import com.ridecomp.core.model.StravaStatus
 import com.ridecomp.core.model.StravaUpload
+import com.ridecomp.core.model.StravaUploadState
 import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.usecase.ActivityAnalysis
@@ -120,6 +122,17 @@ data class ActivityDetailUiState(
 
     /** The ride has heart rate but neither HR max nor birth year is known: ask to fill the profile. */
     val isHrMaxMissing: Boolean get() = isAnalysisLoaded && hasHeartRate && heartRateZones == null
+
+    /** False while loading, and in a build without Strava (D-82). */
+    val hasStrava: Boolean get() = stravaStatus != null && stravaStatus != StravaStatus.Unavailable
+
+    /** Going on with the ride leaves this version of it on Strava (T37.4). */
+    val isOnStrava: Boolean
+        get() = stravaUpload?.let { it.stravaActivityId != null || it.state == StravaUploadState.PROCESSING } == true
+
+    /** What Strava still has of a ride gone on with since; null when it is up to date or not there. */
+    val outdatedOnStrava: SentRide?
+        get() = stravaUpload?.takeIf { hasStrava && activity != null && it.isOutdated(activity.totals) }?.sent
 
     /** A ride without heart rate invites to pair a sensor, until the card is closed (T11.5). */
     val isHeartRateTipShown: Boolean get() = isAnalysisLoaded && !hasHeartRate && !isHeartRateTipDismissed

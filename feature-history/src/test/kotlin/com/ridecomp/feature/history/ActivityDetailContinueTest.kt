@@ -5,6 +5,10 @@ import com.ridecomp.core.config.RecordingConfig
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.RideStatus
+import com.ridecomp.core.model.RideTotals
+import com.ridecomp.core.model.SentRide
+import com.ridecomp.core.model.StravaUpload
+import com.ridecomp.core.model.StravaUploadState
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.feature.history.viewmodel.ActivityDetailEffect
 import com.ridecomp.feature.history.viewmodel.ActivityDetailUiEvent
@@ -84,6 +88,35 @@ class ActivityDetailContinueTest : ActivityDetailTestBase() {
     }
 
     @Test
+    fun `a ride on Strava can go on, and the question says what to do there`() = runTest {
+        val id = rideSavedJustNow()
+        val viewModel = detailViewModel(id)
+        assertFalse(viewModel.uiState.value.isOnStrava)
+
+        stravaUploads.save(StravaUpload(id, StravaUploadState.PROCESSING, uploadId = 77, sent = SENT))
+        assertTrue(viewModel.uiState.value.isOnStrava)
+
+        stravaUploads.save(StravaUpload(id, StravaUploadState.DONE, 77, 900, sent = SENT))
+        assertTrue(viewModel.uiState.value.isOnStrava)
+        assertTrue(viewModel.uiState.value.canContinue)
+    }
+
+    @Test
+    fun `saved again, the page shows what Strava still has and sends the new version`() = runTest {
+        val id = rideSavedJustNow()
+        stravaUploads.save(StravaUpload(id, StravaUploadState.DONE, 77, 900, sent = SENT))
+        val viewModel = detailViewModel(id)
+        assertNull(viewModel.uiState.value.outdatedOnStrava)
+
+        repository.finish(id, "Ride", RideTotals(distanceM = 1_800.0, movingS = 350), clock.nowMs())
+        assertEquals(SENT, viewModel.uiState.value.outdatedOnStrava)
+
+        viewModel.onEvent(ActivityDetailUiEvent.UploadToStrava)
+        assertEquals(StravaUploadState.QUEUED, viewModel.uiState.value.stravaUpload?.state)
+        assertEquals(SENT, viewModel.uiState.value.outdatedOnStrava)
+    }
+
+    @Test
     fun `a ride being opened again is not deleted or sent to Strava`() = runTest {
         val id = rideSavedJustNow()
         val viewModel = detailViewModel(id)
@@ -95,5 +128,10 @@ class ActivityDetailContinueTest : ActivityDetailTestBase() {
 
         assertEquals(ActivityStatus.PAUSED, repository.get(id)?.status)
         assertNull(stravaUploads.get(id))
+    }
+
+    private companion object {
+        /** The test ride as saved. */
+        val SENT = SentRide(distanceM = 1_000.0, movingS = 200)
     }
 }

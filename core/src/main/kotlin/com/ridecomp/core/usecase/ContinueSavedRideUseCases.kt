@@ -3,7 +3,6 @@ package com.ridecomp.core.usecase
 import com.ridecomp.core.config.RecordingConfig
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.StravaUpload
-import com.ridecomp.core.model.StravaUploadState
 import com.ridecomp.core.repository.ActivityAnalysisRepository
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.StravaUploadRepository
@@ -20,7 +19,8 @@ import kotlinx.coroutines.flow.map
 
 /**
  * Whether the rider can go on with a saved ride (T37.3, D-343): the last one, saved at most
- * [RecordingConfig.CONTINUE_WINDOW_MS] ago, while no other ride runs or waits to be saved.
+ * [RecordingConfig.CONTINUE_WINDOW_MS] ago, while no other ride runs or waits to be saved. A ride on Strava too
+ * (D-342): the rider deletes it there and sends it again.
  */
 public class ObserveCanContinueRideUseCase(
     private val activities: ActivityRepository,
@@ -37,7 +37,7 @@ public class ObserveCanContinueRideUseCase(
         !isRiding &&
             last?.id == activityId &&
             last.isSavedRecently() &&
-            upload.isNotOnStrava() &&
+            !upload.isNewVersionOnItsWay() &&
             activities.findRecoverable() == null
     }.distinctUntilChanged()
 
@@ -45,8 +45,9 @@ public class ObserveCanContinueRideUseCase(
     private fun Activity.isSavedRecently(): Boolean =
         endedAtMs?.let { clock.nowMs() - it in 0..RecordingConfig.CONTINUE_WINDOW_MS } == true
 
-    // shortcut: rides sent or queued to Strava are refused until T37.4 brings their rules (D-342).
-    private fun StravaUpload?.isNotOnStrava(): Boolean = this == null || state == StravaUploadState.FAILED
+    /** Its answer is taken for the ride as it is then, so the ride must not change meanwhile. */
+    private fun StravaUpload?.isNewVersionOnItsWay(): Boolean =
+        this != null && state.isActive && stravaActivityId != null
 }
 
 public enum class ContinueRideResult {

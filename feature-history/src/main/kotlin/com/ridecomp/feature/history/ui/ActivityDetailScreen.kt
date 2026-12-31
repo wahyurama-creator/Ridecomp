@@ -71,6 +71,8 @@ import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.RideCompDialog
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SectionHeader
+import com.ridecomp.ui.component.Step
+import com.ridecomp.ui.component.StepList
 import com.ridecomp.ui.component.TipCard
 import com.ridecomp.ui.component.TrackSketch
 import com.ridecomp.ui.component.ValueTone
@@ -234,6 +236,14 @@ fun ActivityDetailScreen(
                     // inside the column they leave no gap.
                     item(key = ITEM_HEADER) {
                         Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap)) {
+                            StravaOutdatedCard(
+                                state,
+                                activity.totals,
+                                format,
+                                onEvent,
+                                onOpenStravaSettings,
+                                onOpenStravaActivity,
+                            )
                             if (state.route.size >= MIN_LINE_POINTS) RouteSketch(state, mapSource)
                             RideHeadline(activity.totals, format)
                             state.workoutResult?.let { WorkoutResultCard(it, onOpenWorkoutResult) }
@@ -281,21 +291,23 @@ private fun continueMenu(
     state: ActivityDetailUiState,
     onEvent: (ActivityDetailUiEvent) -> Unit,
 ): (@Composable () -> Unit)? = if (state.canContinue && !state.isWorking) {
-    { ContinueMenu { onEvent(ActivityDetailUiEvent.ContinueRide) } }
+    { ContinueMenu(state.isOnStrava) { onEvent(ActivityDetailUiEvent.ContinueRide) } }
 } else {
     null
 }
 
-/** "Lanjutkan ride ini", asked once: the ride records at once. */
+/** "Lanjutkan ride ini", asked once: the ride records at once. [isOnStrava]: says what is left to do there. */
 @Composable
-private fun ContinueMenu(onContinue: () -> Unit) {
+private fun ContinueMenu(isOnStrava: Boolean, onContinue: () -> Unit) {
     var isAsking by rememberSaveable { mutableStateOf(false) }
     val label = stringResource(R.string.detail_continue)
     OverflowMenu(persistentListOf(MenuAction(label, UiR.drawable.ic_play) { isAsking = true }))
     if (isAsking) {
         RideCompDialog(
             title = stringResource(R.string.detail_continue_title),
-            subtitle = stringResource(R.string.detail_continue_text),
+            subtitle = stringResource(
+                if (isOnStrava) R.string.detail_continue_strava_text else R.string.detail_continue_text,
+            ),
             confirmLabel = stringResource(R.string.detail_continue_confirm),
             dismissLabel = stringResource(R.string.detail_cancel),
             onConfirm = {
@@ -304,6 +316,18 @@ private fun ContinueMenu(onContinue: () -> Unit) {
             },
             onDismiss = { isAsking = false },
             iconRes = UiR.drawable.ic_play,
+            content = if (isOnStrava) {
+                {
+                    StepList(
+                        persistentListOf(
+                            Step(stringResource(R.string.detail_continue_strava_step_1)),
+                            Step(stringResource(R.string.detail_continue_strava_step_2)),
+                        ),
+                    )
+                }
+            } else {
+                null
+            },
         )
     }
 }
@@ -519,13 +543,16 @@ private fun StravaRow(
     )
 }
 
-/** What the Strava row says and does; null hides it (a build without Strava, D-82, or still loading). */
+/**
+ * What the Strava row says and does; null hides it: a build without Strava (D-82), still loading, or
+ * [StravaOutdatedCard] says it already.
+ */
 private fun ActivityDetailUiState.stravaRowLook(
     onEvent: (ActivityDetailUiEvent) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenActivity: (Long) -> Unit,
 ): StravaRowLook? {
-    if (stravaStatus == null || stravaStatus == StravaStatus.Unavailable) return null
+    if (!hasStrava || outdatedOnStrava != null) return null
     val upload = stravaUpload
     val stravaId = upload?.stravaActivityId
     val isConnected = stravaStatus is StravaStatus.Connected
@@ -571,7 +598,7 @@ private class StravaRowLook(
 )
 
 @StringRes
-private fun StravaUploadError?.queuedText(): Int = when (this) {
+internal fun StravaUploadError?.queuedText(): Int = when (this) {
     StravaUploadError.OFFLINE -> R.string.detail_strava_waiting_internet
     StravaUploadError.RATE_LIMITED, StravaUploadError.SERVER -> R.string.detail_strava_busy
     StravaUploadError.NOT_CONNECTED, StravaUploadError.REJECTED, StravaUploadError.FILE, null ->
@@ -579,7 +606,7 @@ private fun StravaUploadError?.queuedText(): Int = when (this) {
 }
 
 @StringRes
-private fun StravaUploadError?.failedText(): Int = when (this) {
+internal fun StravaUploadError?.failedText(): Int = when (this) {
     StravaUploadError.NOT_CONNECTED -> R.string.detail_strava_failed_account
     StravaUploadError.REJECTED -> R.string.detail_strava_failed_rejected
     StravaUploadError.FILE -> R.string.detail_strava_failed_file
