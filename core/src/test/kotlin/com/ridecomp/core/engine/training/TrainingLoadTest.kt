@@ -14,14 +14,20 @@ import kotlin.test.assertTrue
 
 /** Reference values for TSS, TRIMP and CTL/ATL (T4.6, 12-FEATURE-SPECS §10). */
 class TrainingLoadTest {
-    private fun hrTrack(bpm: Int?, minutes: Int): RideTrack = RideTrack().apply {
-        repeat(minutes * SECONDS_PER_MINUTE) { add(RideSample(timeMs = it * MS, heartRateBpm = bpm)) }
+    private fun hrTrack(bpm: Int?, minutes: Int): RideTrack = track(minutes) { bpm to null }
+
+    /** One second per sample with the heart rate and power of its minute. */
+    private fun track(minutes: Int, stepS: Int = 1, values: (Int) -> Pair<Int?, Int?>): RideTrack = RideTrack().apply {
+        for (second in 0 until minutes * SECONDS_PER_MINUTE step stepS) {
+            val (bpm, watts) = values(second / SECONDS_PER_MINUTE)
+            add(RideSample(timeMs = second * MS, heartRateBpm = bpm, powerW = watts))
+        }
     }
 
     @Test
     fun `power meter and FTP give a TSS-like load`() {
         val load = TrainingLoadCalculator.calculate(
-            hrTrack(bpm = 150, minutes = 60),
+            track(minutes = 60) { 150 to 200 },
             RideTotals(movingS = 3_600, normalizedPowerW = 200),
             LoadInputs(ftpW = 250, hrMaxBpm = 190, hrRestBpm = 60, sex = Sex.MALE),
         )
@@ -43,6 +49,55 @@ class TrainingLoadTest {
         assertEquals(LoadMethod.HEART_RATE, load?.method)
         assertEquals(60 * reserve * 0.64 * exp(1.92 * reserve), load?.load ?: 0.0, TOLERANCE)
         assertFalse(load?.isEstimatedInputs ?: true)
+    }
+
+    private fun load(track: RideTrack, ftpW: Int? = 250): RideLoad? = TrainingLoadCalculator.calculate(
+        track,
+        RideTotals(movingS = 7_200, normalizedPowerW = 200.takeIf { track.hasPower }),
+        LoadInputs(ftpW = ftpW, hrMaxBpm = 190, hrRestBpm = 60, sex = Sex.MALE),
+    )
+
+    @Test
+    fun `a sensor that was there for half the ride speaks for all of it`() {
+        val whole = load(track(minutes = 120) { 150 to null })?.load ?: 0.0
+
+        assertEquals(whole, load(track(minutes = 120) { (if (it < 60) 150 else null) to null })?.load ?: 0.0, 1.0)
+        // 2 hours at IF 0.8.
+        assertEquals(128.0, load(track(minutes = 120) { null to (if (it < 60) 200 else null) })?.load ?: 0.0, 1.0)
+    }
+
+    @Test
+    fun `a sensor that was hardly there counts for its own time`() {
+        val whole = load(track(minutes = 120) { 150 to null })?.load ?: 0.0
+
+        val heartRate = load(track(minutes = 120) { (if (it < 10) 150 else null) to null })
+        val power = load(track(minutes = 120) { null to (if (it < 10) 200 else null) })
+
+        assertEquals(whole / 12, heartRate?.load ?: 0.0, 0.5)
+        assertEquals(128.0 / 12, power?.load ?: 0.0, 0.5)
+    }
+
+    @Test
+    fun `ten minutes of power do not replace two hours of heart rate`() {
+        val whole = load(track(minutes = 120) { 150 to null })
+
+        val load = load(track(minutes = 120) { 150 to (if (it < 10) 200 else null) })
+
+        assertEquals(LoadMethod.HEART_RATE, load?.method)
+        assertEquals(whole?.load ?: 0.0, load?.load ?: 0.0, TOLERANCE)
+    }
+
+    @Test
+    fun `seconds the phone did not store count for the load and the zones`() {
+        val every = track(minutes = 60) { 150 to null }
+        val second = track(minutes = 60, stepS = 2) { 150 to null }
+
+        assertEquals(load(every)?.load ?: 0.0, load(second)?.load ?: 0.0, 0.2)
+        assertEquals(
+            ZoneTime.heartRate(every, 200).sum().toDouble(),
+            ZoneTime.heartRate(second, 200).sum().toDouble(),
+            2.0,
+        )
     }
 
     @Test

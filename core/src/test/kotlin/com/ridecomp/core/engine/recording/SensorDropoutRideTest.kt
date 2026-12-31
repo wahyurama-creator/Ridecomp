@@ -65,8 +65,8 @@ class SensorDropoutRideTest {
                 assertEquals(listOf(null, null, null), listOf(live.powerW, live.power3sW, live.power10sW), "$second")
                 assertEquals(listOf(null, null), listOf(live.powerZone, live.wattsPerKg), "$second")
                 assertEquals(200, live.avgPowerW, "$second")
-                assertNull(output.sample?.powerW)
-                assertNull(output.sample?.estPowerW)
+                assertNull(output.seconds.single().sample.powerW)
+                assertNull(output.seconds.single().sample.estPowerW)
             }
         }
 
@@ -77,7 +77,7 @@ class SensorDropoutRideTest {
     fun `a crash during the dropout gives the same totals`() {
         val before = recorder()
         before.handle(RideAction.START, START_MS)
-        val stored = (1..CRASH_S).mapNotNull { before.second(it).sample }
+        val stored = (1..CRASH_S).flatMap { before.second(it).seconds }.map { it.sample }
         val whole = recorder().also { recorder ->
             recorder.handle(RideAction.START, START_MS)
             (1..RIDE_S).forEach { recorder.second(it) }
@@ -96,13 +96,13 @@ class SensorDropoutRideTest {
     fun `a ride recovered without its power meter does not switch to the estimate`() {
         val before = recorder()
         before.handle(RideAction.START, START_MS)
-        val stored = (1..CRASH_S).mapNotNull { before.second(it).sample }
+        val stored = (1..CRASH_S).flatMap { before.second(it).seconds }.map { it.sample }
 
         val after = recovered(stored)
         after.onLocation(fix(CRASH_S + 1))
         val output = after.tick(at(CRASH_S + 1))
 
-        assertNull(output.sample?.estPowerW)
+        assertNull(output.seconds.single().sample.estPowerW)
         assertTrue(output.live.sensors.snapshot.hasPowerMeter)
         assertEquals(200, output.live.sensors.avgPowerW)
     }

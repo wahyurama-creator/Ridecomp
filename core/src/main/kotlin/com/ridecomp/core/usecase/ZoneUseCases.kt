@@ -84,8 +84,8 @@ public object PowerZoneBounds {
 }
 
 /**
- * Seconds per heart-rate and power zone over the samples (1 per second). Heart rate counts every sample with a
- * value (as `ZoneTime`); power only while moving, from the power meter when the ride has one, else the estimate;
+ * Seconds per heart-rate and power zone over the samples. Heart rate counts every sample with a value (as
+ * `ZoneTime`); power unless the rider stood still, from the power meter when the ride has one, else the estimate;
  * samples without power are skipped.
  */
 internal class ZoneCounter(private val hrMaxBpm: Int?, private val ftpW: Int, private val isMeter: Boolean) {
@@ -96,15 +96,17 @@ internal class ZoneCounter(private val hrMaxBpm: Int?, private val ftpW: Int, pr
     var hasPower = false
         private set
 
-    fun add(sample: RideSample) {
+    /** [seconds] the sample stands for, see `SampleSeconds`. */
+    fun add(sample: RideSample, seconds: Long) {
         Zones.heartRate(sample.heartRateBpm, hrMaxBpm)?.let {
-            heartRate[it - 1]++
+            heartRate[it - 1] += seconds
             hasHeartRate = true
         }
         val watts = if (isMeter) sample.powerW else sample.estPowerW
-        if ((sample.speedMps ?: 0.0) > 0.0) {
+        // Without a speed (a power meter indoors) nothing says that the rider stands.
+        if (sample.speedMps != 0.0) {
             Zones.power(watts, ftpW)?.let {
-                power[it - 1]++
+                power[it - 1] += seconds
                 hasPower = true
             }
         }

@@ -18,14 +18,33 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/**
- * Power metrics from a power meter (05-DATA-MODEL §3.6), fed once per *moving* second:
- * 3 s / 10 s rolling averages, average (coasting zeros included), max, and Normalized Power
- * (30 s rolling average → 4th power → mean → 4th root, only with ≥ 30 s of data).
- */
-public class PowerMetrics {
+/** The power of the last 3 and 10 seconds for the screen (05-DATA-MODEL §3.6), fed every second, riding or not. */
+public class RollingPower {
     private val short = RollingAverage(PowerConfig.SHORT_WINDOW_S)
     private val medium = RollingAverage(PowerConfig.MEDIUM_WINDOW_S)
+
+    public fun add(powerW: Int?) {
+        if (powerW == null) {
+            // What came before the gap is no longer the last 3 or 10 seconds.
+            short.clear()
+            medium.clear()
+        } else {
+            short.add(powerW.toDouble())
+            medium.add(powerW.toDouble())
+        }
+    }
+
+    public fun threeSecondW(): Int? = short.averageOrNull()?.roundToInt()
+
+    public fun tenSecondW(): Int? = medium.averageOrNull()?.roundToInt()
+}
+
+/**
+ * Power metrics from a power meter (05-DATA-MODEL §3.6), fed once per *moving* second: average (coasting zeros
+ * included), max, and Normalized Power (30 s rolling average → 4th power → mean → 4th root, only with ≥ 30 s of
+ * data).
+ */
+public class PowerMetrics {
     private val npWindow = RollingAverage(PowerConfig.NP_WINDOW_S)
     private var sum = 0.0
     private var seconds = 0L
@@ -40,15 +59,8 @@ public class PowerMetrics {
 
     /** Adds one moving second; without a value (power meter lost) it is left out, coasting is 0 W (D-356). */
     public fun addMovingSecond(powerW: Int?) {
-        if (powerW == null) {
-            // What came before the gap is no longer the last 3 or 10 seconds.
-            short.clear()
-            medium.clear()
-            return
-        }
+        if (powerW == null) return
         val value = powerW.toDouble()
-        short.add(value)
-        medium.add(value)
         npWindow.add(value)
         sum += value
         seconds++
@@ -59,18 +71,11 @@ public class PowerMetrics {
         }
     }
 
-    public fun threeSecondW(): Int? = short.averageOrNull()?.roundToInt()
-
-    public fun tenSecondW(): Int? = medium.averageOrNull()?.roundToInt()
-
     public fun averageW(): Int? = if (seconds > 0) (sum / seconds).roundToInt() else null
 
     /** Normalized Power, null with less than 30 s of data. */
     public fun normalizedW(): Int? =
         if (npCount > 0) (npFourthSum / npCount).pow(1 / PowerConfig.NP_EXPONENT).roundToInt() else null
-
-    /** Total mechanical work in kJ. */
-    public fun workKj(): Double = sum / CalorieConfig.JOULES_PER_KJ
 }
 
 /** Average/max over moving seconds with a valid value (HR, cadence > 0 — 05-DATA-MODEL §3.8, §3.11). */

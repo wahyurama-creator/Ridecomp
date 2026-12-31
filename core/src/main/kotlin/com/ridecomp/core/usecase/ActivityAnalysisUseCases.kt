@@ -3,6 +3,7 @@ package com.ridecomp.core.usecase
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.metrics.Zones
 import com.ridecomp.core.engine.sensors.SensorLimits
+import com.ridecomp.core.engine.track.SampleSeconds
 import com.ridecomp.core.engine.training.LoadInputs
 import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideTotals
@@ -78,7 +79,7 @@ public class LoadActivityAnalysisUseCase(
         val values = AnalysisSectionKind.entries
             .associateWith { kind -> points.mapNotNull { kind.valueOf(it) } }
             .filterValues { it.size >= MIN_SECTION_VALUES }
-        // Zones from every sample (1 Hz), not the averaged chart points: one more pass over the ride.
+        // Zones from every sample, not the averaged chart points: one more pass over the ride.
         val profile = profiles.get()
         val hrMax = LoadInputs.of(profile, clock.nowMs()).hrMaxBpm
         val ftp = estimateFtp()
@@ -87,10 +88,12 @@ public class LoadActivityAnalysisUseCase(
         val splits = SplitCounter(points.last().distanceM, splitUnitM)
         val cadence = CadenceCounter()
         val extremes = SampleExtremes()
+        val sampleSeconds = SampleSeconds()
         activities.forEachSample(activityId) { sample ->
-            counter.add(sample)
+            val seconds = sampleSeconds.next(sample.timeMs)
+            counter.add(sample, seconds)
             splits.add(sample)
-            cadence.add(sample)
+            cadence.add(sample, seconds)
             extremes.add(sample)
         }
         val sections = values.map { (kind, charted) -> AnalysisSection(kind, kind.stats(charted, totals, extremes)) }

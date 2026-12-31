@@ -114,7 +114,7 @@ class RideRecorderSensorsTest {
                     ),
                 )
             }
-            recorder.tick(now).sample?.let(samples::add)
+            samples += recorder.tick(now).seconds.map { it.sample }
         }
         return samples
     }

@@ -12,7 +12,7 @@ class DailyPlanEngineTest {
 
     @Test
     fun `the scheduled rest day always rests, even when fresh`() {
-        val decision = DailyPlanEngine.decide(monday, TrainingGoalType.PERFORMANCE, tsbYesterday = 20.0, null, null)
+        val decision = DailyPlanEngine.decide(monday, TrainingGoalType.PERFORMANCE, form = 20.0, null, null)
         assertEquals(TrainingDayType.REST, decision.dayType)
         assertEquals(PlanReason.REST_SCHEDULED, decision.reason)
         assertEquals(0, decision.targetDurationS)
@@ -20,14 +20,14 @@ class DailyPlanEngineTest {
 
     @Test
     fun `very low form forces a rest day regardless of goal`() {
-        val decision = DailyPlanEngine.decide(wednesday, TrainingGoalType.ENDURANCE, tsbYesterday = -11.0, null, null)
+        val decision = DailyPlanEngine.decide(wednesday, TrainingGoalType.ENDURANCE, form = -11.0, null, null)
         assertEquals(TrainingDayType.REST, decision.dayType)
         assertEquals(PlanReason.REST_LOW_FORM, decision.reason)
     }
 
     @Test
     fun `moderate form gives an easy day`() {
-        val decision = DailyPlanEngine.decide(wednesday, TrainingGoalType.ENDURANCE, tsbYesterday = 0.0, 1_800, null)
+        val decision = DailyPlanEngine.decide(wednesday, TrainingGoalType.ENDURANCE, form = 0.0, 1_800, null)
         assertEquals(TrainingDayType.EASY, decision.dayType)
         assertEquals(PlanReason.EASY_LOW_FORM, decision.reason)
     }
@@ -67,7 +67,7 @@ class DailyPlanEngineTest {
             DailyPlanEngine.decide(
                 wednesday,
                 TrainingGoalType.EVENT_PREP,
-                tsbYesterday = 10.0,
+                form = 10.0,
                 1_800,
                 daysUntilEvent = 5,
             )
@@ -82,7 +82,7 @@ class DailyPlanEngineTest {
             DailyPlanEngine.decide(
                 wednesday,
                 TrainingGoalType.EVENT_PREP,
-                tsbYesterday = 10.0,
+                form = 10.0,
                 1_800,
                 daysUntilEvent = 60,
             )

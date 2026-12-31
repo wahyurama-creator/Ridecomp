@@ -68,4 +68,39 @@ class ActivityAnalysisUseCasesTest {
 
         assertEquals(97.0, cadence.stats.first { it.kind == AnalysisStatKind.MAX }.value)
     }
+
+    private suspend fun zonesOf(sample: (Int) -> RideSample): ActivityAnalysis {
+        profiles.save(profiles.get().copy(ftpW = 200, hrMaxBpm = 200))
+        val id = repository.create(NewActivity("u", "Ride", 0))
+        repository.appendSamples(id, List(100, sample))
+        return analysisUseCase()(id, totals = null)
+    }
+
+    @Test
+    fun `power without a speed is ridden, not standing`() = runTest {
+        // A power meter indoors: no GPS and no wheel sensor.
+        val zones = zonesOf { RideSample((it + 1) * 1_000L, powerW = 180) }.powerZones
+
+        assertEquals(100, zones?.totalSeconds)
+    }
+
+    @Test
+    fun `seconds the phone did not store count in the zones`() = runTest {
+        // Every second one is missing, and a pause of ten minutes in the middle adds nothing.
+        val analysis = zonesOf {
+            val pauseMs = if (it < 50) 0L else 600_000L
+            RideSample(
+                (it + 1) * 2_000L + pauseMs,
+                distanceM = it * 10.0,
+                speedMps = 5.0,
+                heartRateBpm = 150,
+                cadenceRpm = 85,
+                powerW = 180,
+            )
+        }
+
+        assertEquals(198, analysis.powerZones?.totalSeconds)
+        assertEquals(198, analysis.heartRateZones?.zones?.sumOf { it.seconds })
+        assertEquals(198, analysis.cadence.sumOf { it.seconds })
+    }
 }

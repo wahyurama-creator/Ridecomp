@@ -19,8 +19,6 @@ class PowerMetricsTest {
 
         assertEquals(200, power.averageW())
         assertEquals(200, power.normalizedW())
-        assertEquals(200, power.threeSecondW())
-        assertEquals(12.0, power.workKj(), 1e-9)
     }
 
     @Test
@@ -60,11 +58,11 @@ class PowerMetricsTest {
 
     @Test
     fun `the 3 s and 10 s averages start again after a dropout`() {
-        val power = PowerMetrics()
+        val power = RollingPower()
 
-        repeat(10) { power.addMovingSecond(300) }
-        power.addMovingSecond(null)
-        power.addMovingSecond(100)
+        repeat(10) { power.add(300) }
+        power.add(null)
+        power.add(100)
 
         assertEquals(100, power.threeSecondW())
         assertEquals(100, power.tenSecondW())
@@ -75,7 +73,7 @@ class PowerMetricsTest {
         val power = PowerMetrics()
 
         assertNull(power.averageW())
-        assertNull(power.threeSecondW())
+        assertNull(RollingPower().threeSecondW())
         assertTrue(!power.hasData)
     }
 }

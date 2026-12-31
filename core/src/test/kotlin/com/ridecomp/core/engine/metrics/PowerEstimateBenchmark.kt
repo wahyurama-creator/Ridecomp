@@ -88,7 +88,9 @@ internal object PowerEstimateBenchmark {
                 cadenceRpm = now.cadenceRpm.takeIf { hasCadenceSensor },
                 hasCadenceSensor = hasCadenceSensor,
             )
-            sensors.onMovingSecond(snapshot, speedMps, climb.gradePercent, climb.altitudeM)
+            sensors.measure(snapshot, speedMps, climb.gradePercent, climb.altitudeM)
+                .also(sensors::add)
+                .estPowerW
                 ?.let { Second(now.powerW, it, terrainOf(climb.gradePercent)) }
         }
         val all = seconds.averages()

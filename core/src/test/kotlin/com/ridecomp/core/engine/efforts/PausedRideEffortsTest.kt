@@ -28,7 +28,7 @@ class PausedRideEffortsTest {
         if (nowMs % recorder.desiredGpsIntervalMs(nowMs) == 0L) {
             recorder.onLocation(LocationFix(nowMs, -7.0 + northM * RIDE_SIM_METER_IN_LAT_DEG, 110.0, 100.0, 5.0, mps))
         }
-        recorder.tick(nowMs).sample?.let(track::add)
+        recorder.tick(nowMs).seconds.forEach { track.add(it.sample) }
     }
 
     private fun efforts() = BestEffortCalculator.calculate(track, RideTotals()).associateBy { it.key }

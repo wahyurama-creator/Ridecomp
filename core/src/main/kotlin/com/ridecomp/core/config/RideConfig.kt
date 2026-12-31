@@ -103,6 +103,9 @@ public object RecordingConfig {
     /** Moving-time ticks longer than this are not counted (the device stalled); a `gap` event is logged. */
     public const val MAX_TICK_INTERVAL_MS: Long = 5_000L
 
+    /** Seconds around an automatic pause that wait at most (T38.3e): the longest pause delay and a slow GPS fit in. */
+    public const val MAX_OPEN_SECONDS: Int = 60
+
     /** A sensor/GPS value older than this is considered missing in a record (03-ARCHITECTURE §4.3). */
     public const val SAMPLE_MAX_AGE_MS: Long = 3_000L
 

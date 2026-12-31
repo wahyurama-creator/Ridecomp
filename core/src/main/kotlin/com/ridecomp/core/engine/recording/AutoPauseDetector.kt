@@ -15,6 +15,8 @@ public data class MotionSample(
     val accuracyM: Double? = null,
     /** Speed comes from a wheel sensor: reliable at standstill, displacement check not needed. */
     val isFromWheelSensor: Boolean = false,
+    /** [speedMps] before smoothing: tells the second of the stop, not whether it is one. */
+    val momentarySpeedMps: Double? = speedMps,
 )
 
 /** What the detector asks the ride to do. */
@@ -39,9 +41,13 @@ public data class AutoPauseSettings(
  */
 public class AutoPauseDetector(private val settings: AutoPauseSettings) {
     private var slowSince: MotionSample? = null
+    private var stillSinceMs: Long? = null
     private var fastSinceMs: Long? = null
     private var pausePoint: MotionSample? = null
     private var autoPausedAtMs: Long? = null
+
+    /** Since when the rider is so slow that it may become a pause; null while riding. */
+    public val slowSinceMs: Long? get() = listOfNotNull(slowSince?.timeMs, stillSinceMs).minOrNull()
 
     /** When the rider actually stopped for the last auto pause (start of the slow period). */
     public var lastStopStartedAtMs: Long? = null
@@ -51,11 +57,15 @@ public class AutoPauseDetector(private val settings: AutoPauseSettings) {
     public fun onRecording(sample: MotionSample): AutoPauseDecision {
         val speed = sample.speedMps
         if (!settings.isEnabled || speed == null) return AutoPauseDecision.NONE
+        followStill(sample, speed)
         val start = slowSince
         val decision = when {
             speed >= settings.speedThresholdMps -> null.also { slowSince = null }
             start == null -> null.also { slowSince = sample }
-            hasMovedFrom(start, sample, AutoPauseConfig.MIN_RESUME_DISPLACEMENT_M) -> null.also { slowSince = sample }
+            hasMovedFrom(start, sample, AutoPauseConfig.MIN_RESUME_DISPLACEMENT_M) -> null.also {
+                slowSince = sample
+                stillSinceMs = null
+            }
             sample.timeMs - start.timeMs >= settings.delayS * Units.MS_PER_SECOND -> AutoPauseDecision.PAUSE
             else -> null
         }
@@ -93,16 +103,23 @@ public class AutoPauseDetector(private val settings: AutoPauseSettings) {
     /** Clears all timers, e.g. after a manual pause/resume. */
     public fun reset() {
         slowSince = null
+        stillSinceMs = null
         fastSinceMs = null
         pausePoint = null
         autoPausedAtMs = null
     }
 
+    private fun followStill(sample: MotionSample, speedMps: Double) {
+        val isStill = (sample.momentarySpeedMps ?: speedMps) < settings.speedThresholdMps
+        stillSinceMs = if (isStill) stillSinceMs ?: sample.timeMs else null
+    }
+
     private fun enterPause(sample: MotionSample) {
-        lastStopStartedAtMs = slowSince?.timeMs ?: sample.timeMs
+        lastStopStartedAtMs = slowSinceMs ?: sample.timeMs
         pausePoint = slowSince?.takeIf { it.latDeg != null } ?: sample
         autoPausedAtMs = sample.timeMs
         slowSince = null
+        stillSinceMs = null
         fastSinceMs = null
     }
 

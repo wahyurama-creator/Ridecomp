@@ -84,6 +84,9 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
         private set
     public val distanceM: Double get() = distance.totalM + wheelDistanceM
 
+    /** [distanceM] with what was ridden since the rider set off, before the resume is confirmed. */
+    public val ridingDistanceM: Double get() = distanceM + distance.tentativeM + tentativeWheelM
+
     /** Wheel-sensor speed of this second (null = no fresh wheel data). Call before [onTickInterval]. */
     public fun updateWheel(speedMps: Double?) {
         wheelSpeedMps = speedMps
@@ -185,6 +188,10 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
     /** Smoothed speed, or null when the last fix is too old (see [isFixFresh]). */
     public fun currentSpeedMps(nowMs: Long): Double? =
         wheelSpeedMps ?: speedSmoother.value?.takeIf { isFixFresh(nowMs) }
+
+    /** Speed of the last second as measured: a stop and a start show in it at once, but so does every wrong value. */
+    public fun momentarySpeedMps(nowMs: Long): Double? =
+        wheelSpeedMps ?: latestFix?.takeIf { isFixFresh(nowMs) }?.speedMps ?: currentSpeedMps(nowMs)
 
     /** Speed of this second that may become a maximum: [currentSpeedMps] without a single wrong fix of a slow GPS. */
     public fun peakSpeedMps(nowMs: Long): Double? = wheelSpeedMps ?: fixPeakMps?.takeIf { isFixFresh(nowMs) }

@@ -57,7 +57,7 @@ internal class RideSimulator(
             val output = recorder.tick(nowMs)
             events += output.events.map { it.type }
             lapCount += output.laps.size
-            output.sample?.let(samples::add)
+            samples += output.seconds.map { it.sample }
         }
     }
 
