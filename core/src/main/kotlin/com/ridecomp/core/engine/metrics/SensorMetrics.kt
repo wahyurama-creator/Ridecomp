@@ -10,7 +10,9 @@ import com.ridecomp.core.model.Sex
 import com.ridecomp.core.model.Surface
 import com.ridecomp.core.util.RollingAverage
 import kotlin.math.atan
+import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -107,6 +109,14 @@ public object Zones {
 
     public fun power(watts: Int?, ftp: Int?): Int? =
         of(watts, ftp, PowerConfig.ZONE_UPPER_PERCENT_FTP, isUpperInclusive = true)
+
+    /** The first bpm of each zone, as [heartRate] assigns them. Every range the app shows comes from here. */
+    public fun heartRateStarts(hrMax: Int): List<Int> =
+        listOf(0) + HeartRateConfig.ZONE_UPPER_PERCENT_HR_MAX.map { ceil(hrMax * it / Units.PERCENT).toInt() }
+
+    /** The last watt of each zone but the open top one, as [power] assigns them. */
+    public fun powerTops(ftp: Int): List<Int> =
+        PowerConfig.ZONE_UPPER_PERCENT_FTP.map { floor(ftp * it / Units.PERCENT).toInt() }
 }
 
 /** Inputs of the estimated power model. */

@@ -30,6 +30,17 @@ class LightReminderTest {
     }
 
     @Test
+    fun `fires on New Year's Eve like on any other day`() {
+        val dayMs = 24 * 60 * minuteMs
+        val eveSunsetMs = requireNotNull(SunCalculator.sunsetUtc(lat, lon, LocalDate.of(2026, 12, 30)))
+            .toInstant().toEpochMilli() + dayMs
+        val reminder = LightReminder(isEnabled = true, minutesBefore = 30)
+
+        assertFalse(reminder.onTick(eveSunsetMs - 60 * minuteMs, lat, lon))
+        assertTrue(reminder.onTick(eveSunsetMs - 25 * minuteMs, lat, lon))
+    }
+
+    @Test
     fun `does not fire again after it already has`() {
         val reminder = LightReminder(isEnabled = true, minutesBefore = 30)
         assertTrue(reminder.onTick(sunsetMs - 29 * minuteMs, lat, lon))

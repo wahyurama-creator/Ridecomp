@@ -25,8 +25,8 @@ public object AnalysisConfig {
     public const val SEGMENTS_VERSION: Int = 2
     public const val TRAINING_VERSION: Int = 3
 
-    /** Was 1; 4 since the speed and extra power efforts (T11.8) so old rides gain them. */
-    public const val BEST_EFFORTS_VERSION: Int = 4
+    /** Was 1; 4 since the speed and extra power efforts (T11.8), 5 without false records of a lost signal (D-359). */
+    public const val BEST_EFFORTS_VERSION: Int = 5
 
     /** The version a fully analyzed ride has. */
     public const val VERSION: Int = BEST_EFFORTS_VERSION
