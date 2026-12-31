@@ -70,6 +70,7 @@ Upload otomatis harus ditahan untuk ride ini sampai pengguna menekan Upload lagi
 | 10 | Upload Strava sedang antre | Kiriman lama tidak terkirim setengah jadi. |
 | 11 | Backup dibuat saat ride lama sedang dibuka | Ride tidak hilang dari backup. |
 | 12 | GPS dan sensor setelah lanjut | Menyala lagi. Setelah simpan, semuanya mati. |
+| 13 | Sistem mematikan app di latar saat merekam (T37.4 #7) | Rekaman pulih sendiri tanpa crash. Kalau Android menolak, ride menunggu di kartu Beranda. |
 
 ## Di luar lingkup
 Menggabungkan dua ride yang sudah disimpan, memotong ride, melanjutkan ride yang lebih lama dari 12 jam.
