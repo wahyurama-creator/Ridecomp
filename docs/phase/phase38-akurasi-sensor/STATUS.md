@@ -9,7 +9,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T38.3 Data sensor: sinyal putus, pemulihan, watt negatif, dan nilai mustahil. · Status: diterima pemilik 2026-12-31 ([Report](T38.3-data-sensor/REPORT.md))
 - [x] T38.3f Memilih sensor di keramaian, dengan mockup. Dikerjakan tepat setelah T38.3 (D-361). · Status: diterima pemilik 2026-12-31 ([Report](T38.3f-sensor-keramaian/REPORT.md))
 - [x] T38.3b POWER EST: detik 0 watt dan waktu kemiringan. · Status: diterima agent atas delegasi pemilik 2027-01-01 ([Report](T38.3b-power-est/REPORT.md))
-- [ ] T38.3c Ketinggian dan tanjakan.
+- [x] T38.3c Ketinggian dan tanjakan. · Status: diterima agent atas delegasi pemilik 2027-01-01 ([Report](T38.3c-ketinggian/REPORT.md))
 - [x] T38.3d Rekor dan angka ringkasan. Rekor ride lama dihitung ulang (D-359). · Status: diterima pemilik 2027-01-01 ([Report](T38.3d-rekor-ringkasan/REPORT.md))
 - [x] T38.3e Kalori, auto-pause, beban latihan, dan detik yang terlewat (#26). · Status: diterima agent atas delegasi pemilik 2027-01-01 ([Report](T38.3e-kalori-auto-pause/REPORT.md))
 - [ ] T38.4 Angin di POWER EST.
