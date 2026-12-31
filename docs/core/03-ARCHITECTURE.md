@@ -131,8 +131,8 @@ Setiap transisi dicatat sebagai event (untuk FIT timer start/stop).
 
 ### 4.3 SampleMerger
 - Menghasilkan **satu record per detik** (timestamp UTC dibulatkan ke detik).
-- Nilai sensor dipakai bila usianya ≤ 3 detik; lebih lama → null.
-- Prioritas sumber: speed = sensor roda > GPS; cadence = power meter > CSC (dapat diatur); power = CP.
+- Nilai sensor dipakai bila usianya ≤ 3 detik; lebih lama → null. Pengecualian: power meter yang tersambung dan diam setelah 0 W tetap 0 W (D-356, D-360).
+- Prioritas sumber: speed = sensor roda > GPS; cadence = power meter > CSC (dapat diatur); power = CP. Dua perangkat sejenis: yang pertama terdengar, yang lain cadangan (T38.3).
 
 ### 4.4 BleSensorManager
 - Satu koneksi per perangkat; auto-connect sensor tersimpan saat pre-ride.

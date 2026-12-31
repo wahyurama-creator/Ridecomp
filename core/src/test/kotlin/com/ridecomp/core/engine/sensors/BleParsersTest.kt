@@ -30,7 +30,16 @@ class HeartRateParserTest {
     @Test
     fun `zero and implausible heart rates are ignored`() {
         assertNull(HeartRateParser.parse(bytes(0x00, 0)))
+        assertNull(HeartRateParser.parse(bytes(0x00, 5)))
+        assertEquals(30, HeartRateParser.parse(bytes(0x00, 30))?.bpm)
         assertNull(HeartRateParser.parse(bytes(0x01, 0xF5, 0x00)))
+    }
+
+    @Test
+    fun `skin contact is read only when the sensor supports it`() {
+        assertNull(HeartRateParser.parse(bytes(0x00, 70))?.hasSkinContact)
+        assertEquals(false, HeartRateParser.parse(bytes(0x04, 70))?.hasSkinContact)
+        assertEquals(true, HeartRateParser.parse(bytes(0x06, 70))?.hasSkinContact)
     }
 
     @Test
@@ -99,8 +108,17 @@ class CyclingPowerParserTest {
     }
 
     @Test
-    fun `negative power is rejected`() {
-        assertNull(CyclingPowerParser.parse(bytes(0x00, 0x00, 0xF6, 0xFF)))
+    fun `slightly negative power is 0 W and keeps the crank data`() {
+        // flags: crank (bit5); -10 W, as sent while the crank turns backwards.
+        val parsed = CyclingPowerParser.parse(bytes(0x20, 0x00, 0xF6, 0xFF, 0x0A, 0x00, 0x00, 0x04))
+
+        assertEquals(PowerMeasurement(0, null, null, RevolutionData(10, 1_024, 1_024)), parsed)
+    }
+
+    @Test
+    fun `absurd power is rejected in both directions`() {
+        assertNull(CyclingPowerParser.parse(bytes(0x00, 0x00, 0x00, 0x80)))
+        assertNull(CyclingPowerParser.parse(bytes(0x00, 0x00, 0xB9, 0x0B)))
     }
 
     @Test
@@ -161,6 +179,18 @@ class RevolutionCalculatorTest {
         speed.add(RevolutionData(0, 0, 1_024), 0)
         // 30 revolutions in 1 s ≈ 227 km/h.
         assertNull(speed.add(RevolutionData(30, 1_024, 1_024), 1_000))
+    }
+
+    @Test
+    fun `the first turn after more than 64 s has no rate because the event time wrapped`() {
+        val cadence = CadenceCalculator()
+        cadence.add(RevolutionData(1, 0, 1_024), 0)
+        cadence.add(RevolutionData(2, 1_024, 1_024), 1_000)
+
+        // One turn 65 s later: the clock of the sensor shows 1 s.
+        assertNull(cadence.add(RevolutionData(3, 2_048, 1_024), 66_000))
+        assertNull(cadence.current(66_000))
+        assertEquals(60.0, cadence.add(RevolutionData(4, 3_072, 1_024), 67_000))
     }
 
     @Test

@@ -162,6 +162,10 @@ public object ElevationConfig {
     /** Number of distance/altitude pairs kept for the grade window (bounded, MEM-05). */
     public const val GRADE_BUFFER_SIZE: Int = 120
 
+    /** Air pressure outside this is a sensor error: about 9 km up to 700 m below the sea. */
+    public const val MIN_PRESSURE_HPA: Double = 300.0
+    public const val MAX_PRESSURE_HPA: Double = 1_100.0
+
     /** Standard atmosphere constants for pressure → altitude. */
     public const val SEA_LEVEL_PRESSURE_HPA: Double = 1_013.25
     public const val BAROMETRIC_SCALE_M: Double = 44_330.0

@@ -57,8 +57,9 @@ public object IndoorBikeDataParser {
         return IndoorBikeData(
             speedKmh = speed?.takeIf { it in 0.0..KMH_LIMIT },
             cadenceRpm = cadence?.takeIf { it in 0.0..SensorLimits.MAX_CADENCE_RPM },
-            powerW = power?.takeIf { it in 0..SensorLimits.MAX_POWER_W },
-            heartRateBpm = heartRate?.takeIf { it in 1..SensorLimits.MAX_HEART_RATE_BPM },
+            powerW = power?.toWattsOrNull(),
+            heartRateBpm = heartRate
+                ?.takeIf { it in SensorLimits.MIN_HEART_RATE_BPM..SensorLimits.MAX_HEART_RATE_BPM },
         )
     }
 

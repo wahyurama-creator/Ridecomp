@@ -307,9 +307,8 @@ class RecordingService : LifecycleService() {
         if (!deps.pressureSource.hasBarometer || pressureJob != null) return
         pressureJob = scope.launch {
             deps.pressureSource.readings().collect { reading ->
-                sessionLock.withLock {
-                    session?.onAltitude(BarometricAltitude.altitudeM(reading.pressureHpa), reading.timeMs)
-                }
+                val altitudeM = BarometricAltitude.altitudeM(reading.pressureHpa) ?: return@collect
+                sessionLock.withLock { session?.onAltitude(altitudeM, reading.timeMs) }
             }
         }
     }

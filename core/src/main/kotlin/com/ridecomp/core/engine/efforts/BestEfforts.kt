@@ -94,8 +94,9 @@ public object BestEffortCalculator {
         val speeds = keys.filter { it.type == BestEffortType.SPEED }
             .mapNotNull { bestAverage(track, moving, distanceSum, it) }
         val powers = if (track.hasPower) {
+            val measured = measuredSeconds(track, moving)
             val energy = energy(track, moving)
-            keys.filter { it.type == BestEffortType.POWER }.mapNotNull { bestAverage(track, moving, energy, it) }
+            keys.filter { it.type == BestEffortType.POWER }.mapNotNull { bestAverage(track, measured, energy, it) }
         } else {
             emptyList()
         }
@@ -134,11 +135,20 @@ public object BestEffortCalculator {
         return best
     }
 
-    /** Energy in joules up to each sample; missing power-meter samples count as 0 W. */
+    /** [moving] without the seconds that have no power value: a lost power meter stands still like a pause (D-356). */
+    private fun measuredSeconds(track: RideTrack, moving: DoubleArray): DoubleArray {
+        val measured = DoubleArray(track.size)
+        for (i in 1 until track.size) {
+            measured[i] = measured[i - 1] + if (track.powerW(i) != null) moving[i] - moving[i - 1] else 0.0
+        }
+        return measured
+    }
+
+    /** Energy in joules up to each sample. */
     private fun energy(track: RideTrack, moving: DoubleArray): DoubleArray {
         val energy = DoubleArray(track.size)
         for (i in 1 until track.size) {
-            energy[i] = energy[i - 1] + track.powerW(i) * (moving[i] - moving[i - 1])
+            energy[i] = energy[i - 1] + (track.powerW(i) ?: 0) * (moving[i] - moving[i - 1])
         }
         return energy
     }

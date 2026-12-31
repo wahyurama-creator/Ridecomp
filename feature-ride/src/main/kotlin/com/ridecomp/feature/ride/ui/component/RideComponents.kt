@@ -374,7 +374,7 @@ private fun SensorKind.statusIcon(): Int = when (this) {
 private fun SensorState.statusTone(): StatusTone {
     val battery = batteryPercent
     return when {
-        !isConnected -> StatusTone.WARN
+        isAnyLost -> StatusTone.WARN
         battery != null && battery < SensorLimits.LOW_BATTERY_PERCENT -> StatusTone.WARN
         else -> StatusTone.OK
     }

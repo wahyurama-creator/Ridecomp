@@ -81,6 +81,21 @@ class BestEffortCalculatorTest {
     }
 
     @Test
+    fun `a power dropout stands still like a pause instead of counting as 0 W`() {
+        // 200 W for 5 minutes in all, with one minute without a value in the middle.
+        val dropout = track(List(361) { 10.0 }, power = { if (it in 150..209) null else 200 })
+
+        val efforts = BestEffortCalculator.calculate(dropout, RideTotals())
+
+        assertEquals(200.0, efforts.of(BestEffortKey.POWER_1_MIN)?.value ?: 0.0, TOLERANCE)
+        assertEquals(200.0, efforts.of(BestEffortKey.POWER_5_MIN)?.value ?: 0.0, TOLERANCE)
+
+        // Two values in the whole ride are not an effort of 5 s.
+        val almostNone = track(List(100) { 10.0 }, power = { if (it == 10 || it == 90) 900 else null })
+        assertNull(BestEffortCalculator.calculate(almostNone, RideTotals()).of(BestEffortKey.POWER_5_S))
+    }
+
+    @Test
     fun `speed efforts find the fastest stretch over moving time`() {
         // 8 m/s with a 14 m/s sprint between seconds 300 and 329 (30 s).
         val speeds = List(300) { 8.0 } + List(30) { 14.0 } + List(900) { 8.0 }

@@ -127,8 +127,13 @@ class ElevationTrackerTest {
 
     @Test
     fun `standard pressure is sea level and lower pressure is higher`() {
-        assertEquals(0.0, BarometricAltitude.altitudeM(1_013.25), absoluteTolerance = 1e-6)
+        assertEquals(0.0, assertNotNull(BarometricAltitude.altitudeM(1_013.25)), absoluteTolerance = 1e-6)
         // ISA: 898.76 hPa at 1000 m.
-        assertEquals(1_000.0, BarometricAltitude.altitudeM(898.76), absoluteTolerance = 2.0)
+        assertEquals(1_000.0, assertNotNull(BarometricAltitude.altitudeM(898.76)), absoluteTolerance = 2.0)
+    }
+
+    @Test
+    fun `an impossible pressure gives no altitude`() {
+        listOf(0.0, -5.0, 299.0, 1_101.0, Double.NaN).forEach { assertNull(BarometricAltitude.altitudeM(it), "$it") }
     }
 }

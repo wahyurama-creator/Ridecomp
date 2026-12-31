@@ -251,13 +251,14 @@ public object SegmentMatcher {
     private fun effort(track: RideTrack, start: Int, end: Int, segment: Segment): SegmentMatch {
         val elapsedS = (track.timeMs(end) - track.timeMs(start)).toDouble() / Units.MS_PER_SECOND
         val heartRates = (start..end).mapNotNull { track.heartRateBpm(it) }
+        val powers = (start..end).mapNotNull { track.powerW(it) }
         return SegmentMatch(
             startMs = track.timeMs(start),
             endMs = track.timeMs(end),
             elapsedS = elapsedS,
             avgSpeedMps = if (elapsedS > 0) segment.lengthM / elapsedS else 0.0,
             avgHeartRateBpm = heartRates.takeIf { it.isNotEmpty() }?.average()?.toInt(),
-            avgPowerW = if (track.hasPower) (start..end).map { track.powerW(it) }.average().toInt() else null,
+            avgPowerW = powers.takeIf { it.isNotEmpty() }?.average()?.toInt(),
         )
     }
 

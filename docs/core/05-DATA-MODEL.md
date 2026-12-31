@@ -174,14 +174,16 @@ Haversine, R = 6.371.000 m. Tambahkan jarak hanya bila titik valid (akurasi ≤ 
 Default: pause bila speed < 2 km/h (≈ 0.56 m/s) dan tidak ada perpindahan berarti selama **5 detik** (pilihan 3/5/10/30 dtk); resume bila speed > 3 km/h selama ≥ 2 detik **dan** (tanpa sensor roda) perpindahan > max(akurasi GPS, 10 m) dari titik jeda. Pause manual tidak di-resume otomatis. Detail: `12-FEATURE-SPECS.md` §1.
 
 ### 3.5 Elevasi, tanjakan, grade
+- Tekanan di luar 300 sampai 1.100 hPa dan kecepatan GPS di luar 0 sampai 120 km/jam (atau NaN) adalah kesalahan sensor: nilainya dibuang, posisi GPS-nya tetap dipakai (T38.3).
 - Sumber: barometer (bila ada sensor tekanan, dikalibrasi ke altitude GPS di awal) > altitude GPS. **Satu sumber per ride**: di mode barometer, detik tanpa bacaan barometer yang segar dilewati, tidak diganti altitude GPS (D-148).
 - Smoothing: barometer moving average 10 detik; GPS **median 30 detik** lalu perubahan dibatasi **0,5 m per sampel 1 detik** (lonjakan GPS ratusan meter diabaikan, D-148).
 - Total tanjakan dengan histeresis: simpan `anchor`; jika `alt − anchor ≥ threshold` → `ascent += alt − anchor`, `anchor = alt`; jika `anchor − alt ≥ threshold` → `descent += ...`, `anchor = alt`. Threshold: 2 m (barometer), 10 m (GPS). Tanpa barometer, tanjakan tetap kebesaran (altitude GPS melayang ±40 m dalam hitungan menit) → ditampilkan sebagai **perkiraan** di detail ride.
 - Grade = Δalt / Δdist pada jendela jarak ~50 m (minimal 30 m ditempuh), dibatasi ±30%, tampil 0 decimal.
 
 ### 3.6 Power (power meter)
-- Power 3s / 10s: rata-rata bergulir 3/10 detik (detik tanpa data dihitung 0 saat bergerak, diabaikan saat pause).
-- Avg power: rata-rata semua detik moving (termasuk 0 saat coasting).
+- Detik bergerak **tanpa nilai** (power meter terputus) tidak dihitung di mana pun: rata-rata, NP, lap, rekor, segmen, hasil latihan. Coasting tetap 0 W. Aturan yang sama saat ride dipulihkan (D-356).
+- Power 3s / 10s: rata-rata bergulir 3/10 detik yang punya nilai. Tampil `--` selama tidak ada nilai.
+- Avg power: rata-rata semua detik moving yang punya nilai (termasuk 0 saat coasting).
 - **Normalized Power (NP):** rata-rata bergulir 30 detik → pangkat 4 → rata-rata → akar pangkat 4. Hanya bila ≥ 30 detik data.
 - W/kg = power / weight_kg.
 

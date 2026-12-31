@@ -102,7 +102,7 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
     public fun onFix(rawFix: LocationFix, modeFor: (Double?) -> CountingMode): GpsRejection? {
         val rejection = filter.check(rawFix)
         if (rejection == null) {
-            val fix = zeroSpeed.check(rawFix)
+            val fix = zeroSpeed.check(rawFix.withPlausibleSpeed())
             val mode = modeFor(fix.speedMps)
             zeroSpeed.movingSince?.let(distance::moveAnchorBack)
             // With a wheel sensor GPS only moves its anchor; distance comes from the wheel.
@@ -119,6 +119,10 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
         }
         return rejection
     }
+
+    /** Drops an impossible reported speed (NaN, negative, > 120 km/h); the position can still be right. */
+    private fun LocationFix.withPlausibleSpeed(): LocationFix =
+        if (speedMps == null || speedMps in 0.0..GpsConfig.MAX_PLAUSIBLE_SPEED_MPS) this else copy(speedMps = null)
 
     private fun addSpeed(speedMps: Double, fix: LocationFix, mode: CountingMode) {
         val smoothed = speedSmoother.add(speedMps, speedAlpha(fix))

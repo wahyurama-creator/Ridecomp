@@ -47,15 +47,15 @@ class PowerMetricsTest {
     }
 
     @Test
-    fun `coasting counts as zero in averages`() {
+    fun `coasting counts as zero in averages, a second without a value does not count`() {
         val power = PowerMetrics()
 
         power.addMovingSecond(300)
         power.addMovingSecond(null)
         power.addMovingSecond(0)
 
-        assertEquals(100, power.averageW())
-        assertEquals(100, power.threeSecondW())
+        assertEquals(150, power.averageW())
+        assertEquals(150, power.threeSecondW())
         assertEquals(300, power.maxW)
     }
 
