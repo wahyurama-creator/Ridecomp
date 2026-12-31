@@ -19,8 +19,8 @@ internal class BarometerCalibration {
     var scale = 1.0
         private set
 
-    /** What to add to a scaled barometer height to get the height above the sea. */
-    var offsetM = 0.0
+    /** What to add to a scaled barometer height to get the height above the sea; null until GPS gave one. */
+    var offsetM: Double? = null
         private set
 
     /** True for the first GPS height: [scale] changed, so earlier heights do not compare with later ones. */
@@ -30,11 +30,8 @@ internal class BarometerCalibration {
         seconds++
         gpsMedian.add(gpsAltitudeM - standardM * scale)
         val median = gpsMedian.medianOrNull() ?: return isFirst
-        offsetM = if (seconds <= ElevationConfig.GPS_SMOOTHING_WINDOW_S) {
-            median
-        } else {
-            offsetM + (median - offsetM) / min(seconds, ElevationConfig.CALIBRATION_S)
-        }
+        val current = offsetM?.takeIf { seconds > ElevationConfig.GPS_SMOOTHING_WINDOW_S } ?: median
+        offsetM = current + (median - current) / min(seconds, ElevationConfig.CALIBRATION_S)
         return isFirst
     }
 

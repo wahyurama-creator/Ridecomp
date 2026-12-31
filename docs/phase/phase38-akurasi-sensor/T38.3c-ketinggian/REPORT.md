@@ -31,7 +31,7 @@ Angka cuaca di baris kedua berasal dari simulasi: GPS melayang 5 atau 10 m, baro
 | Domain (`:core`) | `Geoid` | Tinggi permukaan laut terhadap acuan GPS, dari data EGM96 tiap setengah derajat |
 | | `BarometerCalibration` | Skala suhu udara, dan ketinggian yang mengikuti rata-rata GPS pelan-pelan |
 | | `ClimbCounter`, `StepCounter` | Dua cara menghitung tanjakan: titik balik untuk barometer dan rute, langkah 10 m untuk GPS |
-| | `ElevationTracker` | Tanjakan dan kemiringan hanya dari barometer. Perubahan selama jeda dibuang |
+| | `ElevationTracker` | Tanjakan dan kemiringan hanya dari barometer. Perubahan selama jeda dibuang. Ketinggian kosong sampai GPS memberi angka |
 | | `RouteBuilder`, `RouteTracker` | Tanjakan rute dan sisa tanjakan memakai cara yang sama dengan ride |
 | | `RideRecorder` | Skala suhu juga berlaku untuk POWER EST |
 | Platform | `AndroidLocationSource` | Mengurangi tinggi permukaan laut dari tiap posisi |
@@ -48,12 +48,23 @@ File dibaca sekali per proses di `Dispatchers.IO`, lalu 260 KB tinggal di memori
 Dependency rule, penamaan, konstanta di config, KDoc: ya. Tidak ada `!!`, catch kosong, scope baru, atau string baru. Hal lain: N/A.
 
 ## 6. Hasil testing
-- `./gradlew ktlintCheck detekt lint test koverVerify :app:assembleDebug`: BUILD SUCCESSFUL, 1.761 test, 0 gagal, 2 dilewati.
-- 12 test baru. 10 gagal dulu, lalu lulus. Dua menjaga yang sudah benar, termasuk tanjakan sampai titik berhenti yang tetap dihitung penuh.
+- `./gradlew ktlintCheck detekt lint test koverVerify :app:assembleDebug`: BUILD SUCCESSFUL, 1.762 test, 0 gagal, 2 dilewati.
+- 13 test baru. 11 gagal dulu, lalu lulus. Dua menjaga yang sudah benar, termasuk tanjakan sampai titik berhenti yang tetap dihitung penuh.
 - Total tanjakan dibanding Garmin: 220 ride dari [Zenodo 1202440](https://zenodo.org/records/1202440) (CC-BY 4.0), dihitung dengan aturan yang sama dalam skrip terpisah. Ambang 1 m memberi 0,5 % dan ambang 3 m memberi 3,2 %. Dipilih 2 m, karena barometer HP lebih berisik dari Garmin.
 - Data setengah derajat dibanding data aslinya di Indonesia: median 0,2 m, 95 % di bawah 0,6 m.
 
-UJI_EMULATOR
+**Emulator** (GPS dan barometer simulasi, jantung dan power simulasi, satu ride 7 menit 21 detik):
+
+| Yang diuji | Hasil |
+|---|---|
+| Jalan datar, GPS mentah 50 m | 31,8 m tersimpan. Android sendiri menghitung 31,93 m di atas laut |
+| Tekanan udara turun setara 50 m naik | Tanjakan 52,4 m, sesuai skala udara hangat |
+| App dimatikan paksa di tengah ride | Ride lanjut sendiri, jantung dan power kembali tanpa disentuh |
+| Log | Tidak ada crash, pelanggaran StrictMode, atau kebocoran |
+
+Di uji itu tiga titik setelah app hidup lagi tersimpan 50 m, padahal seharusnya 82 m. Sampai GPS memberi ketinggian, app memakai angka mentah barometer, yang bisa meleset 100 m karena cuaca. Hal yang sama terjadi di detik pertama setiap ride, juga di versi lama. Sekarang ketinggian kosong sampai GPS memberi angka, dan tanjakannya tetap dihitung. Perbaikan ini diuji dengan unit test, tidak diulang di emulator.
+
+Di tengah tanjakan ketinggian sempat 94 m, 12 m terlalu tinggi. Penyebabnya cara uji: GPS simulasi langsung melompat 50 m sebelum barometer mulai naik. GPS asli naik bersama jalannya.
 
 ## 7. Keamanan
 Tidak ada input luar baru: file ketinggian ada di dalam APK dan ukurannya diperiksa. Tidak ada izin, komponen, jaringan, atau log lokasi baru.

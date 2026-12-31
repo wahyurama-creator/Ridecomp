@@ -15,7 +15,7 @@ public enum class AltitudeSource { BAROMETER, GPS }
 
 /** Elevation state exposed to the ride. */
 public data class ElevationSnapshot(
-    /** Smoothed altitude, null until the first value. */
+    /** Smoothed altitude, null until GPS gave a height. */
     val altitudeM: Double?,
     val ascentM: Double,
     val descentM: Double,
@@ -93,7 +93,8 @@ public class ElevationTracker(private val source: AltitudeSource) {
             // Climbs and grade from the barometer alone: a better height is not a climb.
             val smoothed = smooth(raw * calibration.scale)
             if (smoothed != null) {
-                altitudeM = smoothed + calibration.offsetM
+                // The barometer alone can be 100 m off: no height is better than that one.
+                altitudeM = if (source == AltitudeSource.GPS) smoothed else calibration.offsetM?.plus(smoothed)
                 updateTotals(smoothed, isMoving)
                 if (isMoving) updateGrade(smoothed, distanceM)
             }

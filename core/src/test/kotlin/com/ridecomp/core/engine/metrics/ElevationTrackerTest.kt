@@ -110,6 +110,19 @@ class ElevationTrackerTest {
     }
 
     @Test
+    fun `until gps gives a height the barometer only counts climbs`() {
+        val tracker = ElevationTracker(AltitudeSource.BAROMETER)
+        repeat(60) { tracker.add(50.0 + it, null, it * 5.0, isMoving = true) }
+        val waiting = tracker.snapshot()
+        assertNull(waiting.altitudeM)
+        assertEquals(54.0, waiting.ascentM, 3.0)
+
+        assertEquals(400.0, assertNotNull(tracker.add(110.0, 400.0, 300.0, isMoving = true).altitudeM), 0.5)
+        // Lost again: the height goes on from there.
+        assertEquals(400.0, assertNotNull(tracker.add(110.0, null, 305.0, isMoving = true).altitudeM), 0.5)
+    }
+
+    @Test
     fun `a hill counts from the valley to the top`() {
         val tracker = ElevationTracker(AltitudeSource.BAROMETER)
         // Ten hills of 20 m, 200 s each.
