@@ -30,6 +30,15 @@ class PowerEstimateBenchmarkTest {
     }
 
     @Test
+    fun `high up the air is thinner for the measurement too`() {
+        val ride = steadyRide(speedMps = 8.0, seconds = 1_800, coastingFromS = Int.MAX_VALUE, altitudeM = 2_000.0)
+
+        val result = PowerEstimateBenchmark.measure(ride, hasCadenceSensor = true)
+
+        assertTrue(abs(result.errorPercent) < 1.0, "$result")
+    }
+
+    @Test
     fun `seconds without pedalling count for the power meter and for the average the app shows`() {
         val ride = steadyRide(speedMps = 8.0, seconds = 1_800, coastingFromS = 900)
 
@@ -58,7 +67,12 @@ class PowerEstimateBenchmarkTest {
     }
 
     /** Flat, at the default weights and position; from [coastingFromS] on without pedalling and without power. */
-    private fun steadyRide(speedMps: Double, seconds: Int, coastingFromS: Int): PowerRide {
+    private fun steadyRide(
+        speedMps: Double,
+        seconds: Int,
+        coastingFromS: Int,
+        altitudeM: Double = ALTITUDE_M,
+    ): PowerRide {
         val profile = RiderProfile()
         val watts = EstimatedPowerModel.watts(
             PowerModelInput(
@@ -68,7 +82,7 @@ class PowerEstimateBenchmarkTest {
                 gradePercent = 0.0,
                 surface = Surface.ROAD,
                 position = RidingPosition.HOODS,
-                airDensityKgM3 = EstimatedPowerConfig.airDensityKgM3(ALTITUDE_M),
+                airDensityKgM3 = EstimatedPowerConfig.airDensityKgM3(altitudeM),
             ),
         )
         return PowerRide(
@@ -76,7 +90,7 @@ class PowerEstimateBenchmarkTest {
             weightKg = profile.weightKg,
             seconds = (0..seconds).map { s ->
                 val (power, cadence) = if (s < coastingFromS) watts to 85 else 0 to 0
-                PowerSecond(s.toLong(), s * speedMps, power, cadence, ALTITUDE_M)
+                PowerSecond(s.toLong(), s * speedMps, power, cadence, altitudeM)
             },
         )
     }

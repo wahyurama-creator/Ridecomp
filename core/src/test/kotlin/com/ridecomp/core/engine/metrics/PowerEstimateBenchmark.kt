@@ -83,7 +83,8 @@ internal object PowerEstimateBenchmark {
             }
             val speedMps = speed.add((now.distanceM - previous.distanceM) / durationS, alpha)
             val isMoving = speedMps >= AutoPauseConfig.SPEED_THRESHOLD_MPS
-            val climb = elevation.add(now.altitudeM, null, now.distanceM, isMoving)
+            // As GPS altitude too: without one the app does not know how thin the air is.
+            val climb = elevation.add(now.altitudeM, now.altitudeM, now.distanceM, isMoving)
             val timeMs = now.timeS * Units.MS_PER_SECOND
             climbRate.add(now.altitudeM, timeMs)
             if (!isMoving) return@mapNotNull null
