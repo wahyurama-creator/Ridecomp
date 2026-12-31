@@ -39,6 +39,9 @@ public object AnalysisConfig {
 public interface AnalysisStep {
     public val version: Int
 
+    /** The result depends on the rider of that day (FTP, HR max), so running again must not replace it (T38.3e). */
+    public val isOnlyForNewRides: Boolean get() = false
+
     public suspend fun analyze(activity: Activity, track: RideTrack)
 
     /** Called once after each batch of rides (work that should not repeat per ride). */
@@ -153,7 +156,8 @@ public class AnalyzeActivitiesUseCase(
             // Only a ride just saved: older ones change when the rider asks for it (D-252). First, as the
             // records count the climb.
             val ride = if (doneVersion == 0) corrected(activity, track) else activity
-            steps.filter { it.version > doneVersion }.forEach { it.analyze(ride, track) }
+            steps.filter { it.version > doneVersion && (doneVersion == 0 || !it.isOnlyForNewRides) }
+                .forEach { it.analyze(ride, track) }
         }.onFailure { error -> logger.error(TAG, error) { "Analysis failed for ride ${activity.id}; skipped" } }
         // A segment created meanwhile: stop before the asked step so the ride is picked up again. The
         // expected version guards against a reset of rides already above it.

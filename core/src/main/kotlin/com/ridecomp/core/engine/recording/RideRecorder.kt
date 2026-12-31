@@ -138,15 +138,19 @@ public data class RideContext(
     val isReopened: Boolean = false,
 )
 
+/**
+ * The record of one second. [isHeld]: it repeats the last position of a slow GPS; the next fix tells where it was
+ * ridden ([SampleSpreader]).
+ */
+public data class RecordedSecond(val sample: RideSample, val isHeld: Boolean = false)
+
 /** Result of a tick or an action: new state plus what must be persisted. */
 public data class RecorderOutput(
     val live: LiveRide,
     val events: List<RideEvent> = emptyList(),
     val laps: List<Lap> = emptyList(),
-    /** Record of this second, only while the timer runs (RECORDING). */
-    val sample: RideSample? = null,
-    /** [sample] repeats the last position of a slow GPS; the next fix tells where it was ridden ([SampleSpreader]). */
-    val isSampleHeld: Boolean = false,
+    /** Seconds to store, in order; usually the one of this tick while the timer runs. */
+    val seconds: List<RecordedSecond> = emptyList(),
     val batteryChange: BatteryModeChange? = null,
     val workoutCue: WorkoutCue? = null,
     /** A lap saved before whose moving time auto-pause changed: save it again, it is not a new lap. */
@@ -181,7 +185,6 @@ public class RideRecorder(
     private val sensors = SensorRideMetrics(profile, ageYears)
     private var sensorSnapshot = SensorSnapshot()
     private val missingSensors = MissingSensors()
-    private var estimatedPowerW: Int? = null
     private val elevation = ElevationTracker(altitudeSource)
     private val workout = context.workout?.let { WorkoutGuide(it) }
     private val laps = LapTracker(settings.autoLapM) { workout?.isActive == true }
@@ -212,6 +215,11 @@ public class RideRecorder(
     private var isPositionNew = true
     private var usedFixTimeMs: Long? = null
     private val pendingEvents = mutableListOf<RideEvent>()
+    private val openSeconds = OpenSeconds()
+    private val recordedSeconds = mutableListOf<RecordedSecond>()
+
+    /** When the rider set off again, before the automatic resume is confirmed. */
+    private var setOffMs: Long? = null
     private var pendingBatteryChange: BatteryModeChange? = null
     private var status = RideStatus.IDLE
     private var startedAtMs: Long? = null
@@ -331,13 +339,16 @@ public class RideRecorder(
     public fun handle(action: RideAction, nowMs: Long): Outcome<RecorderOutput, InvalidRideCommand> {
         val closed = mutableListOf<Lap>()
         val command = STATUS_COMMANDS[action]
+        // Pausing by hand ends the wait: until now the ride went on, or it had not started again.
+        if (command == RideCommand.PAUSE && status == RideStatus.RECORDING) openSeconds.ridden().forEach(::count)
+        if (command == RideCommand.PAUSE && status == RideStatus.AUTO_PAUSED) discardSetOff()
         val result: Outcome<Unit, InvalidRideCommand> = when {
             command == null -> Outcome.Success(handleInRideAction(action, nowMs, closed))
             command == RideCommand.DISCARD && context.isReopened -> InvalidRideCommand(status, command).asFailure()
             else -> transition(command, nowMs, closed)
         }
         return result.map {
-            RecorderOutput(live(nowMs), drainEvents(), closed.toList(), workoutCue = workout?.takeCue())
+            RecorderOutput(live(nowMs), drainEvents(), closed.toList(), drainSeconds(), workoutCue = workout?.takeCue())
         }
     }
 
@@ -367,30 +378,72 @@ public class RideRecorder(
         val closed = mutableListOf<Lap>()
         val interval = lastTickMs?.let { nowMs - it } ?: 0L
         sensorSnapshot = sensors.snapshot(nowMs)
+        sensors.onSecond(sensorSnapshot)
         metrics.updateWheel(sensorSnapshot.wheelSpeedMps)
-        val mode = countingMode(metrics.currentSpeedMps(nowMs))
-        if (status == RideStatus.AUTO_PAUSED && mode == CountingMode.NONE) metrics.discardTentative()
+        val mode = countingMode(metrics.momentarySpeedMps(nowMs))
         val isGap = metrics.onTickInterval(interval, mode)
+        if (status == RideStatus.AUTO_PAUSED) followSetOff(mode, if (isGap) nowMs else nowMs - interval)
         if (isGap && RideStateMachine.isActive(status)) pendingEvents += RideEvent(nowMs, RideEventType.GAP)
         lastTickMs = nowMs
-        val fixTimeMs = metrics.latestFix?.timeMs
-        isPositionNew = !metrics.isSlowGps || fixTimeMs != usedFixTimeMs
-        usedFixTimeMs = fixTimeMs
+        followFix()
         if (isPositionNew || metrics.isWheelSpeed) evaluateAutoPause(nowMs)
         updateGuidance(nowMs)
         val elevationSnapshot = updateElevation(nowMs)
-        estimatedPowerW = null
+        val seconds = if (isGap) 1.0 else interval.toDouble() / Units.MS_PER_SECOND
+        takeSecond(nowMs, elevationSnapshot, mode, seconds)
         if (status == RideStatus.RECORDING) {
-            val (grade, altitude) = elevationSnapshot.gradePercent to elevationSnapshot.altitudeM
-            estimatedPowerW = sensors.onMovingSecond(sensorSnapshot, metrics.currentSpeedMps(nowMs), grade, altitude)
-            laps.onSensorSecond(sensorSnapshot.heartRateBpm, sensorSnapshot.cadenceRpm, sensorSnapshot.powerW)
             closeDueLap(nowMs)?.let {
                 closed += it
                 pendingEvents += RideEvent(nowMs, RideEventType.LAP)
             }
         }
         if (RideStateMachine.isActive(status)) updateReminders(nowMs)
-        return tickOutput(nowMs, closed.toList(), buildSample(nowMs, elevationSnapshot))
+        return tickOutput(nowMs, closed.toList())
+    }
+
+    private fun followFix() {
+        val fixTimeMs = metrics.latestFix?.timeMs
+        isPositionNew = !metrics.isSlowGps || fixTimeMs != usedFixTimeMs
+        usedFixTimeMs = fixTimeMs
+    }
+
+    /** During an automatic pause: remembers since when the rider moves again, or that it was a false start. */
+    private fun followSetOff(mode: CountingMode, sinceMs: Long) {
+        if (mode == CountingMode.TENTATIVE) {
+            setOffMs = setOffMs ?: sinceMs
+        } else {
+            discardSetOff()
+        }
+    }
+
+    private fun discardSetOff() {
+        metrics.discardTentative()
+        openSeconds.drop()
+        setOffMs = null
+    }
+
+    /** While recording a second counts at once, unless it may be the start of a pause; setting off it has to wait. */
+    private fun takeSecond(nowMs: Long, elevation: ElevationSnapshot, mode: CountingMode, seconds: Double) {
+        val isRiding = status == RideStatus.RECORDING
+        if (!isRiding && (status != RideStatus.AUTO_PAUSED || mode != CountingMode.TENTATIVE)) return
+        val overdue = openSeconds.add(openSecond(nowMs, elevation, seconds))
+        if (!isRiding) return
+        overdue?.let(::count)
+        openSeconds.ridden(untilMs = autoPause.slowSinceMs ?: nowMs).forEach(::count)
+    }
+
+    private fun openSecond(nowMs: Long, elevation: ElevationSnapshot, seconds: Double): OpenSecond {
+        val speed = metrics.currentSpeedMps(nowMs)
+        val values = sensors.measure(sensorSnapshot, speed, elevation.gradePercent, elevation.altitudeM, seconds)
+        val record = buildSample(nowMs, elevation, values)?.let { RecordedSecond(it, isHeld = !isPositionNew) }
+        return OpenSecond(nowMs, values, record)
+    }
+
+    /** This second was ridden: it goes into the averages, the lap and the stored ride. */
+    private fun count(second: OpenSecond) {
+        sensors.add(second.sensors)
+        second.sensors.run { laps.onSensorSecond(heartRateBpm, cadenceRpm, powerW) }
+        second.record?.let(recordedSeconds::add)
     }
 
     private fun updateReminders(nowMs: Long) {
@@ -404,12 +457,11 @@ public class RideRecorder(
     }
 
     /** Hands over everything this second produced, once. */
-    private fun tickOutput(nowMs: Long, closed: List<Lap>, sample: RideSample?) = RecorderOutput(
+    private fun tickOutput(nowMs: Long, closed: List<Lap>) = RecorderOutput(
         live = live(nowMs),
         events = drainEvents(),
         laps = closed,
-        sample = sample,
-        isSampleHeld = !isPositionNew,
+        seconds = drainSeconds(),
         batteryChange = pendingBatteryChange,
         workoutCue = workout?.takeCue(),
         correctedLap = correctedLap,
@@ -490,6 +542,7 @@ public class RideRecorder(
             lonDeg = fix?.lonDeg,
             accuracyM = fix?.accuracyM,
             isFromWheelSensor = metrics.isWheelSpeed,
+            momentarySpeedMps = metrics.momentarySpeedMps(nowMs),
         )
         val command = when (status) {
             RideStatus.RECORDING ->
@@ -506,11 +559,15 @@ public class RideRecorder(
                 metrics.removeMovingMs(nowMs - stoppedAtMs)
                 correctedLap = laps.rewindTo(metrics.movingMs)
                 isIdlePromptDismissed = false
+                openSeconds.drop()
+                setOffMs = null
                 transition(command, stoppedAtMs, mutableListOf())
             }
             RideCommand.AUTO_RESUME -> {
                 metrics.commitTentative()
-                transition(command, nowMs, mutableListOf())
+                openSeconds.ridden().forEach(::count)
+                transition(command, setOffMs ?: nowMs, mutableListOf())
+                setOffMs = null
             }
             else -> Unit
         }
@@ -537,24 +594,24 @@ public class RideRecorder(
         )
     }
 
-    /** SampleMerger: one record per whole second, only while the timer runs (03-ARCHITECTURE §4.3). */
-    private fun buildSample(nowMs: Long, elevationSnapshot: ElevationSnapshot): RideSample? {
+    /** SampleMerger: one record per whole second (03-ARCHITECTURE §4.3). */
+    private fun buildSample(nowMs: Long, elevation: ElevationSnapshot, sensors: SensorSecond): RideSample? {
         val second = nowMs / Units.MS_PER_SECOND
-        if (status != RideStatus.RECORDING || second <= lastSampleSecond) return null
+        if (second <= lastSampleSecond) return null
         lastSampleSecond = second
         val fix = metrics.latestFix?.takeIf { metrics.isFixFresh(nowMs) }
         return RideSample(
             timeMs = second * Units.MS_PER_SECOND,
             latDeg = fix?.latDeg,
             lonDeg = fix?.lonDeg,
-            altitudeM = elevationSnapshot.altitudeM,
+            altitudeM = elevation.altitudeM,
             gpsAccuracyM = fix?.accuracyM,
-            distanceM = metrics.distanceM,
+            distanceM = metrics.ridingDistanceM,
             speedMps = metrics.currentSpeedMps(nowMs),
-            heartRateBpm = sensorSnapshot.heartRateBpm,
-            cadenceRpm = sensorSnapshot.cadenceRpm,
-            powerW = sensorSnapshot.powerW,
-            estPowerW = estimatedPowerW,
+            heartRateBpm = sensors.heartRateBpm,
+            cadenceRpm = sensors.cadenceRpm,
+            powerW = sensors.powerW,
+            estPowerW = sensors.estPowerW,
         )
     }
 
@@ -607,6 +664,8 @@ public class RideRecorder(
         timeMs != null && nowMs - timeMs <= RecordingConfig.SAMPLE_MAX_AGE_MS
 
     private fun drainEvents(): List<RideEvent> = pendingEvents.toList().also { pendingEvents.clear() }
+
+    private fun drainSeconds(): List<RecordedSecond> = recordedSeconds.toList().also { recordedSeconds.clear() }
 
     private companion object {
         /** User actions that are ride status commands. */

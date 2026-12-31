@@ -18,6 +18,7 @@ import com.ridecomp.core.engine.recording.RecorderOutput
 import com.ridecomp.core.engine.recording.RecordingSession
 import com.ridecomp.core.engine.recording.RideAction
 import com.ridecomp.core.engine.recording.RideSetup
+import com.ridecomp.core.engine.recording.TickSchedule
 import com.ridecomp.core.engine.safety.IncidentAction
 import com.ridecomp.core.engine.sensors.ErgConfig
 import com.ridecomp.core.engine.sensors.SensorReading
@@ -246,7 +247,7 @@ class RecordingService : LifecycleService() {
 
     private suspend fun tickLoop() {
         while (currentCoroutineContext().isActive) {
-            delay(GpsConfig.INTERVAL_MS)
+            delay(TickSchedule.delayMs(deps.clock.nowMs()))
             val now = deps.clock.nowMs()
             sessionLock.withLock {
                 val active = session ?: return@withLock

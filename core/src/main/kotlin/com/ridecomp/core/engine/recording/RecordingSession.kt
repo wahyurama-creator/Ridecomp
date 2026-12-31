@@ -245,7 +245,7 @@ public class RecordingSession(
 
     private suspend fun persist(output: RecorderOutput, nowMs: Long) {
         val id = activityId ?: return
-        output.sample?.let { spreader.add(it, output.isSampleHeld).forEach(buffer::add) }
+        output.seconds.forEach { spreader.add(it.sample, it.isHeld).forEach(buffer::add) }
         if (output.live.status != RideStatus.RECORDING) spreader.release().forEach(buffer::add)
         if (output.events.isNotEmpty()) safely("events") { repository.appendEvents(id, output.events) }
         val laps = listOfNotNull(output.correctedLap) + output.laps

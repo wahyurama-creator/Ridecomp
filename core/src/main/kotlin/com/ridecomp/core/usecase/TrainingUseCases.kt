@@ -97,6 +97,7 @@ public class TrainingLoadStep(
     private val dispatchers: DispatcherProvider,
 ) : AnalysisStep {
     override val version: Int = AnalysisConfig.TRAINING_VERSION
+    override val isOnlyForNewRides: Boolean = true
 
     override suspend fun analyze(activity: Activity, track: RideTrack) {
         val inputs = LoadInputs.of(profiles.get(), clock.nowMs())

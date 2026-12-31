@@ -69,9 +69,9 @@ internal class SplitCounter(private val distanceM: Double, private val unitM: Do
 internal class CadenceCounter {
     private val seconds = LongArray(SplitConfig.CADENCE_STARTS.size)
 
-    fun add(sample: RideSample) {
+    fun add(sample: RideSample, seconds: Long) {
         val index = SplitConfig.CADENCE_STARTS.indexOfLast { (sample.cadenceRpm ?: 0) >= it }
-        if (index >= 0) seconds[index]++
+        if (index >= 0) this.seconds[index] += seconds
     }
 
     /** Empty when the rider never pedaled with a cadence sensor. */

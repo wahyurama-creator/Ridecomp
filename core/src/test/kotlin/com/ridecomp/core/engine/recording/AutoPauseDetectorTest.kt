@@ -51,6 +51,18 @@ class AutoPauseDetectorTest {
     }
 
     @Test
+    fun `a wrong zero before the signal was lost does not start the pause`() {
+        val detector = AutoPauseDetector(AutoPauseSettings())
+        val riding = (0L..9L).map { sample(it, 25.0, northM = it * 7.0) }
+        val zero = sample(10, 25.0, northM = 70.0).copy(momentarySpeedMps = 0.0)
+        val tunnel = (11L..40L).map { sample(it, null) }
+        val stopped = (41L..60L).map { sample(it, 0.0, northM = 280.0) }
+
+        assertEquals(46L, detector.pauseSecond(riding + zero + tunnel + stopped))
+        assertEquals(41_000L, detector.lastStopStartedAtMs)
+    }
+
+    @Test
     fun `missing speed never pauses`() {
         val detector = AutoPauseDetector(AutoPauseSettings())
 

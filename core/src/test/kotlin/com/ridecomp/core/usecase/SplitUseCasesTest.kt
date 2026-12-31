@@ -83,10 +83,10 @@ class SplitUseCasesTest {
     fun `cadence time leaves out coasting`() {
         val rpm = List(5) { 0 } + List(3) { 49 } + List(4) { 50 } + List(9) { 89 } + List(2) { 130 }
         val counter = CadenceCounter()
-        rpm.forEachIndexed { index, value -> counter.add(RideSample(index * 1_000L, cadenceRpm = value)) }
+        rpm.forEachIndexed { index, value -> counter.add(RideSample(index * 1_000L, cadenceRpm = value), seconds = 1) }
 
         assertEquals(listOf(3L, 4L, 0L, 0L, 9L, 0L, 2L), counter.result().map { it.seconds })
         assertEquals(listOf(1 to 49, 50 to 59), counter.result().take(2).map { it.low to it.high })
-        assertEquals(emptyList(), CadenceCounter().apply { add(RideSample(0, cadenceRpm = 0)) }.result())
+        assertEquals(emptyList(), CadenceCounter().apply { add(RideSample(0, cadenceRpm = 0), seconds = 1) }.result())
     }
 }

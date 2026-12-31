@@ -4,6 +4,7 @@ import com.ridecomp.core.config.ProfileDefaults
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.metrics.Zones
 import com.ridecomp.core.engine.track.RideTrack
+import com.ridecomp.core.engine.track.SampleSeconds
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.RiderProfile
 import com.ridecomp.core.model.Sex
@@ -26,8 +27,8 @@ public object TrainingConfig {
     public const val TRIMP_FEMALE_A: Double = 0.86
     public const val TRIMP_FEMALE_B: Double = 1.67
 
-    /** TRIMP is summed per minute of samples (1 Hz), as §10.1 recommends. */
-    public const val SAMPLES_PER_MINUTE: Int = 60
+    /** A sensor that was there for this share of the ride speaks for all of it; a lesser one for its own time. */
+    public const val MIN_SENSOR_SHARE: Double = 0.5
 
     /** TSS scale: one hour at FTP = 100. */
     public const val TSS_SCALE: Double = 100.0
@@ -75,11 +76,33 @@ public data class LoadInputs(val ftpW: Int?, val hrMaxBpm: Int?, val hrRestBpm: 
 
 /**
  * Load per ride (12-FEATURE-SPECS §10.1): TSS-like from power-meter NP and FTP, otherwise Banister TRIMP from
- * heart rate summed per minute, otherwise none. Estimated power never counts.
+ * heart rate summed per minute, otherwise none. Estimated power never counts. A sensor that was missing for a part of
+ * the ride: see [TrainingConfig.MIN_SENSOR_SHARE] (T38.3e).
  */
 public object TrainingLoadCalculator {
-    public fun calculate(track: RideTrack, totals: RideTotals, inputs: LoadInputs): RideLoad? =
-        powerLoad(totals, inputs) ?: heartRateLoad(track, inputs)
+    public fun calculate(track: RideTrack, totals: RideTotals, inputs: LoadInputs): RideLoad? {
+        val loads = listOfNotNull(
+            powerLoad(totals, inputs)?.let { it to share(track) { i -> track.powerW(i) != null } },
+            heartRateLoad(track, inputs)?.let { it to share(track) { i -> track.heartRateBpm(i) != null } },
+        )
+        val enough = loads.firstOrNull { (_, share) -> share >= TrainingConfig.MIN_SENSOR_SHARE }
+        return enough?.first ?: loads.maxByOrNull { it.second }?.let { (load, share) ->
+            load.copy(load = load.load * share)
+        }
+    }
+
+    /** Share of the ride's seconds in which [isKnown] holds. */
+    private fun share(track: RideTrack, isKnown: (Int) -> Boolean): Double {
+        val clock = SampleSeconds()
+        var known = 0L
+        var all = 0L
+        for (i in 0 until track.size) {
+            val seconds = clock.next(track.timeMs(i))
+            all += seconds
+            if (isKnown(i)) known += seconds
+        }
+        return if (all > 0) known.toDouble() / all else 0.0
+    }
 
     private fun powerLoad(totals: RideTotals, inputs: LoadInputs): RideLoad? {
         val np = totals.normalizedPowerW?.takeIf { it > 0 }
@@ -99,23 +122,35 @@ public object TrainingLoadCalculator {
             ?.let { RideLoad(it, LoadMethod.HEART_RATE, null, isEstimated) }
     }
 
-    /** Banister TRIMP summed per minute of samples; null when the ride has no heart rate. */
+    /** Banister TRIMP summed per minute, for the whole ride; null when it has no heart rate. */
     private fun trimp(track: RideTrack, hrRest: Int, hrMax: Int, coefficients: Pair<Double, Double>): Double? {
         val (a, b) = coefficients
+        val clock = SampleSeconds()
         var load = 0.0
-        var hasHeartRate = false
-        var i = 0
-        while (i < track.size) {
-            val end = minOf(i + TrainingConfig.SAMPLES_PER_MINUTE, track.size)
-            val minute = (i until end).mapNotNull { track.heartRateBpm(it) }
-            if (minute.isNotEmpty()) {
-                hasHeartRate = true
-                val reserve = ((minute.average() - hrRest) / (hrMax - hrRest)).coerceIn(0.0, 1.0)
-                load += minute.size.toDouble() / TrainingConfig.SAMPLES_PER_MINUTE * reserve * a * exp(b * reserve)
+        var all = 0L
+        var known = 0L
+        var minute = 0L
+        var minuteKnown = 0L
+        var beats = 0.0
+        for (i in 0 until track.size) {
+            val seconds = clock.next(track.timeMs(i))
+            minute += seconds
+            track.heartRateBpm(i)?.let {
+                minuteKnown += seconds
+                beats += it.toDouble() * seconds
             }
-            i = end
+            if (minute < Units.SECONDS_PER_MINUTE && i < track.size - 1) continue
+            if (minuteKnown > 0) {
+                val reserve = ((beats / minuteKnown - hrRest) / (hrMax - hrRest)).coerceIn(0.0, 1.0)
+                load += minuteKnown.toDouble() / Units.SECONDS_PER_MINUTE * reserve * a * exp(b * reserve)
+            }
+            all += minute
+            known += minuteKnown
+            minute = 0L
+            minuteKnown = 0L
+            beats = 0.0
         }
-        return load.takeIf { hasHeartRate }
+        return if (known > 0) load * all / known else null
     }
 
     /** Coefficients by sex; without it the average of both (§10.1, marked as an estimate). */
@@ -170,9 +205,11 @@ public object ZoneTime {
     public fun heartRate(track: RideTrack, hrMaxBpm: Int?): List<Long> {
         val seconds = LongArray(HR_ZONES)
         var hasAny = false
+        val clock = SampleSeconds()
         for (i in 0 until track.size) {
+            val sampleS = clock.next(track.timeMs(i))
             val zone = Zones.heartRate(track.heartRateBpm(i), hrMaxBpm) ?: continue
-            seconds[zone - 1]++
+            seconds[zone - 1] += sampleS
             hasAny = true
         }
         return if (hasAny) seconds.toList() else emptyList()

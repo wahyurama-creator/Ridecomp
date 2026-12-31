@@ -11,20 +11,20 @@ class SensorRideMetricsTest {
     private val snapshotNoPowerMeter = SensorSnapshot()
 
     @Test
-    fun `onMovingSecond with null altitude falls back to the fixed air density`() {
+    fun `a second with null altitude falls back to the fixed air density`() {
         val withNull = SensorRideMetrics(profile, ageYears = 30)
-            .onMovingSecond(snapshotNoPowerMeter, speedMps = 10.0, gradePercent = 0.0, altitudeM = null)
+            .measure(snapshotNoPowerMeter, speedMps = 10.0, gradePercent = 0.0, altitudeM = null).estPowerW
         val withSeaLevel = SensorRideMetrics(profile, ageYears = 30)
-            .onMovingSecond(snapshotNoPowerMeter, speedMps = 10.0, gradePercent = 0.0, altitudeM = 0.0)
+            .measure(snapshotNoPowerMeter, speedMps = 10.0, gradePercent = 0.0, altitudeM = 0.0).estPowerW
         assertEquals(withSeaLevel, withNull)
     }
 
     @Test
-    fun `onMovingSecond with high altitude yields lower estimated power than sea level`() {
+    fun `a second with high altitude yields lower estimated power than sea level`() {
         val lowAlt = SensorRideMetrics(profile, ageYears = 30)
-            .onMovingSecond(snapshotNoPowerMeter, speedMps = 10.0, gradePercent = 0.0, altitudeM = 0.0)
+            .measure(snapshotNoPowerMeter, speedMps = 10.0, gradePercent = 0.0, altitudeM = 0.0).estPowerW
         val highAlt = SensorRideMetrics(profile, ageYears = 30)
-            .onMovingSecond(snapshotNoPowerMeter, speedMps = 10.0, gradePercent = 0.0, altitudeM = 2000.0)
+            .measure(snapshotNoPowerMeter, speedMps = 10.0, gradePercent = 0.0, altitudeM = 2000.0).estPowerW
         assertTrue(requireNotNull(highAlt) < requireNotNull(lowAlt))
     }
 }

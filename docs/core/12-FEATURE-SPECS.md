@@ -44,6 +44,7 @@ Fitur-fitur ini dipilih pemilik proyek dengan referensi Garmin Edge, Wahoo, dan 
   - Layar ride menampilkan label besar **"JEDA OTOMATIS"** (warna `warn`), angka tetap terlihat.
   - Getar pendek saat masuk & keluar jeda (bisa dimatikan); bunyi opsional.
   - Waktu bergerak berhenti; waktu total tetap berjalan; jarak tidak bertambah.
+- Saat kecepatan di bawah ambang, detiknya ditahan dulu (paling banyak 60). Jadi jeda: dibuang. Jalan lagi: direkam semua. Saat mulai bergerak dari jeda, detiknya ditahan sampai lanjut otomatis terkonfirmasi, lalu direkam, dan event `auto_resume` memakai waktu mulai jalan (D-366).
   - Notifikasi foreground menampilkan "Jeda otomatis".
 - **Diam lama:** jika `autoPaused` > 15 menit (setting), tampilkan pertanyaan "Selesai ride?" (Simpan / Lanjutkan). **Tidak pernah menghentikan ride otomatis.** GPS diturunkan ke interval 5 detik (BAT-03) sampai bergerak lagi.
 
@@ -280,6 +281,7 @@ Alternatif offline untuk Strava segments (segmen resmi Strava tidak tersedia unt
    (bila jenis kelamin tidak diisi: pakai rata-rata kedua koefisien, ditandai).
    Lebih akurat bila dihitung per menit lalu dijumlahkan.
 3. Tanpa HR & power: beban tidak dihitung (tidak memakai estimated power untuk beban).
+- **Sensor hanya ada di sebagian ride (D-366):** kalau datanya ada di minimal separuh waktu bergerak, sisanya diisi rata-rata ride itu. Kurang dari itu, hanya waktu yang ada datanya yang dihitung. Power didahulukan kalau datanya cukup, lalu HR, lalu yang datanya paling banyak.
 - Metode dicatat (`load_method`) agar tren tidak mencampur metode secara diam-diam; UI menampilkan metode.
 
 ### 10.2 Tren harian
@@ -298,7 +300,7 @@ Lihat §4; beban dari semua profil digabung (Indoor ikut dihitung).
 ### 10.4 Coach: objektif, rencana harian & pengingat (Fase 16)
 Satu **objektif latihan** aktif per profil aktivitas (`training_goals`, §1 05-DATA-MODEL): **bangun ketahanan**, **naikin performa**, **turun berat badan/bakar kalori**, atau **persiapan event** (dengan tanggal target). Mengganti objektif menimpa baris (tanpa riwayat).
 
-Selama profil punya objektif aktif, **`GenerateDailyPlanUseCase`** menghasilkan rencana hari ini & besok (preview) — jenis hari (`rest|easy|tempo|interval`) + durasi target + alasan (`PlanReason`) — dari CTL/ATL/TSB (§10.1–10.2) + rata-rata durasi histori 4 minggu + objektif, disimpan ke `daily_plans`. Dipicu ulang dari trigger recompute training load yang sudah ada (ride disimpan/dihapus), **bukan** proses terjadwal baru (BAT-05).
+Selama profil punya objektif aktif, **`GenerateDailyPlanUseCase`** menghasilkan rencana hari ini & besok (preview) — jenis hari (`rest|easy|tempo|interval`) + durasi target + alasan (`PlanReason`) — dari CTL/ATL/TSB (§10.1–10.2) + rata-rata durasi histori 4 minggu + objektif, disimpan ke `daily_plans`. Rencana besok memakai Form setelah ride hari ini (CTL − ATL hari ini). Dipicu ulang dari trigger recompute training load yang sudah ada (ride disimpan/dihapus), **bukan** proses terjadwal baru (BAT-05).
 
 **`ReviewTrainingDayUseCase`** membandingkan rencana vs ride aktual tercatat pada tanggal yang sama (on-demand, tanpa tabel baru): status kepatuhan `ON_TARGET|LIGHTER|HEAVIER` + `ReviewInsight` (kunci alasan satu-kalimat). Layar **Latihan** (BottomNav, menggantikan #20 lama) menampilkan kartu Hari ini/Besok/Review + pengaturan objektif, plus grafik Fitness/Kelelahan/Form & rekor (pindahan dari Riwayat). Home menampilkan kartu ringkas "Latihan hari ini" (atau ajakan atur objektif bila belum ada).
 

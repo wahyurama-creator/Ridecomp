@@ -171,7 +171,7 @@ Haversine, R = 6.371.000 m. Tambahkan jarak hanya bila titik valid (akurasi ≤ 
 - Moving time = total detik dalam status `recording` (tidak termasuk pause manual & auto-pause).
 
 ### 3.4 Jeda & lanjut otomatis
-Default: pause bila speed < 2 km/h (≈ 0.56 m/s) dan tidak ada perpindahan berarti selama **5 detik** (pilihan 3/5/10/30 dtk); resume bila speed > 3 km/h selama ≥ 2 detik **dan** (tanpa sensor roda) perpindahan > max(akurasi GPS, 10 m) dari titik jeda. Pause manual tidak di-resume otomatis. Detail: `12-FEATURE-SPECS.md` §1.
+Default: pause bila speed < 2 km/h (≈ 0.56 m/s) dan tidak ada perpindahan berarti selama **5 detik** (pilihan 3/5/10/30 dtk); resume bila speed > 3 km/h selama ≥ 2 detik **dan** (tanpa sensor roda) perpindahan > max(akurasi GPS, 10 m) dari titik jeda. Pause manual tidak di-resume otomatis. Detik berdiri sebelum jeda tidak direkam. Detik pertama setelah jalan lagi direkam begitu lanjut otomatis terkonfirmasi (D-366). Detail: `12-FEATURE-SPECS.md` §1.
 
 ### 3.5 Elevasi, tanjakan, grade
 - Tekanan di luar 300 sampai 1.100 hPa dan kecepatan GPS di luar 0 sampai 120 km/jam (atau NaN) adalah kesalahan sensor: nilainya dibuang, posisi GPS-nya tetap dipakai (T38.3).
@@ -213,7 +213,7 @@ Jika cadence = 0 (coasting) dan tersedia sensor cadence → P = 0. Tampil dengan
 Z1 < 55%, Z2 56–75%, Z3 76–90%, Z4 91–105%, Z5 106–120%, Z6 121–150%, Z7 > 150%.
 
 Batas watt: atas zona = `floor(FTP × %)` (inklusif), bawah = atas zona sebelumnya + 1; Z1 mulai 0 W, Z7 tanpa batas atas. Dipakai di semua tempat (`Zones.powerTops`, T38.3d).
-Waktu di zona dihitung dari sampel 1 Hz **saat bergerak** (kecepatan > 0): power meter bila ride punya power, selain itu estimated power (§3.7, berlabel "Perkiraan", hanya untuk tampilan — tidak pernah ditulis ke FIT `power`).
+Waktu di zona dihitung dari sampel **saat bergerak**: detik dengan kecepatan 0 tidak dihitung, detik tanpa data kecepatan dihitung (power meter di dalam ruangan). Tiap sampel mewakili detik sejak sampel sebelumnya, paling banyak 5; setelah jeda 1 detik (`SampleSeconds`, D-366). Aturan yang sama untuk zona detak jantung, waktu cadence, dan TRIMP. Sumber: power meter bila ride punya power, selain itu estimated power (§3.7, berlabel "Perkiraan", hanya untuk tampilan — tidak pernah ditulis ke FIT `power`).
 
 **Perkiraan FTP** (urutan prioritas, T11.6):
 1. FTP di profil.
@@ -222,7 +222,8 @@ Waktu di zona dihitung dari sampel 1 Hz **saat bergerak** (kecepatan > 0): power
 
 Sumber FTP selalu ditampilkan di bawah zona dengan tautan ke Profil.
 
-### 3.10 Kalori (urutan prioritas)
+### 3.10 Kalori (urutan prioritas, dipilih per detik)
+Sumber dipilih untuk setiap detik bergerak, jadi sensor yang mati di tengah ride tidak menghilangkan sisanya (D-366). Detik yang terlewat karena HP sibuk ikut dihitung.
 1. **Power meter:** `kcal ≈ total_kJ` (asumsi efisiensi tubuh ~24%; 1 kJ mekanik ≈ 1 kcal metabolik).
 2. **HR (Keytel et al.)**, butuh umur, berat, jenis kelamin, per menit:
    - Pria: `(-55.0969 + 0.6309·HR + 0.1988·W + 0.2017·A) / 4.184`
