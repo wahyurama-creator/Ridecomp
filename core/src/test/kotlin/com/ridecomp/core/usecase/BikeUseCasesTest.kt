@@ -2,6 +2,7 @@ package com.ridecomp.core.usecase
 
 import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.RiderProfile
+import com.ridecomp.core.model.Tyre
 import com.ridecomp.core.model.withBike
 import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.util.Outcome
@@ -64,6 +65,24 @@ class BikeUseCasesTest {
     }
 
     @Test
+    fun `a CdA nobody can have is refused, not knowing it is fine`() = runTest {
+        val save = SaveBikeUseCase(repository)
+
+        for (cda in listOf(0.0, 0.1, 3.6, 36.0, Double.NaN, Double.POSITIVE_INFINITY)) {
+            val result = save(Bike(profileId = 1, cdaM2 = cda))
+            assertEquals(setOf(BikeField.CDA), assertIs<Outcome.Failure<InvalidBike>>(result).error.fields, "$cda")
+        }
+        for (cda in listOf(
+            null,
+            0.2,
+            0.36,
+            0.7,
+        )) {
+            assertIs<Outcome.Success<Long>>(save(Bike(profileId = 1, cdaM2 = cda)))
+        }
+    }
+
+    @Test
     fun `the last bike cannot be deleted`() = runTest {
         val delete = DeleteBikeUseCase(repository)
 
@@ -79,7 +98,9 @@ class BikeUseCasesTest {
         val rider = RiderProfile(weightKg = 68.0, bikeWeightKg = 9.0, wheelCircumferenceMm = 2_105)
 
         val onBike = rider.withBike(Bike(profileId = 3, weightKg = 13.5, wheelCircumferenceMm = 2_273))
+        val onKnownBike = rider.withBike(Bike(profileId = 3, tyre = Tyre.MTB, cdaM2 = 0.45))
 
         assertEquals(RiderProfile(weightKg = 68.0, bikeWeightKg = 13.5, wheelCircumferenceMm = 2_273), onBike)
+        assertEquals(listOf(Tyre.MTB, 0.45), listOf(onKnownBike.tyre, onKnownBike.cdaM2))
     }
 }

@@ -14,9 +14,12 @@ import com.ridecomp.core.engine.planner.SavedLeg
 import com.ridecomp.core.engine.planner.SavedPlan
 import com.ridecomp.core.engine.route.NewRoute
 import com.ridecomp.core.engine.route.RoutePoint
+import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.SentRide
 import com.ridecomp.core.model.StravaUpload
 import com.ridecomp.core.model.StravaUploadState
+import com.ridecomp.core.model.Tyre
+import com.ridecomp.data.repository.BikeRepositoryImpl
 import com.ridecomp.data.repository.RouteRepositoryImpl
 import com.ridecomp.data.repository.RouteRideRepositoryImpl
 import com.ridecomp.data.repository.StravaUploadRepositoryImpl
@@ -463,6 +466,27 @@ class RideCompMigrationTest {
         assertEquals(SentRide(800.0, 70), saved?.sent)
     }
 
+    @Test
+    fun migrate_19_to_20_keeps_every_bike_as_it_was() = runTest {
+        helper.createDatabase(TEST_DB_20, 19).apply {
+            execSQL(
+                "INSERT INTO bikes (id, name, profile_id, weight_kg, wheel_circumference_mm) " +
+                    "VALUES (4, 'MTB', 3, 13.5, 2273)",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB_20, 20, true, RideCompMigrations.MIGRATION_19_20).close()
+
+        val db = openLatest(TEST_DB_20)
+        val bikes = BikeRepositoryImpl(db.bikeDao(), db.settingsDao())
+        val migrated = bikes.get(4)
+        bikes.save(Bike(4, "MTB", 3, 13.5, 2_273, Tyre.PUNCTURE_PROOF, 0.45))
+        val saved = bikes.get(4)
+        db.close()
+        assertEquals(Bike(4, "MTB", 3, 13.5, 2_273), migrated)
+        assertEquals(Bike(4, "MTB", 3, 13.5, 2_273, Tyre.PUNCTURE_PROOF, 0.45), saved)
+    }
+
     /** Opens a migrated database with the DAOs of the newest version, whatever version the test went to. */
     private fun openLatest(name: String): RideCompDatabase = Room.databaseBuilder(
         InstrumentationRegistry.getInstrumentation().targetContext,
@@ -508,5 +532,6 @@ class RideCompMigrationTest {
         const val TEST_DB_17 = "migration-17-test.db"
         const val TEST_DB_18 = "migration-18-test.db"
         const val TEST_DB_19 = "migration-19-test.db"
+        const val TEST_DB_20 = "migration-20-test.db"
     }
 }

@@ -5,6 +5,7 @@ import com.ridecomp.core.config.ProfileDefaults
 import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.BikeComponent
 import com.ridecomp.core.model.ComponentType
+import com.ridecomp.core.model.Tyre
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeBikeComponentRepository
 import com.ridecomp.core.testing.FakeBikeRepository
@@ -166,6 +167,30 @@ class BikeViewModelsTest {
         viewModel.onEvent(BikeEditorUiEvent.Save)
         assertEquals(setOf(BikeField.WHEEL_CIRCUMFERENCE), viewModel.uiState.value.invalidFields)
         assertEquals(listOf(Bike(id = 1, profileId = ROAD_ID)), bikes.observeAll().first())
+    }
+
+    @Test
+    fun `tyre and CdA are saved, shown again and can be cleared`() = runTest {
+        val viewModel = editor(BikeTarget.Existing(1))
+        assertEquals(listOf(null, ""), listOf(viewModel.uiState.value.tyre, viewModel.uiState.value.cdaM2))
+
+        viewModel.onEvent(BikeEditorUiEvent.TyrePicked(Tyre.PUNCTURE_PROOF))
+        viewModel.onEvent(BikeEditorUiEvent.FieldChanged(BikeField.CDA, "36"))
+        viewModel.onEvent(BikeEditorUiEvent.Save)
+        assertEquals(setOf(BikeField.CDA), viewModel.uiState.value.invalidFields)
+        viewModel.onEvent(BikeEditorUiEvent.FieldChanged(BikeField.CDA, "x"))
+        viewModel.onEvent(BikeEditorUiEvent.Save)
+        assertEquals(setOf(BikeField.CDA), viewModel.uiState.value.invalidFields)
+        viewModel.onEvent(BikeEditorUiEvent.FieldChanged(BikeField.CDA, "0,36"))
+        viewModel.onEvent(BikeEditorUiEvent.Save)
+        assertEquals(Bike(1, profileId = ROAD_ID, tyre = Tyre.PUNCTURE_PROOF, cdaM2 = 0.36), bikes.get(1))
+
+        val again = editor(BikeTarget.Existing(1))
+        assertEquals("0.36", again.uiState.value.cdaM2)
+        again.onEvent(BikeEditorUiEvent.TyrePicked(null))
+        again.onEvent(BikeEditorUiEvent.FieldChanged(BikeField.CDA, " "))
+        again.onEvent(BikeEditorUiEvent.Save)
+        assertEquals(Bike(1, profileId = ROAD_ID), bikes.get(1))
     }
 
     @Test

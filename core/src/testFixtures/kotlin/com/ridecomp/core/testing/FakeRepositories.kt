@@ -100,6 +100,7 @@ public class FakeActivityRepository :
                 lastCheckpointAtMs = activity.startedAtMs,
                 profileId = activity.profileId,
                 routeId = activity.routeId,
+                bikeId = activity.bikeId,
                 workout = activity.workout,
                 ghostActivityId = activity.ghostActivityId,
             ),

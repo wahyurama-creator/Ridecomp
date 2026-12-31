@@ -297,6 +297,10 @@ public object ProfileDefaults {
     public const val MAX_BIKE_WEIGHT_KG: Double = 50.0
     public const val MIN_WHEEL_MM: Int = 1_000
     public const val MAX_WHEEL_MM: Int = 3_000
+
+    /** From a time trial tuck to sitting upright in loose clothes. */
+    public const val MIN_CDA_M2: Double = 0.15
+    public const val MAX_CDA_M2: Double = 1.0
     public const val MIN_HR_MAX: Int = 100
     public const val MAX_HR_MAX: Int = 230
     public const val MIN_HR_REST: Int = 25

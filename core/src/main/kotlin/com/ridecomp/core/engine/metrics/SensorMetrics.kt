@@ -8,6 +8,7 @@ import com.ridecomp.core.config.Units
 import com.ridecomp.core.model.RidingPosition
 import com.ridecomp.core.model.Sex
 import com.ridecomp.core.model.Surface
+import com.ridecomp.core.model.Tyre
 import com.ridecomp.core.util.RollingAverage
 import kotlin.math.atan
 import kotlin.math.ceil
@@ -132,6 +133,9 @@ public data class PowerModelInput(
     val gradePercent: Double,
     val surface: Surface,
     val position: RidingPosition,
+    /** Instead of the ones of [surface] and [position] (T38.5). */
+    val tyre: Tyre? = null,
+    val cdaM2: Double? = null,
     val airDensityKgM3: Double = EstimatedPowerConfig.AIR_DENSITY_KG_M3,
 )
 
@@ -143,11 +147,18 @@ public data class PowerModelInput(
 public object EstimatedPowerModel {
     public fun watts(input: PowerModelInput): Int {
         val theta = atan(input.gradePercent / Units.PERCENT)
-        val crr = when (input.surface) {
-            Surface.ROAD -> EstimatedPowerConfig.CRR_ROAD
-            Surface.GRAVEL -> EstimatedPowerConfig.CRR_GRAVEL
+        val crr = when (input.tyre) {
+            Tyre.RACING -> EstimatedPowerConfig.CRR_RACING
+            Tyre.ROAD -> EstimatedPowerConfig.CRR_ROAD
+            Tyre.PUNCTURE_PROOF -> EstimatedPowerConfig.CRR_PUNCTURE_PROOF
+            Tyre.GRAVEL -> EstimatedPowerConfig.CRR_GRAVEL
+            Tyre.MTB -> EstimatedPowerConfig.CRR_MTB
+            null -> when (input.surface) {
+                Surface.ROAD -> EstimatedPowerConfig.CRR_ROAD
+                Surface.GRAVEL -> EstimatedPowerConfig.CRR_GRAVEL
+            }
         }
-        val cda = when (input.position) {
+        val cda = input.cdaM2 ?: when (input.position) {
             RidingPosition.TOPS -> EstimatedPowerConfig.CDA_TOPS_M2
             RidingPosition.HOODS -> EstimatedPowerConfig.CDA_HOODS_M2
             RidingPosition.DROPS -> EstimatedPowerConfig.CDA_DROPS_M2

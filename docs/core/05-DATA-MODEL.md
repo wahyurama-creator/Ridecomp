@@ -96,8 +96,8 @@ Satuan, bahasa, sumber cadence prioritas, ambang mode baterai (§BM), setting ke
 ### `activity_profiles`
 `id, name, kind (road|gravel|mtb|indoor|commute|custom), gps_enabled, data_pages_json, auto_pause_enabled, auto_pause_speed_mps, auto_pause_delay_s, idle_prompt_min, drink_interval_min?, eat_interval_min?, reminder_by_distance_m?, auto_lap_m?, screen_mode, surface, riding_position, fit_sport, fit_sub_sport, sort_order`.
 
-### `bikes` (skema v8, D-89)
-`id, name, profile_id, weight_kg, wheel_circumference_mm`. Sepeda tersimpan yang dipilih sebelum ride. `profile_id` = jenis sepeda (id `activity_profiles`, tanpa foreign key: profil kustom yang terhapus jatuh ke profil default saat ride mulai). `name` kosong = "Sepedaku"/"My bike" (sepeda pertama yang dibuat app). Migrasi 7→8 / `onCreate` membuat sepeda pertama dari `profile.bike_weight_kg`/`wheel_circumference_mm` dan profil terakhir dipakai (atau Road). Minimal satu sepeda selalu ada. Sepeda terakhir di `settings` `app.last_bike_id`; ride yang dipulihkan memakai sepeda terpilih itu.
+### `bikes` (skema v8, D-89; v20, D-371)
+`id, name, profile_id, weight_kg, wheel_circumference_mm, tyre?, cda_m2?`. `tyre` (`racing`/`road`/`puncture_proof`/`gravel`/`mtb`) dan `cda_m2` (0,15–1,0) hanya dipakai POWER EST (§3.7); kosong = ikut jenis sepeda, sama seperti sebelum v20. Sepeda tersimpan yang dipilih sebelum ride. `profile_id` = jenis sepeda (id `activity_profiles`, tanpa foreign key: profil kustom yang terhapus jatuh ke profil default saat ride mulai). `name` kosong = "Sepedaku"/"My bike" (sepeda pertama yang dibuat app). Migrasi 7→8 / `onCreate` membuat sepeda pertama dari `profile.bike_weight_kg`/`wheel_circumference_mm` dan profil terakhir dipakai (atau Road). Minimal satu sepeda selalu ada. Sepeda terakhir di `settings` `app.last_bike_id`; ride yang dipulihkan memakai sepeda terpilih itu.
 
 ### Skema v10 (T10.8, D-102)
 Tanpa perubahan tabel: migrasi 9→10 hanya menambah baris profil bawaan `FOLDING` (sepeda lipat) di `activity_profiles` untuk instalasi lama; instalasi baru mendapat semua profil di `onCreate`. Migrasi 2→3 hanya mengisi lima profil awal agar tidak ada duplikat.
@@ -159,6 +159,9 @@ Pengingat harian (T16.8, opt-in, default mati) disimpan di `settings` (bukan tab
 ### 3.1 Jarak (GPS)
 Haversine, R = 6.371.000 m. Tambahkan jarak hanya bila titik valid (akurasi ≤ 30 m), status recording, dan bukan jitter diam (lihat `03-ARCHITECTURE.md` §5). Jika sensor roda aktif, jarak = akumulasi dari sensor roda (lebih akurat), GPS sebagai cadangan saat sensor putus.
 
+- **Jarak dari sensor roda = jumlah putaran × keliling roda** (T38.5, D-371). Selama paket baru belum datang, jarak maju memakai kecepatan terakhir, atau GPS kalau sensornya diam terlalu lama. Begitu paket datang, selisihnya diluruskan dengan jumlah putaran. Kelebihannya dipotong dari jarak berikutnya, jadi angka di layar tidak pernah mundur. Hitungan mulai dari awal lagi setelah sensor tersambung ulang, setelah celah perekaman, dan kalau selama jeda sensor sempat diam. Trainer hanya memberi kecepatan, jadi tetap kecepatan × waktu.
+- **Saran keliling roda** (T38.5): di jalan lurus (potongan 250 m, melenceng ≤ 8 m, akurasi GPS ≤ 10 m) jarak GPS dibandingkan dengan jarak roda. Setelah 5 km dan kalau bedanya ≥ 1 %, ringkasan ride menawarkan keliling yang terukur. Nilainya baru diganti kalau pesepeda menekan tombolnya, dan berlaku mulai ride berikutnya.
+
 - **Celah GPS saat mengikuti rute (D-150):** fix yang kembali setelah ≥ 5 detik tanpa fix disambung **sepanjang rute** bila kedua titik ≤ 50 m dari rute, titik baru tidak di belakang, jarak rute ≥ garis lurus dan ≤ 3× garis lurus, serta ≤ 120 km/j; selain itu garis lurus.
 
 ### 3.2 Kecepatan
@@ -204,6 +207,7 @@ F_acc  = m · a
 P = max(0, (F_roll + F_grav + F_aero + F_acc) · v / η)
 ```
 Default: g = 9.81; η = 0.97; Crr road 0.005 / gravel 0.008; CdA tops 0.40 / hoods 0.32 / drops 0.27.
+**Per sepeda** (T38.5, D-371): jenis ban mengganti Crr (balap 0.004, jalan raya 0.005, anti bocor 0.007, gravel 0.008, MTB 0.010) dan CdA yang diisi mengganti CdA posisi tangan. Keduanya boleh kosong.
 ρ (densitas udara) **dinamis dari ketinggian ride** (T14.1, model ISA troposfer, suhu standar — tanpa sensor suhu): `ρ(h) = ρ0 · (1 − L·h/T0)^4.2559`, ρ0 = 1,16 kg/m³ (konstanta lama). Tanpa barometer (altitude null) → fallback ke ρ0 tetap, perilaku sama seperti sebelum T14.1.
 **Kemiringan untuk rumus ini** (T38.3b, D-368): dengan barometer dipakai laju naik, yaitu garis lurus terbaik (kuadrat terkecil) dari bacaan barometer 8 detik terakhir dibagi kecepatan, dibatasi ±30 %. Kemiringan di layar (§3.5) lebih tenang tetapi terlambat 7–10 detik, jadi tenaga tanjakan dulu dihitung dengan kecepatan sesudahnya. Kurang dari 4 bacaan, atau HP tanpa barometer → kemiringan §3.5.
 **Rata-rata** POWER EST memakai semua detik bergerak, termasuk 0 W saat meluncur, sama seperti power meter (§3.6, D-368).
