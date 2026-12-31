@@ -29,7 +29,7 @@ Kedua pintu memakai jalur pemulihan yang sudah ada (`RecordingSession.resume`). 
 - Dari ringkasan: service menulis sisa data, memulihkan ride yang sama sebagai PAUSED, lalu menjalankan perintah Lanjutkan yang biasa (D-346). Kalau menulis atau membaca gagal, ride tetap di ringkasan dan muncul pesan.
 - Dari detail ride: status ride diubah dari FINISHED ke PAUSED, lalu dipulihkan dan dilanjutkan dengan cara yang sama. Kalau app mati setelah itu, kartu pemulihan yang lama tetap bekerja.
 - Saat dibuka lagi, tanjakan kembali ke angka GPS, tanda analisis dihapus, dan file FIT lama dihapus. Setelah disimpan lagi, semuanya dihitung dari awal (D-347).
-- `ended_at` tidak dihapus saat ride dibuka lagi. Ride belum selesai yang punya `ended_at` berarti ride lama yang dibuka lagi. **Tidak perlu mengubah skema DB.**
+- `ended_at` tidak dihapus saat ride dibuka lagi. Ride belum selesai yang punya `ended_at` berarti ride lama yang dibuka lagi, tanpa mengubah skema DB. Skema baru naik di T37.4 (v19) untuk angka yang terkirim ke Strava (D-353).
 
 **Alternatif yang ditolak:** membuat ride baru lalu menggabungkannya. Butuh penggabung lap, event, dan total, dan hasil akhirnya sama.
 
@@ -44,7 +44,7 @@ API Strava tidak bisa mengganti isi aktivitas yang sudah terkirim.
 | **A. Tetap boleh dilanjutkan (dipilih, D-342)** | Berguna juga untuk pengguna upload otomatis | Pengguna harus menghapus aktivitas lama di Strava sendiri, lalu kirim ulang |
 | B. Tidak boleh kalau sudah terkirim | Paling sederhana | Dengan upload otomatis, fitur ini hampir tidak pernah tersedia |
 
-Dengan A, app memberi tahu sebelum melanjutkan dan menampilkan langkahnya setelah disimpan. Kiriman yang masih antre dibatalkan dulu.
+Dengan A, app memberi tahu sebelum melanjutkan dan menampilkan langkahnya setelah disimpan. Kiriman yang masih antre ditahan sampai ride disimpan lagi (D-352).
 
 Upload otomatis harus ditahan untuk ride ini sampai pengguna menekan Upload lagi. Kalau dikirim selagi aktivitas lama masih ada, Strava menjawab duplikat, dan app sekarang mencatat duplikat sebagai "sudah di Strava" (`StravaUploadState.DUPLICATE`), padahal isinya versi lama. App tidak bisa memeriksa sendiri apakah yang lama sudah dihapus, karena izinnya hanya `activity:write`.
 
@@ -52,7 +52,7 @@ Upload otomatis harus ditahan untuk ride ini sampai pengguna menekan Upload lagi
 - [x] T37.1 Mockup: ringkasan dengan tiga tombol, menu detail ride, konfirmasi, dan pemberitahuan Strava. Butuh persetujuan pemilik.
 - [x] T37.2 Lanjutkan dari ringkasan.
 - [x] T37.3 Lanjutkan ride yang sudah disimpan: syarat 12 jam, larangan Buang, dan hitung ulang data turunan (rekor, segmen, beban latihan, jarak komponen sepeda, file FIT).
-- [ ] T37.4 Aturan Strava sesuai pilihan pemilik.
+- [x] T37.4 Aturan Strava sesuai pilihan pemilik.
 - [ ] T37.5 Uji menyeluruh, laporan, dan panduan pengguna.
 
 ## Kasus yang harus benar
@@ -70,13 +70,14 @@ Upload otomatis harus ditahan untuk ride ini sampai pengguna menekan Upload lagi
 | 10 | Upload Strava sedang antre | Kiriman lama tidak terkirim setengah jadi. |
 | 11 | Backup dibuat saat ride lama sedang dibuka | Ride tidak hilang dari backup. |
 | 12 | GPS dan sensor setelah lanjut | Menyala lagi. Setelah simpan, semuanya mati. |
+| 13 | Sistem mematikan app di latar saat merekam (T37.4 #7) | Rekaman pulih sendiri tanpa crash. Kalau Android menolak, ride menunggu di kartu Beranda. |
 
 ## Di luar lingkup
 Menggabungkan dua ride yang sudah disimpan, memotong ride, melanjutkan ride yang lebih lama dari 12 jam.
 
 ## Keputusan pemilik
 1. Tombol di ringkasan: B bertumpuk (D-344, [mockup](mockup/01-ringkasan.png)).
-2. Kartu Strava setelah disimpan lagi: A perbandingan (D-345, [mockup](mockup/03-strava.png)). Jarak dan waktu lama disimpan saat ride dibuka lagi.
+2. Kartu Strava setelah disimpan lagi: A perbandingan (D-345, [mockup](mockup/03-strava.png)). Jarak dan waktu lama disimpan saat ride dikirim (D-353).
 3. Strava pilihan A (D-342), batas 12 jam dan hanya ride rekaman RideComp (D-343).
 
 Kartu kuning di Beranda untuk ride yang belum disimpan diganti dengan gaya kartu "Ride terakhir", juga untuk ride biasa (masukan pemilik 2026-12-31, [mockup](mockup/04-ride-dibuka-lagi.png)).

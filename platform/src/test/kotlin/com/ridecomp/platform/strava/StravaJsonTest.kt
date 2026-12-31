@@ -2,6 +2,7 @@ package com.ridecomp.platform.strava
 
 import com.ridecomp.core.model.StravaAccount
 import com.ridecomp.core.model.StravaTokens
+import com.ridecomp.core.source.StravaUploadReply
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -31,6 +32,23 @@ class StravaJsonTest {
         assertNull(StravaJson.grant("""{"access_token":null,"refresh_token":"r","expires_at":10}"""))
         assertNull(StravaJson.grant("""{"access_token":"a","refresh_token":"r","expires_at":0}"""))
         assertNull(StravaJson.grant("""{"access_token":"${"x".repeat(600)}","refresh_token":"r","expires_at":1}"""))
+    }
+
+    @Test
+    fun `upload replies, an activity deleted on Strava ends the upload`() {
+        fun reply(activityId: String, status: String) =
+            StravaJson.uploadReply("""{"id":77,"activity_id":$activityId,"error":null,"status":"$status"}""")
+
+        assertEquals(
+            StravaUploadReply(77, null, null),
+            reply(activityId = "null", status = "Your activity is still being processed."),
+        )
+        assertEquals(StravaUploadReply(77, 900, null), reply(activityId = "900", status = "Your activity is ready."))
+        val deleted = "The created activity has been deleted."
+        assertEquals(StravaUploadReply(77, null, deleted), reply(activityId = "null", status = deleted))
+        // Meant for people to read, so the wording may change.
+        val reworded = "This activity was Deleted"
+        assertEquals(StravaUploadReply(77, null, reworded), reply(activityId = "null", status = reworded))
     }
 
     @Test

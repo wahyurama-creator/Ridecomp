@@ -85,11 +85,15 @@ class FakeStravaApi : StravaApi {
     val uploadRequests = mutableListOf<Pair<String, StravaUploadRequest>>()
     val statusChecks = mutableListOf<Pair<String, Long>>()
 
+    /** What happens in the app while the file is on its way. */
+    var onUpload: suspend () -> Unit = {}
+
     override suspend fun upload(
         accessToken: String,
         request: StravaUploadRequest,
     ): Outcome<StravaUploadReply, StravaError> {
         uploadRequests += accessToken to request
+        onUpload()
         return uploadResults[minOf(uploadRequests.lastIndex, uploadResults.lastIndex)]
     }
 

@@ -102,14 +102,15 @@ class ContinueSavedRideUseCasesTest {
     }
 
     @Test
-    fun `a ride on Strava or on its way there has to wait for T37_4`() = runTest {
+    fun `a ride on Strava can go on, except while its new version is on the way there`() = runTest {
         val id = savedRide()
-        val allowed = StravaUploadState.entries.filter { state ->
-            uploads.save(StravaUpload(id, state, updatedAtMs = ENDED))
+        suspend fun allowed(stravaActivityId: Long?) = StravaUploadState.entries.filter { state ->
+            uploads.save(StravaUpload(id, state, stravaActivityId = stravaActivityId, updatedAtMs = ENDED))
             canContinue(id).first()
         }
 
-        assertEquals(listOf(StravaUploadState.FAILED), allowed)
+        assertEquals(StravaUploadState.entries.toList(), allowed(stravaActivityId = null))
+        assertEquals(StravaUploadState.entries.filter { !it.isActive }, allowed(stravaActivityId = 900))
     }
 
     @Test

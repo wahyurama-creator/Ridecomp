@@ -21,12 +21,16 @@ internal object StravaJson {
         StravaGrant(tokens, json.optJSONObject(ATHLETE)?.displayName())
     }
 
-    /** `{"id":…, "activity_id":…|null, "error":…|null, "status":…}` of an upload. */
+    /**
+     * `{"id":…, "activity_id":…|null, "error":…|null, "status":…}` of an upload. An activity already deleted on
+     * Strava comes without an error; read as one, or the ride would count as being processed forever.
+     */
     fun uploadReply(text: String): StravaUploadReply? = parse(text) { json ->
         StravaUploadReply(
             id = json.optLong(ID).takeIf { it > 0 } ?: return@parse null,
             activityId = json.optLong(ACTIVITY_ID).takeIf { !json.isNull(ACTIVITY_ID) && it > 0 },
-            error = json.optString(ERROR).takeIf { !json.isNull(ERROR) && it.isNotBlank() }?.take(MAX_ERROR_LENGTH),
+            error = json.optString(ERROR).takeIf { !json.isNull(ERROR) && it.isNotBlank() }?.take(MAX_ERROR_LENGTH)
+                ?: json.optString(STATUS).takeIf { it.contains(DELETED, ignoreCase = true) }?.take(MAX_ERROR_LENGTH),
         )
     }
 
@@ -87,5 +91,9 @@ internal object StravaJson {
     private const val ID = "id"
     private const val ACTIVITY_ID = "activity_id"
     private const val ERROR = "error"
+    private const val STATUS = "status"
     private const val AUTO_UPLOAD_FROM = "auto_upload_from"
+
+    /** In "The created activity has been deleted."; Strava has no code for it. */
+    private const val DELETED = "deleted"
 }

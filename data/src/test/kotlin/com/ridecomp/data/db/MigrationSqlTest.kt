@@ -196,6 +196,23 @@ class MigrationSqlTest {
     }
 
     @Test
+    fun `migration 18 to 19 adds what was sent to Strava and fills it for rides already there`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_18_19.migrate(it) }
+
+        val table = DbNames.TABLE_STRAVA_UPLOADS
+        assertEquals(
+            listOf(
+                "ALTER TABLE `$table` ADD COLUMN `sent_distance_m` REAL",
+                "ALTER TABLE `$table` ADD COLUMN `sent_moving_s` INTEGER",
+            ),
+            executed.filter { it.startsWith(ALTER) },
+        )
+        assertEquals(1, executed.count { it.startsWith("UPDATE `$table` SET sent_distance_m = ") })
+        val created = exportedCreateSql(19, table).first()
+        assertTrue(created.contains("`sent_distance_m` REAL") && created.contains("`sent_moving_s` INTEGER"))
+    }
+
+    @Test
     fun `every schema version has a migration path`() {
         val versions = File(SCHEMA_DIR).listFiles().orEmpty().mapNotNull { it.nameWithoutExtension.toIntOrNull() }
 

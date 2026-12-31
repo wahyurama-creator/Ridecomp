@@ -74,15 +74,27 @@ public enum class StravaUploadError {
     FILE,
 }
 
+/** What tells one version of a ride from another: a ride gone on with is longer (T37.4). */
+public data class SentRide(val distanceM: Double, val movingS: Long) {
+    public constructor(totals: RideTotals) : this(totals.distanceM, totals.movingS)
+}
+
 /** One ride's upload, stored so it survives the app being closed (`strava_uploads`, schema v7). */
 public data class StravaUpload(
     val activityId: Long,
     val state: StravaUploadState,
     val uploadId: Long? = null,
+    /** The activity on Strava; while a newer version of the ride is on its way, still the old one. */
     val stravaActivityId: Long? = null,
     val error: StravaUploadError? = null,
     val updatedAtMs: Long = 0,
-)
+    /** The ride as [stravaActivityId] has it; null before the first upload. */
+    val sent: SentRide? = null,
+) {
+    /** Strava still has the ride as it was before the rider went on with it. */
+    public fun isOutdated(totals: RideTotals): Boolean =
+        stravaActivityId != null && sent != null && sent != SentRide(totals)
+}
 
 /** Why a Strava request failed. */
 public enum class StravaError {

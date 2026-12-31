@@ -131,7 +131,7 @@ abstract class RideCompDatabase : RoomDatabase() {
     abstract fun workoutDao(): WorkoutDao
 
     companion object {
-        const val VERSION = 18
+        const val VERSION = 19
 
         /**
          * Builds the database in internal storage (SEC-STO-01). Destructive migration is never enabled:
@@ -412,6 +412,21 @@ object RideCompMigrations {
         }
     }
 
+    /** v19 (T37.4): what Strava got of a ride; a saved ride never changed before, so its own numbers. */
+    val MIGRATION_18_19: Migration = object : Migration(18, 19) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            val uploads = DbNames.TABLE_STRAVA_UPLOADS
+            fun ofRide(column: String) =
+                "(SELECT $column FROM `${DbNames.TABLE_ACTIVITIES}` WHERE id = `$uploads`.activity_id)"
+            db.execSQL("ALTER TABLE `$uploads` ADD COLUMN `sent_distance_m` REAL")
+            db.execSQL("ALTER TABLE `$uploads` ADD COLUMN `sent_moving_s` INTEGER")
+            db.execSQL(
+                "UPDATE `$uploads` SET sent_distance_m = ${ofRide("distance_m")}, " +
+                    "sent_moving_s = ${ofRide("moving_s")}",
+            )
+        }
+    }
+
     private const val CASCADE_ACTIVITY_PROFILES =
         "REFERENCES `${DbNames.TABLE_ACTIVITY_PROFILES}`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE"
     private const val CASCADE_ACTIVITIES =
@@ -490,6 +505,7 @@ object RideCompMigrations {
             MIGRATION_15_16,
             MIGRATION_16_17,
             MIGRATION_17_18,
+            MIGRATION_18_19,
         )
 }
 

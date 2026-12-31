@@ -588,7 +588,7 @@ val useCaseModule = module {
     single { StravaUploadRequests() }
     factory { ObserveStravaUploadUseCase(get()) }
     factory { ObserveRidesOnStravaUseCase(get()) }
-    factory { QueueStravaUploadUseCase(get(), get(), get()) }
+    factory { QueueStravaUploadUseCase(get(), get(), get(), get()) }
     factory { SetStravaAutoUploadUseCase(get(), get()) }
     factory { QueueNewRidesForStravaUseCase(get(), get(), get(), get()) }
     // Single: one queue run at a time.

@@ -4,7 +4,7 @@ Semua nilai disimpan dalam satuan SI. Waktu disimpan sebagai epoch milidetik UTC
 
 ## 1. Skema database (Room / SQLite)
 
-Versi sekarang: **v18**. Skema lengkap per versi ada di `data/schemas/`. Kolom yang murni internal (`analysis_version`, `lap_index`, kotak batas segmen, `notified_due`) hanya tercatat di sana.
+Versi sekarang: **v19**. Skema lengkap per versi ada di `data/schemas/`. Kolom yang murni internal (`analysis_version`, `lap_index`, kotak batas segmen, `notified_due`) hanya tercatat di sana.
 
 ### `profile` (1 baris)
 | Kolom | Tipe | Keterangan |
@@ -91,7 +91,7 @@ PK komposit `(activity_id, t)`. Insert batch tiap 5 detik.
 Satuan, bahasa, sumber cadence prioritas, ambang mode baterai (§BM), setting keselamatan (aktif, nama pengendara), profil aktivitas terakhir, batas cache peta (`app.map_cache_limit`: small|medium|large = 50/150/300 MB desimal, default medium) dan penanda `map.cache_filled` (T11.11, D-128; tile-nya di database MapLibre `mbgl-offline.db`, bukan di Room), tema aplikasi (`app.theme`: dark|light|system, default dark, T11.9; salinan cepat di SharedPreferences `ridecomp_theme` untuk frame pertama, D-126), dll. Setting yang bisa berbeda per jenis ride disimpan di `activity_profiles`.
 
 ### `strava_uploads` (Fase 5)
-`activity_id, upload_id, status, error, created_at, updated_at`.
+`activity_id, state, upload_id?, strava_activity_id?, error?, updated_at, sent_distance_m?, sent_moving_s?`. Dua kolom terakhir (v19, T37.4) = jarak dan waktu bergerak versi yang ada di `strava_activity_id`. Kalau berbeda dari ride sekarang, Strava masih versi lama.
 
 ### `activity_profiles`
 `id, name, kind (road|gravel|mtb|indoor|commute|custom), gps_enabled, data_pages_json, auto_pause_enabled, auto_pause_speed_mps, auto_pause_delay_s, idle_prompt_min, drink_interval_min?, eat_interval_min?, reminder_by_distance_m?, auto_lap_m?, screen_mode, surface, riding_position, fit_sport, fit_sub_sport, sort_order`.
