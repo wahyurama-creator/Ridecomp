@@ -50,7 +50,7 @@ class GuideTextsTest {
     fun `the topics about recording and Strava use the names on the buttons, in both languages`() {
         LANGUAGES.forEach { folder ->
             val firstRide = text(SETTINGS, folder, "guide_first_ride_body")
-            listOf("ride_start_button", "ride_pause", "summary_continue").forEach {
+            listOf("ride_start_button", "ride_pause", "summary_save", "summary_continue").forEach {
                 assertTrue(firstRide.contains(text(RIDE, folder, it)), "$folder $it")
             }
             // With the full stop: nothing may follow the name.
