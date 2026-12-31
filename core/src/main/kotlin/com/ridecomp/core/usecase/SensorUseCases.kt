@@ -1,16 +1,29 @@
 package com.ridecomp.core.usecase
 
+import com.ridecomp.core.config.ProfileDefaults
+import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.sensors.BleConfig
 import com.ridecomp.core.engine.sensors.BleScanner
 import com.ridecomp.core.engine.sensors.DiscoveredSensor
 import com.ridecomp.core.engine.sensors.SavedSensor
+import com.ridecomp.core.engine.sensors.SensorCheck
+import com.ridecomp.core.engine.sensors.SensorConnector
+import com.ridecomp.core.engine.sensors.SensorFusion
 import com.ridecomp.core.engine.sensors.SensorProbe
 import com.ridecomp.core.engine.sensors.SensorProbeResult
+import com.ridecomp.core.engine.sensors.SensorReading
 import com.ridecomp.core.engine.sensors.SensorRepository
 import com.ridecomp.core.engine.sensors.TrainerControl
 import com.ridecomp.core.engine.sensors.TrainerState
+import com.ridecomp.core.engine.sensors.sensorCheck
 import com.ridecomp.core.source.Clock
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.transformWhile
 
 /** Paired sensors for the Sensors screen. */
 public class ObserveSavedSensorsUseCase(private val repository: SensorRepository) {
@@ -37,28 +50,84 @@ public class ScanSensorsUseCase(private val scanner: BleScanner) {
 }
 
 /**
- * Checks what a device found by the wide scan offers before it is paired (T12.2): with a supported
- * service it becomes a normal sensor of those kinds; otherwise it is not saved.
+ * Looks at a sensor's live value before it is saved, so the rider sees whether it is theirs (T38.3f). Connects while
+ * collected, for at most [BleConfig.LIVE_CHECK_TIMEOUT_MS], and never controls a trainer. A device that did not say
+ * what it is (wide scan, T12.2) is asked first. At most one value a second.
  */
-public class ProbeSensorUseCase(private val probe: SensorProbe) {
-    public suspend operator fun invoke(sensor: DiscoveredSensor): SensorProbeResult = probe.probe(sensor.address)
+public class CheckSensorUseCase(
+    private val probe: SensorProbe,
+    private val connector: SensorConnector,
+    private val clock: Clock,
+) {
+    public operator fun invoke(sensor: DiscoveredSensor): Flow<SensorCheck> = flow {
+        emit(SensorCheck.Connecting)
+        val offer = if (sensor.kinds.isEmpty()) {
+            probe.probe(sensor.address)
+        } else {
+            SensorProbeResult.Supported(sensor.kinds, sensor.isTrainer, sensor.isGloryFitWatch)
+        }
+        when (offer) {
+            SensorProbeResult.NoSupportedService -> emit(SensorCheck.NoSupportedService)
+            SensorProbeResult.Unreachable -> emit(SensorCheck.Unreachable)
+            is SensorProbeResult.Supported -> emitAll(
+                live(
+                    sensor.copy(
+                        kinds = offer.kinds,
+                        isTrainer = offer.isTrainer,
+                        isGloryFitWatch = offer.isGloryFitWatch,
+                    ),
+                ),
+            )
+        }
+    }
+
+    private fun live(sensor: DiscoveredSensor): Flow<SensorCheck> = flow {
+        // Only has to follow the wheel: the size of the rider's own wheel does not matter here.
+        val fusion = SensorFusion(ProfileDefaults.WHEEL_CIRCUMFERENCE_MM / Units.MM_PER_METER)
+        var last: SensorCheck.Live? = null
+        var elapsedMs = 0L
+        val everySecond = flow<SensorReading?> {
+            while (true) {
+                delay(Units.MS_PER_SECOND)
+                emit(null)
+            }
+        }
+        val readings = connector.readings(listOf(sensor.toSaved(fallbackName = "", nowMs = 0)), canControl = false)
+        emitAll(
+            merge(readings, everySecond).transformWhile { reading ->
+                if (reading != null) {
+                    fusion.onReading(reading)
+                    return@transformWhile true
+                }
+                elapsedMs += Units.MS_PER_SECOND
+                last = sensorCheck(sensor, fusion.snapshot(clock.nowMs()), last)
+                val isTooLong = elapsedMs >= BleConfig.LIVE_CHECK_TIMEOUT_MS
+                val live = last
+                when {
+                    live != null -> emit(if (isTooLong) live.copy(value = null, isConnected = false) else live)
+                    elapsedMs >= BleConfig.CONNECT_TIMEOUT_MS -> emit(SensorCheck.Unreachable)
+                }
+                !isTooLong && (live != null || elapsedMs < BleConfig.CONNECT_TIMEOUT_MS)
+            },
+        )
+    }
 }
 
 /** Pairs = saves a discovered sensor with auto-connect on (§A.5). */
 public class PairSensorUseCase(private val repository: SensorRepository, private val clock: Clock) {
     public suspend operator fun invoke(sensor: DiscoveredSensor, fallbackName: String) {
-        repository.save(
-            SavedSensor(
-                address = sensor.address,
-                name = sensor.name?.takeIf { it.isNotBlank() } ?: fallbackName,
-                kinds = sensor.kinds,
-                createdAtMs = clock.nowMs(),
-                isTrainer = sensor.isTrainer,
-                isGloryFitWatch = sensor.isGloryFitWatch,
-            ),
-        )
+        repository.save(sensor.toSaved(fallbackName, clock.nowMs()))
     }
 }
+
+private fun DiscoveredSensor.toSaved(fallbackName: String, nowMs: Long) = SavedSensor(
+    address = address,
+    name = name?.takeIf { it.isNotBlank() } ?: fallbackName,
+    kinds = kinds,
+    createdAtMs = nowMs,
+    isTrainer = isTrainer,
+    isGloryFitWatch = isGloryFitWatch,
+)
 
 public class ForgetSensorUseCase(private val repository: SensorRepository) {
     public suspend operator fun invoke(address: String) {

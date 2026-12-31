@@ -288,6 +288,7 @@ class RecordingService : LifecycleService() {
     private suspend fun collectSensors() {
         val sensors = deps.sensorRepository.getAutoConnect()
         if (sensors.isEmpty()) return
+        sessionLock.withLock { session?.expectSensors(sensors, deps.clock.nowMs()) }
         deps.sensorConnector.readings(sensors)
             .retryWhen { cause, _ ->
                 deps.logger.warn(TAG, cause) { "Sensors unavailable, retrying" }

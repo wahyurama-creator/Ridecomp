@@ -4,12 +4,14 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.engine.sensors.DiscoveredSensor
 import com.ridecomp.core.engine.sensors.SavedSensor
-import com.ridecomp.core.engine.sensors.SensorProbeResult
+import com.ridecomp.core.engine.sensors.SensorCheck
 import com.ridecomp.core.engine.sensors.withScanResult
+import com.ridecomp.core.model.UnitSystem
+import com.ridecomp.core.usecase.CheckSensorUseCase
 import com.ridecomp.core.usecase.ForgetSensorUseCase
+import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveSavedSensorsUseCase
 import com.ridecomp.core.usecase.PairSensorUseCase
-import com.ridecomp.core.usecase.ProbeSensorUseCase
 import com.ridecomp.core.usecase.ScanBlocker
 import com.ridecomp.core.usecase.ScanSensorsUseCase
 import com.ridecomp.ui.udf.NoEffect
@@ -38,22 +40,35 @@ data class SensorsUiState(
     val isLoaded: Boolean = false,
     /** "Show all Bluetooth devices" (T12.2): unfiltered scan, devices are checked before pairing. */
     val isWideScan: Boolean = false,
-    /** The device being checked for supported services. */
-    val probingAddress: String? = null,
-    /** The last check found nothing RideComp can read, or could not connect. */
-    val probeFailure: ProbeFailure? = null,
+    /** The sensor whose live value is shown before it is saved (T38.3f). */
+    val checking: CheckedSensor? = null,
+    /** The device checked last has nothing RideComp can read (T12.2). */
+    val unsupportedName: String? = null,
+    val unitSystem: UnitSystem = UnitSystem.METRIC,
 )
 
-/** Why a device from the wide scan was not paired (T12.2). */
-data class ProbeFailure(val name: String, val isUnreachable: Boolean)
+/** [sensor] with [name] is being looked at; it is saved only when the rider says it is theirs (T38.3f). */
+@Immutable
+data class CheckedSensor(
+    val sensor: DiscoveredSensor,
+    val name: String,
+    val check: SensorCheck = SensorCheck.Connecting,
+) {
+    /** False until a device from the wide scan has said what it measures: nothing to save before that. */
+    val isKnown: Boolean get() = sensor.kinds.isNotEmpty()
+}
 
 sealed interface SensorsUiEvent {
     data object StartScan : SensorsUiEvent
 
     data object StopScan : SensorsUiEvent
 
-    /** [fallbackName] is shown when the device does not advertise a name. */
-    data class Pair(val sensor: DiscoveredSensor, val fallbackName: String) : SensorsUiEvent
+    /** Connects to see the live value, also again after a failure; [fallbackName] is for a device without a name. */
+    data class Check(val sensor: DiscoveredSensor, val fallbackName: String) : SensorsUiEvent
+
+    data object CloseCheck : SensorsUiEvent
+
+    data object SaveChecked : SensorsUiEvent
 
     data class AskForget(val sensor: SavedSensor) : SensorsUiEvent
 
@@ -67,18 +82,22 @@ sealed interface SensorsUiEvent {
 
 /**
  * Sensors screen (T2.1, 02-DESIGN §3.8): paired sensors with battery, a bounded scan (stops by itself after
- * the scan timeout and when the screen leaves — `viewModelScope`), pairing and forgetting.
+ * the scan timeout and when the screen leaves — `viewModelScope`), a look at a sensor's live value before it is
+ * saved (T38.3f), and forgetting.
  */
 class SensorsViewModel(
     observeSaved: ObserveSavedSensorsUseCase,
     private val scanSensors: ScanSensorsUseCase,
     private val pairSensor: PairSensorUseCase,
     private val forgetSensor: ForgetSensorUseCase,
-    private val probeSensor: ProbeSensorUseCase,
+    private val checkSensor: CheckSensorUseCase,
+    observeSettings: ObserveRideSettingsUseCase,
 ) : UdfViewModel<SensorsUiState, SensorsUiEvent, NoEffect>(SensorsUiState()) {
     private var scanJob: Job? = null
+    private var checkJob: Job? = null
 
     init {
+        viewModelScope.launch { observeSettings().collect { updateState { copy(unitSystem = it.unitSystem) } } }
         viewModelScope.launch {
             observeSaved().collect { saved ->
                 val pairedAddresses = saved.map { it.address }.toSet()
@@ -97,7 +116,9 @@ class SensorsViewModel(
         when (event) {
             SensorsUiEvent.StartScan -> startScan()
             SensorsUiEvent.StopScan -> stopScan()
-            is SensorsUiEvent.Pair -> pair(event.sensor, event.fallbackName)
+            is SensorsUiEvent.Check -> check(event.sensor, event.fallbackName)
+            SensorsUiEvent.CloseCheck -> closeCheck()
+            SensorsUiEvent.SaveChecked -> saveChecked()
             is SensorsUiEvent.AskForget -> updateState { copy(forgetCandidate = event.sensor) }
             SensorsUiEvent.DismissForget -> updateState { copy(forgetCandidate = null) }
             SensorsUiEvent.ConfirmForget -> confirmForget()
@@ -105,54 +126,53 @@ class SensorsViewModel(
         }
     }
 
-    /**
-     * A device that advertised its sensor kinds is paired at once; one from the wide scan is checked first
-     * and paired with the kinds it really offers (T12.2).
-     */
-    private fun pair(sensor: DiscoveredSensor, fallbackName: String) {
-        if (sensor.kinds.isNotEmpty()) {
-            viewModelScope.launch { pairSensor(sensor, fallbackName) }
-            return
-        }
-        if (currentState.probingAddress != null) return
+    private fun check(sensor: DiscoveredSensor, fallbackName: String) {
         // The scan would compete with the connection for the radio.
         stopScan()
-        updateState { copy(probingAddress = sensor.address, probeFailure = null) }
-        viewModelScope.launch {
-            val name = sensor.name ?: fallbackName
-            when (val result = probeSensor(sensor)) {
-                is SensorProbeResult.Supported -> {
-                    pairSensor(
-                        sensor.copy(
-                            kinds = result.kinds,
-                            isTrainer = result.isTrainer,
-                            isGloryFitWatch = result.isGloryFitWatch,
-                        ),
-                        fallbackName,
-                    )
-                    updateState { copy(probingAddress = null) }
-                }
-                SensorProbeResult.NoSupportedService ->
+        checkJob?.cancel()
+        val name = sensor.name?.takeIf { it.isNotBlank() } ?: fallbackName
+        updateState { copy(checking = CheckedSensor(sensor, name), unsupportedName = null) }
+        checkJob = viewModelScope.launch {
+            checkSensor(sensor)
+                // E.g. the Bluetooth permission was taken away meanwhile.
+                .catch { emit(SensorCheck.Unreachable) }
+                .collect { check ->
                     updateState {
-                        copy(probingAddress = null, probeFailure = ProbeFailure(name, isUnreachable = false))
+                        when (check) {
+                            SensorCheck.NoSupportedService -> copy(checking = null, unsupportedName = name)
+                            is SensorCheck.Live -> copy(checking = CheckedSensor(check.sensor, name, check))
+                            SensorCheck.Connecting, SensorCheck.Unreachable ->
+                                copy(checking = CheckedSensor(sensor, name, check))
+                        }
                     }
-                SensorProbeResult.Unreachable ->
-                    updateState { copy(probingAddress = null, probeFailure = ProbeFailure(name, isUnreachable = true)) }
-            }
+                }
         }
+    }
+
+    /** Lets the sensor go: whoever it belongs to can connect again. */
+    private fun closeCheck() {
+        checkJob?.cancel()
+        checkJob = null
+        updateState { copy(checking = null) }
+    }
+
+    private fun saveChecked() {
+        val checked = currentState.checking?.takeIf { it.isKnown } ?: return
+        closeCheck()
+        viewModelScope.launch { pairSensor(checked.sensor, checked.name) }
     }
 
     private fun setWideScan(isOn: Boolean) {
         if (isOn == currentState.isWideScan) return
         val wasScanning = scanJob?.isActive == true
         stopScan()
-        updateState { copy(isWideScan = isOn, discovered = persistentListOf(), probeFailure = null) }
+        updateState { copy(isWideScan = isOn, discovered = persistentListOf(), unsupportedName = null) }
         if (wasScanning) startScan()
     }
 
     private fun startScan() {
         val blocker = scanSensors.blocker()
-        updateState { copy(blocker = blocker, hasScanFailed = false, hasFoundNothing = false, probeFailure = null) }
+        updateState { copy(blocker = blocker, hasScanFailed = false, hasFoundNothing = false, unsupportedName = null) }
         if (blocker != null || scanJob?.isActive == true) return
         updateState { copy(isScanning = true, discovered = persistentListOf()) }
         scanJob = viewModelScope.launch {

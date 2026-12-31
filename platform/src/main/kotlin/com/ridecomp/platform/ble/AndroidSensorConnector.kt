@@ -52,11 +52,11 @@ class AndroidSensorConnector(
 ) : SensorConnector {
     private val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
 
-    override fun readings(sensors: List<SavedSensor>): Flow<SensorReading> = channelFlow {
-        sensors.forEach { sensor -> launch { keepConnected(sensor) } }
+    override fun readings(sensors: List<SavedSensor>, canControl: Boolean): Flow<SensorReading> = channelFlow {
+        sensors.forEach { sensor -> launch { keepConnected(sensor, canControl) } }
     }
 
-    private suspend fun ProducerScope<SensorReading>.keepConnected(sensor: SavedSensor) {
+    private suspend fun ProducerScope<SensorReading>.keepConnected(sensor: SavedSensor, canControl: Boolean) {
         // A stored address that is not a Bluetooth address (e.g. a debug simulated sensor restored into a
         // release build) would throw in getRemoteDevice and end every sensor's flow: skip it (ERR-04).
         if (!BluetoothAdapter.checkBluetoothAddress(sensor.address)) {
@@ -66,7 +66,7 @@ class AndroidSensorConnector(
         val backoff = ReconnectBackoff()
         while (isActive) {
             val device = adapter?.takeIf { it.isEnabled && context.hasBlePermission() }?.getRemoteDevice(sensor.address)
-            if (device != null) connectOnce(GattClient(context, device), sensor, backoff)
+            if (device != null) connectOnce(GattClient(context, device), sensor, backoff, canControl)
             logger.debug(TAG) { "Sensor ${sensor.name} unavailable, retrying" }
             delay(backoff.nextDelayMs())
         }
@@ -77,6 +77,7 @@ class AndroidSensorConnector(
         client: GattClient,
         sensor: SavedSensor,
         backoff: ReconnectBackoff,
+        canControl: Boolean,
     ) {
         var isConnected = false
         try {
@@ -84,7 +85,7 @@ class AndroidSensorConnector(
                 isConnected = true
                 backoff.reset()
                 emitConnection(sensor, isConnected = true)
-                stream(client, sensor)
+                stream(client, sensor, canControl)
             }
         } finally {
             if (isConnected && sensor.isGloryFitWatch) stopWorkout(client)
@@ -112,9 +113,14 @@ class AndroidSensorConnector(
     }
 
     /** Forwards notifications until the link drops; reads battery every 10 minutes (§A.4). */
-    private suspend fun ProducerScope<SensorReading>.stream(client: GattClient, sensor: SavedSensor) {
+    private suspend fun ProducerScope<SensorReading>.stream(
+        client: GattClient,
+        sensor: SavedSensor,
+        canControl: Boolean,
+    ) {
+        val isControlled = sensor.isTrainer && canControl
         val batteryJob = launch { readBatteryPeriodically(client) }
-        val ergJob = if (sensor.isTrainer) launch { controlTrainer(client) } else null
+        val ergJob = if (isControlled) launch { controlTrainer(client) } else null
         val heldHeartRate = HeldHeartRate()
         val watchJob = if (sensor.isGloryFitWatch) launch { tickWatch(client, sensor.address, heldHeartRate) } else null
         try {
@@ -135,7 +141,7 @@ class AndroidSensorConnector(
             batteryJob.cancel()
             ergJob?.cancel()
             watchJob?.cancel()
-            if (sensor.isTrainer) trainer.onLink(isConnected = false, isControlled = false)
+            if (isControlled) trainer.onLink(isConnected = false, isControlled = false)
         }
     }
 

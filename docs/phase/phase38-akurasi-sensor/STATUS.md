@@ -7,7 +7,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T38.1 Alat ukur dan angka awal. · Status: diterima pemilik 2026-12-31 ([Report](T38.1-alat-ukur/REPORT.md))
 - [x] T38.2 Audit semua sensor dan rumus. Hasilnya tabel temuan, disetujui pemilik sebelum perbaikan di luar daftar ini. · Status: diterima pemilik 2026-12-31 ([Report](T38.2-audit-sensor/REPORT.md))
 - [x] T38.3 Data sensor: sinyal putus, pemulihan, watt negatif, dan nilai mustahil. · Status: diterima pemilik 2026-12-31 ([Report](T38.3-data-sensor/REPORT.md))
-- [ ] T38.3f Memilih sensor di keramaian, dengan mockup. Dikerjakan tepat setelah T38.3 (D-361).
+- [ ] T38.3f Memilih sensor di keramaian, dengan mockup. Dikerjakan tepat setelah T38.3 (D-361). · Status: menunggu review pemilik ([Report](T38.3f-sensor-keramaian/REPORT.md))
 - [ ] T38.3b POWER EST: detik 0 watt dan waktu kemiringan.
 - [ ] T38.3c Ketinggian dan tanjakan.
 - [ ] T38.3d Rekor dan angka ringkasan. Rekor ride lama dihitung ulang (D-359).

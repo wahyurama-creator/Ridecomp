@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,12 +28,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -42,7 +46,11 @@ import com.ridecomp.core.engine.sensors.SavedSensor
 import com.ridecomp.core.engine.sensors.SensorKind
 import com.ridecomp.core.engine.sensors.isBatteryLow
 import com.ridecomp.core.engine.sensors.isLikelyWatch
+import com.ridecomp.core.engine.sensors.sharedNames
+import com.ridecomp.core.engine.sensors.shortSensorCode
+import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.usecase.ScanBlocker
+import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.sensors.R
 import com.ridecomp.feature.sensors.viewmodel.SensorsUiEvent
 import com.ridecomp.feature.sensors.viewmodel.SensorsUiState
@@ -95,12 +103,15 @@ fun SensorsRoute(
     val enableLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         viewModel.onEvent(SensorsUiEvent.StartScan)
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onEvent(SensorsUiEvent.StopScan) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        viewModel.onEvent(SensorsUiEvent.StopScan)
+        viewModel.onEvent(SensorsUiEvent.CloseCheck)
+    }
     val fallbackName = stringResource(R.string.sensors_unnamed)
     SensorsScreen(
         state = state,
         onEvent = viewModel::onEvent,
-        onPair = { viewModel.onEvent(SensorsUiEvent.Pair(it, fallbackName)) },
+        onCheck = { viewModel.onEvent(SensorsUiEvent.Check(it, fallbackName)) },
         onFixBlocker = { blocker ->
             when (blocker) {
                 ScanBlocker.NO_PERMISSION -> permissionLauncher.launch(blePermissions())
@@ -119,13 +130,16 @@ fun SensorsRoute(
 fun SensorsScreen(
     state: SensorsUiState,
     onEvent: (SensorsUiEvent) -> Unit,
-    onPair: (DiscoveredSensor) -> Unit,
+    onCheck: (DiscoveredSensor) -> Unit,
     onFixBlocker: (ScanBlocker) -> Unit,
     onOpenWatchGuide: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     tipContent: (@Composable () -> Unit)? = null,
 ) {
+    val sharedNames = remember(state.saved, state.discovered) {
+        sharedNames(state.saved.map { it.name } + state.discovered.map { it.name })
+    }
     ScreenScaffold(
         modifier = modifier,
         title = stringResource(R.string.sensors_title),
@@ -147,9 +161,11 @@ fun SensorsScreen(
             tipContent?.let { tip -> item(key = TIP_KEY) { tip() } }
             if (isLow) item(key = SCAN_KEY) { ScanButton(state, onEvent, onFixBlocker) }
             // First while searching: that is what the rider is waiting for.
-            discoveredSection(state, onPair)
+            discoveredSection(state, sharedNames, onCheck)
             if (state.isLoaded) {
-                item(key = SAVED_KEY) { SavedSensors(state.saved) { onEvent(SensorsUiEvent.AskForget(it)) } }
+                item(key = SAVED_KEY) {
+                    SavedSensors(state.saved, sharedNames) { onEvent(SensorsUiEvent.AskForget(it)) }
+                }
             }
             item(key = HELP_KEY) { Help(state.isWideScan, onOpenWatchGuide) { onEvent(SensorsUiEvent.WideScan(it)) } }
             item(key = INFO_KEY) {
@@ -173,6 +189,19 @@ fun SensorsScreen(
                 ),
             )
         }
+    }
+    state.checking?.let { checked ->
+        SensorCheckSheet(
+            checked = checked,
+            code = shortSensorCode(checked.sensor.address).takeIf { checked.sensor.name in sharedNames },
+            formatter = remember(state.unitSystem) { UnitFormatter(state.unitSystem) },
+            speedUnit = stringResource(
+                if (state.unitSystem == UnitSystem.METRIC) R.string.sensors_unit_kmh else R.string.sensors_unit_mph,
+            ),
+            onSave = { onEvent(SensorsUiEvent.SaveChecked) },
+            onRetry = { onCheck(checked.sensor) },
+            onClose = { onEvent(SensorsUiEvent.CloseCheck) },
+        )
     }
     state.forgetCandidate?.let { sensor ->
         ConfirmDialog(
@@ -213,8 +242,6 @@ private fun ScanButton(
 @Composable
 private fun SensorsBanner(state: SensorsUiState, onFixBlocker: (ScanBlocker) -> Unit, onOpenWatchGuide: () -> Unit) {
     val blocker = state.blocker
-    // Nothing found, or a watch that does not share heart rate: point to the per-brand guide (T12.3).
-    val watchGuide = listOf(BannerAction(stringResource(R.string.sensors_watch_guide_action), onOpenWatchGuide))
     when {
         blocker != null -> AlertBanner(
             message = stringResource(blocker.messageRes()),
@@ -222,28 +249,15 @@ private fun SensorsBanner(state: SensorsUiState, onFixBlocker: (ScanBlocker) -> 
             iconRes = UiR.drawable.ic_bluetooth_off,
             actions = listOf(BannerAction(stringResource(blocker.actionRes())) { onFixBlocker(blocker) }),
         )
-        state.probeFailure != null -> AlertBanner(
-            message = stringResource(
-                if (state.probeFailure.isUnreachable) {
-                    R.string.sensors_probe_unreachable
-                } else {
-                    R.string.sensors_probe_none
-                },
-                state.probeFailure.name,
-            ),
+        state.unsupportedName != null -> AlertBanner(
+            message = stringResource(R.string.sensors_probe_none, state.unsupportedName),
             severity = AlertSeverity.WARN,
             iconRes = UiR.drawable.ic_info,
-            actions = if (state.probeFailure.isUnreachable) emptyList() else watchGuide,
+            actions = listOf(BannerAction(stringResource(R.string.sensors_watch_guide_action), onOpenWatchGuide)),
         )
         state.hasScanFailed -> AlertBanner(
             message = stringResource(R.string.sensors_scan_failed),
             severity = AlertSeverity.WARN,
-        )
-        state.hasFoundNothing -> AlertBanner(
-            message = stringResource(R.string.sensors_none_found),
-            severity = AlertSeverity.INFO,
-            iconRes = UiR.drawable.ic_info,
-            actions = watchGuide,
         )
     }
 }
@@ -253,7 +267,11 @@ private fun SensorsBanner(state: SensorsUiState, onFixBlocker: (ScanBlocker) -> 
  * sensors connect when a ride starts; scans leave them out, so no live status here (D-60).
  */
 @Composable
-private fun SavedSensors(saved: ImmutableList<SavedSensor>, onForget: (SavedSensor) -> Unit) {
+private fun SavedSensors(
+    saved: ImmutableList<SavedSensor>,
+    sharedNames: Set<String?>,
+    onForget: (SavedSensor) -> Unit,
+) {
     val missing = SensorKind.entries - saved.flatMap { it.kinds }.toSet()
     Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
         SectionHeader(stringResource(R.string.sensors_saved), horizontalPadding = RideCompDimens.none)
@@ -263,7 +281,11 @@ private fun SavedSensors(saved: ImmutableList<SavedSensor>, onForget: (SavedSens
                 val isWatch = sensor.isGloryFitWatch || isLikelyWatch(sensor.name)
                 val kind = sensor.kinds.firstOrNull()
                 ListCardRow(
-                    title = sensor.name,
+                    title = if (sensor.name in sharedNames) {
+                        stringResource(R.string.sensors_subtitle, sensor.name, shortSensorCode(sensor.address))
+                    } else {
+                        sensor.name
+                    },
                     subtitle = savedSubtitle(sensor),
                     hasDivider = missing.isNotEmpty() || index < saved.lastIndex,
                     leading = { IconTile(if (isWatch) UiR.drawable.ic_watch else kind.iconRes(), tint = kind.tint()) },
@@ -290,31 +312,88 @@ private fun SavedSensors(saved: ImmutableList<SavedSensor>, onForget: (SavedSens
     }
 }
 
-private fun LazyListScope.discoveredSection(state: SensorsUiState, onPair: (DiscoveredSensor) -> Unit) {
+private fun LazyListScope.discoveredSection(
+    state: SensorsUiState,
+    sharedNames: Set<String?>,
+    onCheck: (DiscoveredSensor) -> Unit,
+) {
     val found = state.discovered.filter { sensor -> state.saved.none { it.address == sensor.address } }
-    if (found.isEmpty() && !state.isScanning) return
-    item(key = FOUND_HEADER_KEY) { FoundHeader(state.isScanning) }
+    if (found.isEmpty() && !state.isScanning && !state.hasFoundNothing) return
+    item(key = FOUND_HEADER_KEY) { FoundHeader(state.isScanning, hasFound = found.isNotEmpty()) }
+    if (state.hasFoundNothing && found.isEmpty()) item(key = NONE_FOUND_KEY) { NothingFoundCard() }
     items(found, key = { FOUND_KEY_PREFIX + it.address }) { sensor ->
-        FoundSensorCard(sensor, probingAddress = state.probingAddress, onPair = onPair)
+        FoundSensorCard(
+            sensor,
+            code = shortSensorCode(sensor.address).takeIf { sensor.name in sharedNames },
+            onCheck = onCheck,
+        )
     }
 }
 
 @Composable
-private fun FoundHeader(isScanning: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        SectionHeader(
-            stringResource(R.string.sensors_found),
-            horizontalPadding = RideCompDimens.none,
-            modifier = Modifier.weight(1f),
-        )
-        if (isScanning) {
+private fun FoundHeader(isScanning: Boolean, hasFound: Boolean) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionHeader(
+                stringResource(R.string.sensors_found),
+                horizontalPadding = RideCompDimens.none,
+                modifier = Modifier.weight(1f),
+            )
+            if (isScanning) {
+                Text(
+                    text = stringResource(R.string.sensors_scanning),
+                    style = RideCompTheme.typography.caption.copy(fontWeight = FontWeight.SemiBold),
+                    color = RideCompTheme.colors.accent,
+                )
+            }
+        }
+        if (hasFound) {
             Text(
-                text = stringResource(R.string.sensors_scanning),
-                style = RideCompTheme.typography.caption.copy(fontWeight = FontWeight.SemiBold),
-                color = RideCompTheme.colors.accent,
+                text = stringResource(R.string.sensors_found_hint),
+                style = RideCompTheme.typography.caption,
+                color = RideCompTheme.colors.textSecondary,
             )
         }
     }
+}
+
+/** The scan ended without a new sensor: what to do, the likely cause first (T38.3f). */
+@Composable
+private fun NothingFoundCard() {
+    ListCard {
+        Text(
+            text = stringResource(R.string.sensors_none_title),
+            style = RideCompTheme.typography.title,
+            color = RideCompTheme.colors.textPrimary,
+            modifier = Modifier
+                .padding(horizontal = RideCompDimens.cardPaddingHorizontal)
+                .padding(top = RideCompDimens.cardPaddingVertical)
+                .semantics { heading() },
+        )
+        NothingFoundStep(UiR.drawable.ic_cadence, R.string.sensors_none_wake, R.string.sensors_none_wake_hint)
+        NothingFoundStep(UiR.drawable.ic_phone, R.string.sensors_none_near, R.string.sensors_none_near_hint)
+        NothingFoundStep(
+            UiR.drawable.ic_bluetooth_off,
+            R.string.sensors_none_taken,
+            R.string.sensors_none_taken_hint,
+            isLast = true,
+        )
+    }
+}
+
+@Composable
+private fun NothingFoundStep(
+    @DrawableRes iconRes: Int,
+    @StringRes title: Int,
+    @StringRes hint: Int,
+    isLast: Boolean = false,
+) {
+    ListCardRow(
+        title = stringResource(title),
+        subtitle = stringResource(hint),
+        hasDivider = !isLast,
+        leading = { IconTile(iconRes, tint = RideCompTheme.colors.track) },
+    )
 }
 
 /** At or above this the sensor is near the phone ("sinyal kuat"). */
@@ -326,6 +405,7 @@ private fun SensorCard(
     iconKind: SensorKind?,
     isWatch: Boolean,
     title: String,
+    code: String?,
     subtitle: String,
     trailing: @Composable () -> Unit,
 ) {
@@ -349,14 +429,14 @@ private fun SensorCard(
             modifier = Modifier.size(RideCompDimens.iconSize),
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = RideCompTheme.typography.cardTitle, color = colors.textPrimary)
+            NameWithCode(title, code, RideCompTheme.typography.cardTitle)
             Text(text = subtitle, style = RideCompTheme.typography.caption, color = colors.textSecondary)
         }
         trailing()
     }
 }
 
-private fun SensorKind?.iconRes(): Int = when (this) {
+internal fun SensorKind?.iconRes(): Int = when (this) {
     SensorKind.HEART_RATE -> UiR.drawable.ic_heart
     SensorKind.SPEED_CADENCE -> UiR.drawable.ic_cadence
     SensorKind.POWER -> UiR.drawable.ic_power
@@ -364,7 +444,7 @@ private fun SensorKind?.iconRes(): Int = when (this) {
 }
 
 @Composable
-private fun SensorKind?.tint(): Color = when (this) {
+internal fun SensorKind?.tint(): Color = when (this) {
     SensorKind.HEART_RATE -> RideCompTheme.colors.danger
     SensorKind.SPEED_CADENCE -> RideCompTheme.colors.track
     SensorKind.POWER -> RideCompTheme.colors.warnText
@@ -404,14 +484,17 @@ private fun watchLabel(isWatch: Boolean, kinds: String): String = if (isWatch) {
     kinds
 }
 
-/** A found device with "Pasangkan", or "Periksa" for one from the wide scan that is checked first (T12.2). */
+/**
+ * A found device: its live value is looked at before it is saved (T38.3f). No button stands out for a strong signal:
+ * in a crowd that is often the sensor of the rider next to you.
+ */
 @Composable
-private fun FoundSensorCard(sensor: DiscoveredSensor, probingAddress: String?, onPair: (DiscoveredSensor) -> Unit) {
+private fun FoundSensorCard(sensor: DiscoveredSensor, code: String?, onCheck: (DiscoveredSensor) -> Unit) {
     val isStrong = sensor.rssiDbm >= STRONG_SIGNAL_DBM
-    // A device from the wide scan does not say what it is: it is checked before it is saved (T12.2).
-    val needsCheck = sensor.kinds.isEmpty()
+    // A device from the wide scan does not say what it is (T12.2).
+    val isUnknown = sensor.kinds.isEmpty()
     val isWatch = isLikelyWatch(sensor.name)
-    val detected = if (needsCheck) {
+    val detected = if (isUnknown) {
         stringResource(R.string.sensors_kind_unchecked)
     } else {
         kindsLabel(sensor.kinds, sensor.isTrainer)
@@ -421,8 +504,9 @@ private fun FoundSensorCard(sensor: DiscoveredSensor, probingAddress: String?, o
         iconKind = sensor.kinds.firstOrNull(),
         isWatch = isWatch,
         title = sensor.name ?: stringResource(
-            if (needsCheck) R.string.sensors_unnamed_device else R.string.sensors_unnamed,
+            if (isUnknown) R.string.sensors_unnamed_device else R.string.sensors_unnamed,
         ),
+        code = code,
         subtitle = stringResource(
             R.string.sensors_subtitle,
             kinds,
@@ -430,19 +514,11 @@ private fun FoundSensorCard(sensor: DiscoveredSensor, probingAddress: String?, o
         ),
     ) {
         BigButton(
-            text = stringResource(
-                when {
-                    probingAddress == sensor.address -> R.string.sensors_checking
-                    needsCheck -> R.string.sensors_check
-                    else -> R.string.sensors_pair
-                },
-            ),
-            onClick = { onPair(sensor) },
-            isEnabled = probingAddress == null,
-            // A strong signal is the likely sensor on your bike: filled button (13-UI-SCREENS #4).
-            style = if (isStrong) BigButtonStyle.PRIMARY else BigButtonStyle.OUTLINE,
+            text = stringResource(R.string.sensors_check),
+            onClick = { onCheck(sensor) },
+            style = BigButtonStyle.OUTLINE,
             size = BigButtonSize.TERTIARY,
-            // As wide as its label ("Pasangkan" must not break mid-word), never tiny. BigButton fills
+            // As wide as its label (which must not break mid-word), never tiny. BigButton fills
             // the width it gets, so the width is fixed to the label's here (device test of TS.1).
             modifier = Modifier
                 .widthIn(min = RideCompDimens.actionButtonMinWidth)
@@ -499,6 +575,7 @@ private const val TIP_KEY = "tip"
 private const val INFO_KEY = "info"
 private const val HELP_KEY = "help"
 private const val FOUND_HEADER_KEY = "found_header"
+private const val NONE_FOUND_KEY = "none_found"
 private const val FOUND_KEY_PREFIX = "found_"
 
 private val previewSaved = SavedSensor("AA:BB", "HRM-Dual", setOf(SensorKind.HEART_RATE), lastBatteryPercent = 12)
@@ -516,7 +593,7 @@ private fun SensorsScreenPreview() {
                 isLoaded = true,
             ),
             onEvent = {},
-            onPair = {},
+            onCheck = {},
             onFixBlocker = {},
             onOpenWatchGuide = {},
         )
@@ -530,7 +607,43 @@ private fun SensorsBlockedPreview() {
         SensorsScreen(
             state = SensorsUiState(blocker = ScanBlocker.BLUETOOTH_OFF, isLoaded = true),
             onEvent = {},
-            onPair = {},
+            onCheck = {},
+            onFixBlocker = {},
+            onOpenWatchGuide = {},
+        )
+    }
+}
+
+@ThemePreviews
+@Composable
+private fun SensorsCrowdPreview() {
+    RideCompPreview {
+        SensorsScreen(
+            state = SensorsUiState(
+                discovered = persistentListOf(
+                    previewFound,
+                    DiscoveredSensor("C0:4F:2A", "HRM-Dual", setOf(SensorKind.HEART_RATE), -60),
+                    DiscoveredSensor("C0:B9:03", "HRM-Dual", setOf(SensorKind.HEART_RATE), -80),
+                ),
+                isScanning = true,
+                isLoaded = true,
+            ),
+            onEvent = {},
+            onCheck = {},
+            onFixBlocker = {},
+            onOpenWatchGuide = {},
+        )
+    }
+}
+
+@ThemePreviews
+@Composable
+private fun SensorsNothingFoundPreview() {
+    RideCompPreview {
+        SensorsScreen(
+            state = SensorsUiState(hasFoundNothing = true, isLoaded = true),
+            onEvent = {},
+            onCheck = {},
             onFixBlocker = {},
             onOpenWatchGuide = {},
         )

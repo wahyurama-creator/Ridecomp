@@ -540,4 +540,11 @@
     <string name="bike_step_details">Berat dan ban</string>
     <string name="bike_step_details_value">%1$s kg, %2$s</string>
     <string name="bike_step_wheel_mm">%1$s mm</string>
+    <string name="ride_sensor_missing">Belum tersambung</string>
+    <string name="ride_sensor_missing_hr">Detak jantung</string>
+    <string name="ride_sensor_missing_csc">Speed/cadence</string>
+    <string name="ride_sensor_missing_power">Power</string>
+    <string name="ride_sensor_missing_pedal">%1$s · putar pedalnya</string>
+    <string name="ride_sensor_missing_strap">%1$s · cek sensornya</string>
+    <string name="ride_sensor_missing_close">Tutup peringatan</string>
 </resources>

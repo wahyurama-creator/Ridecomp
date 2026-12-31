@@ -91,7 +91,7 @@ Jarak, waktu bergerak, avg/max speed, total tanjakan, avg/max HR, avg/max/NP pow
 Daftar berurutan terbaru (lazy load, 20 per halaman). Detail: ringkasan, grafik (speed, HR, cadence, power, elevasi vs jarak), lap, tombol export/hapus.
 
 ### 3.8 Sensor
-- Tombol **Scan**: daftar perangkat BLE yang mengiklankan service HR (0x180D), CSC (0x1816), atau CP (0x1818); tampilkan nama, tipe, sinyal (RSSI).
+- Tombol **Scan**: daftar perangkat BLE yang mengiklankan service HR (0x180D), CSC (0x1816), atau CP (0x1818); tampilkan nama, tipe, sinyal (RSSI). Tombol **Periksa** memperlihatkan angka langsung sebelum sensor disimpan (T38.3f).
 - Sensor tersimpan: nama, tipe, baterai (%), status, tombol lupakan.
 - Detail sensor CSC/CP: pengaturan keliling roda; untuk power meter, info "kalibrasi dilakukan via app pabrikan".
 

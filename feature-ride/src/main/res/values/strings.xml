@@ -554,4 +554,11 @@
     <string name="bike_step_details">Weight and tyres</string>
     <string name="bike_step_details_value">%1$s kg, %2$s</string>
     <string name="bike_step_wheel_mm">%1$s mm</string>
+    <string name="ride_sensor_missing">Not connected</string>
+    <string name="ride_sensor_missing_hr">Heart rate</string>
+    <string name="ride_sensor_missing_csc">Speed/cadence</string>
+    <string name="ride_sensor_missing_power">Power</string>
+    <string name="ride_sensor_missing_pedal">%1$s · turn the pedals</string>
+    <string name="ride_sensor_missing_strap">%1$s · check the sensor</string>
+    <string name="ride_sensor_missing_close">Close the notice</string>
 </resources>
