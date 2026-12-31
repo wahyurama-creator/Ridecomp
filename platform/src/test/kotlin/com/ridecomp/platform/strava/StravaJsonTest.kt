@@ -46,6 +46,9 @@ class StravaJsonTest {
         assertEquals(StravaUploadReply(77, 900, null), reply(activityId = "900", status = "Your activity is ready."))
         val deleted = "The created activity has been deleted."
         assertEquals(StravaUploadReply(77, null, deleted), reply(activityId = "null", status = deleted))
+        // Meant for people to read, so the wording may change.
+        val reworded = "This activity was Deleted"
+        assertEquals(StravaUploadReply(77, null, reworded), reply(activityId = "null", status = reworded))
     }
 
     @Test
