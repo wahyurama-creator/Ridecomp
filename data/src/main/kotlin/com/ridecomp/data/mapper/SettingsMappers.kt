@@ -71,6 +71,9 @@ internal object SettingsKeys {
     const val GUIDE_LEVEL = "guide.rider_level"
     const val GUIDE_DISMISSED_TIPS = "guide.dismissed_tips"
 
+    /** Set once the rides from before the badges have been looked at (T39.2); an older backup has no such key. */
+    const val BADGES_STARTED = "badges.started"
+
     /** In-app update check (T10.9, D-103). */
     const val UPDATE_AUTO_CHECK = "update.auto_check"
     const val UPDATE_LAST_CHECK_MS = "update.last_check_ms"

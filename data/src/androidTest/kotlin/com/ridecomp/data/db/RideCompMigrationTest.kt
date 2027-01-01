@@ -6,6 +6,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ridecomp.core.config.ProfileDefaults
+import com.ridecomp.core.engine.badges.BadgeRide
 import com.ridecomp.core.engine.map.TrailPoint
 import com.ridecomp.core.engine.planner.LegKind
 import com.ridecomp.core.engine.planner.PlanPoint
@@ -19,6 +20,7 @@ import com.ridecomp.core.model.SentRide
 import com.ridecomp.core.model.StravaUpload
 import com.ridecomp.core.model.StravaUploadState
 import com.ridecomp.core.model.Tyre
+import com.ridecomp.data.repository.BadgeRepositoryImpl
 import com.ridecomp.data.repository.BikeRepositoryImpl
 import com.ridecomp.data.repository.RouteRepositoryImpl
 import com.ridecomp.data.repository.RouteRideRepositoryImpl
@@ -487,6 +489,29 @@ class RideCompMigrationTest {
         assertEquals(Bike(4, "MTB", 3, 13.5, 2_273, Tyre.PUNCTURE_PROOF, 0.45), saved)
     }
 
+    @Test
+    fun migrate_20_to_21_starts_without_badges_and_keeps_the_rides() = runTest {
+        helper.createDatabase(TEST_DB_21, 20).apply {
+            execSQL(
+                "INSERT INTO activities (id, uuid, name, status, started_at, elapsed_s, moving_s, distance_m, " +
+                    "ascent_m, descent_m, avg_speed, max_speed, last_checkpoint_at, analysis_version) " +
+                    "VALUES (1, 'u', 'Ride', 'finished', 7, 60, 50, 500.5, 5.0, 4.0, 8.3, 9.0, 1, 5)",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB_21, 21, true, RideCompMigrations.MIGRATION_20_21).close()
+
+        val db = openLatest(TEST_DB_21)
+        val badges = BadgeRepositoryImpl(db.badgeDao(), db.settingsDao())
+        val started = badges.isStarted()
+        val earned = badges.earned()
+        val rides = badges.rides()
+        db.close()
+        assertEquals(false, started)
+        assertEquals(emptyList(), earned)
+        assertEquals(listOf(BadgeRide(1, 7, 500.5, 5.0, 50, null, null, null)), rides)
+    }
+
     /** Opens a migrated database with the DAOs of the newest version, whatever version the test went to. */
     private fun openLatest(name: String): RideCompDatabase = Room.databaseBuilder(
         InstrumentationRegistry.getInstrumentation().targetContext,
@@ -533,5 +558,6 @@ class RideCompMigrationTest {
         const val TEST_DB_18 = "migration-18-test.db"
         const val TEST_DB_19 = "migration-19-test.db"
         const val TEST_DB_20 = "migration-20-test.db"
+        const val TEST_DB_21 = "migration-21-test.db"
     }
 }

@@ -4,7 +4,7 @@ Semua nilai disimpan dalam satuan SI. Waktu disimpan sebagai epoch milidetik UTC
 
 ## 1. Skema database (Room / SQLite)
 
-Versi sekarang: **v20**. Skema lengkap per versi ada di `data/schemas/`. Kolom yang murni internal (`analysis_version`, `lap_index`, kotak batas segmen, `notified_due`) hanya tercatat di sana.
+Versi sekarang: **v21**. Skema lengkap per versi ada di `data/schemas/`. Kolom yang murni internal (`analysis_version`, `lap_index`, kotak batas segmen, `notified_due`) hanya tercatat di sana.
 
 ### `profile` (1 baris)
 | Kolom | Tipe | Keterangan |
@@ -127,6 +127,9 @@ Pengingat harian (T16.8, opt-in, default mati) disimpan di `settings` (bukan tab
 
 ### `route_turns`
 `route_id, dist_m, angle_deg, direction (left|right|uturn), severity (normal|sharp|uturn), source (geometry|waypoint)`.
+
+### `badges` (skema v21, T39.2)
+`id (PK, mis. longest:50 / month:2026-12:1 / stamp:medan), earned_at, activity_id?, opened_at?, title?, image?`. Badge dan stempel yang sudah didapat. Ditambah dari semua ride `finished` yang sudah dianalisis; baris yang sudah ada tidak diubah. Hanya menghapus ride yang bisa menghapus baris, dan hanya badge yang syaratnya jadi tidak terpenuhi. `earned_at` = jam mulai ride penyebabnya. `opened_at` null = medali belum dibuka. `activity_id` tanpa foreign key. `title` dan `image` hanya untuk badge event. Aturannya di `BadgeRules`, targetnya di `BadgeConfig`. Kunci `badges.started` di `settings` menandai ride lama sudah dihitung.
 
 ### `best_efforts`
 `activity_id, profile_kind, type (distance|speed|power|other), key (mis. distance_10000 / speed_60 / power_1200 / longest_ride), value, start_t, end_t, is_pr`. Index `(profile_kind, type, key, value)`. `speed` (T11.8): m/s rata-rata terbaik selama durasi `key`, lebih tinggi lebih baik. Tambahan jenis/kunci tidak butuh migrasi: langkah analisa rekor diberi versi baru (`AnalysisConfig.BEST_EFFORTS_VERSION`, kini 4) sehingga ride lama dihitung ulang sekali (D-125).

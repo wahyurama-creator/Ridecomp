@@ -12,6 +12,7 @@ import com.ridecomp.core.usecase.AnalysisRequests
 import com.ridecomp.core.usecase.AnalyzeActivitiesUseCase
 import com.ridecomp.core.usecase.AuthorizedStravaApi
 import com.ridecomp.core.usecase.BackupWriter
+import com.ridecomp.core.usecase.BadgeBook
 import com.ridecomp.core.usecase.BestEffortsStep
 import com.ridecomp.core.usecase.CalibratePowerMeterUseCase
 import com.ridecomp.core.usecase.CheckDrivePasswordUseCase
@@ -191,6 +192,7 @@ import com.ridecomp.core.usecase.PerformIncidentActionUseCase
 import com.ridecomp.core.usecase.PerformRideActionUseCase
 import com.ridecomp.core.usecase.PrepareWorkoutUseCase
 import com.ridecomp.core.usecase.PreviewNewRecordsUseCase
+import com.ridecomp.core.usecase.ProcessSavedRidesUseCase
 import com.ridecomp.core.usecase.ProcessStravaUploadsUseCase
 import com.ridecomp.core.usecase.QueueNewRidesForStravaUseCase
 import com.ridecomp.core.usecase.QueueStravaUploadUseCase
@@ -300,7 +302,7 @@ val useCaseModule = module {
     factory { ObserveActivityUseCase(get()) }
     factory { GetLapsUseCase(get()) }
     factory { RenameActivityUseCase(get()) }
-    factory { DeleteActivityUseCase(get(), get(), get()) }
+    factory { DeleteActivityUseCase(get(), get(), get(), get()) }
     factory { LoadRideChartUseCase(get()) }
     factory { LoadRoutePreviewUseCase(get()) }
     factory { GetWeatherUseCase(get(), get(), get(), get(), get()) }
@@ -529,6 +531,9 @@ val useCaseModule = module {
             correctClimb = get(),
         )
     }
+    // Single: one mutex keeps looking at the badges and deleting a ride apart.
+    single { BadgeBook(get(), get(), get()) }
+    factory { ProcessSavedRidesUseCase(get(), get(), get()) }
     factory { PreviewNewRecordsUseCase(get(), get(), get()) }
     factory { ObservePersonalRecordsUseCase(get()) }
     factory { ObserveRideResultsUseCase(get(), get()) }

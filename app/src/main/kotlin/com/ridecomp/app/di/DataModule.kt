@@ -8,6 +8,7 @@ import com.ridecomp.core.repository.ActivityProfileRepository
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.ActivityRoutePreviewRepository
 import com.ridecomp.core.repository.ActivityYearRepository
+import com.ridecomp.core.repository.BadgeRepository
 import com.ridecomp.core.repository.BestEffortRepository
 import com.ridecomp.core.repository.BikeComponentRepository
 import com.ridecomp.core.repository.BikeRepository
@@ -43,6 +44,7 @@ import com.ridecomp.data.repository.ActivityProfileRepositoryImpl
 import com.ridecomp.data.repository.ActivityRepositoryImpl
 import com.ridecomp.data.repository.ActivityRoutePreviewRepositoryImpl
 import com.ridecomp.data.repository.ActivityYearRepositoryImpl
+import com.ridecomp.data.repository.BadgeRepositoryImpl
 import com.ridecomp.data.repository.BestEffortRepositoryImpl
 import com.ridecomp.data.repository.BikeComponentRepositoryImpl
 import com.ridecomp.data.repository.BikeRepositoryImpl
@@ -93,6 +95,7 @@ val dataModule = module {
     single { get<RideCompDatabase>().bikeComponentDao() }
     single { get<RideCompDatabase>().trainingGoalDao() }
     single { get<RideCompDatabase>().dailyPlanDao() }
+    single { get<RideCompDatabase>().badgeDao() }
     single<ActivityRepository> { ActivityRepositoryImpl(get(), get(), get(), get(), get()) }
     single<ActivityDayRepository> { ActivityDayRepositoryImpl(get()) }
     single<RouteRideRepository> { RouteRideRepositoryImpl(get()) }
@@ -115,6 +118,7 @@ val dataModule = module {
     single<SafetyRepository> { SafetyRepositoryImpl(get(), get()) }
     single<IncidentRepository> { IncidentRepositoryImpl(get()) }
     single<RouteRepository> { RouteRepositoryImpl(get()) }
+    single<BadgeRepository> { BadgeRepositoryImpl(get(), get()) }
     single<BestEffortRepository> { BestEffortRepositoryImpl(get()) }
     single<ActivityAnalysisRepository> { ActivityAnalysisRepositoryImpl(get(), get()) }
     single<SegmentRepository> { SegmentRepositoryImpl(get()) }

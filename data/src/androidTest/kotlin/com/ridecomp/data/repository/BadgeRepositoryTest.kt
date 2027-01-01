@@ -1,0 +1,119 @@
+package com.ridecomp.data.repository
+
+import android.util.Log
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ridecomp.core.engine.badges.BadgeRide
+import com.ridecomp.core.engine.badges.EarnedBadge
+import com.ridecomp.data.db.DbNames
+import com.ridecomp.data.db.RideCompDatabase
+import com.ridecomp.data.db.entity.ActivityEntity
+import com.ridecomp.data.db.entity.TrackPointEntity
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.measureTimedValue
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Badges on real SQLite (T39.2). */
+@RunWith(AndroidJUnit4::class)
+class BadgeRepositoryTest {
+    private lateinit var db: RideCompDatabase
+    private lateinit var badges: BadgeRepositoryImpl
+
+    @Before
+    fun setUp() {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), RideCompDatabase::class.java)
+            .build()
+        badges = BadgeRepositoryImpl(db.badgeDao(), db.settingsDao())
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+    }
+
+    private suspend fun ride(
+        startedAt: Long,
+        status: String = DbNames.ActivityStatus.FINISHED,
+        analysisVersion: Int = 5,
+        bikeId: Long? = null,
+    ): Long = db.activityDao().insert(
+        ActivityEntity(
+            uuid = "u$startedAt",
+            name = "Ride",
+            status = status,
+            startedAt = startedAt,
+            movingS = 600,
+            distanceM = 5_000.0,
+            ascentM = 40.0,
+            lastCheckpointAt = startedAt,
+            analysisVersion = analysisVersion,
+            bikeId = bikeId,
+        ),
+    )
+
+    private fun point(ride: Long, t: Long, lat: Double?) =
+        TrackPointEntity(ride, t, lat, lat?.let { 110.4 }, null, null, 0.0, null, null, null, null, null, null)
+
+    @Test
+    fun rides_come_with_their_first_known_position() = runTest {
+        val outdoor = ride(1_000, bikeId = 7)
+        db.trackPointDao().insertAll(
+            listOf(point(outdoor, 1_000, null), point(outdoor, 2_000, -6.9), point(outdoor, 3_000, -6.8)),
+        )
+        val indoor = ride(2_000)
+        db.trackPointDao().insertAll(listOf(point(indoor, 2_000, null)))
+        ride(3_000, status = DbNames.ActivityStatus.PAUSED)
+        ride(4_000, analysisVersion = 0)
+
+        assertEquals(
+            listOf(
+                BadgeRide(outdoor, 1_000, 5_000.0, 40.0, 600, 7, -6.9, 110.4),
+                BadgeRide(indoor, 2_000, 5_000.0, 40.0, 600, null, null, null),
+            ),
+            badges.rides().sortedBy { it.startedAtMs },
+        )
+    }
+
+    @Test
+    fun a_badge_already_there_stays_as_it_is() = runTest {
+        val opened = EarnedBadge("rides:1", 10, 1, 20)
+        badges.add(listOf(opened))
+
+        badges.add(listOf(EarnedBadge("rides:1", 99, 2, null), EarnedBadge("longest:10", 30, 2, null)))
+
+        assertEquals(listOf(opened, EarnedBadge("longest:10", 30, 2, null)), badges.earned())
+        badges.remove(setOf("rides:1", "ascent:132"))
+        assertEquals(listOf("longest:10"), badges.earned().map { it.id })
+    }
+
+    @Test
+    fun the_first_look_is_remembered() = runTest {
+        assertFalse(badges.isStarted())
+        badges.markStarted()
+        assertTrue(badges.isStarted())
+    }
+
+    /** 500 rides of ten minutes, half of them indoors, where the search for a position reads every point. */
+    @Test
+    fun five_hundred_rides_are_read_quickly() = runTest {
+        repeat(500) { index ->
+            val id = ride(index * 1_000_000L)
+            db.trackPointDao().insertAll(
+                (0 until 600).map { point(id, index * 1_000_000L + it * 1_000, if (index % 2 == 0) -6.9 else null) },
+            )
+        }
+
+        val (rides, took) = measureTimedValue { badges.rides() }
+
+        Log.i("BadgeRepositoryTest", "500 rides read in $took")
+        assertEquals(500, rides.size)
+        assertEquals(250, rides.count { it.startLatDeg != null })
+    }
+}

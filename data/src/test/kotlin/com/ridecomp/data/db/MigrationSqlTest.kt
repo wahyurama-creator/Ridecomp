@@ -226,6 +226,13 @@ class MigrationSqlTest {
     }
 
     @Test
+    fun `migration 20 to 21 creates the exported badges table`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_20_21.migrate(it) }
+
+        assertEquals(exportedCreateSql(21, DbNames.TABLE_BADGES), executed)
+    }
+
+    @Test
     fun `every schema version has a migration path`() {
         val versions = File(SCHEMA_DIR).listFiles().orEmpty().mapNotNull { it.nameWithoutExtension.toIntOrNull() }
 

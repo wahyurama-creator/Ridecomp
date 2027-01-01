@@ -5,6 +5,7 @@ import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
+import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBestEffortRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
@@ -30,6 +31,7 @@ import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.AnalysisSectionKind
 import com.ridecomp.core.usecase.AnalysisStatKind
+import com.ridecomp.core.usecase.BadgeBook
 import com.ridecomp.core.usecase.ContinueFinishedRideUseCase
 import com.ridecomp.core.usecase.ContinueSavedRideUseCase
 import com.ridecomp.core.usecase.DeleteActivityUseCase
@@ -145,6 +147,11 @@ abstract class ActivityDetailTestBase {
             FakeDailyPlanRepository(),
             repository,
             TrainingCalendar(FakeClock()),
+        ),
+        BadgeBook(
+            FakeBadgeRepository(repository),
+            TrainingCalendar(FakeClock()),
+            TestDispatcherProvider(dispatcher),
         ),
     )
 

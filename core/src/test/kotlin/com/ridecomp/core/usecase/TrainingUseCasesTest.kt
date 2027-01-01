@@ -10,6 +10,7 @@ import com.ridecomp.core.model.RiderProfile
 import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
+import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakePressureSource
@@ -39,6 +40,7 @@ class TrainingUseCasesTest {
     private val calendar = TrainingCalendar(clock) { ZoneOffset.UTC }
     private val dispatchers = TestDispatcherProvider(dispatcher)
     private val recompute = RecomputeTrainingUseCase(training, calendar, dispatchers)
+    private val badgeBook = BadgeBook(FakeBadgeRepository(activities), calendar, dispatchers)
     private val generateDailyPlan = GenerateDailyPlanUseCase(
         FakeActivityProfileRepository(),
         FakeTrainingGoalRepository(),
@@ -67,7 +69,7 @@ class TrainingUseCasesTest {
         assertEquals(120.0, days.single { it.date == LocalDate.of(2026, 11, 5) }.load)
         val withBoth = days.last().ctl
 
-        DeleteActivityUseCase(activities, recompute, generateDailyPlan)(2)
+        DeleteActivityUseCase(activities, recompute, generateDailyPlan, badgeBook)(2)
 
         val after = training.observeDays(LocalDate.of(2026, 11, 1)).first()
         assertEquals(0.0, after.single { it.date == LocalDate.of(2026, 11, 5) }.load)
@@ -122,7 +124,7 @@ class TrainingUseCasesTest {
     fun `deleting the only ride clears its trend`() = runTest(dispatcher) {
         ride(id = 1, day = 9, load = 50.0)
 
-        DeleteActivityUseCase(activities, recompute, generateDailyPlan)(1)
+        DeleteActivityUseCase(activities, recompute, generateDailyPlan, badgeBook)(1)
 
         assertEquals(emptyList(), training.observeDays(LocalDate.of(2026, 11, 1)).first())
     }
