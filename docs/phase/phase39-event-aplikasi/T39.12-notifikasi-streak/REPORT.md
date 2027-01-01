@@ -1,6 +1,6 @@
 ---
 Phase: phase39-event-aplikasi
-Status: in-progress
+Status: done
 Depends on: [T39.4](../T39.4-setelah-ride/REPORT.md)
 Related: D-165, D-377, D-389, D-390, D-395, D-396, D-397, [BUGS](BUGS.md)
 ---
@@ -9,7 +9,7 @@ Related: D-165, D-377, D-389, D-390, D-395, D-396, D-397, [BUGS](BUGS.md)
 
 **Tanggal:** 2027-01-01
 **Branch:** `feature/T39.12-notifikasi-streak`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2027-01-01
 
 ## 1. Ringkasan
 Sabtu sekitar jam 16.00 HP mengingatkan kalau minggu itu belum ada ride dan streak sudah 2 minggu atau lebih.
