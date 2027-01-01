@@ -9,7 +9,7 @@ Related: D-380, D-387, D-413, D-419 sampai D-422, [bugs](BUGS.md), [mockup T39.1
 
 **Tanggal:** 2027-01-01
 **Branch:** `feature/T39.10b-tampilan-daerah`
-**Status:** Menunggu persetujuan pemilik
+**Status:** Diterima pemilik 2027-01-01
 
 ## 1. Ringkasan
 Badge daerah dari T39.10a sekarang terlihat di app, mengikuti mockup 07 dan 08. Selama daftar kota belum diunggah ke situs, pengguna belum melihat apa-apa.
