@@ -5,7 +5,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 **Judul di roadmap:** Fase 38 — Akurasi sensor
 
 **Hasil/tujuan:** Pembacaan sensor diaudit, POWER EST lebih dekat ke power meter asli dan terukur.
-**Status:** 🟡 Berjalan sejak 2026-12-31. Urutan fase disetujui pemilik 2026-12-28 (D-314). Rencana tiap task disetujui satu per satu.
+**Status:** ✅ Selesai 2027-01-01, belum dirilis. Target pertama tercapai (7,2 %), target kedua tidak (22 dari 40 ride, D-373). T38.3e sampai T38.7 diputuskan agent atas delegasi pemilik. Urutan fase disetujui pemilik 2026-12-28 (D-314). Rencana tiap task disetujui satu per satu.
 
 **Terkait:** [Fase 14](../phase14-physics-accuracy/PHASE-PLAN.md) (D-152, D-153), [Fase 26 cuaca](../phase26-weather/PHASE-PLAN.md), [05-DATA-MODEL](../../core/05-DATA-MODEL.md) §3.
 
@@ -62,7 +62,7 @@ Pemilik tidak punya power meter, jadi ukurannya memakai data publik GoldenCheeta
 - [x] T38.4 Angin di POWER EST.
 - [x] T38.5 Jenis ban, CdA, dan saran keliling roda, dengan mockup.
 - [x] T38.6 Kalibrasi nol power meter, dengan mockup.
-- [ ] T38.7 Ukur ulang, uji menyeluruh, laporan, dan panduan pengguna.
+- [x] T38.7 Ukur ulang, uji menyeluruh, laporan, dan panduan pengguna.
 
 ## Kasus yang harus benar
 | # | Kasus | Yang terjadi |
