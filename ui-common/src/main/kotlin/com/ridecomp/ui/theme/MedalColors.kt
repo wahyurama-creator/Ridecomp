@@ -47,6 +47,9 @@ object MedalColors {
     /** Still to get. */
     fun locked(isDark: Boolean): MedalPalette = if (isDark) LockedDark else LockedLight
 
+    /** New and not opened yet. */
+    fun closed(isDark: Boolean): MedalPalette = locked(isDark).copy(highlight = Bike.face, hasSheen = false)
+
     private val LockedDark = MedalPalette(
         edge = Color(0xFF3D3D3D),
         ring = Color(0xFF262626),

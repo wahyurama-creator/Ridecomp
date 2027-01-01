@@ -117,6 +117,10 @@ object RideCompDimens {
     val medalBesideText = 56.dp
     val streakFlame = 76.dp
 
+    /** The medal with its rays, or the flame, on the pages after a ride (T39.4). */
+    val rewardPicture = 340.dp
+    val badgeCardPreview = 300.dp
+
     /** In normal-size text: "Baterai HP 100%" in two lines. */
     val batteryTextMin = 56.dp
     val streakPillHeight = 48.dp

@@ -13,6 +13,7 @@ import com.ridecomp.core.engine.badges.BadgeShelf
 import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.engine.badges.BadgeTier
 import com.ridecomp.core.engine.badges.MomentBadge
+import com.ridecomp.core.engine.badges.PassportCity
 import com.ridecomp.core.engine.badges.PassportRoute
 import com.ridecomp.core.engine.badges.SecretBadge
 import com.ridecomp.feature.history.R
@@ -29,9 +30,21 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.floor
 
-/** The medal of a badge, grey while the rider does not have it. Decoration without a [description]. */
+/**
+ * The medal of a badge: grey while the rider does not have it, [closed][isClosed] until they have opened it.
+ * Decoration without a [description].
+ */
 @Composable
-internal fun BadgeMedal(slot: BadgeSlot, modifier: Modifier = Modifier, description: String? = null) {
+internal fun BadgeMedal(
+    slot: BadgeSlot,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    isClosed: Boolean = slot.isUnopened,
+) {
+    if (isClosed) {
+        Medal(MedalArts.Closed, MedalColors.closed(RideCompTheme.colors.isDark), modifier, description)
+        return
+    }
     val caption = medalCaption(slot)
     val locale = appLocale()
     val art = remember(slot.group, slot.key, slot.isEarned, caption, locale) { medalArt(slot, caption, locale) }
@@ -81,9 +94,18 @@ internal fun badgeName(slot: BadgeSlot, bikeNames: Map<String, String> = emptyMa
         ?: stringResource(R.string.badge_name_bike, wholeNumber(BadgeConfig.BIKE_KM))
     BadgeGroup.MOMENT, BadgeGroup.SECRET -> slot.special?.let { stringResource(it.nameRes) }.orEmpty()
     BadgeGroup.STAMP ->
-        stringResource(R.string.badge_name_stamp, PassportRoute.cities.find { it.id == slot.key }?.name.orEmpty())
+        stringResource(R.string.badge_name_stamp, slot.city?.name.orEmpty())
     BadgeGroup.PASSPORT -> stringResource(R.string.badge_name_passport)
 }
+
+/** "Perak", under the name; null for a badge with colours of its own. */
+@Composable
+internal fun tierName(slot: BadgeSlot): String? = when (slot.tier) {
+    BadgeTier.BRONZE -> R.string.badge_tier_bronze
+    BadgeTier.SILVER -> R.string.badge_tier_silver
+    BadgeTier.GOLD -> R.string.badge_tier_gold
+    null -> null
+}?.let { stringResource(it) }
 
 /** What goes with a deleted ride: "Desember 2026 (3 dari 3)", as the month may stay with fewer challenges. */
 @Composable
@@ -104,8 +126,12 @@ internal fun badgeText(slot: BadgeSlot): String = when (slot.group) {
     BadgeGroup.BIKE -> stringResource(R.string.badge_text_bike, wholeNumber(BadgeConfig.BIKE_KM))
     BadgeGroup.MOMENT, BadgeGroup.SECRET -> slot.special?.let { stringResource(it.textRes) }.orEmpty()
     BadgeGroup.PASSPORT -> stringResource(R.string.badge_text_passport, wholeNumber(PassportRoute.cities.last().km))
-    BadgeGroup.STAMP -> ""
+    BadgeGroup.STAMP -> stringResource(R.string.badge_text_stamp, wholeNumber(slot.city?.km ?: 0))
 }
+
+/** The city of a stamp. */
+internal val BadgeSlot.city: PassportCity?
+    get() = if (group == BadgeGroup.STAMP) PassportRoute.cities.find { it.id == key } else null
 
 /** "52 dari 100 km" towards [slot]; null where there is nothing to count. Never rounded up to the target. */
 @Composable

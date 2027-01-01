@@ -140,6 +140,12 @@ abstract class ActivityDetailTestBase {
     private val calendar = TrainingCalendar(FakeClock())
     protected val badgeBook = BadgeBook(badges, calendar, TestDispatcherProvider(dispatcher))
 
+    private val getRewards = GetRideRewardsUseCase(
+        ObserveBadgesUseCase(badges, FakeBikeRepository(), calendar, TestDispatcherProvider(dispatcher)),
+        badgeBook,
+        badges,
+    )
+
     protected fun deleteActivityUseCase(): DeleteActivityUseCase = DeleteActivityUseCase(
         repository,
         RecomputeTrainingUseCase(
@@ -198,11 +204,7 @@ abstract class ActivityDetailTestBase {
             observeCanContinue = canContinue,
             continueSaved = continueSaved,
             badges = badgeBook,
-            getRewards = GetRideRewardsUseCase(
-                ObserveBadgesUseCase(badges, FakeBikeRepository(), calendar, TestDispatcherProvider(dispatcher)),
-                badgeBook,
-                badges,
-            ),
+            getRewards = getRewards,
         )
         return ActivityDetailViewModel(id, useCases, strava, TestDispatcherProvider(dispatcher))
     }

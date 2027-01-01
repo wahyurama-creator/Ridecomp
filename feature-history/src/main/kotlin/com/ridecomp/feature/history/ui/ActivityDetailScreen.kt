@@ -111,6 +111,8 @@ fun ActivityDetailRoute(
     onOpenProfile: () -> Unit = {},
     /** The "Results" card (T11.7), from the app: shown below the totals. */
     resultsContent: (@Composable () -> Unit)? = null,
+    /** "Sedikit lagi" (T39.4): the nearest badge, below the totals of the newest ride. */
+    almostThereContent: (@Composable () -> Unit)? = null,
     /** The workout against its plan (T23.4). */
     onOpenWorkoutResult: () -> Unit = {},
     /** Comparison with another ride on the route (T29.2); null when this is the only one. */
@@ -162,6 +164,7 @@ fun ActivityDetailRoute(
         onOpenSensors = onOpenSensors,
         onOpenProfile = onOpenProfile,
         resultsContent = resultsContent,
+        almostThereContent = almostThereContent,
         onOpenWorkoutResult = onOpenWorkoutResult,
         onCompare = onCompare,
         onOpenMaps = onOpenMaps,
@@ -202,6 +205,8 @@ fun ActivityDetailScreen(
     onOpenProfile: () -> Unit = {},
     /** The "Results" card (T11.7), from the app: shown below the totals. */
     resultsContent: (@Composable () -> Unit)? = null,
+    /** "Sedikit lagi" (T39.4): the nearest badge, below the totals of the newest ride. */
+    almostThereContent: (@Composable () -> Unit)? = null,
     /** The workout against its plan (T23.4). */
     onOpenWorkoutResult: () -> Unit = {},
     /** Comparison with another ride on the route (T29.2); null when this is the only one. */
@@ -253,6 +258,7 @@ fun ActivityDetailScreen(
                             )
                             if (state.route.size >= MIN_LINE_POINTS) RouteSketch(state, mapSource)
                             RideHeadline(activity.totals, format)
+                            almostThereContent?.invoke()
                             state.workoutResult?.let { WorkoutResultCard(it, onOpenWorkoutResult) }
                             state.comparable?.let { RideComparisonEntry(it, format, onCompare) }
                             resultsContent?.invoke()
@@ -681,11 +687,7 @@ private fun FormatInfo(name: String, text: String) {
 }
 
 @Composable
-private fun MoreSection(
-    loss: RideLoss?,
-    onEvent: (ActivityDetailUiEvent) -> Unit,
-    onCreateSegment: (() -> Unit)?,
-) {
+private fun MoreSection(loss: RideLoss?, onEvent: (ActivityDetailUiEvent) -> Unit, onCreateSegment: (() -> Unit)?) {
     var isDeleteDialogShown by remember { mutableStateOf(false) }
     Column {
         SectionHeader(stringResource(R.string.detail_section_more), horizontalPadding = RideCompDimens.none)

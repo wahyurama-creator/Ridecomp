@@ -13,6 +13,9 @@ public enum class BadgeTier { BRONZE, SILVER, GOLD }
 public data class BadgeSlot(val group: BadgeGroup, val key: String, val earned: EarnedBadge? = null) {
     public val isEarned: Boolean get() = earned != null
 
+    /** The rider has it but has not seen it yet. */
+    public val isUnopened: Boolean get() = earned != null && earned.openedAtMs == null
+
     /** The stored ids that are seen with this badge: a month stands for the levels below it too. */
     public val ids: Set<String>
         get() = when (group) {
@@ -174,7 +177,7 @@ private class Collection(
         stamps = owned[BadgeGroup.STAMP].orEmpty().map { it.key }.toSet(),
         passport = passport,
         streak = streakOverview(),
-        unopened = owned.values.flatten().filter { it.earned?.openedAtMs == null }.sortedBy { it.earned?.earnedAtMs },
+        unopened = owned.values.flatten().filter { it.isUnopened }.sortedBy { it.earned?.earnedAtMs },
         almostThere = almostThere(),
         lastRideId = rides.maxByOrNull { it.startedAtMs }?.id,
         bikeNames = bikes.mapKeys { it.key.toString() },

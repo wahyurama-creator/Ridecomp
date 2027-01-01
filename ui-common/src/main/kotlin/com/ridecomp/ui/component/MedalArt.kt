@@ -155,6 +155,9 @@ object MedalArts {
         },
     )
 
+    /** A new badge the rider has not opened yet: the needle of the RideComp mark. */
+    val Closed = MedalArt(listOf(line("M41 61a13.5 13.5 0 1 1 18 0M50 50L57 44", 5f, MedalInk.HIGHLIGHT)))
+
     /** A secret badge the rider does not have yet. */
     val Unknown = MedalArt(listOf(word("?", 64f, 40f)))
 

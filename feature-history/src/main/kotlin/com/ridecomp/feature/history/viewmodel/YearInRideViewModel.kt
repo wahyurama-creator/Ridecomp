@@ -1,9 +1,7 @@
 package com.ridecomp.feature.history.viewmodel
 
-import android.graphics.Bitmap
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.model.YearSummary
@@ -15,12 +13,10 @@ import com.ridecomp.core.usecase.ShareCardImageUseCase
 import com.ridecomp.core.util.runCatchingCancellable
 import com.ridecomp.ui.udf.NoEffect
 import com.ridecomp.ui.udf.UdfViewModel
-import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Immutable
 data class YearInRideUiState(
@@ -112,29 +108,12 @@ class YearInRideViewModel(
     /** A failure (memory, storage, no app to share with) is shown, never a crash. */
     private fun share(image: ImageBitmap) {
         viewModelScope.launch {
-            val isDone = runCatchingCancellable { shareCard(encodePng(image)) }.isSuccess
+            val isDone = runCatchingCancellable { shareCard(image.toPng(dispatchers.default)) }.isSuccess
             updateState { copy(isSharing = false, isShareFailed = !isDone) }
         }
     }
 
-    /** PNG of the card on the CPU dispatcher; the software copy is released right after (MEM-06). */
-    private suspend fun encodePng(image: ImageBitmap): ByteArray = withContext(dispatchers.default) {
-        val software = requireNotNull(image.asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)) {
-            "Card bitmap copy failed"
-        }
-        try {
-            ByteArrayOutputStream().use { out ->
-                software.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, out)
-                out.toByteArray()
-            }
-        } finally {
-            software.recycle()
-        }
-    }
-
     private companion object {
-        const val PNG_QUALITY = 100
-
         fun currentYear(clock: Clock, zone: () -> ZoneId): Int = Instant.ofEpochMilli(clock.nowMs()).atZone(zone()).year
     }
 }

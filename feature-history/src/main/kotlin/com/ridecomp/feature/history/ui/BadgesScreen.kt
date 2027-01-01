@@ -36,6 +36,7 @@ import com.ridecomp.feature.history.R
 import com.ridecomp.feature.history.viewmodel.BadgesViewModel
 import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.component.ListCard
+import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SectionHeader
 import com.ridecomp.ui.component.StatGrid
@@ -57,11 +58,12 @@ import org.koin.androidx.compose.koinViewModel
 fun BadgesRoute(
     onBack: () -> Unit,
     onOpenPassport: () -> Unit,
+    onOpenNew: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: BadgesViewModel = koinViewModel(),
 ) {
     val overview by viewModel.overview.collectAsStateWithLifecycle()
-    BadgesScreen(overview, onBack, onOpenPassport, modifier)
+    BadgesScreen(overview, onBack, onOpenPassport, onOpenNew, modifier)
 }
 
 /** [overview]: null while loading. */
@@ -70,20 +72,37 @@ fun BadgesScreen(
     overview: BadgeOverview?,
     onBack: () -> Unit,
     onOpenPassport: () -> Unit,
+    /** To the badges the rider has not opened yet (T39.4). */
+    onOpenNew: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // The id, so the sheet is there again after turning the screen.
     var openBadge by rememberSaveable { mutableStateOf<String?>(null) }
+    var sharedBadge by rememberSaveable { mutableStateOf<String?>(null) }
     var isStreakOpen by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(modifier = modifier, title = stringResource(R.string.badges_title), onBack = onBack) {
         if (overview != null) {
             BadgeList(
                 overview,
-                onOpenBadge = { openBadge = it.id },
+                onOpenBadge = { if (it.isUnopened) onOpenNew() else openBadge = it.id },
+                onOpenNew = onOpenNew,
                 onOpenStreak = { isStreakOpen = true },
                 onOpenPassport = onOpenPassport,
             )
-            openBadge?.let { id -> BadgeDetailSheet(overview, id, onDismiss = { openBadge = null }) }
+            openBadge?.let { id ->
+                BadgeDetailSheet(
+                    overview,
+                    id,
+                    onShare = {
+                        sharedBadge = id
+                        openBadge = null
+                    },
+                    onDismiss = { openBadge = null },
+                )
+            }
+            overview.earned.firstOrNull { it.id == sharedBadge }?.let {
+                BadgeShareSheet(it, onDismiss = { sharedBadge = null }, overview.bikeNames)
+            }
             if (isStreakOpen) StreakSheet(overview.streak, onDismiss = { isStreakOpen = false })
         }
     }
@@ -93,6 +112,7 @@ fun BadgesScreen(
 private fun BadgeList(
     overview: BadgeOverview,
     onOpenBadge: (BadgeSlot) -> Unit,
+    onOpenNew: () -> Unit,
     onOpenStreak: () -> Unit,
     onOpenPassport: () -> Unit,
 ) {
@@ -104,6 +124,7 @@ private fun BadgeList(
         ),
         verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap),
     ) {
+        if (overview.unopened.isNotEmpty()) item { NewBadges(overview.unopened, onOpenNew) }
         item { Totals(overview) }
         if (overview.earned.isNotEmpty()) {
             item { SectionHeader(stringResource(R.string.badges_recent), horizontalPadding = RideCompDimens.none) }
@@ -125,6 +146,23 @@ private fun BadgeList(
                     Shelf(shelf, overview.bikeNames, onOpenBadge)
                 }
             }
+        }
+    }
+}
+
+/** "2 badge belum dibuka". */
+@Composable
+private fun NewBadges(slots: List<BadgeSlot>, onClick: () -> Unit) {
+    RideCompCard(onClick = onClick) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+        ) {
+            BadgeMedal(slots.first(), Modifier.size(RideCompDimens.medalBesideText), isClosed = true)
+            CardHeading(
+                title = pluralStringResource(R.plurals.badges_unopened, slots.size, slots.size),
+                subtitle = stringResource(R.string.reward_tap),
+            )
         }
     }
 }
@@ -187,7 +225,7 @@ private fun RecentBadges(overview: BadgeOverview, onOpen: (BadgeSlot) -> Unit) {
 @Composable
 private fun RecentLabel(slot: BadgeSlot, overview: BadgeOverview, textAlign: TextAlign = TextAlign.Start) {
     Text(
-        text = badgeName(slot, overview.bikeNames),
+        text = if (slot.isUnopened) stringResource(R.string.reward_new) else badgeName(slot, overview.bikeNames),
         style = RideCompTheme.typography.bodyStrong,
         color = RideCompTheme.colors.textPrimary,
         textAlign = textAlign,
@@ -245,6 +283,11 @@ private fun Shelf(shelf: BadgeShelf, bikeNames: Map<String, String>, onOpen: (Ba
             Row {
                 row.forEach { slot ->
                     val name = badgeName(slot, bikeNames)
+                    val description = when {
+                        slot.isUnopened -> stringResource(R.string.badges_medal_closed)
+                        slot.isEarned -> name
+                        else -> stringResource(R.string.badges_medal_locked, name)
+                    }
                     BadgeMedal(
                         slot,
                         Modifier
@@ -252,8 +295,7 @@ private fun Shelf(shelf: BadgeShelf, bikeNames: Map<String, String>, onOpen: (Ba
                             .widthIn(max = RideCompDimens.medalOnShelfMax)
                             .clickable(role = Role.Button) { onOpen(slot) }
                             .padding(MEDAL_INSET),
-                        description =
-                        if (slot.isEarned) name else stringResource(R.string.badges_medal_locked, name),
+                        description = description,
                     )
                 }
                 repeat(MEDALS_IN_ROW - row.size) { Spacer(Modifier.weight(1f)) }
@@ -274,5 +316,5 @@ private val MEDAL_INSET = RideCompDimens.spacingXs
 @ThemePreviews
 @Composable
 private fun BadgesScreenPreview() {
-    RideCompPreview { BadgesScreen(previewBadges(), onBack = {}, onOpenPassport = {}) }
+    RideCompPreview { BadgesScreen(previewBadges(), onBack = {}, onOpenPassport = {}, onOpenNew = {}) }
 }

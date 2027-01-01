@@ -399,4 +399,53 @@
     <plurals name="detail_delete_streak_gone">
         <item quantity="other">Streak %1$d minggu ikut hilang.</item>
     </plurals>
+
+    <!-- After a ride (T39.4) -->
+    <string name="badges_share">Bagikan</string>
+    <string name="badges_medal_closed">Badge baru, belum dibuka</string>
+    <plurals name="badges_unopened">
+        <item quantity="other">%1$d badge belum dibuka</item>
+    </plurals>
+    <string name="badge_tier_bronze">Perunggu</string>
+    <string name="badge_tier_silver">Perak</string>
+    <string name="badge_tier_gold">Emas</string>
+    <string name="badge_text_stamp">%1$s km gowes dari Sabang</string>
+
+    <string name="reward_new">Badge baru</string>
+    <plurals name="reward_new_many">
+        <item quantity="other">%1$d badge baru</item>
+    </plurals>
+    <string name="reward_open">Buka badge</string>
+    <string name="reward_tap">Ketuk untuk membuka</string>
+    <string name="reward_later">Nanti saja</string>
+    <string name="reward_next">Lanjut</string>
+    <string name="reward_streak_safe">Ride pertama minggu ini sudah masuk, jadi streak kamu aman.</string>
+    <string name="reward_streak_started">Streak kamu mulai minggu ini. Satu ride tiap minggu menjaganya.</string>
+
+    <string name="almost_title">Sedikit lagi</string>
+    <string name="almost_longest">%1$s dari %2$s km di satu ride</string>
+    <string name="almost_ascent">%1$s m tanjakan lagi ke %2$s</string>
+    <plurals name="almost_rides">
+        <item quantity="other">%1$s ride lagi ke badge %2$s</item>
+    </plurals>
+    <plurals name="almost_weeks">
+        <item quantity="other">%1$s minggu lagi ke badge %2$s</item>
+    </plurals>
+    <string name="almost_bike">%1$s km lagi ke badge %2$s</string>
+
+    <plurals name="summary_title">
+        <item quantity="other">Kamu sudah punya %1$d badge</item>
+    </plurals>
+    <plurals name="summary_from_rides">
+        <item quantity="other">Dihitung dari %1$s ride yang sudah kamu simpan.</item>
+    </plurals>
+    <plurals name="summary_and_stamps">
+        <item quantity="other">%1$s Ditambah %2$s stempel Paspor Nusantara.</item>
+    </plurals>
+    <string name="summary_all">Lihat semua badge</string>
+
+    <string name="badge_card_story">Story</string>
+    <string name="badge_card_square">Kotak</string>
+    <string name="badge_card_stamp">Sampai %1$s</string>
+    <string name="badge_card_failed">Kartu gagal dibagikan. Coba lagi.</string>
 </resources>

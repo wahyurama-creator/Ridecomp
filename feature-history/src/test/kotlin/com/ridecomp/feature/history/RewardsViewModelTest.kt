@@ -97,6 +97,10 @@ class RewardsViewModelTest {
         viewModel.effects.test {
             viewModel.onEvent(RewardsUiEvent.Next)
             assertEquals(RewardsEffect.Done, awaitItem())
+
+            // A double tap would close the page below it too.
+            viewModel.onEvent(RewardsUiEvent.Next)
+            expectNoEvents()
         }
         assertEquals(1, badges.stored.values.count { it.openedAtMs == null })
     }

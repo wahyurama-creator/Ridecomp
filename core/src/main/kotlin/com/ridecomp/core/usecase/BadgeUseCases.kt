@@ -146,7 +146,8 @@ public class GetRideRewardsUseCase(
     public suspend operator fun invoke(rideId: Long?): RideRewards {
         if (rideId != null) book.awaitLookedAt(rideId)
         val overview = observeBadges().first()
-        val isStreakDue = rideId != null && overview.streak.firstRideId == rideId &&
+        val isStreakDue = rideId != null &&
+            overview.streak.firstRideId == rideId &&
             !badges.isStreakShown(overview.streak.monday)
         return RideRewards(
             streak = overview.streak.takeIf { isStreakDue },

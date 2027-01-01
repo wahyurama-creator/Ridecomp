@@ -4,12 +4,11 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,29 +16,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ridecomp.core.engine.share.ShareCardConfig
+import com.ridecomp.core.engine.share.ShareFormat
 import com.ridecomp.core.model.MonthTotals
 import com.ridecomp.core.model.RideHighlight
 import com.ridecomp.core.model.YearSummary
 import com.ridecomp.core.util.UnitFormatter
-import com.ridecomp.core.util.runCatchingCancellable
 import com.ridecomp.feature.history.R
 import com.ridecomp.feature.history.viewmodel.YearInRideUiEvent
 import com.ridecomp.feature.history.viewmodel.YearInRideUiState
@@ -95,12 +83,12 @@ fun YearInRideScreen(
         }
     }
     if (state.isSharing) {
-        ShareCardCapture(
-            summary = state.summary,
-            format = format,
+        CardCapture(
+            format = ShareFormat.SQUARE,
+            density = SHARE_DENSITY,
             onCaptured = { onEvent(YearInRideUiEvent.Captured(it)) },
             onFailed = { onEvent(YearInRideUiEvent.ShareFailed) },
-        )
+        ) { YearCard(state.summary, format) }
     }
 }
 
@@ -122,45 +110,19 @@ private fun ShareButton(state: YearInRideUiState, onEvent: (YearInRideUiEvent) -
     }
 }
 
-/**
- * Draws the recap once at its real pixel size into a graphics layer that is never shown, then hands the
- * bitmap to the ViewModel for PNG encoding off the main thread (same pattern as the ride share card).
- * The density is fixed, so every phone and font size makes the same picture.
- */
+/** The recap as a square picture. */
 @Composable
-private fun ShareCardCapture(
-    summary: YearSummary,
-    format: UnitFormatter,
-    onCaptured: (ImageBitmap) -> Unit,
-    onFailed: () -> Unit,
-) {
-    val layer = rememberGraphicsLayer()
-    CompositionLocalProvider(LocalDensity provides Density(SHARE_DENSITY, fontScale = 1f)) {
-        val size = with(LocalDensity.current) { ShareCardConfig.SQUARE_SIZE_PX.toDp() }
-        Box(modifier = Modifier.size(0.dp).clipToBounds()) {
-            Column(
-                modifier = Modifier
-                    .requiredSize(size, size)
-                    // Before the background, or the picture is transparent.
-                    .drawWithContent { layer.record { this@drawWithContent.drawContent() } }
-                    .background(RideCompTheme.colors.bg)
-                    .padding(RideCompDimens.spacingL),
-                verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
-            ) {
-                Text(
-                    text = stringResource(R.string.year_in_ride_card_title, summary.year),
-                    style = RideCompTheme.typography.title,
-                    color = RideCompTheme.colors.textPrimary,
-                )
-                YearRecap(summary, format, Modifier.weight(1f))
-            }
-        }
-    }
-    LaunchedEffect(Unit) {
-        withFrameNanos { }
-        withFrameNanos { }
-        // A capture this large can run out of memory on a low-end phone (BAT/MEM budget); shown, never a crash.
-        runCatchingCancellable { layer.toImageBitmap() }.fold(onCaptured) { onFailed() }
+private fun YearCard(summary: YearSummary, format: UnitFormatter) {
+    Column(
+        modifier = Modifier.fillMaxSize().background(RideCompTheme.colors.bg).padding(RideCompDimens.spacingL),
+        verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+    ) {
+        Text(
+            text = stringResource(R.string.year_in_ride_card_title, summary.year),
+            style = RideCompTheme.typography.title,
+            color = RideCompTheme.colors.textPrimary,
+        )
+        YearRecap(summary, format, Modifier.weight(1f))
     }
 }
 

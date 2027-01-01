@@ -21,8 +21,10 @@ import com.ridecomp.core.engine.badges.BadgeShelf
 import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.engine.badges.EarnedBadge
 import com.ridecomp.feature.history.R
+import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.component.RideCompBottomSheet
 import com.ridecomp.ui.component.RideCompCard
+import com.ridecomp.ui.component.SheetAction
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import java.time.Instant
@@ -32,10 +34,24 @@ import java.time.format.FormatStyle
 
 /** One badge big: what it took and when, or how far it still is. Nothing when [id] is not there any more. */
 @Composable
-internal fun BadgeDetailSheet(overview: BadgeOverview, id: String, onDismiss: () -> Unit) {
+internal fun BadgeDetailSheet(
+    overview: BadgeOverview,
+    id: String,
+    onShare: (BadgeSlot) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val shelf = overview.shelves.firstOrNull { shelf -> shelf.slots.any { it.id == id } }
     val slot = shelf?.slots?.first { it.id == id } ?: overview.earned.firstOrNull { it.id == id } ?: return
-    RideCompBottomSheet(onDismissRequest = onDismiss, closeLabel = stringResource(R.string.badges_close)) {
+    val share = SheetAction(
+        label = stringResource(R.string.badges_share),
+        onClick = { onShare(slot) },
+        iconRes = UiR.drawable.ic_share,
+    )
+    RideCompBottomSheet(
+        onDismissRequest = onDismiss,
+        closeLabel = stringResource(R.string.badges_close),
+        action = share.takeIf { slot.isEarned },
+    ) {
         BadgeDetail(slot, shelf, overview.bikeNames)
     }
 }

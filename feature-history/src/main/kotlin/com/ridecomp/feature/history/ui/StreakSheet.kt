@@ -101,7 +101,7 @@ private fun StreakPill(streak: StreakOverview, onClick: () -> Unit, modifier: Mo
 }
 
 @Composable
-private fun Flame(isLit: Boolean, size: Dp) {
+internal fun Flame(isLit: Boolean, size: Dp) {
     Image(
         painter = painterResource(if (isLit) UiR.drawable.ic_streak_lit else UiR.drawable.ic_streak_unlit),
         contentDescription = null,
@@ -244,20 +244,26 @@ private fun ThisWeek(overview: StreakOverview) {
                 color = if (isSafe) colors.ok else colors.textSecondary,
             )
         }
-        Row(modifier = Modifier.fillMaxWidth()) {
-            DayOfWeek.entries.forEach { day ->
-                val isRidden = day in overview.rideDays
-                val name = day.getDisplayName(TextStyle.FULL, appLocale())
-                Mark(
-                    isDone = isRidden,
-                    iconRes = UiR.drawable.ic_check.takeIf { isRidden },
-                    label = day.getDisplayName(TextStyle.SHORT, appLocale()),
-                    description = if (isRidden) stringResource(R.string.streak_day_ridden, name) else name,
-                    size = RideCompDimens.streakDaySize,
-                    shape = CircleShape,
-                    isNow = day == overview.today.dayOfWeek,
-                )
-            }
+        WeekDays(overview)
+    }
+}
+
+/** The running week, with a mark on the days that have a ride. */
+@Composable
+internal fun WeekDays(overview: StreakOverview, modifier: Modifier = Modifier) {
+    Row(modifier = modifier.fillMaxWidth()) {
+        DayOfWeek.entries.forEach { day ->
+            val isRidden = day in overview.rideDays
+            val name = day.getDisplayName(TextStyle.FULL, appLocale())
+            Mark(
+                isDone = isRidden,
+                iconRes = UiR.drawable.ic_check.takeIf { isRidden },
+                label = day.getDisplayName(TextStyle.SHORT, appLocale()),
+                description = if (isRidden) stringResource(R.string.streak_day_ridden, name) else name,
+                size = RideCompDimens.streakDaySize,
+                shape = CircleShape,
+                isNow = day == overview.today.dayOfWeek,
+            )
         }
     }
 }
@@ -341,7 +347,7 @@ private fun NextStreakBadge(weeks: Int, target: Int) {
 }
 
 @Composable
-private fun weeksInARow(weeks: Int): String = pluralStringResource(R.plurals.streak_weeks, weeks, weeks)
+internal fun weeksInARow(weeks: Int): String = pluralStringResource(R.plurals.streak_weeks, weeks, weeks)
 
 /** "28 Des". */
 @Composable

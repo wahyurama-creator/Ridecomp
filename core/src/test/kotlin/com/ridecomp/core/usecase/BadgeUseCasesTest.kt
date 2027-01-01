@@ -4,10 +4,10 @@ import com.ridecomp.core.engine.badges.BadgeGroup
 import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.engine.badges.EarnedBadge
 import com.ridecomp.core.engine.elevation.TerrainClimb
+import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.Bike
-import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.testing.FakeActivityAnalysisRepository
@@ -230,7 +230,12 @@ class BadgeUseCasesTest {
         // The others still earn the distances and the first ride.
         assertEquals(emptyList(), book.lostWith(1).badges)
         // 72 km is not enough for the stamp at 111 km.
-        assertEquals(setOf("stamp:sigli", "moment:new_year"), book.lostWith(3).badges.mapNotNull { it.earned?.id }.toSet())
+        assertEquals(
+            setOf("stamp:sigli", "moment:new_year"),
+            book.lostWith(3).badges.mapNotNull {
+                it.earned?.id
+            }.toSet(),
+        )
         assertEquals(true, "moment:new_year" in badges.stored)
     }
 
@@ -241,7 +246,12 @@ class BadgeUseCasesTest {
         process()
         assertEquals(setOf("month:2026-12:1", "month:2026-12:2"), badges.stored.keys.filter { "month" in it }.toSet())
 
-        assertEquals(listOf("2026-12:2"), book.lostWith(1).badges.filter { it.group == BadgeGroup.MONTH }.map { it.key })
+        assertEquals(
+            listOf("2026-12:2"),
+            book.lostWith(1).badges.filter {
+                it.group == BadgeGroup.MONTH
+            }.map { it.key },
+        )
     }
 
     @Test

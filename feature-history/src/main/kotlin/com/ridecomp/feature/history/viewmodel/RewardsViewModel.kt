@@ -59,13 +59,15 @@ class RewardsViewModel(
     private val openBadges: OpenBadgesUseCase,
     markStreakShown: MarkStreakShownUseCase,
 ) : UdfViewModel<RewardsUiState, RewardsUiEvent, RewardsEffect>(RewardsUiState()) {
+    private var isDone = false
+
     init {
         viewModelScope.launch {
             // A damaged database must not stop the app here; what is not opened comes back.
             val rewards = runCatchingCancellable {
                 getRewards(rideId).also { found -> found.streak?.let { markStreakShown(it.monday) } }
             }.getOrNull()
-            if (rewards == null || rewards.isEmpty) sendEffect(RewardsEffect.Done) else show(rewards)
+            if (rewards == null || rewards.isEmpty) finish() else show(rewards)
         }
     }
 
@@ -87,9 +89,15 @@ class RewardsViewModel(
             RewardsUiEvent.Next -> if (currentState.index < currentState.pages.lastIndex) {
                 updateState { copy(index = index + 1, isOpen = false) }
             } else {
-                sendEffect(RewardsEffect.Done)
+                finish()
             }
         }
+    }
+
+    /** Once: a second tap would close the page below too. */
+    private fun finish() {
+        if (!isDone) sendEffect(RewardsEffect.Done)
+        isDone = true
     }
 
     private fun open() {

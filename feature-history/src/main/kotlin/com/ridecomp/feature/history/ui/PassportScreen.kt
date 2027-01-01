@@ -1,6 +1,7 @@
 package com.ridecomp.feature.history.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,12 +17,17 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -31,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -55,6 +62,7 @@ import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import com.ridecomp.ui.util.isLandscape
+import com.ridecomp.ui.util.thenIf
 import org.koin.androidx.compose.koinViewModel
 
 /** The way from Sabang to Merauke with its stamps (T39.3, mockup T39.1). */
@@ -69,6 +77,8 @@ fun PassportPageRoute(onBack: () -> Unit, modifier: Modifier = Modifier, viewMod
 fun PassportScreen(overview: BadgeOverview?, onBack: () -> Unit, modifier: Modifier = Modifier) {
     ScreenScaffold(modifier = modifier, title = stringResource(R.string.passport_title), onBack = onBack) {
         if (overview == null) return@ScreenScaffold
+        var sharedId by rememberSaveable { mutableStateOf<String?>(null) }
+        val share = stringResource(R.string.badges_share)
         val stops = PassportRoute.cities.drop(1)
         val stampsInRow = if (isLandscape()) STAMPS_IN_ROW * 2 else STAMPS_IN_ROW
         LazyColumn(
@@ -87,15 +97,25 @@ fun PassportScreen(overview: BadgeOverview?, onBack: () -> Unit, modifier: Modif
                     horizontalPadding = RideCompDimens.none,
                 )
             }
-            items(stops.withIndex().chunked(stampsInRow)) { row ->
+            items(stops.chunked(stampsInRow)) { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
-                    row.forEach { (index, city) ->
-                        CityStamp(city, index, isEarned = city.id in overview.stamps, Modifier.weight(1f))
+                    row.forEach { city ->
+                        val isEarned = city.id in overview.stamps
+                        CityStamp(
+                            city,
+                            isEarned,
+                            Modifier.weight(1f).thenIf(isEarned) {
+                                clip(CircleShape).clickable(role = Role.Button, onClickLabel = share) {
+                                    sharedId = city.id
+                                }
+                            },
+                        )
                     }
                     repeat(stampsInRow - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
+        sharedId?.let { BadgeShareSheet(BadgeSlot(BadgeGroup.STAMP, it), onDismiss = { sharedId = null }) }
     }
 }
 
@@ -212,9 +232,12 @@ private fun Arrival(overview: BadgeOverview) {
     }
 }
 
+/** The stamp of a city: every one on the way has its own shape and ink. */
 @Composable
-private fun CityStamp(city: PassportCity, index: Int, isEarned: Boolean, modifier: Modifier = Modifier) {
+internal fun CityStamp(city: PassportCity, isEarned: Boolean, modifier: Modifier = Modifier) {
     val colors = RideCompTheme.colors
+    // Sabang, the start, has none.
+    val index = PassportRoute.cities.indexOf(city) - 1
     val inks = listOf(colors.accent, colors.track, colors.ok, colors.warnText, colors.danger)
     val km = wholeNumber(city.km)
     Stamp(
@@ -282,7 +305,7 @@ private fun line(points: List<Offset>): Path = Path().apply {
 }
 
 /** The projection `map_indonesia` is drawn in: degrees, straight, from its left top corner. */
-private object MapFrame {
+internal object MapFrame {
     const val WIDTH = 320f
     const val HEIGHT = 122f
     private const val WEST_DEG = 94.8
