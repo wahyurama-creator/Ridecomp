@@ -128,7 +128,7 @@ Awal Ramadan dan Lebaran versi pemerintah baru pasti setelah sidang isbat. Tangg
 - Isi file event adalah input luar. Ukuran file, jumlah event, panjang teks, tanggal, warna, dan target dibatasi. Event yang tidak lolos dilewati, yang lain tetap jalan (SEC-IN, SEC-NET-04).
 - Hanya `https://ridecomp.ai.id/events/`. Ukuran, dimensi, dan SHA-256 gambar dicek sebelum gambar dibuka. Nama file di HP dibuat sendiri oleh app (SEC-IN-04).
 - Teks tampil sebagai teks biasa, tanpa tautan yang bisa diketuk.
-- Batasnya: siapa pun yang bisa menulis ke `gh-pages` bisa mengubah event. Dampaknya terbatas pada teks dan gambar.
+- Daftar event ditandatangani di Mac pemilik dan `gh-pages` hanya bisa diubah admin (D-400, D-401). Orang yang menguasai situs paling jauh bisa menahan event baru.
 - Tidak ada izin baru. `INTERNET` sudah ada, dan pengambilnya ditaruh di `:platform` di samping cek pembaruan.
 - `ridecomp.ai.id` dicatat di SEC-NET-03, `04-INTEGRATIONS.md`, threat model, dan kebijakan privasi. Tidak ada data pengguna yang dikirim. Server situs tetap melihat alamat IP, seperti kunjungan web biasa.
 - Jumlah peserta tidak bisa dihitung karena tidak ada pelacakan. Gantinya tagar di kartu.
@@ -142,7 +142,7 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 - [x] T39.3 Halaman Badge dan Paspor, serta angka streak di Beranda dan lembarnya. ([Report](T39.3-halaman-badge/REPORT.md))
 - [x] T39.4 Layar streak setelah ride, buka medali, "Sedikit lagi", dan kartu share badge. ([Report](T39.4-setelah-ride/REPORT.md))
 - [x] T39.12 Notifikasi HP kalau minggu ini belum ride dan streak masih berjalan (D-390). ([Report](T39.12-notifikasi-streak/REPORT.md))
-- [ ] T39.5 Event: pembaca, pengambil, penyimpan, dan pemeriksa file di `scripts/`.
+- [x] T39.5 Event: pembaca, pengambil, penyimpan, tanda tangan, dan pemeriksa file di `scripts/`. ([Report](T39.5-mesin-event/REPORT.md))
 - [ ] T39.6 Kartu pengingat streak dan kartu event di Beranda, tantangan event, kategori Event di kartu share, dan Setelan.
 - [ ] T39.10 Badge daerah: daftar kota dan tempat di situs, pencocokan dengan ride, halaman kota, dan isi Semarang.
 - [ ] T39.7 Misi mingguan.
