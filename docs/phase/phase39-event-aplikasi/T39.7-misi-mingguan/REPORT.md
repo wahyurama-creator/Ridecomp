@@ -9,7 +9,7 @@ Related: D-426, D-427, D-428, D-429, D-430, D-431, [BUGS](BUGS.md)
 
 **Tanggal:** 2027-01-01
 **Branch:** `feature/T39.7-misi-mingguan`
-**Status:** Menunggu persetujuan pemilik
+**Status:** Diterima pemilik 2027-01-01
 
 ## 1. Ringkasan
 Setiap Senin ada tiga misi yang jenisnya berbeda. Pengguna memilih satu, dan pilihannya berlaku sampai hari Minggu.
