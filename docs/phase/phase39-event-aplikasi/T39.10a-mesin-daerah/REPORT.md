@@ -9,7 +9,7 @@ Related: D-380, D-413 sampai D-418, [bugs](BUGS.md), [mockup T39.1](../T39.1-moc
 
 **Tanggal:** 2027-01-01
 **Branch:** `feature/T39.10a-mesin-daerah`
-**Status:** Menunggu persetujuan pemilik
+**Status:** Diterima pemilik 2027-01-01
 
 ## 1. Ringkasan
 App sekarang tahu ride mana yang melewati tempat terkenal di satu kota, lalu memberi badgenya. Delapan tempat di Semarang sudah siap. Badgenya **belum tampil di layar mana pun**; halaman, medali, dan kartu share dibuat di T39.10b.
@@ -89,7 +89,7 @@ Tidak ada crash atau laporan LeakCanary.
 
 ## 9. Risiko & batas yang diketahui
 - Ketinggian Copernicus mengikuti permukaan, termasuk pohon dan atap. Angka naik bisa meleset beberapa meter.
-- Batas atas Trangkil saya tetapkan di dataran pertama sesudah permukiman Trangkil, 160 m di atas laut. Jalannya masih naik lagi ke arah UNNES.
+- Batas atas Trangkil ada di dataran pertama sesudah permukiman Trangkil, 160 m di atas laut. Jalannya masih naik lagi ke arah UNNES. Disetujui pemilik.
 - Hapus ride belum menyebut badge kota yang ikut hilang ([BUGS](BUGS.md) nomor 1).
 - Belum dicoba di HP sungguhan dan belum ada ride asli di delapan tempat itu.
 
