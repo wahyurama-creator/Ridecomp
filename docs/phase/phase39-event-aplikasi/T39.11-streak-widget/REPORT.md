@@ -9,7 +9,7 @@ Related: D-379, D-432, D-433, D-434, [BUGS](BUGS.md)
 
 **Tanggal:** 2027-01-01
 **Branch:** `feature/T39.11-streak-widget`
-**Status:** Menunggu persetujuan pemilik
+**Status:** Diterima pemilik 2027-01-01
 
 ## 1. Ringkasan
 Widget di layar utama HP sekarang menampilkan streak mingguan.
