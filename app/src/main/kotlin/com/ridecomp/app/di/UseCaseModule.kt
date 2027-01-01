@@ -191,6 +191,7 @@ import com.ridecomp.core.usecase.ObserveSavedSensorsUseCase
 import com.ridecomp.core.usecase.ObserveSegmentEffortsUseCase
 import com.ridecomp.core.usecase.ObserveSegmentUseCase
 import com.ridecomp.core.usecase.ObserveSegmentsUseCase
+import com.ridecomp.core.usecase.ObserveShareEventsUseCase
 import com.ridecomp.core.usecase.ObserveShareStylesUseCase
 import com.ridecomp.core.usecase.ObserveStravaStatusUseCase
 import com.ridecomp.core.usecase.ObserveStravaUploadUseCase
@@ -607,6 +608,7 @@ val useCaseModule = module {
     single { EventBook(get(), get(), get(), get(), get(), get()) }
     factory { CheckEventsUseCase(get(), get(), get(), get(), get()) }
     factory { ObserveEventsUseCase(get(), get(), get()) }
+    factory { ObserveShareEventsUseCase(get(), get(), get(), get(), get()) }
     factory { ObserveEventsOnUseCase(get()) }
     factory { SetEventsOnUseCase(get()) }
     factory { GetEventPictureUseCase(get(), get()) }

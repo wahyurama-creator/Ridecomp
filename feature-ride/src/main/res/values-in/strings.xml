@@ -492,7 +492,7 @@
     <string name="event_today_only">Hari ini saja</string>
     <string name="event_dates">%1$s sampai %2$s</string>
     <string name="event_dates_and_left">%1$s · %2$s</string>
-    <string name="event_reward">Hadiah: badge khusus</string>
+    <string name="event_reward">Hadiah: badge dan kartu khusus</string>
     <string name="event_turn_off">Matikan event</string>
 
     <!-- Kartu latihan (T16.7, Fase 16 §4) -->

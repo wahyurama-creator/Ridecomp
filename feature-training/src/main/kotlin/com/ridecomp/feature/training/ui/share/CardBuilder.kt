@@ -67,6 +67,7 @@ internal class CardBuilder(val input: CardInput, measurer: TextMeasurer) {
         CardScene(input, height, colors, photoArea, items, CardLayers(base, backdrop, front, credit))
 
     private fun colors(): CardColors {
+        input.event?.let { return it.colors() }
         val own = input.style.colors ?: input.design.ownColors(facts)
         val photo = input.style.photo
         val chosenLine = input.style.colors?.let { Color(it.line) }

@@ -314,7 +314,8 @@ Diperbarui di Fase 34. Keputusan: `docs/reports/decisions/phase34-kartu-share.md
 
 - Dari ringkasan atau detail aktivitas: **Bagikan sebagai gambar** → galeri "Pilih gayamu" → halaman atur.
 - Format: **Story 1080×1920** dan **Kotak 1080×1080**, PNG.
-- **36 desain** dalam lima kategori: Kartu 8, Kaca 4, Transparan 20 (4 baru dan 16 stiker lama), Foto 2, Peta 2. Desain yang datanya tidak ada di ride tidak muncul.
+- **39 desain** dalam enam kategori: Event 3, Kartu 8, Kaca 4, Transparan 20 (4 baru dan 16 stiker lama), Foto 2, Peta 2. Desain yang datanya tidak ada di ride tidak muncul.
+- **Event** (D-409 sampai D-411) ada di urutan pertama selama event berjalan, untuk ride yang dimulai di hari event. Kalau dua event berjalan, keduanya tampil. Latar, judul, warna, dan tagar datang dari file event (04-INTEGRATIONS §F). Desain "selesai" terkunci sampai tantangannya selesai.
 - **Halaman atur:** tumpukan kartu yang bisa dilempar, tab Foto, Elemen, Teks, Warna, Kaca, Sudut, Data, Ukuran, dan Gayaku, serta Urungkan dan Ulangi (50 langkah per desain, satu geseran jari satu langkah).
 - **Logo RideComp selalu tampil.** Posisinya boleh digeser, tidak boleh disembunyikan. Atribusi peta selalu tampil dan tidak bisa digeser.
 - **Foto pengguna** lewat Photo Picker, tanpa izin baru. Tanpa foto, stiker berlatar transparan.

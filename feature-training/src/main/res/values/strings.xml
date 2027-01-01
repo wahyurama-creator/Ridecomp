@@ -357,6 +357,9 @@
     </plurals>
     <string name="workout_ride">Ride with this workout</string>
     <!-- Words printed on the share cards (T34.4) -->
+    <string name="share_design_event_route" translatable="false">%1$s</string>
+    <string name="share_design_event_numbers">%1$s numbers</string>
+    <string name="share_design_event_result">%1$s result</string>
     <string name="share_design_track_line">Track</string>
     <string name="share_design_peaks">Peaks</string>
     <string name="share_design_race_number">Race number</string>
@@ -394,6 +397,7 @@
     <string name="share_design_map_light">Light map</string>
     <string name="share_design_map_dark">Dark map</string>
     <string name="share_category_all">All</string>
+    <string name="share_category_event">Event</string>
     <string name="share_category_card">Cards</string>
     <string name="share_category_glass">Glass</string>
     <string name="share_category_transparent">Transparent</string>
@@ -451,6 +455,8 @@
     <string name="share_element_hero">Big number</string>
     <string name="share_element_route">Route</string>
     <string name="share_element_chart">Chart</string>
+    <string name="share_element_medal">Medal</string>
+    <string name="share_element_small_text">Small text</string>
     <string name="share_element_stats">Small numbers</string>
     <string name="share_element_stat_1">Label 1</string>
     <string name="share_element_stat_2">Label 2</string>
@@ -477,6 +483,13 @@
     <string name="share_reset">Start over</string>
     <string name="share_cancel">Cancel</string>
     <string name="share_card_distance">distance</string>
+    <string name="share_event_done_on">Done on %1$s</string>
+    <plurals name="share_event_rides_left">
+        <item quantity="one">%1$d ride to go</item>
+        <item quantity="other">%1$d rides to go</item>
+    </plurals>
+    <string name="share_event_km_left">%1$d km to go</string>
+    <string name="share_event_longest">One %1$d km ride</string>
     <string name="share_card_time">time</string>
     <string name="share_card_ascent">climbed</string>
     <string name="share_card_avg_speed">%1$s average</string>

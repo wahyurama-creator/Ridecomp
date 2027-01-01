@@ -9,11 +9,12 @@ import kotlin.test.assertTrue
 /** Designs, colours, placement and undo of the share editor (T34.3). */
 class ShareStyleTest {
     @Test
-    fun `36 designs in five categories and the logo can move but never hide`() {
+    fun `39 designs in six categories and the logo can move but never hide`() {
         val counts = ShareDesign.entries.groupingBy { it.category }.eachCount()
 
         assertEquals(
             mapOf(
+                ShareCategory.EVENT to 3,
                 ShareCategory.CARD to 8,
                 ShareCategory.GLASS to 4,
                 ShareCategory.TRANSPARENT to 20,

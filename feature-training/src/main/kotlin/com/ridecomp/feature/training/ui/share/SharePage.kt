@@ -16,12 +16,14 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -37,12 +39,15 @@ import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.usecase.cardFileName
 import com.ridecomp.core.util.runCatchingCancellable
 import com.ridecomp.feature.training.R
+import com.ridecomp.feature.training.viewmodel.GalleryCard
 import com.ridecomp.feature.training.viewmodel.ShareAction
 import com.ridecomp.feature.training.viewmodel.ShareCardUiEvent
 import com.ridecomp.feature.training.viewmodel.ShareCardUiState
 import com.ridecomp.feature.training.viewmodel.ShareCardViewModel
 import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.component.EmptyState
+import com.ridecomp.ui.component.EventPictureKind
+import com.ridecomp.ui.component.LocalEventPictures
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.map.rememberRouteSnapshot
 import com.ridecomp.ui.theme.RideCompTheme
@@ -60,28 +65,32 @@ internal class CardSource(
     val renderer: CardRenderer,
     val state: ShareCardUiState,
     val facts: CardFacts,
-    private val lightMap: CardMap?,
-    private val darkMap: CardMap?,
+    private val maps: Map<ShareDesign, CardMap?>,
+    private val eventPictures: Map<Pair<String, EventPictureKind>, ImageBitmap>,
     /** Few at a time: a picture is several megabytes while it is made. */
     val background: CoroutineContext,
 ) {
-    fun input(design: ShareDesign, style: ShareStyle = state.styleOf(design)): CardInput = CardInput(
-        design = design,
+    fun input(card: GalleryCard, style: ShareStyle = state.styleOf(card)): CardInput = CardInput(
+        design = card.design,
         style = style,
         facts = facts,
         icons = renderer.icons,
         line = state.lineOf(style).line,
         photo = state.photo.takeIf { style.photo != null && style.photo?.uri == state.photoUri },
-        map = when (design) {
-            ShareDesign.MAP_LIGHT -> lightMap
-            ShareDesign.MAP_DARK -> darkMap
-            else -> null
-        }.takeIf {
+        map = maps[card.design].takeIf {
             // One map is kept, made for the open look.
             style.format == state.style.format && style.isEndsHidden == state.style.isEndsHidden
         },
+        event = state.eventOf(card)?.let { shared ->
+            val id = shared.event.id
+            val picture = eventPictures[id to style.format.eventPicture]
+            CardEvent(shared, facts.language, picture, eventPictures[id to EventPictureKind.BADGE])
+        },
     )
 }
+
+private val ShareFormat.eventPicture: EventPictureKind
+    get() = if (this == ShareFormat.SQUARE) EventPictureKind.SQUARE else EventPictureKind.STORY
 
 /** Share page (Phase 34, 12-FEATURE-SPECS §11): the gallery, then the chosen design with its settings. */
 @Composable
@@ -150,8 +159,8 @@ internal fun ShareCardScreen(
             backLabel = stringResource(R.string.segment_back),
         ) { EmptyState(message = stringResource(R.string.share_missing)) }
         source == null -> Box(modifier.fillMaxSize().pageColor(RideCompTheme.colors.bg))
-        state.design == null -> ShareGallery(source, actions, modifier)
-        else -> ShareEditor(source, state.design, actions, modifier)
+        state.card == null -> ShareGallery(source, actions, modifier)
+        else -> ShareEditor(source, state.card, actions, modifier)
     }
 }
 
@@ -179,17 +188,40 @@ private fun rememberCardSource(state: ShareCardUiState, background: CoroutineCon
     val facts = remember(data, state.unitSystem, resources, resources.configuration) {
         CardFacts(data, state.unitSystem, resources)
     }
-    val lightMap = rememberCardMap(state, isDark = false)
-    val darkMap = rememberCardMap(state, isDark = true)
-    return remember(renderer, state, facts, lightMap, darkMap, background) {
-        CardSource(renderer, state, facts, lightMap, darkMap, background)
+    val maps = mapOf(
+        ShareDesign.MAP_LIGHT to rememberCardMap(state, isDark = false),
+        ShareDesign.MAP_DARK to rememberCardMap(state, isDark = true),
+    )
+    val eventPictures = rememberEventPictures(state)
+    return remember(renderer, state, facts, maps, eventPictures, background) {
+        CardSource(renderer, state, facts, maps, eventPictures, background)
     }
+}
+
+/** The pictures the event cards on the page need, each in the size it has now; the others are let go (MEM-06). */
+@Composable
+private fun rememberEventPictures(state: ShareCardUiState): Map<Pair<String, EventPictureKind>, ImageBitmap> {
+    val pictures = LocalEventPictures.current
+    val open = state.card
+    val shown = if (open == null) state.gallery else listOf(open) + state.following(open, CARDS_BEHIND)
+    // The saved looks are shown on the open card, each in its own size.
+    val saved = if (open == null) emptyList() else state.savedStyles.map { open to it.style.format }
+    val wanted = (shown.map { it to state.styleOf(it).format } + saved).flatMap { (card, format) ->
+        val id = card.eventId ?: return@flatMap emptyList()
+        listOf(id to format.eventPicture, id to EventPictureKind.BADGE)
+    }.toSet()
+    val loaded by produceState(emptyMap(), pictures, wanted) {
+        value = wanted.mapNotNull { key ->
+            (value[key] ?: pictures?.load(key.first, key.second))?.let { key to it }
+        }.toMap()
+    }
+    return loaded
 }
 
 /** The map picture, made once per format and only when it can be seen (D-90 rules); null until it is ready. */
 @Composable
 private fun rememberCardMap(state: ShareCardUiState, isDark: Boolean): CardMap? {
-    val isWanted = state.designs.any { it.category == ShareCategory.MAP }
+    val isWanted = state.pile.any { it.design.category == ShareCategory.MAP }
     val style = state.style
     val panel = if (style.format == ShareFormat.SQUARE) MAP_PANEL_SQUARE else MAP_PANEL_STORY
     val snapshot = rememberRouteSnapshot(
@@ -210,10 +242,10 @@ private fun rememberCardMap(state: ShareCardUiState, isDark: Boolean): CardMap? 
 /** Draws the card at its real size when it is shared or saved. */
 @Composable
 private fun CardExport(source: CardSource, onEvent: (ShareCardUiEvent) -> Unit) {
-    val design = source.state.design ?: return
+    val card = source.state.card ?: return
     val pending = source.state.pending ?: return
     LaunchedEffect(pending) {
-        val input = source.input(design)
+        val input = source.input(card)
         val image = runCatchingCancellable {
             withContext(source.background) { source.renderer.render(input, input.style.format.widthPx) }
         }.getOrNull()

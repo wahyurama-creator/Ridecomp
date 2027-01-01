@@ -106,7 +106,7 @@ Satu event berisi id, tanggal mulai dan selesai, judul dan teks (Indonesia dan I
 - **Ride yang dihitung** hanya yang mulai di dalam tanggal event.
 
 - **Beranda:** satu kartu event dengan sisa hari. Prioritasnya paling rendah (D-307) dan bisa ditutup. Ketuk untuk membuka penjelasannya. Setelah tantangannya selesai, kartunya hilang dan memberi tempat ke event berikutnya (D-403).
-- **Kartu share:** kategori **Event** di urutan pertama selama event berjalan. Isinya dua tata letak khusus, dengan rute dan tanpa rute. Bingkai tidak dipasang di 36 desain lama.
+- **Kartu share:** kategori **Event** di urutan pertama selama event berjalan, untuk ride yang dimulai di hari event (D-409). Isinya dua tata letak khusus, dengan rute dan tanpa rute, dan satu yang terbuka setelah tantangan selesai (D-411). Bingkai tidak dipasang di 36 desain lama.
 - **Tantangan:** total jarak, jumlah ride, atau satu ride sejauh X km. Kalau selesai, badge event didapat dan bingkai "Selesai" terbuka.
 - **Setelan → Pembaruan aplikasi:** tombol untuk mematikan event. Kalau mati, tidak ada permintaan jaringan.
 - App mengecek saat Beranda dibuka, paling sering sekali sehari, dan tidak saat merekam (BAT-05, BAT-07). Setelah terunduh, event jalan tanpa internet dan tetap berakhir sesuai tanggal. Kalau file event tidak ada di HP, misalnya setelah memulihkan backup, app mengecek lagi tanpa menunggu sehari.
@@ -144,7 +144,7 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 - [x] T39.12 Notifikasi HP kalau minggu ini belum ride dan streak masih berjalan (D-390). ([Report](T39.12-notifikasi-streak/REPORT.md))
 - [x] T39.5 Event: pembaca, pengambil, penyimpan, tanda tangan, dan pemeriksa file di `scripts/`. ([Report](T39.5-mesin-event/REPORT.md))
 - [x] T39.6a Kartu pengingat streak dan kartu event di Beranda, tantangan, badge event, dan sakelar di Setelan. ([Report](T39.6a-event-beranda/REPORT.md))
-- [ ] T39.6b Kategori Event di kartu share: dua desain selama event berjalan, desain ketiga setelah tantangan selesai.
+- [x] T39.6b Kategori Event di kartu share: dua desain selama event berjalan, desain ketiga setelah tantangan selesai. ([Report](T39.6b-kartu-event/REPORT.md))
 - [ ] T39.10 Badge daerah: daftar kota dan tempat di situs, pencocokan dengan ride, halaman kota, dan isi Semarang.
 - [ ] T39.7 Misi mingguan.
 - [ ] T39.11 Streak di widget, tiga ukuran.

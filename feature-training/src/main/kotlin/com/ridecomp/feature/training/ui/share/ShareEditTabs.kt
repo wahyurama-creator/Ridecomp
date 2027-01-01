@@ -43,12 +43,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.ridecomp.core.engine.share.ElementPlacement
 import com.ridecomp.core.engine.share.SavedShareStyle
+import com.ridecomp.core.engine.share.ShareCategory
 import com.ridecomp.core.engine.share.ShareDesign
 import com.ridecomp.core.engine.share.ShareElement
 import com.ridecomp.core.engine.share.ShareFont
 import com.ridecomp.core.engine.share.SharePhoto
 import com.ridecomp.core.engine.share.ShareStyle
 import com.ridecomp.feature.training.R
+import com.ridecomp.feature.training.viewmodel.GalleryCard
 import com.ridecomp.feature.training.viewmodel.ShareCardUiEvent
 import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.component.ConfirmDialog
@@ -129,8 +131,9 @@ private fun AddPhoto(design: ShareDesign, onPickPhoto: () -> Unit) {
 
 /** Shows and hides the parts, and sizes the chosen one. Its height stays the same, so the card never jumps. */
 @Composable
-internal fun ElementsTab(source: CardSource, design: ShareDesign, edit: Editing) {
-    val input = source.input(design)
+internal fun ElementsTab(source: CardSource, card: GalleryCard, edit: Editing) {
+    val design = card.design
+    val input = source.input(card)
     val style = input.style
     Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -187,7 +190,8 @@ internal fun ElementsTab(source: CardSource, design: ShareDesign, edit: Editing)
 internal fun TextTab(source: CardSource, design: ShareDesign, style: ShareStyle, edit: Editing) {
     // Everything typed in one visit is one step.
     DisposableEffect(design) { onDispose(edit::done) }
-    if (ShareElement.TITLE in design.elements) {
+    // An event has its own title.
+    if (ShareElement.TITLE in design.elements && design.category != ShareCategory.EVENT) {
         RideCompTextField(
             label = stringResource(R.string.share_element_title),
             value = style.title ?: source.facts.name,
@@ -230,16 +234,11 @@ internal fun TextTab(source: CardSource, design: ShareDesign, style: ShareStyle,
 
 /** "Gayaku": looks the rider kept, without photo and title. */
 @Composable
-internal fun SavedTab(
-    source: CardSource,
-    design: ShareDesign,
-    style: ShareStyle,
-    onEvent: (ShareCardUiEvent) -> Unit,
-) {
+internal fun SavedTab(source: CardSource, card: GalleryCard, style: ShareStyle, onEvent: (ShareCardUiEvent) -> Unit) {
     val saved = source.state.savedStyles
     var isNaming by rememberSaveable { mutableStateOf(false) }
     var isDeleting by rememberSaveable { mutableStateOf(false) }
-    val used = saved.firstOrNull { it.applyTo(style, design) == style }
+    val used = saved.firstOrNull { it.applyTo(style, card.design) == style }
     Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
@@ -286,9 +285,11 @@ internal fun SavedTab(
 
 @Composable
 private fun SavedTile(source: CardSource, saved: SavedShareStyle, isUsed: Boolean, onClick: () -> Unit) {
-    // A ride without the data for that design shows the look on the open one.
-    val design = saved.design.takeIf { it in source.state.available } ?: source.state.design ?: return
-    val input = source.input(design, saved.applyTo(ShareStyle(), design))
+    // A ride without the data for that design shows the look on the open one, as does the design of an event.
+    val state = source.state
+    val card = GalleryCard(saved.design).takeIf { it in state.available } ?: state.card ?: return
+    val design = card.design
+    val input = source.input(card, saved.applyTo(ShareStyle(), design))
     val shape = RoundedCornerShape(RideCompDimens.cornerRadiusSmall)
     val widthPx = with(LocalDensity.current) { RideCompDimens.shareSavedWidth.roundToPx() }
     val picture = rememberThumbnail(source, input, widthPx)

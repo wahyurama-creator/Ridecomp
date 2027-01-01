@@ -23,7 +23,18 @@ import com.ridecomp.ui.util.thenIf
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.withContext
 
-enum class EventPictureKind { BADGE, BANNER }
+/** [maxSidePx]: a file with a longer side is not shown. */
+enum class EventPictureKind(internal val maxSidePx: Int) {
+    BADGE(maxSidePx = 1_080),
+    BANNER(maxSidePx = 1_080),
+
+    /** Behind a share card in both of its sizes; 8 MB when decoded, so only the page that shows it keeps it. */
+    STORY(maxSidePx = 1_920),
+    SQUARE(maxSidePx = 1_080),
+    ;
+
+    internal val isKept: Boolean get() = this == BADGE || this == BANNER
+}
 
 /**
  * The pictures of the seasonal events (T39.6a), which come from the project's site. [read] gives the file, null when
@@ -37,22 +48,20 @@ class EventPictures(
 
     internal fun decoded(eventId: String, kind: EventPictureKind): ImageBitmap? = decoded[eventId to kind]
 
-    internal suspend fun load(eventId: String, kind: EventPictureKind): ImageBitmap? = decoded(eventId, kind)
-        ?: withContext(io) { read(eventId, kind)?.let(::decode) }?.also { decoded.put(eventId to kind, it) }
+    suspend fun load(eventId: String, kind: EventPictureKind): ImageBitmap? = decoded(eventId, kind)
+        ?: withContext(io) { read(eventId, kind)?.let { decode(it, kind.maxSidePx) } }
+            ?.also { if (kind.isKept) decoded.put(eventId to kind, it) }
 
     /** Null for what is no picture or a far too big one: that of a badge may come from a restored file. */
-    private fun decode(bytes: ByteArray): ImageBitmap? {
+    private fun decode(bytes: ByteArray, maxSidePx: Int): ImageBitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        val isRight = bounds.outWidth in 1..MAX_SIDE_PX && bounds.outHeight in 1..MAX_SIDE_PX
+        val isRight = bounds.outWidth in 1..maxSidePx && bounds.outHeight in 1..maxSidePx
         return if (isRight) BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() else null
     }
 
     private companion object {
         const val MAX_DECODED = 4
-
-        /** The width of a banner. */
-        const val MAX_SIDE_PX = 1_080
     }
 }
 

@@ -45,7 +45,7 @@ val trainingFeatureModule = module {
     factory { WorkoutDisplayUseCases(get(), get()) }
     viewModel { params -> WorkoutEditorViewModel(params.get(), get(), get()) }
     factory<SharePhotoLoader> { AndroidSharePhotoLoader(androidContext(), get()) }
-    factory { ShareCardUseCases(get(), get(), get(), get(), get(), get(), get(), get()) }
+    factory { ShareCardUseCases(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { params -> ShareCardViewModel(params.get(), get(), get(), get()) }
     factory { SegmentDetailUseCases(get(), get(), get(), get(), get()) }
     viewModel { params -> SegmentDetailViewModel(params.get(), get(), get()) }

@@ -9,6 +9,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ridecomp.core.engine.efforts.BestEffortKey
+import com.ridecomp.core.engine.events.AppEvent
+import com.ridecomp.core.engine.events.ChallengeKind
+import com.ridecomp.core.engine.events.EventChallenge
+import com.ridecomp.core.engine.events.EventStyle
+import com.ridecomp.core.engine.events.EventText
+import com.ridecomp.core.engine.events.EventTexts
+import com.ridecomp.core.engine.events.ShareEvent
 import com.ridecomp.core.engine.share.ElementPlacement
 import com.ridecomp.core.engine.share.LinePoint
 import com.ridecomp.core.engine.share.ShareCardConfig
@@ -30,6 +37,7 @@ import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.usecase.ShareCardData
 import com.ridecomp.ui.map.RouteSnapshot
 import java.io.File
+import java.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
@@ -91,16 +99,44 @@ class CardRenderTest {
         return ShareCardData(activity, line, details)
     }
 
-    private fun input(design: ShareDesign, data: ShareCardData, style: ShareStyle, photo: ImageBitmap? = null) =
-        CardInput(
-            design,
-            style,
-            CardFacts(data, UnitSystem.METRIC, context.resources),
-            renderer.icons,
-            ShareCardLine.paced(data.line, isEndsHidden = true),
-            photo,
-            map(data).takeIf { design.category == ShareCategory.MAP },
+    private fun input(
+        design: ShareDesign,
+        data: ShareCardData,
+        style: ShareStyle,
+        photo: ImageBitmap? = null,
+        title: String = "Gowes Ramadan",
+    ) = CardInput(
+        design,
+        style,
+        CardFacts(data, UnitSystem.METRIC, context.resources),
+        renderer.icons,
+        ShareCardLine.paced(data.line, isEndsHidden = true),
+        photo,
+        map(data).takeIf { design.category == ShareCategory.MAP },
+        event = event(title).takeIf { design.category == ShareCategory.EVENT },
+    )
+
+    /** A plain picture with a strip where the decoration ends, and a round medal. */
+    private fun event(title: String): CardEvent {
+        val picture = Bitmap.createBitmap(1_080, 1_920, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(Color.rgb(19, 26, 58))
+        }
+        val medal = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(224, 169, 46)) }
+        val name = EventText(title, title)
+        val texts = EventTexts(name, name, name, cardTitle = name, cardSubtitle = null, badge = name)
+        val day = LocalDate.of(2026, 12, 27)
+        val event = AppEvent(
+            "ramadan",
+            day..day,
+            texts,
+            EventStyle(-0xe37, -0x2076, -0x364215, "#RideCompRamadanBersamaTeman1448"),
+            EventChallenge(ChallengeKind.RIDES, target = 5),
+            emptyMap(),
         )
+        val totals = RideTotals(movingS = 15_125, distanceM = 1_086_300.0, ascentM = 12_412.0)
+        val shared = ShareEvent(event, doneAtMs = 1_798_326_000_000, left = 0, totals)
+        return CardEvent(shared, "in", picture.asImageBitmap(), medal.asImageBitmap())
+    }
 
     /** Grey streets instead of a real map, which needs the network. */
     private fun map(data: ShareCardData): CardMap {
@@ -167,6 +203,21 @@ class CardRenderTest {
         val long = data(km = 1_234, name = "Gowes keliling Jawa Barat bareng teman kantor lewat Puncak dan Cianjur")
         ShareFormat.entries.forEach { format ->
             designs.forEach { check(input(it, long, ShareStyle(format = format)), "long_${format.name}_${it.name}") }
+        }
+    }
+
+    @Test
+    fun longEventTitlesFit() {
+        ShareFormat.entries.forEach { format ->
+            designs.filter { it.category == ShareCategory.EVENT }.forEach { design ->
+                listOf("Gowes keliling kota merayakan Idulfitri!", "Kemerdekaankemerdekaankemerdekaanmerdeka").forEach {
+                    val style = ShareStyle(format = format)
+                    check(
+                        input(design, data(), style, title = it),
+                        "title${it.length}_${format.name}_${design.name}_${it.take(8)}",
+                    )
+                }
+            }
         }
     }
 

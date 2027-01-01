@@ -7,8 +7,11 @@ import com.ridecomp.core.engine.events.AppEvent
 import com.ridecomp.core.engine.events.EventImage
 import com.ridecomp.core.engine.events.EventImageKind
 import com.ridecomp.core.engine.events.EventList
+import com.ridecomp.core.engine.events.ShareEvent
+import com.ridecomp.core.engine.events.forSharing
 import com.ridecomp.core.engine.events.webpSize
 import com.ridecomp.core.model.RideStatus
+import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.BadgeRepository
 import com.ridecomp.core.repository.EventRepository
 import com.ridecomp.core.source.DispatcherProvider
@@ -22,7 +25,11 @@ import java.security.MessageDigest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -154,6 +161,28 @@ public class ObserveEventsUseCase(
         events.filter { today in it.days }
             .sortedWith(compareBy({ it.days.endInclusive }, { it.days.start }, { it.id }))
     }.flowOn(dispatchers.default)
+}
+
+/**
+ * The running events a ride started in, for its share cards, the one that ends first in front. Which those are is
+ * looked up once: the page may still be open when an event ends.
+ */
+public class ObserveShareEventsUseCase(
+    private val activities: ActivityRepository,
+    private val observeEvents: ObserveEventsUseCase,
+    private val badges: BadgeRepository,
+    private val calendar: TrainingCalendar,
+    private val dispatchers: DispatcherProvider,
+) {
+    public operator fun invoke(activityId: Long): Flow<List<ShareEvent>> = flow {
+        val date = activities.get(activityId)?.let { calendar.dateOf(it.startedAtMs) }
+        val running = observeEvents().first().filter { date != null && date in it.days }
+        val shared = combine(badges.observeRides(), badges.observeEarned()) { rides, earned ->
+            val earnedAtMs = earned.associate { it.id to it.earnedAtMs }
+            running.map { it.forSharing(rides, earnedAtMs[BadgeGroup.EVENT.id(it.id)], calendar::dateOf) }
+        }
+        emitAll(if (running.isEmpty()) flowOf(emptyList()) else shared)
+    }.distinctUntilChanged().flowOn(dispatchers.default)
 }
 
 /** An image of an event, null when it is not there; that of a badge the rider has outlives the event. */

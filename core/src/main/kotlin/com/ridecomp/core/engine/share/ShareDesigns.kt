@@ -4,6 +4,7 @@ import com.ridecomp.core.engine.share.ShareElement.CHART
 import com.ridecomp.core.engine.share.ShareElement.DATE
 import com.ridecomp.core.engine.share.ShareElement.HERO
 import com.ridecomp.core.engine.share.ShareElement.LOGO
+import com.ridecomp.core.engine.share.ShareElement.MEDAL
 import com.ridecomp.core.engine.share.ShareElement.PANEL
 import com.ridecomp.core.engine.share.ShareElement.ROUTE
 import com.ridecomp.core.engine.share.ShareElement.STATS
@@ -13,7 +14,7 @@ import com.ridecomp.core.engine.share.ShareElement.STAT_3
 import com.ridecomp.core.engine.share.ShareElement.TITLE
 
 /** Filters of the share gallery (Phase 34). */
-public enum class ShareCategory { CARD, GLASS, TRANSPARENT, PHOTO, MAP }
+public enum class ShareCategory { EVENT, CARD, GLASS, TRANSPARENT, PHOTO, MAP }
 
 /** Parts of a card the rider can move or hide. */
 public enum class ShareElement {
@@ -26,6 +27,9 @@ public enum class ShareElement {
 
     /** Elevation, splits, stamps or the board. */
     CHART,
+
+    /** The badge of an event. */
+    MEDAL,
     STATS,
     STAT_1,
     STAT_2,
@@ -39,10 +43,10 @@ public enum class ShareElement {
 }
 
 /** What a ride must have for a design to be offered; a card is never shown half empty. */
-public enum class ShareNeed { ROUTE, ELEVATION, SPLITS, RECORD, MAP }
+public enum class ShareNeed { EVENT, ROUTE, ELEVATION, SPLITS, RECORD, MAP }
 
 /**
- * The 36 share designs in gallery order. [movable] parts can be dragged; dense designs only move the logo.
+ * The 39 share designs in gallery order. [movable] parts can be dragged; dense designs only move the logo.
  * [maxStats] is how many statistics fit.
  */
 public enum class ShareDesign(
@@ -52,6 +56,17 @@ public enum class ShareDesign(
     public val movable: Set<ShareElement> = elements,
     public val maxStats: Int = ShareCardConfig.ROW_STATS,
 ) {
+    // One set for every running event, over its own picture (T39.6b).
+    EVENT_ROUTE(
+        ShareCategory.EVENT,
+        setOf(ShareNeed.EVENT, ShareNeed.ROUTE),
+        setOf(TITLE, DATE, ROUTE, HERO, STATS, LOGO),
+    ),
+    EVENT_NUMBERS(ShareCategory.EVENT, setOf(ShareNeed.EVENT), setOf(TITLE, DATE, HERO, STATS, LOGO)),
+
+    /** What all rides of the event add up to; locked until its challenge is done. */
+    EVENT_RESULT(ShareCategory.EVENT, setOf(ShareNeed.EVENT), setOf(MEDAL, TITLE, DATE, STATS, LOGO)),
+
     TRACK_LINE(ShareCategory.CARD, setOf(ShareNeed.ROUTE), setOf(TITLE, DATE, ROUTE, HERO, STATS, LOGO)),
     PEAKS(
         ShareCategory.CARD,
@@ -154,6 +169,9 @@ public enum class ShareDesign(
     /** The distance is already the large number, or is not (then it is the first statistic). */
     public val isDistanceHero: Boolean
         get() = HERO in elements && this != PEAKS && this != RECORD
+
+    /** The map or the event's picture is the background there. */
+    public val canHavePhoto: Boolean get() = category != ShareCategory.MAP && category != ShareCategory.EVENT
 
     /** The PNG has no background unless the rider adds a photo. */
     public val isTransparent: Boolean get() = category == ShareCategory.TRANSPARENT
