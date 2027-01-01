@@ -8,7 +8,7 @@
     <string name="nav_settings">Settings</string>
 
     <!-- Home screen widget (T9.2) -->
-    <string name="widget_description">Today\'s training, or your ride while recording</string>
+    <string name="widget_description">Today\'s training, your streak, or your ride while recording</string>
     <string name="widget_no_plan">Ready to ride?</string>
     <string name="widget_last_ride">Last ride %1$s</string>
     <string name="widget_first_ride">Record your first ride</string>
@@ -34,6 +34,21 @@
     <string name="widget_open_ride">Open ride</string>
     <string name="widget_week">Rode this week: %1$s</string>
     <string name="widget_week_none">No rides this week yet</string>
+    <plurals name="widget_streak_weeks">
+        <item quantity="one">%1$d week</item>
+        <item quantity="other">%1$d weeks</item>
+    </plurals>
+    <string name="widget_streak_safe">Streak is safe</string>
+    <string name="widget_streak_empty">No ride yet</string>
+    <plurals name="widget_streak_keep">
+        <item quantity="one">Keep %1$d week</item>
+        <item quantity="other">Keep %1$d weeks</item>
+    </plurals>
+    <string name="widget_streak_keep_short">Keep streak</string>
+    <plurals name="widget_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
 
     <!-- Quick Settings tile (T21.4) -->
     <string name="tile_start_ride_label">Start ride</string>

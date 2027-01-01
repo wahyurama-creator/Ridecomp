@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The weekly streak as a small number beside a training plan (T39.11). WidgetRenderer describes the number. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget_corner"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    tools:ignore="UseCompoundDrawables">
+
+    <ImageView
+        android:id="@+id/widget_corner_flame"
+        android:layout_width="@dimen/widget_corner_flame"
+        android:layout_height="@dimen/widget_corner_flame"
+        android:contentDescription="@null" />
+    <TextView
+        android:id="@+id/widget_corner_weeks"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textStyle="bold" />
+</LinearLayout>

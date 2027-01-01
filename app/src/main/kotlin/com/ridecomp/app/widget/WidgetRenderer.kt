@@ -12,15 +12,21 @@ import androidx.annotation.StringRes
 import com.ridecomp.app.MainActivity
 import com.ridecomp.app.R
 import com.ridecomp.core.usecase.WidgetState
+import com.ridecomp.core.usecase.WidgetStreak
 import com.ridecomp.core.usecase.WidgetWeek
 import com.ridecomp.core.util.UnitFormatter
+import com.ridecomp.feature.history.R as HistoryR
 import java.time.format.TextStyle
 
-/** Draws one [WidgetState] at one [WidgetSize] (T33.6); which state it is comes from :core. */
+/**
+ * Draws one [WidgetState] at one [WidgetSize] (T33.6); which state it is comes from :core. [streak] is the small
+ * number in the corner (T39.11), or null.
+ */
 internal class WidgetRenderer(
     private val context: Context,
     private val formatter: UnitFormatter,
     private val size: WidgetSize,
+    private val streak: WidgetStreak?,
 ) {
     private val art = WidgetArt(context)
     private val isSquare = size == WidgetSize.SQUARE
@@ -42,7 +48,10 @@ internal class WidgetRenderer(
             runningClock(card.clockMs, card.clockNote)
             line(R.id.widget_time, card.time, size.text.timeDp)
             line(R.id.widget_note, card.note, size.text.textDp)
-            picture(R.id.widget_start_art, card.startArt, card.tap)
+            corner()
+            // Where a second picture or a button invites the tap, a screen reader names only that one.
+            val isOnly = card.endArt == null && card.button == null
+            picture(R.id.widget_start_art, card.startArt, card.tap.takeIf { isOnly })
             picture(R.id.widget_end_art, card.endArt, card.tap)
             picture(R.id.widget_line, card.line, tap = null)
             picture(R.id.widget_week, card.week?.takeUnless { isSquare }?.let(art::week), tap = null)
@@ -93,7 +102,18 @@ internal class WidgetRenderer(
     }
 
     private fun tiles(tap: Tap) = RemoteViews(context.packageName, R.layout.widget_tiles).apply {
+        corner()
         setOnClickPendingIntent(R.id.widget_root, open(tap))
+    }
+
+    private fun RemoteViews.corner() {
+        setViewVisibility(R.id.widget_corner, if (streak == null) View.GONE else View.VISIBLE)
+        if (streak == null) return
+        setImageViewResource(R.id.widget_corner_flame, WidgetArt.flameIcon(streak.isRiddenThisWeek))
+        line(R.id.widget_corner_weeks, Line(streak.weeks.toString()), CORNER_TEXT_DP)
+        val weeks = context.resources.getQuantityString(HistoryR.plurals.streak_weeks, streak.weeks, streak.weeks)
+        val empty = context.getString(R.string.widget_week_none).takeUnless { streak.isRiddenThisWeek }
+        setContentDescription(R.id.widget_corner_weeks, listOfNotNull(weeks, empty).joinToString())
     }
 
     private fun startButton() = RemoteViews(context.packageName, R.layout.widget_start).apply {
@@ -127,7 +147,7 @@ internal class WidgetRenderer(
         setViewVisibility(id, if (picture == null) View.GONE else View.VISIBLE)
         if (picture == null) return
         setImageViewBitmap(id, picture)
-        tap?.let { setContentDescription(id, context.getString(it.label)) }
+        setContentDescription(id, tap?.let { context.getString(it.label) })
     }
 
     private fun RemoteViews.button(id: Int, @StringRes label: Int?, hasPlayIcon: Boolean) {
@@ -162,6 +182,7 @@ internal class WidgetRenderer(
 
     private companion object {
         const val BUTTON_TEXT_DP = 15f
+        const val CORNER_TEXT_DP = 15f
         const val TILE_EXTRA_DP = 2f
         const val PERCENT = 100
         const val SEPARATOR = " · "

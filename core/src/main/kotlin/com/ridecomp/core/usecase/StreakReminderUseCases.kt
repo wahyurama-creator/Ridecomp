@@ -4,12 +4,14 @@ import com.ridecomp.core.config.BadgeConfig
 import com.ridecomp.core.engine.badges.StreakReminder
 import com.ridecomp.core.engine.badges.WeekStreak
 import com.ridecomp.core.engine.badges.isCountedRide
+import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.repository.ActivityYearRepository
 import com.ridecomp.core.repository.BadgeRepository
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.source.RideController
 import com.ridecomp.core.source.StreakReminderScheduler
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
 import kotlinx.coroutines.flow.Flow
@@ -26,11 +28,13 @@ public class GetWeekStreakUseCase(
     private val dispatchers: DispatcherProvider,
 ) {
     public suspend operator fun invoke(): WeekStreak = withContext(dispatchers.default) {
-        val counted = rides.finishedBetween(0, Long.MAX_VALUE)
-            .filter { isCountedRide(it.totals.distanceM, it.totals.movingS) }
-        WeekStreak.of(counted.map { calendar.dateOf(it.startedAtMs) }, calendar.today())
+        WeekStreak.of(rides.finishedBetween(0, Long.MAX_VALUE).streakDates(calendar), calendar.today())
     }
 }
+
+/** The days of the rides that count for the streak. */
+internal fun List<Activity>.streakDates(calendar: TrainingCalendar): List<LocalDate> =
+    filter { isCountedRide(it.totals.distanceM, it.totals.movingS) }.map { calendar.dateOf(it.startedAtMs) }
 
 public class ObserveStreakReminderUseCase(private val badges: BadgeRepository) {
     public operator fun invoke(): Flow<Boolean> = badges.observeIsReminderOn()
