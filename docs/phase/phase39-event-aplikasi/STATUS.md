@@ -4,12 +4,12 @@ Rencana: [PHASE-PLAN.md](PHASE-PLAN.md) · Indeks: [../../MEMORY.md](../../MEMOR
 
 Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 
-- [ ] T39.1 Mockup: halaman Badge, Paspor, misi, buka medali, "Sedikit lagi", kartu event, kategori Event, serta bingkai dan badge Ramadan dan Lebaran.
+- [x] T39.1 Mockup: streak mingguan, halaman Badge, Paspor, misi, buka medali, "Sedikit lagi", kartu event, kategori Event, serta bingkai dan badge Ramadan dan Lebaran. ([Report](T39.1-mockup-badge-event/REPORT.md))
 - [ ] T39.2 Mesin badge: aturan, beruntun, paspor, tabel v21, dan ride lama.
-- [ ] T39.3 Halaman Badge dan Paspor.
-- [ ] T39.4 Buka medali, "Sedikit lagi", dan kartu share badge.
+- [ ] T39.3 Halaman Badge dan Paspor, serta angka streak di Beranda dan lembarnya.
+- [ ] T39.4 Layar streak setelah ride, buka medali, "Sedikit lagi", dan kartu share badge.
 - [ ] T39.5 Event: pembaca, pengambil, penyimpan, dan pemeriksa file di `scripts/`.
-- [ ] T39.6 Kartu event di Beranda, tantangan event, kategori Event di kartu share, dan Setelan.
+- [ ] T39.6 Kartu pengingat streak dan kartu event di Beranda, tantangan event, kategori Event di kartu share, dan Setelan.
 - [ ] T39.7 Misi mingguan.
 - [ ] T39.8 Isi event Ramadan dan Lebaran, serta panduan membuat event.
 - [ ] T39.9 Uji menyeluruh, laporan, dan panduan pengguna.
