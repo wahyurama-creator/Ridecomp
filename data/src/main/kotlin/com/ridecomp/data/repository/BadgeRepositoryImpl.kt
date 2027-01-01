@@ -61,6 +61,13 @@ class BadgeRepositoryImpl(private val dao: BadgeDao, private val settings: Setti
         settings.upsert(SettingEntity(SettingsKeys.BADGES_STREAK_SHOWN, monday.toString()))
     }
 
+    override fun observeIsReminderOn(): Flow<Boolean> =
+        settings.observe(SettingsKeys.BADGES_REMINDER_ENABLED).map { it != false.toString() }.distinctUntilChanged()
+
+    override suspend fun setReminderOn(isOn: Boolean) {
+        settings.upsert(SettingEntity(SettingsKeys.BADGES_REMINDER_ENABLED, isOn.toString()))
+    }
+
     private fun BadgeRideRow.toRide() = BadgeRide(
         id = id,
         startedAtMs = startedAt,

@@ -21,6 +21,7 @@ import com.ridecomp.core.source.DispatcherProvider
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 import kotlinx.coroutines.flow.Flow
@@ -39,6 +40,8 @@ public class TrainingCalendar(private val clock: Clock, private val zone: () -> 
     public fun today(): LocalDate = dateOf(clock.nowMs())
 
     public fun startOfDayMs(date: LocalDate): Long = date.atStartOfDay(zone()).toInstant().toEpochMilli()
+
+    public fun msOf(time: LocalDateTime): Long = time.atZone(zone()).toInstant().toEpochMilli()
 
     public fun nowMs(): Long = clock.nowMs()
 

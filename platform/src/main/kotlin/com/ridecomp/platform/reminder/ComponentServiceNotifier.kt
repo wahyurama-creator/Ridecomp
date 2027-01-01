@@ -3,7 +3,6 @@ package com.ridecomp.platform.reminder
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -59,7 +58,7 @@ class ComponentServiceNotifier(private val context: Context) {
         )
         .setAutoCancel(true)
         .setCategory(NotificationCompat.CATEGORY_REMINDER)
-        .setContentIntent(openAppIntent())
+        .setContentIntent(context.openAppIntent())
         .build()
 
     /** Rider's own part name, else the type's generic label. */
@@ -75,17 +74,6 @@ class ComponentServiceNotifier(private val context: Context) {
                 ComponentType.SERVICE -> R.string.component_type_service
                 ComponentType.OTHER -> R.string.component_type_other
             },
-        )
-    }
-
-    /** Opens the app's launcher activity; explicit and immutable (SEC-PLT-02). */
-    private fun openAppIntent(): PendingIntent? {
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-        return PendingIntent.getActivity(
-            context,
-            0,
-            launch,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
     }
 

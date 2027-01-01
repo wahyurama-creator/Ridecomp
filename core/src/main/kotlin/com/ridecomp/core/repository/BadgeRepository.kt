@@ -41,4 +41,9 @@ public interface BadgeRepository {
     public suspend fun isStreakShown(monday: LocalDate): Boolean
 
     public suspend fun markStreakShown(monday: LocalDate)
+
+    /** Whether the rider wants the streak reminder (T39.12); on until they switch it off. */
+    public fun observeIsReminderOn(): Flow<Boolean>
+
+    public suspend fun setReminderOn(isOn: Boolean)
 }

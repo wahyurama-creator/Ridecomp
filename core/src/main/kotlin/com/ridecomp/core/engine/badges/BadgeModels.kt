@@ -59,10 +59,12 @@ public data class BadgeRide(
     val startLatDeg: Double?,
     val startLonDeg: Double?,
 ) {
-    /** Long enough for the number of rides, the streak, the moments and the secrets. */
-    val isCounted: Boolean
-        get() = distanceM >= BadgeConfig.MIN_RIDE_M || movingS >= BadgeConfig.MIN_RIDE_MOVING_S
+    val isCounted: Boolean get() = isCountedRide(distanceM, movingS)
 }
+
+/** Long enough for the number of rides, the streak, the moments and the secrets. */
+internal fun isCountedRide(distanceM: Double, movingS: Long): Boolean =
+    distanceM >= BadgeConfig.MIN_RIDE_M || movingS >= BadgeConfig.MIN_RIDE_MOVING_S
 
 /** A badge the rider has; [openedAtMs] is null until they have seen it. */
 public data class EarnedBadge(

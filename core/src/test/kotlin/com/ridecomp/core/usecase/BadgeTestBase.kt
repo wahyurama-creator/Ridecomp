@@ -9,6 +9,7 @@ import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakePressureSource
+import com.ridecomp.core.testing.FakeStreakReminderScheduler
 import com.ridecomp.core.testing.FakeTerrainSource
 import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
@@ -16,6 +17,7 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+
 /** Rides and their badges with fakes behind them. */
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class BadgeTestBase {
@@ -33,6 +35,9 @@ abstract class BadgeTestBase {
         book,
         badges,
     )
+    protected val scheduler = FakeStreakReminderScheduler()
+    protected val weekStreak = GetWeekStreakUseCase(activities, calendar, dispatchers)
+    protected val rearm = RearmStreakReminderUseCase(badges, weekStreak, calendar, scheduler)
     protected val process = ProcessSavedRidesUseCase(
         AnalyzeActivitiesUseCase(
             analysis,
@@ -43,6 +48,7 @@ abstract class BadgeTestBase {
             CorrectRideClimbUseCase(FakeTerrainSource(), analysis, FakePressureSource()),
         ),
         book,
+        rearm,
         logger,
     )
 

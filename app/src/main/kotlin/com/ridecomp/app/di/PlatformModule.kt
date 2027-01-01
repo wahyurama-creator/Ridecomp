@@ -48,6 +48,7 @@ import com.ridecomp.core.source.SafetyMessages
 import com.ridecomp.core.source.SmsGateway
 import com.ridecomp.core.source.StravaAccountStore
 import com.ridecomp.core.source.StravaApi
+import com.ridecomp.core.source.StreakReminderScheduler
 import com.ridecomp.core.source.TerrainSource
 import com.ridecomp.core.source.TrainingReminderScheduler
 import com.ridecomp.core.source.WeatherSource
@@ -95,6 +96,7 @@ import com.ridecomp.platform.map.AndroidNetworkStatusSource
 import com.ridecomp.platform.map.AndroidOfflineMapStore
 import com.ridecomp.platform.map.AndroidPlacePackStore
 import com.ridecomp.platform.map.AndroidRoadTileSource
+import com.ridecomp.platform.reminder.AlarmManagerStreakReminderScheduler
 import com.ridecomp.platform.reminder.AlarmManagerTrainingReminderScheduler
 import com.ridecomp.platform.reminder.ComponentServiceCheck
 import com.ridecomp.platform.route.AndroidGpxDocumentSource
@@ -179,6 +181,7 @@ val platformModule = module {
     single<GpxDocumentSource> { AndroidGpxDocumentSource(androidContext()) }
     single<RideController> { ServiceRideController(androidContext(), get()) }
     single<TrainingReminderScheduler> { AlarmManagerTrainingReminderScheduler(androidContext(), get()) }
+    single<StreakReminderScheduler> { AlarmManagerStreakReminderScheduler(androidContext()) }
     factory { RecordingSession(get(), get(), get(), get()) }
 }
 

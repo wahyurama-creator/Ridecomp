@@ -77,6 +77,9 @@ internal object SettingsKeys {
     /** Monday of the last week whose streak was shown after a ride (T39.4). */
     const val BADGES_STREAK_SHOWN = "badges.streak_shown"
 
+    /** The streak reminder of T39.12; on without this key. */
+    const val BADGES_REMINDER_ENABLED = "badges.reminder_enabled"
+
     /** In-app update check (T10.9, D-103). */
     const val UPDATE_AUTO_CHECK = "update.auto_check"
     const val UPDATE_LAST_CHECK_MS = "update.last_check_ms"

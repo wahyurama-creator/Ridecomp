@@ -33,6 +33,13 @@ public data class WeekStreak(
     }
 }
 
+/** What the reminder says of a streak whose week is still empty (T39.12). */
+public data class StreakReminder(
+    val weeks: Int,
+    /** The month whose free week saves the streak once more; null when an empty week ends it. */
+    val monthOff: YearMonth?,
+)
+
 /** How a week went. */
 public enum class WeekMark {
     RIDDEN,

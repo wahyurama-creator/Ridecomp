@@ -137,6 +137,24 @@
                 <action android:name="com.ridecomp.action.TRAINING_REMINDER" />
             </intent-filter>
         </receiver>
+
+        <!-- Streak reminder alarm, at most once a week (T39.12, D-395); not exported. -->
+        <receiver
+            android:name=".reminder.StreakReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.ridecomp.action.STREAK_REMINDER" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Sets both reminders again after a restart (D-395). Not exported: the system reaches it anyway. -->
+        <receiver
+            android:name=".reminder.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>
