@@ -95,4 +95,4 @@ fun EventPicture(
 }
 
 private val Grey = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-private const val GREY_ALPHA = 0.5f
+private const val GREY_ALPHA = 0.3f

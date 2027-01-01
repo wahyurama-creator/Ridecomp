@@ -71,8 +71,8 @@ public class BadgeBook(
                 EarnedBadge(id, ride.startedAtMs, ride.id, openedAtMs = ride.startedAtMs.takeIf { isFirstLook })
             }
             if (new.isNotEmpty()) badges.add(new)
-            val isEventAdded = addEventBadges(rides, known, isFirstLook)
-            if (isFirstLook) badges.markStarted(isSummaryDue = known.isNotEmpty() || new.isNotEmpty() || isEventAdded)
+            addEventBadges(rides, known, isFirstLook)
+            if (isFirstLook) badges.markStarted(isSummaryDue = known.isNotEmpty() || new.isNotEmpty())
             lookedAt.value = rides.map { it.id }.toSet()
         }
     }
@@ -88,7 +88,7 @@ public class BadgeBook(
     }
 
     /** With name and picture, as the event goes away. They stay for good: no rule asks for them again. */
-    private suspend fun addEventBadges(rides: List<BadgeRide>, known: Set<String>, isOpened: Boolean): Boolean {
+    private suspend fun addEventBadges(rides: List<BadgeRide>, known: Set<String>, isOpened: Boolean) {
         val new = events.observe().first().filter { BadgeGroup.EVENT.id(it.id) !in known }.mapNotNull { event ->
             val ride = event.progress(rides, calendar::dateOf).doneBy ?: return@mapNotNull null
             val picture = events.picture(event.id, EventImageKind.BADGE) ?: return@mapNotNull null
@@ -100,16 +100,8 @@ public class BadgeBook(
                 title = event.texts.badge,
             )
             badge to picture
-        }
-        if (new.isNotEmpty()) {
-            badges.add(
-                new.map {
-                    it.first
-                },
-                new.associate { (badge, picture) -> badge.id to picture },
-            )
-        }
-        return new.isNotEmpty()
+        }.toMap()
+        if (new.isNotEmpty()) badges.add(new.keys.toList(), new.mapKeys { it.key.id })
     }
 
     /**

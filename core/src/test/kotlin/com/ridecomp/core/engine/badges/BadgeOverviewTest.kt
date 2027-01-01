@@ -327,7 +327,7 @@ class BadgeOverviewTest {
         val shelf = shelf(BadgeGroup.EVENT)
 
         assertEquals(listOf("gone", "old"), shelf.keys(isEarned = true))
-        assertEquals("rides-5", shelf.next?.key)
+        assertEquals(listOf("rides-5"), shelf.keys(isEarned = false))
         assertEquals(2.0, shelf.next?.event?.value)
         assertEquals(5, shelf.next?.target)
         assertEquals(listOf("old", "gone"), overview().earned.map { it.key })
