@@ -388,6 +388,7 @@
     <string name="passport_sabang">Sabang</string>
     <string name="passport_merauke">Merauke</string>
 
+    <string name="badge_lost_month">%1$s (%2$s)</string>
     <string name="detail_delete_badges">Badge yang ikut hilang: %1$s.</string>
     <plurals name="detail_delete_badges_more">
         <item quantity="other">dan %1$d lainnya</item>

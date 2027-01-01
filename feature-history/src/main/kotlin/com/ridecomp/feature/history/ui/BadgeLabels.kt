@@ -85,6 +85,14 @@ internal fun badgeName(slot: BadgeSlot, bikeNames: Map<String, String> = emptyMa
     BadgeGroup.PASSPORT -> stringResource(R.string.badge_name_passport)
 }
 
+/** What goes with a deleted ride: "Desember 2026 (3 dari 3)", as the month may stay with fewer challenges. */
+@Composable
+internal fun lostBadgeName(slot: BadgeSlot): String = if (slot.group == BadgeGroup.MONTH) {
+    stringResource(R.string.badge_lost_month, badgeName(slot), outOf(slot.challenges, MONTH_CHALLENGES))
+} else {
+    badgeName(slot)
+}
+
 /** What it takes, or took. */
 @Composable
 internal fun badgeText(slot: BadgeSlot): String = when (slot.group) {
@@ -109,7 +117,9 @@ internal fun badgeProgress(shelf: BadgeShelf, slot: BadgeSlot): String? {
         BadgeGroup.LONGEST_RIDE, BadgeGroup.BIKE -> R.string.badge_progress_km
         BadgeGroup.ASCENT -> R.string.badge_progress_m
         BadgeGroup.STREAK -> R.string.badge_progress_weeks
-        else -> R.string.badge_progress
+        BadgeGroup.RIDES, BadgeGroup.MONTH, BadgeGroup.MOMENT, BadgeGroup.SECRET, BadgeGroup.STAMP,
+        BadgeGroup.PASSPORT,
+        -> R.string.badge_progress
     }
     return stringResource(format, wholeNumber(floor(value).toInt()), wholeNumber(target))
 }
@@ -154,16 +164,17 @@ internal fun BadgeGroup.titleRes(): Int = when (this) {
     BadgeGroup.STAMP, BadgeGroup.PASSPORT -> R.string.passport_title
 }
 
-private enum class Mountain(val heightM: Int, @param:StringRes val nameRes: Int, val art: MedalArt) {
-    MONAS(132, R.string.badge_name_monas, MedalArts.Monas),
-    BROMO(2_329, R.string.badge_name_bromo, MedalArts.Bromo),
-    SEMERU(3_676, R.string.badge_name_semeru, MedalArts.Semeru),
-    PUNCAK_JAYA(4_884, R.string.badge_name_puncak_jaya, MedalArts.PuncakJaya),
-    EVEREST(8_849, R.string.badge_name_everest, MedalArts.Everest),
+/** In the order of [BadgeConfig.TOTAL_ASCENT_M]. */
+internal enum class Mountain(@param:StringRes val nameRes: Int, val art: MedalArt) {
+    MONAS(R.string.badge_name_monas, MedalArts.Monas),
+    BROMO(R.string.badge_name_bromo, MedalArts.Bromo),
+    SEMERU(R.string.badge_name_semeru, MedalArts.Semeru),
+    PUNCAK_JAYA(R.string.badge_name_puncak_jaya, MedalArts.PuncakJaya),
+    EVEREST(R.string.badge_name_everest, MedalArts.Everest),
     ;
 
     companion object {
-        fun of(slot: BadgeSlot): Mountain? = entries.firstOrNull { it.heightM == slot.target }
+        fun of(slot: BadgeSlot): Mountain? = entries.getOrNull(BadgeConfig.TOTAL_ASCENT_M.indexOf(slot.target))
     }
 }
 
@@ -185,7 +196,9 @@ private val BadgeSlot.special: Special?
     get() = when (group) {
         BadgeGroup.MOMENT -> MomentBadge.entries.find { it.key == key }?.special()
         BadgeGroup.SECRET -> SecretBadge.entries.find { it.key == key && isEarned }?.special() ?: StillSecret
-        else -> null
+        BadgeGroup.LONGEST_RIDE, BadgeGroup.ASCENT, BadgeGroup.RIDES, BadgeGroup.STREAK, BadgeGroup.MONTH,
+        BadgeGroup.BIKE, BadgeGroup.STAMP, BadgeGroup.PASSPORT,
+        -> null
     }
 
 private val StillSecret = Special(

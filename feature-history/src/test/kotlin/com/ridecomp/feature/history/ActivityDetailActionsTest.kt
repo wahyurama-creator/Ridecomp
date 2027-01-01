@@ -2,6 +2,7 @@ package com.ridecomp.feature.history
 
 import app.cash.turbine.test
 import com.ridecomp.core.engine.badges.BadgeGroup
+import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.engine.badges.EarnedBadge
 import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideTotals
@@ -21,6 +22,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 
@@ -82,12 +84,36 @@ class ActivityDetailActionsTest : ActivityDetailTestBase() {
         repository.analyzedVersions[id] = 1
         badges.add(listOf(EarnedBadge("rides:1", FakeClock.DEFAULT_START_MS, id, openedAtMs = null)))
         val viewModel = detailViewModel(id)
-        assertEquals(emptyList(), viewModel.uiState.value.lostBadges)
+        assertNull(viewModel.uiState.value.lostBadges)
 
         viewModel.onEvent(ActivityDetailUiEvent.DeleteAsked)
 
-        assertEquals(listOf(BadgeGroup.RIDES to "1"), viewModel.uiState.value.lostBadges.map { it.group to it.key })
+        assertEquals(listOf(BadgeGroup.RIDES to "1"), viewModel.uiState.value.lostBadges?.map { it.group to it.key })
         assertNotNull(repository.get(id))
+    }
+
+    @Test
+    fun `asking again forgets the badges of the last time until they are known`() = runTest {
+        val viewModel = detailViewModel(savedRide(FakeClock.DEFAULT_START_MS))
+        viewModel.onEvent(ActivityDetailUiEvent.DeleteAsked)
+        val read = CompletableDeferred<Unit>()
+        badges.beforeRead = { read.await() }
+
+        viewModel.onEvent(ActivityDetailUiEvent.DeleteAsked)
+        assertNull(viewModel.uiState.value.lostBadges)
+
+        read.complete(Unit)
+        assertEquals<List<BadgeSlot>?>(emptyList(), viewModel.uiState.value.lostBadges)
+    }
+
+    @Test
+    fun `a ride can still be deleted when its badges cannot be read`() = runTest {
+        val viewModel = detailViewModel(savedRide(FakeClock.DEFAULT_START_MS))
+        badges.beforeRead = { error("damaged") }
+
+        viewModel.onEvent(ActivityDetailUiEvent.DeleteAsked)
+
+        assertEquals<List<BadgeSlot>?>(emptyList(), viewModel.uiState.value.lostBadges)
     }
 
     @Test

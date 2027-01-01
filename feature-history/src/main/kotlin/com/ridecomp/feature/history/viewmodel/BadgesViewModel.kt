@@ -8,11 +8,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 
-/**
- * The collection for the Badge and Passport pages, the row in History and the streak on Home (T39.3). Read only,
- * so without the events of a `UdfViewModel`. Nothing is read while none of them is on screen: Home stays behind
- * the ride screen, and a recording changes the rides every few seconds.
- */
+// RULE-EXCEPTION: no UdfViewModel (D-388). Its state is always on, and there are no events here. Nothing may be read
+// while no badge is on screen: Home stays behind the ride screen, and a recording changes the rides every few seconds.
+/** The collection for the Badge and Passport pages, the row in History and the streak on Home (T39.3). Read only. */
 class BadgesViewModel(observeBadges: ObserveBadgesUseCase) : ViewModel() {
     /** Null while loading. */
     val overview: StateFlow<BadgeOverview?> =

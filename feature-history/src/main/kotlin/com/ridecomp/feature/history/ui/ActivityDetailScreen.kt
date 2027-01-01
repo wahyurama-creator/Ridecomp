@@ -677,7 +677,7 @@ private fun FormatInfo(name: String, text: String) {
 
 @Composable
 private fun MoreSection(
-    lostBadges: List<BadgeSlot>,
+    lostBadges: List<BadgeSlot>?,
     onEvent: (ActivityDetailUiEvent) -> Unit,
     onCreateSegment: (() -> Unit)?,
 ) {
@@ -712,7 +712,7 @@ private fun MoreSection(
             )
         }
     }
-    if (isDeleteDialogShown) {
+    if (isDeleteDialogShown && lostBadges != null) {
         ConfirmDialog(
             title = stringResource(R.string.detail_delete_title),
             message = stringResource(R.string.detail_delete_message) + lostBadgesText(lostBadges),
@@ -732,7 +732,7 @@ private fun MoreSection(
 private fun lostBadgesText(badges: List<BadgeSlot>): String {
     if (badges.isEmpty()) return ""
     val more = badges.size - LOST_BADGES_NAMED
-    val names = badges.take(LOST_BADGES_NAMED).map { badgeName(it) } +
+    val names = badges.take(LOST_BADGES_NAMED).map { lostBadgeName(it) } +
         listOfNotNull(if (more > 0) pluralStringResource(R.plurals.detail_delete_badges_more, more, more) else null)
     return " " + stringResource(R.string.detail_delete_badges, names.joinToString())
 }

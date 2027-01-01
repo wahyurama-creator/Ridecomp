@@ -55,6 +55,7 @@ import com.ridecomp.core.usecase.isDuration
 import com.ridecomp.core.usecase.routeGaps
 import com.ridecomp.core.usecase.valueOf
 import com.ridecomp.core.util.Outcome
+import com.ridecomp.core.util.runCatchingCancellable
 import com.ridecomp.ui.component.ChartValue
 import com.ridecomp.ui.map.MapPoint
 import com.ridecomp.ui.map.MapSource
@@ -119,8 +120,8 @@ data class ActivityDetailUiState(
     val climbResult: ClimbRecalculation? = null,
     /** The ride ended just now and can still go on (T37.3). */
     val canContinue: Boolean = false,
-    /** The badges that go when the ride is deleted (T39.3); known once [ActivityDetailUiEvent.DeleteAsked]. */
-    val lostBadges: ImmutableList<BadgeSlot> = persistentListOf(),
+    /** The badges a deleted ride takes with it (T39.3); null until [ActivityDetailUiEvent.DeleteAsked] found them. */
+    val lostBadges: ImmutableList<BadgeSlot>? = null,
 ) {
     val hasHeartRate: Boolean get() = sections.any { it.kind == AnalysisSectionKind.HEART_RATE }
 
@@ -176,7 +177,7 @@ sealed interface ActivityDetailUiEvent {
     /** "Save to Downloads": the document was picked via SAF. */
     data class SaveTo(val format: ExportFormat, val destinationUri: String) : ActivityDetailUiEvent
 
-    /** The sheet that asks whether to delete the ride is open. */
+    /** "Delete" was tapped; the sheet that asks for sure opens once [ActivityDetailUiState.lostBadges] are known. */
     data object DeleteAsked : ActivityDetailUiEvent
 
     data object Delete : ActivityDetailUiEvent
@@ -330,7 +331,9 @@ class ActivityDetailViewModel(
                 save(activityId, event.format, event.destinationUri)
             }
             ActivityDetailUiEvent.DeleteAsked -> viewModelScope.launch {
-                val lost = lostWith(activityId).toImmutableList()
+                updateState { copy(lostBadges = null) }
+                // A damaged database must not stand in the way of the question.
+                val lost = runCatchingCancellable { lostWith(activityId) }.getOrDefault(emptyList()).toImmutableList()
                 updateState { copy(lostBadges = lost) }
             }
             ActivityDetailUiEvent.Delete -> unlessWorking {

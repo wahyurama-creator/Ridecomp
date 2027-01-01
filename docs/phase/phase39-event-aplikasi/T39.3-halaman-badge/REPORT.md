@@ -2,7 +2,7 @@
 Phase: phase39-event-aplikasi
 Status: in-progress
 Depends on: [T39.2](../T39.2-mesin-badge/REPORT.md)
-Related: D-377, D-378, D-385, D-386, D-387, [BUGS](BUGS.md)
+Related: D-377, D-378, D-385, D-386, D-387, D-388, [BUGS](BUGS.md)
 ---
 
 # Feature Report — T39.3: Halaman Badge dan Paspor
@@ -44,10 +44,11 @@ Tidak ada GPS, BLE, wakelock, atau service baru. Pemantauan database berhenti 5 
 ## 5. Checklist kode
 - Dependency rule, penamaan, token ukuran dan warna, string dua bahasa, preview, `collectAsStateWithLifecycle`: ya.
 - Tidak ada `!!`, magic number, catch kosong, atau scope baru.
-- `BadgesViewModel` adalah `ViewModel` biasa, tanpa `UdfViewModel`, karena layarnya hanya membaca. Contoh yang sudah ada: `AppViewModel`.
+- `BadgesViewModel` adalah `ViewModel` biasa, ditandai `RULE-EXCEPTION`. Lihat bagian 8.
 
 ## 6. Hasil testing
-- `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug`: BUILD SUCCESSFUL, 1.865 test, 0 gagal, 2 dilewati. Sebelum task ini 1.837.
+- `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug`: BUILD SUCCESSFUL, 1.869 test, 0 gagal, 2 dilewati. Sebelum task ini 1.837.
+- Code review: 11 temuan, 7 diperbaiki dan 4 tidak diubah. Tiga masalah lain ditemukan saat membaca ulang dan diperbaiki ([BUGS](BUGS.md) R1 sampai R12).
 - Test perangkat `:data` di emulator Android 17: 58 lulus, termasuk satu test baru. Satu test lama sempat gagal dan diperbaiki ([BUGS](BUGS.md) nomor 1).
 - Test perangkat `:ui-common` dan `:feature-training`: 5 dari 14 gagal di Android 17 karena Espresso, di test yang tidak disentuh task ini ([BUGS](BUGS.md) nomor 2).
 
@@ -58,6 +59,9 @@ Uji emulator, build debug dengan 62 ride buatan kecuali disebut lain:
 | Beranda, lembar streak, Riwayat, Badge, detail, Paspor | Sesuai mockup, tema gelap dan terang |
 | Satu ride saja, minggu ini belum ride, dan sudah sampai Merauke | Angka dan kalimatnya benar |
 | Layar 320 dp, lalu ditambah teks 200 % | Terbaca. Logo, nama badge, dan label hari yang patah sudah diperbaiki |
+| Layar 360 × 640 dp | Ride pertama di Riwayat masih terlihat tanpa menggulir (T10.22). Persen baterai tetap ada di teks 130 % |
+| Dua id badge rusak di database | App terbuka biasa, id itu tidak dihitung |
+| Hapus ride yang menurunkan Desember dari 3 ke 2 tantangan | Lembar menyebut "Desember 2026 (3 dari 3)", dan hanya tingkat itu yang hilang |
 | Layar mendatar | Medali tidak lagi membesar |
 | Hapus ride ketiga di hari yang sama | Lembar menyebut "Tiga kali sehari", dan hanya badge itu yang hilang |
 | Rekam ride 1,56 km dengan GPS simulasi, build release | Streak 1, badge Ride pertama dan Tahun Baru muncul di halaman |
@@ -74,13 +78,15 @@ APK release arm64 17,3 MB, naik 0,1 MB.
 ## 8. Penyimpangan dari spesifikasi
 - Lembar hapus ride yang menyebut badge tidak ada di mockup. Disetujui di rencana task (D-387).
 - Jarak di badge dan Paspor selalu km dan meter, juga untuk pengguna mil (D-385).
+- `BadgesViewModel` tidak memakai `UdfViewModel` (D-388). Dengan itu database terus dibaca di belakang layar ride. Perlu persetujuan pemilik.
 
 `13-UI-SCREENS.md` dan rencana fase diperbarui.
 
 ## 9. Risiko & batas yang diketahui
 - Kelancaran dengan 500 ride dan di HP low-end belum diukur. Masuk T39.9.
 - Di layar 320 dp, lebar sentuh tiap medali sekitar 41 dp, di bawah anjuran 48 dp.
-- Setelah uji release, tulisan medali Inggris "1 RIDES" diubah menjadi "1 RIDE". Perubahan itu lulus build dan lint, tapi belum dilihat lagi di layar.
+- Uji build release dilakukan sebelum perbaikan code review. Perbaikannya diuji di build debug.
+- Lembar hapus menyebut badge yang hilang, tapi belum menyebut streak yang ikut turun.
 - Halaman Rekor mematahkan kata di layar 320 dp dengan teks 200 %. Sudah begitu sebelum task ini ([BUGS](BUGS.md) nomor 3).
 - Misi, event, dan badge daerah muncul di halaman Badge saat task-nya dikerjakan. Buka medali dan kartu share badge ada di T39.4.
 

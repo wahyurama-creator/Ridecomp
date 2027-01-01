@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -235,16 +237,17 @@ private fun HomeHeader(battery: BatteryStatus?, streakContent: (@Composable () -
             softWrap = false,
             modifier = Modifier.semantics { heading() },
         )
-        // No room for it beside the logo and the streak on a small phone with large text.
-        Text(
-            text = battery?.takeUnless {
-                isNarrow()
-            }?.let { stringResource(R.string.home_battery, it.percent) }.orEmpty(),
-            style = RideCompTheme.typography.caption,
-            color = colors.textSecondary,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f),
-        )
+        BoxWithConstraints(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            // With large text on a small phone there is no room beside the logo and the streak.
+            if (battery != null && maxWidth / LocalDensity.current.fontScale >= RideCompDimens.batteryTextMin) {
+                Text(
+                    text = stringResource(R.string.home_battery, battery.percent),
+                    style = RideCompTheme.typography.caption,
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.End,
+                )
+            }
+        }
         streakContent?.let { Box(Modifier.overlapVertically(RideCompDimens.streakPillOverlap)) { it() } }
     }
 }

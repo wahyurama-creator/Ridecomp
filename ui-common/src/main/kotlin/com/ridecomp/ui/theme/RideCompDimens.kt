@@ -116,6 +116,9 @@ object RideCompDimens {
     val medalDetail = 132.dp
     val medalBesideText = 56.dp
     val streakFlame = 76.dp
+
+    /** In normal-size text: "Baterai HP 100%" in two lines. */
+    val batteryTextMin = 56.dp
     val streakPillHeight = 48.dp
 
     /** How far the streak on Home reaches over the spacing around the header, so the header stays low. */

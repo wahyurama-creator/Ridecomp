@@ -34,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.engine.badges.BadgeGroup
@@ -162,7 +161,7 @@ private fun Leg(progress: PassportProgress) {
                     contentDescription = null,
                     tint = colors.textPrimary,
                     modifier = Modifier
-                        .offset(x = (maxWidth * progress.legShare.toFloat() - bike).coerceIn(0.dp, maxWidth - bike))
+                        .offset(x = (maxWidth * progress.legShare.toFloat() - bike).coerceAtLeast(0.dp))
                         .size(bike, RideCompDimens.passportBikeHeight),
                 )
             }

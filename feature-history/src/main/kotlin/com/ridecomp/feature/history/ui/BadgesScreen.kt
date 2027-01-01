@@ -163,7 +163,10 @@ private fun RecentBadges(overview: BadgeOverview, onOpen: (BadgeSlot) -> Unit) {
             }
         }
     } else {
-        Row(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS),
+        ) {
             recent.forEach { slot ->
                 Column(
                     modifier = Modifier.weight(1f).clickable(role = Role.Button) { onOpen(slot) },

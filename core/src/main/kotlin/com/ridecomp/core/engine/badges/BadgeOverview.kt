@@ -49,9 +49,12 @@ public data class BadgeSlot(val group: BadgeGroup, val key: String, val earned: 
     internal companion object {
         const val MONTH_SEPARATOR = ':'
 
-        /** Null for a kind this version does not know. */
-        fun of(badge: EarnedBadge): BadgeSlot? =
-            BadgeGroup.split(badge.id)?.let { (group, key) -> BadgeSlot(group, key, badge) }
+        private val MONTH_KEY = Regex("""\d{4}-(0[1-9]|1[0-2])$MONTH_SEPARATOR[1-3]""")
+
+        /** Null for a kind this version does not know, and for a month that is none: a restored file may hold any. */
+        fun of(badge: EarnedBadge): BadgeSlot? = BadgeGroup.split(badge.id)
+            ?.takeUnless { (group, key) -> group == BadgeGroup.MONTH && !MONTH_KEY.matches(key) }
+            ?.let { (group, key) -> BadgeSlot(group, key, badge) }
     }
 }
 

@@ -55,6 +55,14 @@ class BadgeOverviewTest {
     }
 
     @Test
+    fun `a month that cannot be read is left out`() {
+        listOf("month:garbage", "month:2026-13:1", "month:2026-12", "month:2026-12:x", "month:2026-12:4")
+            .forEach { badge(it, "2026-12-01") }
+
+        assertEquals(emptyList(), overview().earned)
+    }
+
+    @Test
     fun `without rides every badge is still to get`() {
         val page = overview()
 
