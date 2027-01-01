@@ -366,7 +366,17 @@ val useCaseModule = module {
     factory { CheckGpsAvailabilityUseCase(get()) }
     factory { PerformIncidentActionUseCase(get()) }
     factory { BackupWriter(get(), get(), get(), get(), get()) }
-    factory { CreateBackupUseCase(get(), get(), get(), get(), get(), get()) }
+    // Its own scope: a backup goes on when its page is left (T10.24).
+    single {
+        CreateBackupUseCase(
+            get(),
+            get(),
+            get(),
+            get(),
+            CoroutineScope(SupervisorJob() + get<DispatcherProvider>().io),
+            get(),
+        )
+    }
     factory { ReadBackupSummaryUseCase(get(), get(), get()) }
     factory { FindSafetyCopyUseCase(get(), get()) }
     factory { RestoreBackupUseCase(get(), get(), get(), get(), get(), get()) }

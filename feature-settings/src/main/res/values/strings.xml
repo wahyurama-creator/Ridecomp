@@ -183,8 +183,9 @@
     <string name="backup_error_invalid">This file is not a valid RideComp backup.</string>
     <string name="backup_error_too_large">This backup is too large to restore.</string>
     <string name="backup_error_newer">This backup comes from a newer RideComp. Update RideComp first.</string>
-    <string name="backup_error_ride">Finish the current ride first.</string>
+    <string name="backup_error_ride">Backup and restore do not work during a ride. Try again after it.</string>
     <string name="backup_error_write">The file could not be written or read. Try another location.</string>
+    <string name="backup_error_broken_file">The backup did not finish. Delete its file yourself, it cannot be restored.</string>
     <string name="onboarding_step">Step %1$d of %2$d</string>
     <string name="onboarding_permissions_title">So recording never stops</string>
     <string name="onboarding_permissions_text">Only location is required. Your data stays on your phone.</string>

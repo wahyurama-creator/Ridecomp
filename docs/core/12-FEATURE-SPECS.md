@@ -349,7 +349,9 @@ File backup berisi lokasi (alamat rumah tersirat) dan data HR, dan biasanya disi
 ### 12.3 Membuat backup
 - Layar **Backup & restore** (Pengaturan). Tombol **"Buat backup"** → pilih lokasi via Storage Access Framework (`ACTION_CREATE_DOCUMENT`) atau **share sheet** (Drive, WhatsApp "Pesan untuk diri sendiri", dll.).
 - Proses di `Dispatchers.IO`, ditulis secara **streaming** (tidak memuat seluruh DB/FIT ke memori), dengan progres. Tidak boleh saat ride sedang direkam.
-- Mencatat tanggal backup terakhir.
+- Tetap berjalan kalau halamannya ditinggal. Halaman yang dibuka lagi menunjukkan backup yang masih berjalan atau hasilnya (T10.24, D-438).
+- Ride dimulai → backup berhenti. File yang tidak selesai dihapus, atau pengguna diminta menghapusnya kalau lokasinya menolak. File yang belum disentuh dan sudah ada isinya tidak dihapus.
+- Mencatat tanggal backup terakhir, hanya untuk backup yang selesai.
 
 ### 12.4 Pengingat backup (tanpa kerja background)
 Saat app dibuka (bukan lewat AlarmManager/WorkManager, BAT-05): jika backup terakhir > 30 hari **dan** ada ≥ 5 aktivitas baru sejak itu → kartu di Home "Backup terakhir 34 hari lalu · Buat sekarang". Bisa ditutup; muncul lagi 7 hari kemudian.

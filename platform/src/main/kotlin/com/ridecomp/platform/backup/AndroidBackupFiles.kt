@@ -3,6 +3,7 @@ package com.ridecomp.platform.backup
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import com.ridecomp.core.usecase.BackupFiles
 import com.ridecomp.platform.export.ExportPaths
@@ -70,6 +71,10 @@ class AndroidBackupFiles(private val context: Context) : BackupFiles {
 
     override fun openInput(uri: String): InputStream =
         context.contentResolver.openInputStream(uri.toUri()) ?: throw FileNotFoundException("Document not readable")
+
+    // Not every place can delete, and each answers with its own exception.
+    override fun delete(uri: String): Boolean =
+        runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri.toUri()) }.getOrDefault(false)
 
     override fun emergencyBackupFile(): File =
         File(File(context.filesDir, BACKUP_DIRECTORY).apply { mkdirs() }, EMERGENCY_FILE)

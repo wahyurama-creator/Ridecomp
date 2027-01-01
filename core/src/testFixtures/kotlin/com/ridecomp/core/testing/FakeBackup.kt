@@ -9,6 +9,7 @@ import com.ridecomp.core.usecase.StampScope
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -20,6 +21,9 @@ public class FakeBackupDatabase(private val root: File, override val schemaVersi
     public var isIntact: Boolean = true
     public var snapshotError: Exception? = null
     public var snapshots: Int = 0
+
+    /** A snapshot waits for this, as a large database takes long. */
+    public var gate: CompletableDeferred<Unit>? = null
     public var ridesStamp: String = "rides-1"
     public var allStamp: String = "all-1"
     public var size: Long = 100
@@ -35,6 +39,7 @@ public class FakeBackupDatabase(private val root: File, override val schemaVersi
 
     override suspend fun snapshot(target: File) {
         snapshots++
+        gate?.await()
         snapshotError?.let { throw it }
         target.writeText(content)
     }
@@ -73,6 +78,11 @@ public class FakeBackupFiles(private val root: File) : BackupFiles {
     override fun openOutput(uri: String): OutputStream = File(root, uri).outputStream()
 
     override fun openInput(uri: String): InputStream = File(root, uri).inputStream()
+
+    /** False for a place that does not let apps delete. */
+    public var canDelete: Boolean = true
+
+    override fun delete(uri: String): Boolean = canDelete && File(root, uri).delete()
 
     override fun emergencyBackupFile(): File = File(root, "emergency.rcbackup")
 }

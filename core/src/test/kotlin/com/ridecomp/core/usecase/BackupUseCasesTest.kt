@@ -21,6 +21,7 @@ import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.util.Outcome
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -29,11 +30,15 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -53,6 +58,15 @@ class BackupUseCasesTest {
         root.deleteRecursively()
     }
 
+    private fun create(dispatchers: TestDispatcherProvider) =
+        CreateBackupUseCase(writer, files, state, controller, CoroutineScope(dispatchers.io), RecordingLogger())
+
+    private suspend fun CreateBackupUseCase.result(uri: String, password: CharArray?): Outcome<Int, BackupError> {
+        resultShown()
+        invoke(uri, password)
+        return status.filterIsInstance<FileBackupStatus.Finished>().first().result
+    }
+
     private suspend fun finishedRides(count: Int) = repeat(count) {
         val id = activities.create(NewActivity("u$it", "Ride", it.toLong()))
         activities.finish(id, "Ride", RideTotals(), it + 1L)
@@ -63,9 +77,9 @@ class BackupUseCasesTest {
         val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
         finishedRides(2)
         File(files.fitDir, "Morning ride (1).fit").writeText("fit-a")
-        val create = CreateBackupUseCase(writer, files, state, controller, dispatchers, RecordingLogger())
+        val create = create(dispatchers)
 
-        assertEquals(Outcome.Success(2), create(DOC, PASSWORD.toCharArray()))
+        assertEquals(Outcome.Success(2), create.result(DOC, PASSWORD.toCharArray()))
         assertEquals(clock.nowMs(), state.lastBackupAtMs.value)
 
         val read = ReadBackupSummaryUseCase(files, codec, dispatchers)
@@ -89,14 +103,79 @@ class BackupUseCasesTest {
     }
 
     @Test
+    fun `a backup runs on its own, one at a time, and its result waits until it is shown`() = runTest {
+        val create = create(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        finishedRides(2)
+        val large = CompletableDeferred<Unit>().also { database.gate = it }
+        create(DOC, null)
+        create(OTHER_DOC, null)
+        runCurrent()
+        assertEquals(FileBackupStatus.Running, create.status.value)
+
+        large.complete(Unit)
+        runCurrent()
+        assertEquals(FileBackupStatus.Finished(Outcome.Success(2)), create.status.value)
+        assertFalse(File(root, OTHER_DOC).exists())
+        create.resultShown()
+        assertEquals(FileBackupStatus.Idle, create.status.value)
+    }
+
+    @Test
+    fun `a ride that starts stops the backup, and nothing broken stays behind`() = runTest {
+        val create = create(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        database.gate = CompletableDeferred()
+        create(DOC, null)
+        runCurrent()
+        assertTrue(File(root, DOC).exists())
+
+        controller.live.value = LiveRide(status = RideStatus.RECORDING)
+        runCurrent()
+        val stopped = FileBackupStatus.Finished(Outcome.Failure(BackupError.RIDE_IN_PROGRESS))
+        assertEquals(stopped, create.status.value)
+        assertFalse(File(root, DOC).exists())
+        assertNull(state.lastBackupAtMs.value)
+        assertTrue(root.listFiles().orEmpty().none { it.name.startsWith("work") })
+    }
+
+    @Test
+    fun `a backup that fails removes its file, or says that it could not`() = runTest {
+        val create = create(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        database.snapshotError = IOException("full")
+        assertEquals(Outcome.Failure(BackupError.WRITE_FAILED), create.result(DOC, null))
+        assertFalse(File(root, DOC).exists())
+
+        files.canDelete = false
+        assertEquals(Outcome.Failure(BackupError.BROKEN_FILE_LEFT), create.result(DOC, null))
+    }
+
+    @Test
+    fun `a backup that cannot start removes the empty file of the picker, never an older backup`() = runTest {
+        val create = create(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        controller.live.value = LiveRide(status = RideStatus.PAUSED)
+        val picked = File(root, DOC).apply { createNewFile() }
+        assertEquals(Outcome.Failure(BackupError.RIDE_IN_PROGRESS), create.result(DOC, null))
+        assertFalse(picked.exists())
+
+        controller.live.value = LiveRide()
+        files.free = database.size
+        picked.createNewFile()
+        assertEquals(Outcome.Failure(BackupError.PHONE_FULL), create.result(DOC, null))
+        assertFalse(picked.exists())
+
+        picked.writeText("older backup")
+        assertEquals(Outcome.Failure(BackupError.PHONE_FULL), create.result(DOC, null))
+        assertEquals("older backup", picked.readText())
+    }
+
+    @Test
     fun `the last restore can be undone from its safety copy`() = runTest {
         val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
-        val create = CreateBackupUseCase(writer, files, state, controller, dispatchers, RecordingLogger())
+        val create = create(dispatchers)
         val restore = RestoreBackupUseCase(writer, database, files, codec, controller, dispatchers)
         val find = FindSafetyCopyUseCase(files, dispatchers)
         assertNull(find())
         database.content = "old"
-        create(DOC, null)
+        create.result(DOC, null)
         database.content = "new rides"
         assertTrue(restore(DOC, null) is Outcome.Success)
         database.content = "old"
@@ -121,12 +200,12 @@ class BackupUseCasesTest {
     @Test
     fun `no backup or restore during a ride, newer schemas and bad databases are refused`() = runTest {
         val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
-        val create = CreateBackupUseCase(writer, files, state, controller, dispatchers, RecordingLogger())
+        val create = create(dispatchers)
         val restore = RestoreBackupUseCase(writer, database, files, codec, controller, dispatchers)
-        assertTrue(create(DOC, null) is Outcome.Success)
+        assertTrue(create.result(DOC, null) is Outcome.Success)
 
         controller.live.value = LiveRide(status = RideStatus.RECORDING)
-        assertEquals(Outcome.Failure(BackupError.RIDE_IN_PROGRESS), create(DOC, null))
+        assertEquals(Outcome.Failure(BackupError.RIDE_IN_PROGRESS), create.result(DOC, null))
         assertEquals(Outcome.Failure(BackupError.RIDE_IN_PROGRESS), restore(DOC, null))
         controller.live.value = LiveRide()
 
@@ -215,6 +294,7 @@ class BackupUseCasesTest {
 
     private companion object {
         const val DOC = "backup.rcbackup"
+        const val OTHER_DOC = "other.rcbackup"
         const val PASSWORD = "kata-sandi-kuat"
     }
 }
