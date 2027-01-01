@@ -10,7 +10,8 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T39.4 Layar streak setelah ride, buka medali, "Sedikit lagi", dan kartu share badge. ([Report](T39.4-setelah-ride/REPORT.md))
 - [x] T39.12 Notifikasi HP kalau minggu ini belum ride dan streak masih berjalan (D-390). ([Report](T39.12-notifikasi-streak/REPORT.md))
 - [x] T39.5 Event: pembaca, pengambil, penyimpan, tanda tangan, dan pemeriksa file di `scripts/`. ([Report](T39.5-mesin-event/REPORT.md))
-- [ ] T39.6 Kartu pengingat streak dan kartu event di Beranda, tantangan event, kategori Event di kartu share, dan Setelan.
+- [x] T39.6a Kartu pengingat streak dan kartu event di Beranda, tantangan, badge event, dan sakelar di Setelan. ([Report](T39.6a-event-beranda/REPORT.md))
+- [ ] T39.6b Kategori Event di kartu share: dua desain selama event berjalan, desain ketiga setelah tantangan selesai.
 - [ ] T39.10 Badge daerah: daftar kota dan tempat di situs, pencocokan dengan ride, halaman kota, dan isi Semarang.
 - [ ] T39.7 Misi mingguan.
 - [ ] T39.11 Streak di widget, tiga ukuran.
