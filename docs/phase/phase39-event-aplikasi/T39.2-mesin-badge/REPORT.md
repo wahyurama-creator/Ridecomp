@@ -73,7 +73,7 @@ Tidak ada izin, komponen, jaringan, atau input luar baru. Posisi awal ride dipak
 ## 9. Risiko & batas yang diketahui
 - Target badge dan rute Paspor tidak boleh diubah setelah rilis. Id-nya tersimpan di HP dan backup pengguna.
 - Zona waktu ride tidak tersimpan. Ride dari zona lain bisa bergeser sehari dalam hitungan streak dan momen, seperti disepakati di rencana.
-- Lembar konfirmasi hapus ride belum menyebut badge yang ikut hilang. Diusulkan masuk T39.3.
+- Lembar konfirmasi hapus ride belum menyebut badge yang ikut hilang. Dibuat di [T39.3](../T39.3-halaman-badge/REPORT.md).
 - Kolom `title` dan `image` sudah ada di tabel tapi baru dipakai badge event di T39.6.
 - Waktu baca 118 ms diukur di emulator laptop. HP low-end lebih lambat, tapi hitungannya di belakang dan tidak menahan layar.
 

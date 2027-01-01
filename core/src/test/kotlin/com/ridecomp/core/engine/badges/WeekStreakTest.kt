@@ -89,4 +89,30 @@ class WeekStreakTest {
     fun `a ride dated after today keeps the streak`() {
         assertEquals(2, weeks("2026-12-09", "2026-12-08", "2026-12-16"))
     }
+
+    private fun marks(today: String, vararg rides: String): String =
+        markedWeeks(rides.map(LocalDate::parse), LocalDate.parse(today), 5).joinToString("") { it.mark.name.take(1) }
+
+    @Test
+    fun `the last weeks end with the running one`() {
+        val weeks = markedWeeks(emptyList(), LocalDate.parse("2026-12-09"), 2)
+
+        assertEquals(listOf("2026-11-30", "2026-12-07").map(LocalDate::parse), weeks.map { it.monday })
+        assertEquals("EEEEE", marks("2026-12-09"))
+    }
+
+    @Test
+    fun `a forgiven week is marked, one that broke the streak is not`() {
+        // Empty: 30 November between two rides, forgiven.
+        assertEquals("EEROR", marks("2026-12-09", "2026-11-25", "2026-12-08"))
+        // Empty: 23 and 30 November, two in a row.
+        assertEquals("RREEE", marks("2026-12-09", "2026-11-11", "2026-11-18"))
+    }
+
+    @Test
+    fun `the week before the running one is forgiven while the streak can go on`() {
+        assertEquals("EEROE", marks("2026-12-09", "2026-11-25"))
+        // The ride of the running week ends the doubt.
+        assertEquals("EEROR", marks("2026-12-09", "2026-11-25", "2026-12-07"))
+    }
 }

@@ -53,6 +53,8 @@ Rincian: [D-374 sampai D-384](../../reports/decisions/phase39-badge-event.md).
 | Rahasia | Ride 42 km (42,0–42,4), tiga ride dalam sehari, jarak kembar 11,1 / 22,2 / 33,3 km |
 | Event | Satu badge per event, gambarnya ikut file event |
 
+- Angka di badge dan Paspor selalu km dan meter, juga untuk pengguna mil (D-385).
+- Lembar hapus ride menyebut badge yang akan ikut hilang (D-387).
 - Kelompok bertingkat memakai perunggu, perak, lalu emas. Badge rahasia tampil sebagai "???".
 - **Ride Subuh** dimulai dalam dua jam sebelum matahari terbit. **Ride Malam** dimulai antara matahari terbenam dan tengah malam. Keduanya minimal 5 km dan butuh posisi GPS di awal ride.
 - **Beruntun** dihitung per minggu, Senin sampai Minggu, minimal satu ride. Satu minggu kosong per bulan dimaafkan tanpa menambah hitungan; bulannya mengikuti hari Senin minggu itu. Dua minggu kosong berturut-turut selalu memutus. Minggu yang sedang berjalan belum bisa memutus.
@@ -137,7 +139,7 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 ## Daftar task
 - [x] T39.1 Mockup: streak mingguan, halaman Badge, Paspor, misi, buka medali, "Sedikit lagi", kartu event, kategori Event, serta bingkai dan badge Ramadan dan Lebaran. ([Report](T39.1-mockup-badge-event/REPORT.md))
 - [x] T39.2 Mesin badge: aturan, beruntun, paspor, tabel v21, dan ride lama. ([Report](T39.2-mesin-badge/REPORT.md))
-- [ ] T39.3 Halaman Badge dan Paspor, serta angka streak di Beranda dan lembarnya.
+- [x] T39.3 Halaman Badge dan Paspor, serta angka streak di Beranda dan lembarnya. Menunggu diterima pemilik. ([Report](T39.3-halaman-badge/REPORT.md))
 - [ ] T39.4 Layar streak setelah ride, buka medali, "Sedikit lagi", dan kartu share badge.
 - [ ] T39.5 Event: pembaca, pengambil, penyimpan, dan pemeriksa file di `scripts/`.
 - [ ] T39.6 Kartu pengingat streak dan kartu event di Beranda, tantangan event, kategori Event di kartu share, dan Setelan.

@@ -1,12 +1,20 @@
 package com.ridecomp.core.usecase
 
+import com.ridecomp.core.engine.badges.BadgeOverview
 import com.ridecomp.core.engine.badges.BadgeRide
 import com.ridecomp.core.engine.badges.BadgeRules
+import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.engine.badges.EarnedBadge
+import com.ridecomp.core.engine.badges.withMonthsOnce
 import com.ridecomp.core.repository.BadgeRepository
+import com.ridecomp.core.repository.BikeRepository
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.source.Logger
 import com.ridecomp.core.util.runCatchingCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -45,15 +53,37 @@ public class BadgeBook(
      */
     public suspend fun deleteRide(activityId: Long, delete: suspend () -> Unit) {
         mutex.withLock {
-            val rides = badges.rides()
-            val lost = earnedBy(rides).keys - earnedBy(rides.filter { it.id != activityId }).keys
+            val lost = lost(badges.rides(), activityId)
             if (lost.isNotEmpty()) badges.remove(lost)
             delete()
         }
     }
 
+    /** The badges the rider would lose with [activityId], in the order they were earned; a month is one badge. */
+    public suspend fun lostWith(activityId: Long): List<BadgeSlot> {
+        val lost = lost(badges.rides(), activityId)
+        return badges.earned().filter { it.id in lost }.sortedBy { it.earnedAtMs }
+            .mapNotNull(BadgeSlot::of).withMonthsOnce()
+    }
+
+    private suspend fun lost(rides: List<BadgeRide>, activityId: Long): Set<String> =
+        earnedBy(rides).keys - earnedBy(rides.filter { it.id != activityId }).keys
+
     private suspend fun earnedBy(rides: List<BadgeRide>): Map<String, BadgeRide> =
         withContext(dispatchers.default) { BadgeRules.earned(rides, calendar::dateOf) }
+}
+
+/** Everything the Badge and Passport pages and the streak on Home show, live (T39.3). */
+public class ObserveBadgesUseCase(
+    private val badges: BadgeRepository,
+    private val bikes: BikeRepository,
+    private val calendar: TrainingCalendar,
+    private val dispatchers: DispatcherProvider,
+) {
+    public operator fun invoke(): Flow<BadgeOverview> =
+        combine(badges.observeRides(), badges.observeEarned(), bikes.observeAll()) { rides, earned, bikes ->
+            BadgeOverview.of(rides, earned, bikes.associate { it.id to it.name }, calendar.today(), calendar::dateOf)
+        }.distinctUntilChanged().flowOn(dispatchers.default)
 }
 
 /** What saved rides still need: their analysis, then the badges, which count the climb it corrects (T27.3c). */

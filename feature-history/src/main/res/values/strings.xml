@@ -265,4 +265,140 @@
     <string name="compare_per_split">Per %1$s</string>
     <string name="compare_delta">Diff.</string>
     <string name="compare_row_spoken">%1$s: this ride %2$s, %3$s %4$s, difference %5$s</string>
+
+    <!-- Badges and the passport (Phase 39) -->
+    <string name="badges_title">Badges</string>
+    <string name="badges_count">Badges</string>
+    <string name="badges_stamps">Stamps</string>
+    <string name="badges_streak">Streak</string>
+    <string name="badges_recent">Latest</string>
+    <string name="badges_now">Now</string>
+    <string name="badges_all">All badges</string>
+    <string name="badges_close">Close</string>
+    <string name="badges_next">Next: %1$s</string>
+    <string name="badges_not_yet">Not earned yet</string>
+    <string name="badges_complete">Complete</string>
+    <string name="badges_date_and_ride">%1$s · %2$s</string>
+    <string name="badges_medal_locked">%1$s, not earned yet</string>
+
+    <string name="badge_group_longest">Longest ride</string>
+    <string name="badge_group_ascent">Total climbing</string>
+    <string name="badge_group_rides">Number of rides</string>
+    <string name="badge_group_streak">Streak</string>
+    <string name="badge_group_month">Monthly</string>
+    <string name="badge_group_moment">Moments</string>
+    <string name="badge_group_bike">Bikes</string>
+    <string name="badge_group_secret">Secret</string>
+
+    <string name="badge_progress">%1$s of %2$s</string>
+    <string name="badge_progress_km">%1$s of %2$s km</string>
+    <string name="badge_progress_m">%1$s of %2$s m</string>
+    <string name="badge_progress_weeks">%1$s of %2$s weeks</string>
+    <string name="badge_progress_named">%1$s: %2$s</string>
+    <string name="badge_secret_none">None unlocked yet</string>
+
+    <!-- On the medals: capitals and short -->
+    <string name="badge_medal_km">KM</string>
+    <plurals name="badge_medal_rides">
+        <item quantity="one">RIDE</item>
+        <item quantity="other">RIDES</item>
+    </plurals>
+    <string name="badge_medal_weeks">WEEKS</string>
+    <string name="badge_medal_january">JANUARY</string>
+    <string name="badge_medal_days">DAYS</string>
+    <string name="badge_medal_bike">%1$s KM</string>
+    <string name="badge_medal_marathon">MARATHON</string>
+    <string name="badge_medal_one_day">ONE DAY</string>
+    <string name="badge_medal_twin">TWINS</string>
+    <string name="badge_medal_merauke">MERAUKE</string>
+
+    <string name="badge_name_km">%1$s km</string>
+    <string name="badge_name_monas">Monas</string>
+    <string name="badge_name_bromo">Bromo</string>
+    <string name="badge_name_semeru">Semeru</string>
+    <string name="badge_name_puncak_jaya">Puncak Jaya</string>
+    <string name="badge_name_everest">Everest</string>
+    <string name="badge_name_first_ride">First ride</string>
+    <string name="badge_name_rides">%1$s rides</string>
+    <string name="badge_name_weeks">%1$s weeks</string>
+    <string name="badge_name_dawn">Dawn ride</string>
+    <string name="badge_name_night">Night ride</string>
+    <string name="badge_name_new_year">New Year</string>
+    <string name="badge_name_one_year">One year</string>
+    <string name="badge_name_bike">%1$s km on one bike</string>
+    <string name="badge_name_my_bike">My bike</string>
+    <string name="badge_name_marathon">Marathon</string>
+    <string name="badge_name_three_rides">Three in a day</string>
+    <string name="badge_name_twin">Twin distance</string>
+    <string name="badge_name_secret">Secret badge</string>
+    <string name="badge_name_passport">Sabang to Merauke</string>
+    <string name="badge_name_stamp">%1$s stamp</string>
+
+    <string name="badge_text_longest">One ride of %1$s km.</string>
+    <string name="badge_text_ascent">Total climbing as high as %1$s, %2$s m.</string>
+    <string name="badge_text_first_ride">The first ride saved in RideComp.</string>
+    <string name="badge_text_rides">%1$s rides saved in RideComp.</string>
+    <string name="badge_text_streak">%1$s weeks in a row, with at least one ride each week.</string>
+    <string name="badge_text_month">%1$d of the 3 challenges of %2$s reached.</string>
+    <string name="badge_text_dawn">Start before sunrise, at least 5 km.</string>
+    <string name="badge_text_night">Start after sunset, at least 5 km.</string>
+    <string name="badge_text_new_year">A ride on 1 January.</string>
+    <string name="badge_text_one_year">Another ride a year after your first.</string>
+    <string name="badge_text_bike">%1$s km on the same bike.</string>
+    <string name="badge_text_marathon">One ride of 42 km, as far as a marathon.</string>
+    <string name="badge_text_three_rides">Three rides in one day.</string>
+    <string name="badge_text_twin">One ride of 11.1 km, 22.2 km or 33.3 km.</string>
+    <string name="badge_text_secret">You will see what it takes once you have this badge.</string>
+    <string name="badge_text_passport">Your total distance is as far as Sabang to Merauke, %1$s km.</string>
+
+    <plurals name="streak_weeks">
+        <item quantity="one">%1$d-week streak</item>
+        <item quantity="other">%1$d-week streak</item>
+    </plurals>
+    <plurals name="streak_weeks_label">
+        <item quantity="one">week in a row</item>
+        <item quantity="other">weeks in a row</item>
+    </plurals>
+    <plurals name="streak_week_unit">
+        <item quantity="one">week</item>
+        <item quantity="other">weeks</item>
+    </plurals>
+    <plurals name="streak_weeks_to_go">
+        <item quantity="one">%1$d week to go</item>
+        <item quantity="other">%1$d weeks to go</item>
+    </plurals>
+    <string name="streak_none">No streak yet</string>
+    <string name="streak_none_hint">One ride this week is enough to start one.</string>
+    <string name="streak_rule_short">One week off a month does not break it.</string>
+    <string name="streak_this_week">This week</string>
+    <string name="streak_safe">Safe</string>
+    <string name="streak_waiting">No ride yet</string>
+    <string name="streak_next_badge">%1$s-week badge</string>
+    <string name="streak_longest">Longest</string>
+    <string name="streak_weeks_off">Weeks off left in %1$s</string>
+    <string name="streak_rule">One ride a week is enough, Monday to Sunday. One empty week a month does not break the streak.</string>
+    <string name="streak_day_ridden">%1$s, ride done</string>
+    <string name="streak_week_ridden">Week of %1$s, ride done</string>
+    <string name="streak_week_off">Week of %1$s, off</string>
+    <string name="streak_week_empty">Week of %1$s, no ride</string>
+
+    <string name="passport_title">Indonesia Passport</string>
+    <string name="passport_from_sabang">km from Sabang</string>
+    <string name="passport_to_go">%1$s km to %2$s</string>
+    <string name="passport_leg">%1$s of %2$s km</string>
+    <string name="passport_leg_to_go">%1$s km to go</string>
+    <string name="passport_arrived">You have made it to Merauke</string>
+    <string name="passport_stamps">Stamps · %1$d of %2$d</string>
+    <string name="passport_stamp_km">KM %1$s</string>
+    <string name="passport_stamp_earned">%1$s stamp, km %2$s</string>
+    <string name="passport_stamp_locked">Not yet: %1$s, km %2$s</string>
+    <string name="passport_map">Map of Indonesia, %1$s km from Sabang</string>
+    <string name="passport_sabang">Sabang</string>
+    <string name="passport_merauke">Merauke</string>
+
+    <string name="detail_delete_badges">Badges that go with it: %1$s.</string>
+    <plurals name="detail_delete_badges_more">
+        <item quantity="one">and %1$d more</item>
+        <item quantity="other">and %1$d more</item>
+    </plurals>
 </resources>

@@ -133,6 +133,9 @@ abstract class ActivityDetailTestBase {
         return id
     }
 
+    protected val badges = FakeBadgeRepository(repository)
+    private val badgeBook = BadgeBook(badges, TrainingCalendar(FakeClock()), TestDispatcherProvider(dispatcher))
+
     protected fun deleteActivityUseCase(): DeleteActivityUseCase = DeleteActivityUseCase(
         repository,
         RecomputeTrainingUseCase(
@@ -148,11 +151,7 @@ abstract class ActivityDetailTestBase {
             repository,
             TrainingCalendar(FakeClock()),
         ),
-        BadgeBook(
-            FakeBadgeRepository(repository),
-            TrainingCalendar(FakeClock()),
-            TestDispatcherProvider(dispatcher),
-        ),
+        badgeBook,
     )
 
     protected val terrain = FakeTerrainSource()
@@ -194,6 +193,7 @@ abstract class ActivityDetailTestBase {
             recalculateClimb = recalculateClimb(repository, terrain, dispatcher),
             observeCanContinue = canContinue,
             continueSaved = continueSaved,
+            badges = badgeBook,
         )
         return ActivityDetailViewModel(id, useCases, strava, TestDispatcherProvider(dispatcher))
     }

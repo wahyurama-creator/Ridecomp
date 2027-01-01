@@ -129,7 +129,7 @@ class DamagedDatabaseTest {
     @Test
     fun a_ride_goes_on_when_damage_is_found_during_it() {
         use { fill(it) }
-        damage(pages() / 2)
+        damage(rowsPage())
 
         use { db ->
             assertFailsWith<SQLiteDatabaseCorruptException> { db.readAll("track_points") }
@@ -325,6 +325,14 @@ class DamagedDatabaseTest {
 
     private fun pages(): Int = (live.length() / PAGE).toInt()
 
+    /** In the middle of the file, among the track points; every other page there is their index. */
+    private fun rowsPage(): Int = RandomAccessFile(live, "r").use { file ->
+        (pages() / 2 until pages()).first { page ->
+            file.seek(page.toLong() * PAGE)
+            file.read() == TABLE_LEAF
+        }
+    }
+
     private fun damage(page: Int) = RandomAccessFile(live, "rw").use {
         it.seek(page.toLong() * PAGE)
         it.write(ByteArray(PAGE) { i -> (i * 31 + 7).toByte() })
@@ -341,6 +349,9 @@ class DamagedDatabaseTest {
         const val RIDES = 40
         const val POINTS = 300
         const val PAGE = 4096
+
+        /** First byte of a page with the rows of a table. */
+        const val TABLE_LEAF = 13
         const val TIMES = 5
         const val MAX_KEPT = 3
         const val VERSION_0_10_2 = 10

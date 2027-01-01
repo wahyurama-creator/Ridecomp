@@ -1,0 +1,268 @@
+package com.ridecomp.feature.history.ui
+
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.ridecomp.core.config.BadgeConfig
+import com.ridecomp.core.engine.badges.BadgeGroup
+import com.ridecomp.core.engine.badges.BadgeShelf
+import com.ridecomp.core.engine.badges.BadgeSlot
+import com.ridecomp.core.engine.badges.BadgeTier
+import com.ridecomp.core.engine.badges.MomentBadge
+import com.ridecomp.core.engine.badges.PassportRoute
+import com.ridecomp.core.engine.badges.SecretBadge
+import com.ridecomp.feature.history.R
+import com.ridecomp.ui.component.Medal
+import com.ridecomp.ui.component.MedalArt
+import com.ridecomp.ui.component.MedalArts
+import com.ridecomp.ui.theme.MedalColors
+import com.ridecomp.ui.theme.MedalPalette
+import com.ridecomp.ui.theme.RideCompTheme
+import java.text.NumberFormat
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlin.math.floor
+
+/** The medal of a badge, grey while the rider does not have it. Decoration without a [description]. */
+@Composable
+internal fun BadgeMedal(slot: BadgeSlot, modifier: Modifier = Modifier, description: String? = null) {
+    val caption = medalCaption(slot)
+    val locale = appLocale()
+    val art = remember(slot.group, slot.key, slot.isEarned, caption, locale) { medalArt(slot, caption, locale) }
+    Medal(art, medalPalette(slot), modifier, description)
+}
+
+/** The word on the medal; empty on a medal without one. */
+@Composable
+private fun medalCaption(slot: BadgeSlot): String = when (slot.group) {
+    BadgeGroup.LONGEST_RIDE -> stringResource(R.string.badge_medal_km)
+    BadgeGroup.RIDES -> pluralStringResource(R.plurals.badge_medal_rides, slot.target ?: 0)
+    BadgeGroup.STREAK -> stringResource(R.string.badge_medal_weeks)
+    BadgeGroup.MONTH -> slot.month?.let { shortMonth(it) }.orEmpty()
+    BadgeGroup.BIKE -> stringResource(R.string.badge_medal_bike, wholeNumber(BadgeConfig.BIKE_KM))
+    BadgeGroup.PASSPORT -> stringResource(R.string.badge_medal_merauke)
+    BadgeGroup.MOMENT, BadgeGroup.SECRET -> slot.special?.captionRes?.let { stringResource(it) }.orEmpty()
+    BadgeGroup.ASCENT, BadgeGroup.STAMP -> ""
+}
+
+private fun medalArt(slot: BadgeSlot, caption: String, locale: Locale): MedalArt = when (slot.group) {
+    BadgeGroup.LONGEST_RIDE, BadgeGroup.RIDES, BadgeGroup.STREAK -> MedalArts.number(slot.key, caption)
+    BadgeGroup.ASCENT -> Mountain.of(slot)?.art
+    BadgeGroup.MONTH -> MedalArts.month(caption, slot.challenges)
+    BadgeGroup.BIKE, BadgeGroup.PASSPORT -> MedalArts.bike(caption)
+    BadgeGroup.MOMENT, BadgeGroup.SECRET -> slot.special?.art(caption, locale)
+    BadgeGroup.STAMP -> null
+} ?: MedalArts.Unknown
+
+@Composable
+private fun medalPalette(slot: BadgeSlot): MedalPalette = when {
+    !slot.isEarned -> MedalColors.locked(RideCompTheme.colors.isDark)
+    slot.tier == BadgeTier.BRONZE -> MedalColors.Bronze
+    slot.tier == BadgeTier.SILVER -> MedalColors.Silver
+    slot.tier == BadgeTier.GOLD -> MedalColors.Gold
+    else -> slot.special?.palette ?: MedalColors.Bike
+}
+
+/** What the rider calls the badge; [bikeNames] as in the overview. A secret one only has a name once earned. */
+@Composable
+internal fun badgeName(slot: BadgeSlot, bikeNames: Map<String, String> = emptyMap()): String = when (slot.group) {
+    BadgeGroup.LONGEST_RIDE -> stringResource(R.string.badge_name_km, slot.key)
+    BadgeGroup.ASCENT -> Mountain.of(slot)?.let { stringResource(it.nameRes) }.orEmpty()
+    BadgeGroup.RIDES -> rideCount(slot, R.string.badge_name_first_ride, R.string.badge_name_rides)
+    BadgeGroup.STREAK -> stringResource(R.string.badge_name_weeks, slot.key)
+    BadgeGroup.MONTH -> slot.month?.let { monthAndYear(it) }.orEmpty()
+    BadgeGroup.BIKE -> bikeNames[slot.key]?.ifBlank { stringResource(R.string.badge_name_my_bike) }
+        ?: stringResource(R.string.badge_name_bike, wholeNumber(BadgeConfig.BIKE_KM))
+    BadgeGroup.MOMENT, BadgeGroup.SECRET -> slot.special?.let { stringResource(it.nameRes) }.orEmpty()
+    BadgeGroup.STAMP ->
+        stringResource(R.string.badge_name_stamp, PassportRoute.cities.find { it.id == slot.key }?.name.orEmpty())
+    BadgeGroup.PASSPORT -> stringResource(R.string.badge_name_passport)
+}
+
+/** What it takes, or took. */
+@Composable
+internal fun badgeText(slot: BadgeSlot): String = when (slot.group) {
+    BadgeGroup.LONGEST_RIDE -> stringResource(R.string.badge_text_longest, slot.key)
+    BadgeGroup.ASCENT -> stringResource(R.string.badge_text_ascent, badgeName(slot), wholeNumber(slot.target ?: 0))
+    BadgeGroup.RIDES -> rideCount(slot, R.string.badge_text_first_ride, R.string.badge_text_rides)
+    BadgeGroup.STREAK -> stringResource(R.string.badge_text_streak, slot.key)
+    BadgeGroup.MONTH -> stringResource(R.string.badge_text_month, slot.challenges, badgeName(slot))
+    BadgeGroup.BIKE -> stringResource(R.string.badge_text_bike, wholeNumber(BadgeConfig.BIKE_KM))
+    BadgeGroup.MOMENT, BadgeGroup.SECRET -> slot.special?.let { stringResource(it.textRes) }.orEmpty()
+    BadgeGroup.PASSPORT -> stringResource(R.string.badge_text_passport, wholeNumber(PassportRoute.cities.last().km))
+    BadgeGroup.STAMP -> ""
+}
+
+/** "52 dari 100 km" towards [slot]; null where there is nothing to count. Never rounded up to the target. */
+@Composable
+internal fun badgeProgress(shelf: BadgeShelf, slot: BadgeSlot): String? {
+    val target = slot.target
+    val value = shelf.value
+    if (target == null || value == null) return null
+    val format = when (shelf.group) {
+        BadgeGroup.LONGEST_RIDE, BadgeGroup.BIKE -> R.string.badge_progress_km
+        BadgeGroup.ASCENT -> R.string.badge_progress_m
+        BadgeGroup.STREAK -> R.string.badge_progress_weeks
+        else -> R.string.badge_progress
+    }
+    return stringResource(format, wholeNumber(floor(value).toInt()), wholeNumber(target))
+}
+
+/** Beside the title of a shelf. */
+@Composable
+internal fun shelfProgress(shelf: BadgeShelf, bikeNames: Map<String, String>): String {
+    val earned = shelf.slots.count { it.isEarned }
+    val next = shelf.next
+    return when {
+        // The running month, also once it has all three: a shelf of months is never full.
+        shelf.group == BadgeGroup.MONTH -> stringResource(
+            R.string.badge_progress_named,
+            shelf.slots.last().month?.let { monthName(it) }.orEmpty(),
+            outOf((shelf.value ?: 0.0).toInt(), MONTH_CHALLENGES),
+        )
+        next == null -> stringResource(R.string.badges_complete)
+        shelf.group == BadgeGroup.SECRET && earned == 0 -> stringResource(R.string.badge_secret_none)
+        shelf.group == BadgeGroup.BIKE -> stringResource(
+            R.string.badge_progress_named,
+            badgeName(next, bikeNames),
+            badgeProgress(shelf, next).orEmpty(),
+        )
+        else -> badgeProgress(shelf, next) ?: outOf(earned, shelf.slots.size)
+    }
+}
+
+@Composable
+private fun outOf(count: Int, total: Int): String =
+    stringResource(R.string.badge_progress, wholeNumber(count), wholeNumber(total))
+
+@StringRes
+internal fun BadgeGroup.titleRes(): Int = when (this) {
+    BadgeGroup.LONGEST_RIDE -> R.string.badge_group_longest
+    BadgeGroup.ASCENT -> R.string.badge_group_ascent
+    BadgeGroup.RIDES -> R.string.badge_group_rides
+    BadgeGroup.STREAK -> R.string.badge_group_streak
+    BadgeGroup.MONTH -> R.string.badge_group_month
+    BadgeGroup.MOMENT -> R.string.badge_group_moment
+    BadgeGroup.BIKE -> R.string.badge_group_bike
+    BadgeGroup.SECRET -> R.string.badge_group_secret
+    BadgeGroup.STAMP, BadgeGroup.PASSPORT -> R.string.passport_title
+}
+
+private enum class Mountain(val heightM: Int, @param:StringRes val nameRes: Int, val art: MedalArt) {
+    MONAS(132, R.string.badge_name_monas, MedalArts.Monas),
+    BROMO(2_329, R.string.badge_name_bromo, MedalArts.Bromo),
+    SEMERU(3_676, R.string.badge_name_semeru, MedalArts.Semeru),
+    PUNCAK_JAYA(4_884, R.string.badge_name_puncak_jaya, MedalArts.PuncakJaya),
+    EVEREST(8_849, R.string.badge_name_everest, MedalArts.Everest),
+    ;
+
+    companion object {
+        fun of(slot: BadgeSlot): Mountain? = entries.firstOrNull { it.heightM == slot.target }
+    }
+}
+
+@Composable
+private fun rideCount(slot: BadgeSlot, @StringRes firstRes: Int, @StringRes manyRes: Int): String =
+    if (slot.target == 1) stringResource(firstRes) else stringResource(manyRes, slot.key)
+
+/** A badge with a look of its own: the moments and the secrets. */
+private class Special(
+    @param:StringRes val nameRes: Int,
+    @param:StringRes val textRes: Int,
+    val palette: MedalPalette,
+    @param:StringRes val captionRes: Int? = null,
+    val art: (caption: String, locale: Locale) -> MedalArt,
+)
+
+/** Null for the other groups; a secret one says nothing until the rider has it. */
+private val BadgeSlot.special: Special?
+    get() = when (group) {
+        BadgeGroup.MOMENT -> MomentBadge.entries.find { it.key == key }?.special()
+        BadgeGroup.SECRET -> SecretBadge.entries.find { it.key == key && isEarned }?.special() ?: StillSecret
+        else -> null
+    }
+
+private val StillSecret = Special(
+    R.string.badge_name_secret,
+    R.string.badge_text_secret,
+    MedalColors.Secret,
+) { _, _ -> MedalArts.Unknown }
+
+private fun MomentBadge.special(): Special = when (this) {
+    MomentBadge.DAWN -> Special(
+        R.string.badge_name_dawn,
+        R.string.badge_text_dawn,
+        MedalColors.Dawn,
+    ) { _, _ -> MedalArts.Dawn }
+    MomentBadge.NIGHT -> Special(
+        R.string.badge_name_night,
+        R.string.badge_text_night,
+        MedalColors.Night,
+    ) { _, _ -> MedalArts.Night }
+    MomentBadge.NEW_YEAR -> Special(
+        R.string.badge_name_new_year,
+        R.string.badge_text_new_year,
+        MedalColors.Year,
+        R.string.badge_medal_january,
+    ) { caption, _ -> MedalArts.newYear(caption) }
+    MomentBadge.ONE_YEAR -> Special(
+        R.string.badge_name_one_year,
+        R.string.badge_text_one_year,
+        MedalColors.Year,
+        R.string.badge_medal_days,
+    ) { caption, _ -> MedalArts.year(caption) }
+}
+
+private fun SecretBadge.special(): Special = when (this) {
+    SecretBadge.MARATHON -> Special(
+        R.string.badge_name_marathon,
+        R.string.badge_text_marathon,
+        MedalColors.Secret,
+        R.string.badge_medal_marathon,
+    ) { caption, _ -> MedalArts.caption(MARATHON_KM, caption) }
+    SecretBadge.THREE_RIDES -> Special(
+        R.string.badge_name_three_rides,
+        R.string.badge_text_three_rides,
+        MedalColors.Secret,
+        R.string.badge_medal_one_day,
+    ) { caption, _ -> MedalArts.caption(THREE_TIMES, caption) }
+    SecretBadge.TWIN -> Special(
+        R.string.badge_name_twin,
+        R.string.badge_text_twin,
+        MedalColors.Secret,
+        R.string.badge_medal_twin,
+    ) { caption, locale -> MedalArts.caption(String.format(locale, ONE_DECIMAL, TWIN_KM), caption) }
+}
+
+@Composable
+internal fun appLocale(): Locale = LocalConfiguration.current.locales[0]
+
+/** "1.682" in the rider's language. */
+@Composable
+internal fun wholeNumber(value: Int): String = NumberFormat.getIntegerInstance(appLocale()).format(value)
+
+@Composable
+internal fun monthName(month: YearMonth): String = month.month.getDisplayName(TextStyle.FULL_STANDALONE, appLocale())
+
+@Composable
+private fun monthAndYear(month: YearMonth): String =
+    month.format(DateTimeFormatter.ofPattern(MONTH_AND_YEAR, appLocale()))
+
+/** "JAN" on the calendar page. */
+@Composable
+private fun shortMonth(month: YearMonth): String =
+    month.month.getDisplayName(TextStyle.SHORT, appLocale()).take(SHORT_MONTH_LETTERS).uppercase(appLocale())
+
+private const val MONTH_AND_YEAR = "LLLL yyyy"
+private const val SHORT_MONTH_LETTERS = 3
+private const val MONTH_CHALLENGES = 3
+private const val MARATHON_KM = "42"
+private const val THREE_TIMES = "3×"
+private const val TWIN_KM = 22.2
+private const val ONE_DECIMAL = "%.1f"

@@ -14,6 +14,15 @@ public object BadgeConfig {
     public val STREAK_WEEKS: List<Int> = listOf(4, 12, 26, 52)
     public const val BIKE_KM: Int = 1_000
 
+    /** From which target a badge is silver, then gold; below the first it is bronze. */
+    public val LONGEST_RIDE_TIERS: Pair<Int, Int> = 50 to 150
+    public val TOTAL_ASCENT_TIERS: Pair<Int, Int> = 3_676 to 8_849
+    public val RIDE_COUNT_TIERS: Pair<Int, Int> = 50 to 250
+    public val STREAK_TIERS: Pair<Int, Int> = 12 to 52
+
+    /** Weeks on the Badge page, the running one last. */
+    public const val RECENT_WEEKS: Int = 7
+
     /** Dawn and night rides. */
     public const val MOMENT_MIN_RIDE_M: Double = 5_000.0
     public const val DAWN_HOURS_BEFORE_SUNRISE: Long = 2

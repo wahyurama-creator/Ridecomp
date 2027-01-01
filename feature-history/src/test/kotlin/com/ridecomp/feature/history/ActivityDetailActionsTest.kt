@@ -1,6 +1,8 @@
 package com.ridecomp.feature.history
 
 import app.cash.turbine.test
+import com.ridecomp.core.engine.badges.BadgeGroup
+import com.ridecomp.core.engine.badges.EarnedBadge
 import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.StravaAccount
@@ -16,6 +18,7 @@ import com.ridecomp.feature.history.viewmodel.FileMessage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
@@ -71,6 +74,20 @@ class ActivityDetailActionsTest : ActivityDetailTestBase() {
         }
         assertNull(repository.get(id))
         assertTrue(viewModel.uiState.value.isMissing)
+    }
+
+    @Test
+    fun `the badges that go with the ride are named before it is deleted`() = runTest {
+        val id = savedRide(FakeClock.DEFAULT_START_MS)
+        repository.analyzedVersions[id] = 1
+        badges.add(listOf(EarnedBadge("rides:1", FakeClock.DEFAULT_START_MS, id, openedAtMs = null)))
+        val viewModel = detailViewModel(id)
+        assertEquals(emptyList(), viewModel.uiState.value.lostBadges)
+
+        viewModel.onEvent(ActivityDetailUiEvent.DeleteAsked)
+
+        assertEquals(listOf(BadgeGroup.RIDES to "1"), viewModel.uiState.value.lostBadges.map { it.group to it.key })
+        assertNotNull(repository.get(id))
     }
 
     @Test

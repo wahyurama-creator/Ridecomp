@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.core.net.toUri
@@ -40,6 +41,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.config.StravaConfig
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.model.Lap
 import com.ridecomp.core.model.StravaStatus
 import com.ridecomp.core.model.StravaUploadError
@@ -279,7 +281,7 @@ fun ActivityDetailScreen(
                             StravaRow(state, onEvent, onOpenStravaSettings, onOpenStravaActivity)
                         }
                     }
-                    item(key = ITEM_MORE) { MoreSection(onEvent, onCreateSegment) }
+                    item(key = ITEM_MORE) { MoreSection(state.lostBadges, onEvent, onCreateSegment) }
                 }
             }
         }
@@ -674,7 +676,11 @@ private fun FormatInfo(name: String, text: String) {
 }
 
 @Composable
-private fun MoreSection(onEvent: (ActivityDetailUiEvent) -> Unit, onCreateSegment: (() -> Unit)?) {
+private fun MoreSection(
+    lostBadges: List<BadgeSlot>,
+    onEvent: (ActivityDetailUiEvent) -> Unit,
+    onCreateSegment: (() -> Unit)?,
+) {
     var isDeleteDialogShown by remember { mutableStateOf(false) }
     Column {
         SectionHeader(stringResource(R.string.detail_section_more), horizontalPadding = RideCompDimens.none)
@@ -695,7 +701,10 @@ private fun MoreSection(onEvent: (ActivityDetailUiEvent) -> Unit, onCreateSegmen
             )
             ListCardRow(
                 title = stringResource(R.string.detail_delete),
-                onClick = { isDeleteDialogShown = true },
+                onClick = {
+                    isDeleteDialogShown = true
+                    onEvent(ActivityDetailUiEvent.DeleteAsked)
+                },
                 hasDivider = false,
                 hasChevron = false,
                 isDestructive = true,
@@ -706,7 +715,7 @@ private fun MoreSection(onEvent: (ActivityDetailUiEvent) -> Unit, onCreateSegmen
     if (isDeleteDialogShown) {
         ConfirmDialog(
             title = stringResource(R.string.detail_delete_title),
-            message = stringResource(R.string.detail_delete_message),
+            message = stringResource(R.string.detail_delete_message) + lostBadgesText(lostBadges),
             confirmLabel = stringResource(R.string.detail_delete),
             dismissLabel = stringResource(R.string.detail_cancel),
             onConfirm = {
@@ -717,6 +726,18 @@ private fun MoreSection(onEvent: (ActivityDetailUiEvent) -> Unit, onCreateSegmen
         )
     }
 }
+
+/** " Badge yang ikut hilang: Maraton, 50 km, Stempel Medan, dan 2 lainnya."; empty without any. */
+@Composable
+private fun lostBadgesText(badges: List<BadgeSlot>): String {
+    if (badges.isEmpty()) return ""
+    val more = badges.size - LOST_BADGES_NAMED
+    val names = badges.take(LOST_BADGES_NAMED).map { badgeName(it) } +
+        listOfNotNull(if (more > 0) pluralStringResource(R.plurals.detail_delete_badges_more, more, more) else null)
+    return " " + stringResource(R.string.detail_delete_badges, names.joinToString())
+}
+
+private const val LOST_BADGES_NAMED = 3
 
 @Composable
 private fun MessageBanner(message: FileMessage, onShown: () -> Unit) {

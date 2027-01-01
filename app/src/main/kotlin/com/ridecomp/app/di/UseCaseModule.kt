@@ -135,6 +135,7 @@ import com.ridecomp.core.usecase.ObserveActivityUseCase
 import com.ridecomp.core.usecase.ObserveAppThemeUseCase
 import com.ridecomp.core.usecase.ObserveAvailableUpdateUseCase
 import com.ridecomp.core.usecase.ObserveBackupReminderUseCase
+import com.ridecomp.core.usecase.ObserveBadgesUseCase
 import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
 import com.ridecomp.core.usecase.ObserveBikeDistanceUseCase
 import com.ridecomp.core.usecase.ObserveCanContinueRideUseCase
@@ -533,6 +534,7 @@ val useCaseModule = module {
     }
     // Single: one mutex keeps looking at the badges and deleting a ride apart.
     single { BadgeBook(get(), get(), get()) }
+    factory { ObserveBadgesUseCase(get(), get(), get(), get()) }
     factory { ProcessSavedRidesUseCase(get(), get(), get()) }
     factory { PreviewNewRecordsUseCase(get(), get(), get()) }
     factory { ObservePersonalRecordsUseCase(get()) }

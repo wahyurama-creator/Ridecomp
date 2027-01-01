@@ -33,6 +33,42 @@ public data class WeekStreak(
     }
 }
 
+/** How a week went. */
+public enum class WeekMark {
+    RIDDEN,
+
+    /** Empty but forgiven. */
+    OFF,
+    EMPTY,
+}
+
+public data class MarkedWeek(val monday: LocalDate, val mark: WeekMark)
+
+/** The last [count] weeks up to that of [today], oldest first. */
+internal fun markedWeeks(rideDates: List<LocalDate>, today: LocalDate, count: Int): List<MarkedWeek> {
+    val ridden = streakWeeks(rideDates)
+    val thisWeek = mondayOf(today)
+    val off = buildSet {
+        // A streak that grew over a gap, and the gap it can still get over this week.
+        ridden.zipWithNext { a, b -> if (b.weeks > 1 && a.isGapBefore(b.monday)) add(a.monday.plusWeeks(1)) }
+        val last = ridden.lastOrNull()
+        if (last?.isGapBefore(thisWeek) == true && last.next(thisWeek) != null) add(thisWeek.minusWeeks(1))
+    }
+    val mondays = ridden.map { it.monday }.toSet()
+    return (count - 1L downTo 0L).map { thisWeek.minusWeeks(it) }.map { monday ->
+        MarkedWeek(
+            monday,
+            when (monday) {
+                in mondays -> WeekMark.RIDDEN
+                in off -> WeekMark.OFF
+                else -> WeekMark.EMPTY
+            },
+        )
+    }
+}
+
+private fun StreakWeek.isGapBefore(monday: LocalDate): Boolean = this.monday.plusWeeks(2) == monday
+
 /** A week with a ride and the streak it reached; [monthsOff] have used their free week in this streak. */
 internal data class StreakWeek(val monday: LocalDate, val weeks: Int, val monthsOff: Set<YearMonth>)
 
