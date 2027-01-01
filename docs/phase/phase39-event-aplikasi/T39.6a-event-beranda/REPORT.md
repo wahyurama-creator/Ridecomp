@@ -9,7 +9,7 @@ Related: D-403, D-404, D-405, D-406, D-407, [BUGS](BUGS.md)
 
 **Tanggal:** 2027-01-01
 **Branch:** `feature/T39.6a-event-beranda`
-**Status:** Menunggu diterima pemilik
+**Status:** Diterima pemilik 2027-01-01
 
 ## 1. Ringkasan
 - **Kartu streak:** "Jaga 6 minggu beruntunmu" di Beranda, Sabtu dan Minggu saat minggu itu belum ada ride. Ditutup, kembali minggu berikutnya.
