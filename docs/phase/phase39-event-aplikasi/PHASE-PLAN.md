@@ -1,95 +1,166 @@
-# Rencana Fase 39 — Event aplikasi
+# Rencana Fase 39 — Badge dan event
 
 Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../MEMORY.md)
 
-**Judul di roadmap:** Fase 39 — Event aplikasi
+**Judul di roadmap:** Fase 39 — Badge dan event (sebelumnya "Event aplikasi", diperluas pemilik 2027-01-01)
 
-**Hasil/tujuan:** Event musiman dengan kartu share dan tantangan, muncul dan hilang sesuai tanggal.
-**Status saat dokumen ini dibuat:** ⬜ Belum mulai. Urutan fase disetujui pemilik 2026-12-28 (D-314). Rencana ini menunggu persetujuan pemilik.
+**Hasil/tujuan:** Pengendara punya alasan untuk gowes lagi dan membuka RideComp: badge yang dikoleksi, perjalanan virtual Sabang–Merauke, misi mingguan, dan event musiman. Event baru muncul tanpa rilis.
+**Status saat dokumen ini dibuat:** ⬜ Belum mulai. Disetujui pemilik 2027-01-01.
 
-**Terkait:** [Fase 34 kartu share](../phase34-redesign-kartu-share/PHASE-PLAN.md), [tantangan bulanan T22.4](../phase22-post-ride/PHASE-PLAN.md), cek pembaruan (D-103), urutan kartu Beranda (D-307).
+**Terkait:** [kartu share Fase 34](../phase34-redesign-kartu-share/PHASE-PLAN.md), [tantangan bulanan T22.4](../phase22-post-ride/PHASE-PLAN.md), cek pembaruan (D-103), urutan pemberitahuan Beranda (D-307), urutan fase (D-314).
 
+## Yang diputuskan pemilik
+Rincian: [D-374 sampai D-376](../../reports/decisions/phase39-badge-event.md).
 
-## Cara kerja
-File `events.json` dan gambar bingkai ditaruh di GitHub Pages proyek (`gh-pages`). App membacanya paling sering sekali sehari saat dibuka, seperti cek pembaruan. Tidak ada kerja di background dan tidak ada data pengguna yang dikirim.
+1. Event baru tidak boleh butuh rilis. Daftarnya diunggah ke `ridecomp.ai.id`.
+2. Badge yang bisa dikoleksi seperti Duolingo, dengan enam ide tambahan: nama khas Indonesia, "Sedikit lagi", jatah libur, badge momen, badge sepeda, badge rahasia.
+3. Paspor Nusantara, misi mingguan, dan buka medali masuk fase ini. Peta Kabut dan maskot dikerjakan di fase sendiri sesudahnya.
 
-| Pilihan | Kelebihan | Kekurangan |
-|---|---|---|
-| **A. Daftar event di GitHub Pages (usulan)** | Event baru, salah ketik, atau pembatalan tidak butuh rilis APK | Perlu pemeriksaan isi yang ketat |
-| B. Event ditanam di APK | Tanpa jaringan, paling sederhana | Tiap event butuh rilis, dan yang tidak memperbarui tidak kebagian |
-| C. Firebase Remote Config | Panel jadi | Dilarang DEP-03 |
-
-Pengguna harus punya versi app yang memuat fase ini. Versi lama tidak akan melihat event.
-
-## Isi satu event
-Id, tanggal mulai dan selesai, judul dan teks (Indonesia dan Inggris), warna aksen, bingkai Story dan Kotak, dan tantangan bila ada. Bingkai adalah PNG transparan di atas kartu. Tata letak angka dan rute sudah ada di app.
-
-## Yang dilihat pengguna
-- **Beranda:** satu kartu event dengan sisa hari. Prioritasnya paling rendah (D-307) dan bisa ditutup.
-- **Kartu share:** kategori **Event** di urutan pertama selama event berjalan.
-- **Tantangan:** kemajuan dihitung dari ride di HP, misalnya 40 dari 100 km. Kalau selesai, bingkai "Selesai" terbuka.
-- **Setelan:** tombol untuk mematikan event.
-
-Lewat tanggal, semuanya hilang, juga tanpa internet. Gambar yang sudah disimpan atau dibagikan pengguna tetap ada.
-
-## Kalender usulan
-| Event | Waktu | Kartu | Tantangan |
+## Pilihan cara
+| Bagian | Dipilih | Yang lain | Alasan |
 |---|---|---|---|
-| Ramadan | Ikut penetapan pemerintah | Ngabuburit | 5 ride sore |
-| Lebaran | Ikut penetapan pemerintah, 7 hari | Lebaran | Tanpa tantangan |
-| Hari Sepeda Sedunia | 3 Juni | Hari Sepeda | Satu ride hari itu |
-| Kemerdekaan | 1–17 Agustus | Merah putih | Total 78 km, atau satu ride 17 km |
-| Hari Pahlawan | 10 November | Pahlawan | Satu ride 10 km |
-| NATARU | 20 Desember – 1 Januari | Natal, Tahun Baru | Total 100 km |
+| Sumber event | File di GitHub Pages, dibaca paling sering sekali sehari | Ditanam di APK | Pemilik minta tanpa rilis |
+| | | Firebase Remote Config | Dilarang DEP-03 |
+| Mengatur event | Pemilik minta ke agent, agent membuat file, skrip memeriksa, pemilik menyetujui unggahan | Halaman form di laptop; dashboard online | Event sekitar enam kali setahun. Dashboard butuh server dan akun yang harus dijaga. Form bisa menyusul tanpa mengubah app |
+| Badge | Disimpan di database begitu didapat | Dihitung ulang dari ride setiap kali | Badge tidak boleh hilang karena rumus berubah. D-369 misalnya mengubah angka tanjakan |
+| Cara menghitung | Satu hitungan penuh dari ringkasan semua ride, aman diulang. Jalan saat app dibuka, setelah analisis ride selesai, dan setelah ride dihapus | Langkah baru di analisis per ride (`AnalysisStep`) | Beruntun, paspor, dan total butuh semua ride sekaligus. Analisis per ride juga membaca ulang seluruh jejak GPS ride lama, padahal yang dibutuhkan hanya ringkasan dan posisi awal |
 
-Contoh dari luar: Rapha Festive 500 (500 km pada 24–31 Desember, badge di Strava) dan jersey digital Zwift untuk event yang sama.
+## Aturan umum
+- **Ride yang dihitung:** ride RideComp yang sudah disimpan, minimal 1 km atau 10 menit bergerak. Ride indoor ikut dihitung. Hari dan minggunya ditentukan jam mulai ride, dengan zona waktu HP saat dihitung. Zona waktu ride tidak tersimpan, jadi ride dari zona lain bisa bergeser sehari; ini diterima.
+- **Ride lama ikut dihitung.** Setelah update, pengguna melihat satu ringkasan "Kamu sudah punya 14 badge". Medalinya tidak perlu dibuka satu per satu. Hal yang sama berlaku setelah memulihkan backup lama.
+- **Badge tidak hilang** karena update, rumus baru, atau event berakhir. Satu pengecualian: ride dihapus, misalnya rekaman yang tidak sengaja jalan di mobil.
+- **Saat ride dihapus,** syarat dihitung sebelum dan sesudahnya. Hanya badge yang tadinya terpenuhi lalu tidak lagi yang hilang, termasuk stempel paspor. Posisi sepeda di paspor ikut mundur. Misi dan event yang sudah selesai dicatat tersendiri dan tidak dihitung ulang.
+- **Saat ride dilanjutkan (Fase 37),** badge yang sudah ada tetap. Hitungan berikutnya menunggu ride disimpan lagi.
+- **Tidak ada di layar ride.** Tidak ada badge, misi, atau event yang muncul saat merekam.
+- **Tidak ada notifikasi**, papan peringkat, XP, level, dan badge kecepatan.
+- Semua dihitung di HP dan ikut backup, karena tersimpan di database.
 
-Versi pertama mendukung tiga jenis tantangan: total jarak, jumlah ride, dan satu ride sejauh X km. "Ride sore" butuh syarat jam, jadi untuk Ramadan dipakai jumlah ride biasa dulu.
+## Badge
+| Kelompok | Tingkat (usulan awal) |
+|---|---|
+| Ride terjauh | 10, 25, 50, 100, 150, 200 km |
+| Total tanjakan | Monas 132 m, Bromo 2.329 m, Semeru 3.676 m, Puncak Jaya 4.884 m, Everest 8.849 m |
+| Jumlah ride | 1, 10, 50, 100, 250, 500 |
+| Beruntun | 4, 12, 26, 52 minggu |
+| Bulanan | Satu badge per bulan dari tantangan yang sudah ada: 1 tercapai perunggu, 2 perak, 3 emas |
+| Misi selesai | 1, 5, 10, 25, 50 |
+| Momen | Ride Subuh, Ride Malam, ride 1 Januari, setahun sejak ride pertama |
+| Sepeda | 1.000 km dengan sepeda yang sama, satu badge per sepeda |
+| Rahasia | Ride 42 km (42,0–42,4), tiga ride dalam sehari, jarak kembar 11,1 / 22,2 / 33,3 km |
+| Event | Satu badge per event, gambarnya ikut file event |
+
+- Kelompok bertingkat memakai perunggu, perak, lalu emas. Badge rahasia tampil sebagai "???".
+- **Ride Subuh** dimulai dalam dua jam sebelum matahari terbit. **Ride Malam** dimulai antara matahari terbenam dan tengah malam. Keduanya minimal 5 km dan butuh posisi GPS di awal ride.
+- **Beruntun** dihitung per minggu, Senin sampai Minggu, minimal satu ride. Satu minggu kosong per bulan dimaafkan tanpa menambah hitungan; bulannya mengikuti hari Senin minggu itu. Dua minggu kosong berturut-turut selalu memutus. Minggu yang sedang berjalan belum bisa memutus.
+- **Sedikit lagi:** setelah ride disimpan, tampil satu target terdekat menurut persentase, paling sedikit 70 % tercapai. Kalau tidak ada, tidak tampil apa-apa.
+
+## Paspor Nusantara
+- Total jarak semua ride menjalankan sepeda virtual di rute tetap dari Sabang ke Merauke. Ini menggantikan badge total jarak.
+- Jarak antarkota memakai garis lurus. Hitungan awal dengan 38 kota: sekitar 11.000 km. Medan di km 490 dan Jakarta di km 2.121.
+- Rutenya melewati semua pulau besar, termasuk Kalimantan. Stempel pertama Banda Aceh di km 38. Jarak antarstempel dibuat paling jauh sekitar 300 km, jadi di timur perlu tambahan kota singgah. Daftar final dibuat di T39.2.
+- Gambar petanya sederhana dan ditanam di app, tanpa peta online.
+- Setelah Merauke, pengguna mendapat badge emas dan paspor berhenti di sana.
+
+## Misi mingguan
+- Tiap Senin tersedia tiga misi dan pengguna memilih satu. Tidak memilih juga tidak apa-apa. Pilihan tidak bisa diganti sampai Senin berikutnya.
+- Jenisnya: satu ride sejauh X km, total X km seminggu, jumlah ride, total tanjakan, dan Ride Subuh. Tiga yang tampil selalu berbeda jenis.
+- Target mengikuti delapan minggu terakhir, sekitar 10 % di atas kebiasaan, dibulatkan dan dibatasi. Pengguna baru mendapat target ringan.
+- Ride sejak Senin ikut dihitung walau misi baru dipilih hari Rabu.
+
+## Buka medali
+- Setelah ride disimpan dan ada badge baru, medali tampil tertutup. Diketuk, HP bergetar sebentar, lalu medali terbuka. Bisa dilewati, dan bisa dibuka nanti dari halaman Badge.
+- Lebih dari tiga badge sekaligus ditampilkan bersama. Animasinya pendek dan mengikuti setelan "hapus animasi" di HP.
+- Tiap badge dan stempel bisa dijadikan kartu share, satu desain untuk Story dan Kotak.
+
+## Event
+Satu event berisi id, tanggal mulai dan selesai, judul dan teks (Indonesia dan Inggris), warna aksen, tagar, bingkai Story dan Kotak, gambar badge, dan tantangan. Bingkai adalah gambar transparan di atas kartu.
+
+- **File:** satu `events.json` dengan nomor versi format, gambar di folder yang sama. Tanggal ditulis tanpa zona waktu, misalnya `2027-02-08`, dan dibaca menurut waktu HP. Batas pastinya ditetapkan di T39.5, dipakai bersama oleh app dan skrip pemeriksa.
+- **Ride yang dihitung** hanya yang mulai di dalam tanggal event.
+
+- **Beranda:** satu kartu event dengan sisa hari. Prioritasnya paling rendah (D-307) dan bisa ditutup.
+- **Kartu share:** kategori **Event** di urutan pertama selama event berjalan. Isinya dua tata letak khusus, dengan rute dan tanpa rute. Bingkai tidak dipasang di 36 desain lama.
+- **Tantangan:** total jarak, jumlah ride, atau satu ride sejauh X km. Kalau selesai, badge event didapat dan bingkai "Selesai" terbuka.
+- **Setelan:** tombol untuk mematikan event. Kalau mati, tidak ada permintaan jaringan.
+- App mengecek saat Beranda dibuka, paling sering sekali sehari, dan tidak saat merekam (BAT-05, BAT-07). Setelah terunduh, event jalan tanpa internet dan tetap berakhir sesuai tanggal. Kalau file event tidak ada di HP, misalnya setelah memulihkan backup, app mengecek lagi tanpa menunggu sehari.
+- Event yang sudah lewat disimpan tujuh hari tanpa ditampilkan. Dengan begitu ride yang disimpan terlambat tetap dihitung.
+
+### Kalender usulan 2027
+| Event | Waktu | Tantangan |
+|---|---|---|
+| Ramadan | 8 Februari – 9 Maret | 5 ride |
+| Lebaran | 9–16 Maret | Satu ride, jarak bebas |
+| Hari Sepeda Sedunia | 3 Juni | Satu ride hari itu |
+| Kemerdekaan | 1–17 Agustus | Total 78 km |
+| Hari Pahlawan | 10 November | Satu ride 10 km |
+| NATARU | 20 Desember – 1 Januari | Total 100 km |
+
+Awal Ramadan dan Lebaran versi pemerintah baru pasti setelah sidang isbat. Tanggalnya bisa diperbaiki di situs tanpa rilis. Fase ini hanya membuat dua event pertama; sisanya dibuat dekat waktunya.
 
 ## Keamanan
-- Isi file adalah input luar: ukuran, jumlah event, panjang teks, tanggal, dan warna dibatasi. Yang tidak lolos dilewati.
-- Alamat gambar harus di folder event proyek. Ukuran file, dimensi, dan SHA-256 dicek sebelum gambar dibuka.
-- Teks tampil sebagai teks biasa. Tidak ada tautan yang bisa diketuk.
-- Domain baru `ridecomp.ai.id` (D-334) dicatat di SEC-NET-03 dan kebijakan privasi.
-- Karena tidak ada pelacakan, jumlah peserta tidak bisa dihitung dari app. Gantinya tagar di kartu.
+- Isi file event adalah input luar. Ukuran file, jumlah event, panjang teks, tanggal, warna, dan target dibatasi. Event yang tidak lolos dilewati, yang lain tetap jalan (SEC-IN, SEC-NET-04).
+- Hanya `https://ridecomp.ai.id/events/`. Ukuran, dimensi, dan SHA-256 gambar dicek sebelum gambar dibuka. Nama file di HP dibuat sendiri oleh app (SEC-IN-04).
+- Teks tampil sebagai teks biasa, tanpa tautan yang bisa diketuk.
+- Batasnya: siapa pun yang bisa menulis ke `gh-pages` bisa mengubah event. Dampaknya terbatas pada teks dan gambar.
+- Tidak ada izin baru. `INTERNET` sudah ada, dan pengambilnya ditaruh di `:platform` di samping cek pembaruan.
+- `ridecomp.ai.id` dicatat di SEC-NET-03, `04-INTEGRATIONS.md`, threat model, dan kebijakan privasi. Tidak ada data pengguna yang dikirim. Server situs tetap melihat alamat IP, seperti kunjungan web biasa.
+- Jumlah peserta tidak bisa dihitung karena tidak ada pelacakan. Gantinya tagar di kartu.
+
+## Data
+Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bila ada, waktu dibuka, dan untuk event juga judul serta gambar badge (paling besar 100 KB). Gambar badge disimpan di database supaya ikut backup dan tetap ada setelah dihapus dari situs. Bingkai hanya file sementara dan tidak ikut backup. Skema naik ke v21 dengan migrasi biasa. Misi yang dipilih, event terunduh, dan waktu cek terakhir disimpan di tempat setelan atau file internal, diputuskan di T39.2, T39.5, dan T39.6.
 
 ## Daftar task
-- [ ] T39.1 Mockup: kartu Beranda, kategori Event, kemajuan tantangan, dan bingkai event pertama.
-- [ ] T39.2 Model event, pembaca file, tanggal, dan pemeriksa file di `scripts/`.
-- [ ] T39.3 Pengambil dan penyimpan event serta gambar.
-- [ ] T39.4 Kategori Event di kartu share.
-- [ ] T39.5 Kartu Beranda, tantangan, dan Setelan.
-- [ ] T39.6 Event pertama dan panduan singkat membuat event untuk pemilik.
-- [ ] T39.7 Uji menyeluruh, laporan, dan panduan pengguna.
+- [ ] T39.1 Mockup: halaman Badge, Paspor, misi, buka medali, "Sedikit lagi", kartu event, kategori Event, serta bingkai dan badge Ramadan dan Lebaran.
+- [ ] T39.2 Mesin badge: aturan, beruntun, paspor, tabel v21, dan ride lama.
+- [ ] T39.3 Halaman Badge dan Paspor.
+- [ ] T39.4 Buka medali, "Sedikit lagi", dan kartu share badge.
+- [ ] T39.5 Event: pembaca, pengambil, penyimpan, dan pemeriksa file di `scripts/`.
+- [ ] T39.6 Kartu event di Beranda, tantangan event, kategori Event di kartu share, dan Setelan.
+- [ ] T39.7 Misi mingguan.
+- [ ] T39.8 Isi event Ramadan dan Lebaran, serta panduan membuat event.
+- [ ] T39.9 Uji menyeluruh, laporan, dan panduan pengguna.
+
+**Tenggat:** rilis sebelum 8 Februari, atas perintah pemilik. Kalau mepet, yang ditunda berurutan: badge rahasia dan badge sepeda, kartu share badge, lalu misi mingguan. Karena itu misi dikerjakan setelah event.
 
 ## Kasus yang harus benar
 | # | Kasus | Yang terjadi |
 |---|---|---|
-| 1 | Sehari sebelum mulai, hari pertama, hari terakhir, sehari setelahnya | Muncul dan hilang tepat pukul 00.00 waktu HP. |
-| 2 | Event lewat Tahun Baru | Tanggal benar. |
-| 3 | HP offline setelah event terunduh | Event tetap jalan dan tetap berakhir. |
-| 4 | File rusak, terlalu besar, atau hash gambar salah | Event tidak tampil, app normal. |
-| 5 | Dua event bersamaan | Beranda menampilkan yang berakhir lebih dulu, kartu share menampilkan keduanya. |
-| 6 | Event dibatalkan dari server | Hilang setelah pengecekan berikutnya. |
-| 7 | Editor kartu terbuka saat event berakhir | Tidak crash, kartu masih bisa disimpan. |
-| 8 | Gayaku memakai bingkai yang sudah berakhir | Kembali ke desain biasa. |
-| 9 | Ride mulai sebelum tengah malam hari terakhir | Dihitung, berdasarkan waktu mulai. |
-| 10 | Event dimatikan di Setelan | Tidak ada permintaan jaringan. |
+| 1 | Update dengan ratusan ride lama | Semua dihitung di belakang, satu ringkasan, app tetap lancar. |
+| 2 | App ditutup saat menghitung | Dilanjutkan saat dibuka lagi, tanpa badge ganda. |
+| 3 | Satu ride memenuhi beberapa badge | Semua didapat, tampil bersama. |
+| 4 | Ride dilanjutkan setelah disimpan (Fase 37) | Badge lama tetap, lalu dihitung ulang dari ride utuh setelah disimpan lagi, tanpa badge ganda. |
+| 5 | Ride dihapus | Hanya badge yang syaratnya jadi tidak terpenuhi karena ride itu yang hilang. Badge event dan misi tetap. |
+| 6 | Pulihkan backup di HP baru | Badge, stempel, dan gambar badge event kembali. |
+| 7 | Minggu kosong di akhir bulan dan awal bulan berikutnya | Dua berturut-turut, beruntun putus. |
+| 8 | Beruntun melewati Tahun Baru | Tetap tersambung. |
+| 9 | Ride tanpa GPS atau di lokasi tanpa matahari terbit | Tidak dihitung untuk Ride Subuh dan Malam, tidak crash. |
+| 10 | Misi dipilih hari Rabu, syarat sudah terpenuhi sejak Senin | Langsung selesai. |
+| 11 | Sehari sebelum mulai, hari pertama, hari terakhir, sehari setelahnya | Event muncul dan hilang pukul 00.00 waktu HP. |
+| 12 | Event lewat Tahun Baru | Tanggal benar. |
+| 13 | HP offline setelah event terunduh | Event tetap jalan dan tetap berakhir. |
+| 14 | File rusak, terlalu besar, atau hash gambar salah | Event itu tidak tampil, app normal. |
+| 15 | Dua event bersamaan | Beranda menampilkan yang berakhir lebih dulu, kartu share menampilkan keduanya. |
+| 16 | Event dibatalkan dari server | Hilang setelah pengecekan berikutnya. Badge yang sudah didapat tetap ada. |
+| 17 | Editor kartu terbuka saat event berakhir | Tidak crash, kartu masih bisa disimpan. |
+| 18 | Gayaku memakai bingkai yang sudah berakhir | Kembali ke desain biasa. |
+| 19 | Ride mulai sebelum tengah malam hari terakhir | Dihitung, berdasarkan jam mulai. |
+| 20 | Event dimatikan di Setelan, atau sedang merekam | Tidak ada permintaan jaringan. |
+| 21 | Jenis tantangan yang belum dikenal app | Event itu dilewati. |
 
 ## Risiko
 - **Jam HP bisa diubah** untuk membuka event. Dibiarkan, karena hadiahnya hanya gambar.
-- **Gambar event** harus buatan sendiri atau berlisensi bebas.
-- **`gh-pages` juga memuat file Search Console.** Jangan terhapus saat menambah event.
+- **Gambar** event dan badge harus buatan sendiri atau berlisensi bebas.
+- **`gh-pages` juga memuat `CNAME` dan file Search Console.** Jangan terhapus saat menambah event.
+- **Kebijakan privasi** ikut berubah, padahal verifikasi merek Google sedang ditinjau. Perubahannya harus tayang sebelum rilisnya keluar, atas izin pemilik.
+- **Ukuran APK:** gambar badge digambar dengan kode atau vektor, bukan foto.
 
 ## Di luar lingkup
-Hadiah fisik, papan peringkat, notifikasi event, lencana permanen, event buatan pengguna.
-
-## Keputusan yang ditunggu
-1. Pilihan A dan domain barunya.
-2. Event pertama. Lebaran 2027 jatuh sekitar 10 Maret, jadi butuh rilis sebelum itu. Kalau terlalu mepet, mulai dari Hari Sepeda Sedunia 3 Juni.
+Peta Kabut, maskot, badge provinsi, beruntun di widget (keempatnya masuk bank ide di roadmap). Hadiah fisik, papan peringkat, notifikasi, event buatan pengguna, dan dashboard event.
 
 ## DoD
 - Semua kasus di atas punya unit test atau bukti uji, dicatat per nomor di laporan task.
 - `./gradlew ktlintCheck detekt lint test koverVerify` lulus.
+- Update dari 0.14.0 dengan ride lama diuji: badge lama muncul dan tidak ada data hilang.
 - Satu event uji muncul dan hilang di build release dengan jam HP diubah.
+- Halaman Badge tetap lancar di build release dengan 500 ride.
 - Mengunggah ke `gh-pages` hanya atas izin pemilik.
