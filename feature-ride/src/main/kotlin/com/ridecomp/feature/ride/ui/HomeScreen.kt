@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +27,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -38,6 +41,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
@@ -91,6 +95,7 @@ import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import com.ridecomp.ui.udf.ObserveEffects
 import com.ridecomp.ui.util.isNarrow
+import com.ridecomp.ui.util.limited
 import com.ridecomp.ui.util.rememberLinkOpener
 import com.ridecomp.ui.util.thenIf
 import java.time.Instant
@@ -118,6 +123,7 @@ fun HomeRoute(
     /** The update card opens Settings → App updates, with every change (T33.3). */
     onOpenUpdate: () -> Unit = {},
     onOpenActivity: (Long) -> Unit = {},
+    streakContent: (@Composable () -> Unit)? = null,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -144,10 +150,11 @@ fun HomeRoute(
         onOpenMaps = onOpenMaps,
         onOpenUpdate = onOpenUpdate,
         onOpenActivity = onOpenActivity,
+        streakContent = streakContent,
     )
 }
 
-/** [tipContent]: the first-ride tip of the guide (Phase 4G), from the app. */
+/** From the app: [tipContent], the first-ride tip of the guide (Phase 4G), and [streakContent] (T39.3). */
 @Composable
 fun HomeScreen(
     state: HomeUiState,
@@ -159,6 +166,7 @@ fun HomeScreen(
     onOpenMaps: () -> Unit = {},
     onOpenUpdate: () -> Unit = {},
     onOpenActivity: (Long) -> Unit = {},
+    streakContent: (@Composable () -> Unit)? = null,
 ) {
     var isDiscardDialogShown by remember { mutableStateOf(false) }
     val format = remember(state.unitSystem) { UnitFormatter(state.unitSystem) }
@@ -175,7 +183,7 @@ fun HomeScreen(
             ),
         verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap),
     ) {
-        HomeHeader(state.battery)
+        HomeHeader(state.battery, streakContent)
         when (state.notice) {
             HomeNotice.RECOVERY -> RecoveryCard(state, format, onEvent, onDiscard = { isDiscardDialogShown = true })
             HomeNotice.BACKUP -> state.backupReminder?.let { BackupNotice(it, onEvent) }
@@ -209,28 +217,46 @@ fun HomeScreen(
     }
 }
 
-/** "Ride**Comp**" logo and the phone battery (13-UI-SCREENS #3). */
+/** "Ride**Comp**" logo, the phone battery (13-UI-SCREENS #3) and the weekly streak. */
 @Composable
-private fun HomeHeader(battery: BatteryStatus?) {
+private fun HomeHeader(battery: BatteryStatus?, streakContent: (@Composable () -> Unit)?) {
     val colors = RideCompTheme.colors
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+    ) {
         Text(
             text = buildAnnotatedString {
                 append(stringResource(R.string.home_logo_first))
                 withStyle(SpanStyle(color = colors.accent)) { append(stringResource(R.string.home_logo_second)) }
             },
-            style = RideCompTheme.typography.title,
+            style = RideCompTheme.typography.title.limited(),
             color = colors.textPrimary,
-            modifier = Modifier.weight(1f).semantics { heading() },
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.semantics { heading() },
         )
-        battery?.let {
-            Text(
-                text = stringResource(R.string.home_battery, it.percent),
-                style = RideCompTheme.typography.caption,
-                color = colors.textSecondary,
-            )
+        BoxWithConstraints(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            // With large text on a small phone there is no room beside the logo and the streak.
+            if (battery != null && maxWidth / LocalDensity.current.fontScale >= RideCompDimens.batteryTextMin) {
+                Text(
+                    text = stringResource(R.string.home_battery, battery.percent),
+                    style = RideCompTheme.typography.caption,
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.End,
+                )
+            }
         }
+        streakContent?.let { Box(Modifier.overlapVertically(RideCompDimens.streakPillOverlap)) { it() } }
     }
+}
+
+/** Takes [overlap] less room above and below: a big touch target in a low row. */
+private fun Modifier.overlapVertically(overlap: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val height = (placeable.height - 2 * overlap.roundToPx()).coerceAtLeast(0)
+    layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }
 }
 
 /** Unsaved ride after a crash/kill (T1.6): resume, save or discard (2-step); see [Activity.isReopened]. */

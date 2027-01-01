@@ -14,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.measureTimedValue
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -91,6 +92,25 @@ class BadgeRepositoryTest {
         assertEquals(listOf(opened, EarnedBadge("longest:10", 30, 2, null)), badges.earned())
         badges.remove(setOf("rides:1", "ascent:132"))
         assertEquals(listOf("longest:10"), badges.earned().map { it.id })
+    }
+
+    @Test
+    fun the_collection_is_read_live_with_the_names_of_the_rides() = runTest {
+        val first = ride(1_000, bikeId = 7)
+        db.trackPointDao().insertAll(listOf(point(first, 1_000, -6.9)))
+        ride(3_000, status = DbNames.ActivityStatus.PAUSED)
+        ride(4_000, analysisVersion = 0)
+        badges.add(listOf(EarnedBadge("rides:1", 1_000, first, null), EarnedBadge("longest:10", 900, 99, null)))
+
+        // Without the position, which only the rules need.
+        assertEquals(
+            listOf(BadgeRide(first, 1_000, 5_000.0, 40.0, 600, 7, null, null)),
+            badges.observeRides().first(),
+        )
+        assertEquals(
+            mapOf("rides:1" to "Ride", "longest:10" to null),
+            badges.observeEarned().first().associate { it.id to it.rideName },
+        )
     }
 
     @Test

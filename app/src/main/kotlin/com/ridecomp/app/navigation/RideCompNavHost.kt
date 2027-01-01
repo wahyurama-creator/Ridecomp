@@ -22,10 +22,13 @@ import com.ridecomp.core.model.GuideTopic
 import com.ridecomp.core.model.PlanRef
 import com.ridecomp.feature.history.ui.ActivityDetailRoute
 import com.ridecomp.feature.history.ui.ActivityMapDetailRoute
+import com.ridecomp.feature.history.ui.BadgesRoute
 import com.ridecomp.feature.history.ui.HistoryRoute
+import com.ridecomp.feature.history.ui.PassportPageRoute
 import com.ridecomp.feature.history.ui.RideComparisonRoute
 import com.ridecomp.feature.history.ui.RideHeatmapRoute
 import com.ridecomp.feature.history.ui.StravaHelpRoute
+import com.ridecomp.feature.history.ui.StreakButton
 import com.ridecomp.feature.history.ui.WorkoutResultRoute
 import com.ridecomp.feature.history.ui.YearInRideRoute
 import com.ridecomp.feature.history.viewmodel.RideComparisonArgs
@@ -149,6 +152,8 @@ object AppRoutes {
     const val STRAVA_HELP = "strava_help"
     const val YEAR_IN_RIDE = "year_in_ride"
     const val RIDE_HEATMAP = "ride_heatmap"
+    const val BADGES = "badges"
+    const val PASSPORT = "passport"
     const val DEVELOPER = "developer"
     const val ARG_ACTIVITY_ID = "activityId"
     const val ACTIVITY_MAP = "activity_map/{$ARG_ACTIVITY_ID}"
@@ -395,7 +400,7 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
     }
 }
 
-private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
+private fun NavGraphBuilder.homeDestination(navController: NavHostController) {
     composable(TopLevelDestination.HOME.route) {
         HomeRoute(
             onOpenPreRide = { navController.navigate(AppRoutes.preRide()) },
@@ -409,8 +414,13 @@ private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
             onOpenMaps = { navController.navigate(AppRoutes.OFFLINE_MAPS) },
             onOpenUpdate = { navController.navigate(AppRoutes.APP_UPDATE) },
             onOpenActivity = { navController.navigate(AppRoutes.activityDetail(it)) },
+            streakContent = { StreakButton() },
         )
     }
+}
+
+private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
+    homeDestination(navController)
     preRideDestination(navController)
     composable(AppRoutes.RIDE) {
         RideRoute(
@@ -439,6 +449,13 @@ private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
 private fun NavGraphBuilder.allRidesGraph(navController: NavHostController) {
     composable(AppRoutes.YEAR_IN_RIDE) { YearInRideRoute(onBack = { navController.popBackStack() }) }
     composable(AppRoutes.RIDE_HEATMAP) { RideHeatmapRoute(onBack = { navController.popBackStack() }) }
+    composable(AppRoutes.BADGES) {
+        BadgesRoute(
+            onBack = { navController.popBackStack() },
+            onOpenPassport = { navController.navigate(AppRoutes.PASSPORT) },
+        )
+    }
+    composable(AppRoutes.PASSPORT) { PassportPageRoute(onBack = { navController.popBackStack() }) }
 }
 
 private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
@@ -450,6 +467,7 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
             onRestore = { navController.navigate(AppRoutes.BACKUP) },
             onOpenYearInRide = { navController.navigate(AppRoutes.YEAR_IN_RIDE) },
             onOpenHeatmap = { navController.navigate(AppRoutes.RIDE_HEATMAP) },
+            onOpenBadges = { navController.navigate(AppRoutes.BADGES) },
             recordsContent = {
                 RecordsRoute(onOpenActivity = { id -> navController.navigate(AppRoutes.activityDetail(id)) })
             },

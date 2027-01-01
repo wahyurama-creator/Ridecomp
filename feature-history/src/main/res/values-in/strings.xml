@@ -262,4 +262,135 @@
     <string name="compare_per_split">Per %1$s</string>
     <string name="compare_delta">Selisih</string>
     <string name="compare_row_spoken">%1$s: ride ini %2$s, %3$s %4$s, selisih %5$s</string>
+
+    <!-- Badge dan Paspor Nusantara (Fase 39) -->
+    <string name="badges_title">Badge</string>
+    <string name="badges_count">Badge</string>
+    <string name="badges_stamps">Stempel</string>
+    <string name="badges_streak">Beruntun</string>
+    <string name="badges_recent">Terbaru</string>
+    <string name="badges_now">Sekarang</string>
+    <string name="badges_all">Semua badge</string>
+    <string name="badges_close">Tutup</string>
+    <string name="badges_next">Berikutnya: %1$s</string>
+    <string name="badges_not_yet">Belum didapat</string>
+    <string name="badges_complete">Lengkap</string>
+    <string name="badges_date_and_ride">%1$s · %2$s</string>
+    <string name="badges_medal_locked">%1$s, belum didapat</string>
+
+    <string name="badge_group_longest">Ride terjauh</string>
+    <string name="badge_group_ascent">Total tanjakan</string>
+    <string name="badge_group_rides">Jumlah ride</string>
+    <string name="badge_group_streak">Beruntun</string>
+    <string name="badge_group_month">Bulanan</string>
+    <string name="badge_group_moment">Momen</string>
+    <string name="badge_group_bike">Sepeda</string>
+    <string name="badge_group_secret">Rahasia</string>
+
+    <string name="badge_progress">%1$s dari %2$s</string>
+    <string name="badge_progress_km">%1$s dari %2$s km</string>
+    <string name="badge_progress_m">%1$s dari %2$s m</string>
+    <string name="badge_progress_weeks">%1$s dari %2$s minggu</string>
+    <string name="badge_progress_named">%1$s: %2$s</string>
+    <string name="badge_secret_none">Belum ada yang terbuka</string>
+
+    <!-- Tulisan di medali, huruf besar dan pendek -->
+    <string name="badge_medal_km">KM</string>
+    <plurals name="badge_medal_rides">
+        <item quantity="other">RIDE</item>
+    </plurals>
+    <string name="badge_medal_weeks">MINGGU</string>
+    <string name="badge_medal_january">JANUARI</string>
+    <string name="badge_medal_days">HARI</string>
+    <string name="badge_medal_bike">%1$s KM</string>
+    <string name="badge_medal_marathon">MARATON</string>
+    <string name="badge_medal_one_day">SEHARI</string>
+    <string name="badge_medal_twin">KEMBAR</string>
+    <string name="badge_medal_merauke">MERAUKE</string>
+
+    <string name="badge_name_km">%1$s km</string>
+    <string name="badge_name_monas">Monas</string>
+    <string name="badge_name_bromo">Bromo</string>
+    <string name="badge_name_semeru">Semeru</string>
+    <string name="badge_name_puncak_jaya">Puncak Jaya</string>
+    <string name="badge_name_everest">Everest</string>
+    <string name="badge_name_first_ride">Ride pertama</string>
+    <string name="badge_name_rides">%1$s ride</string>
+    <string name="badge_name_weeks">%1$s minggu</string>
+    <string name="badge_name_dawn">Ride Subuh</string>
+    <string name="badge_name_night">Ride Malam</string>
+    <string name="badge_name_new_year">Tahun Baru</string>
+    <string name="badge_name_one_year">Setahun</string>
+    <string name="badge_name_bike">%1$s km satu sepeda</string>
+    <string name="badge_name_my_bike">Sepedaku</string>
+    <string name="badge_name_marathon">Maraton</string>
+    <string name="badge_name_three_rides">Tiga kali sehari</string>
+    <string name="badge_name_twin">Jarak kembar</string>
+    <string name="badge_name_secret">Badge rahasia</string>
+    <string name="badge_name_passport">Sabang sampai Merauke</string>
+    <string name="badge_name_stamp">Stempel %1$s</string>
+
+    <string name="badge_text_longest">Satu ride sejauh %1$s km.</string>
+    <string name="badge_text_ascent">Total tanjakan setinggi %1$s, %2$s m.</string>
+    <string name="badge_text_first_ride">Ride pertama yang tersimpan di RideComp.</string>
+    <string name="badge_text_rides">%1$s ride tersimpan di RideComp.</string>
+    <string name="badge_text_streak">%1$s minggu beruntun, minimal satu ride tiap minggu.</string>
+    <string name="badge_text_month">%1$d dari 3 tantangan %2$s tercapai.</string>
+    <string name="badge_text_dawn">Mulai sebelum matahari terbit, minimal 5 km.</string>
+    <string name="badge_text_night">Mulai setelah matahari terbenam, minimal 5 km.</string>
+    <string name="badge_text_new_year">Ride di tanggal 1 Januari.</string>
+    <string name="badge_text_one_year">Ride lagi setahun setelah ride pertamamu.</string>
+    <string name="badge_text_bike">%1$s km dengan sepeda yang sama.</string>
+    <string name="badge_text_marathon">Satu ride 42 km, sejauh lari maraton.</string>
+    <string name="badge_text_three_rides">Tiga ride dalam satu hari.</string>
+    <string name="badge_text_twin">Satu ride 11,1 km, 22,2 km, atau 33,3 km.</string>
+    <string name="badge_text_secret">Syaratnya baru terlihat setelah badge ini kamu dapat.</string>
+    <string name="badge_text_passport">Total jarakmu sudah sejauh Sabang sampai Merauke, %1$s km.</string>
+
+    <plurals name="streak_weeks">
+        <item quantity="other">%1$d minggu beruntun</item>
+    </plurals>
+    <plurals name="streak_weeks_label">
+        <item quantity="other">minggu beruntun</item>
+    </plurals>
+    <plurals name="streak_week_unit">
+        <item quantity="other">minggu</item>
+    </plurals>
+    <plurals name="streak_weeks_to_go">
+        <item quantity="other">%1$d minggu lagi</item>
+    </plurals>
+    <string name="streak_none">Belum ada streak</string>
+    <string name="streak_none_hint">Satu ride minggu ini cukup untuk memulainya.</string>
+    <string name="streak_rule_short">Satu minggu libur per bulan tidak memutus.</string>
+    <string name="streak_this_week">Minggu ini</string>
+    <string name="streak_safe">Sudah aman</string>
+    <string name="streak_waiting">Belum ada ride</string>
+    <string name="streak_next_badge">Badge %1$s minggu</string>
+    <string name="streak_longest">Terpanjang</string>
+    <string name="streak_weeks_off">Sisa libur %1$s</string>
+    <string name="streak_rule">Satu ride seminggu sudah cukup, Senin sampai Minggu. Satu minggu kosong per bulan tidak memutus streak.</string>
+    <string name="streak_day_ridden">%1$s, ada ride</string>
+    <string name="streak_week_ridden">Minggu %1$s, ada ride</string>
+    <string name="streak_week_off">Minggu %1$s, libur</string>
+    <string name="streak_week_empty">Minggu %1$s, tidak ada ride</string>
+
+    <string name="passport_title">Paspor Nusantara</string>
+    <string name="passport_from_sabang">km dari Sabang</string>
+    <string name="passport_to_go">%1$s km lagi ke %2$s</string>
+    <string name="passport_leg">%1$s dari %2$s km</string>
+    <string name="passport_leg_to_go">%1$s km lagi</string>
+    <string name="passport_arrived">Kamu sudah sampai di Merauke</string>
+    <string name="passport_stamps">Stempel · %1$d dari %2$d</string>
+    <string name="passport_stamp_km">KM %1$s</string>
+    <string name="passport_stamp_earned">Stempel %1$s, km %2$s</string>
+    <string name="passport_stamp_locked">Belum: %1$s, km %2$s</string>
+    <string name="passport_map">Peta Indonesia, %1$s km dari Sabang</string>
+    <string name="passport_sabang">Sabang</string>
+    <string name="passport_merauke">Merauke</string>
+
+    <string name="badge_lost_month">%1$s (%2$s)</string>
+    <string name="detail_delete_badges">Badge yang ikut hilang: %1$s.</string>
+    <plurals name="detail_delete_badges_more">
+        <item quantity="other">dan %1$d lainnya</item>
+    </plurals>
 </resources>

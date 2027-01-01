@@ -56,21 +56,17 @@ private class RideHistory(private val all: List<BadgeRide>, private val dateOf: 
     }
 
     fun months(): List<Found> = all.groupBy { YearMonth.from(it.date) }.flatMap { (month, rides) ->
-        listOfNotNull(
-            rides.reaching(MonthlyChallengeConfig.DISTANCE_TARGET_M) { it.distanceM },
-            rides.reaching(MonthlyChallengeConfig.ASCENT_TARGET_M) { it.ascentM },
-            rides.getOrNull(MonthlyChallengeConfig.RIDE_COUNT_TARGET - 1),
-        ).sortedBy { it.startedAtMs }.mapIndexed { index, ride -> BadgeGroup.MONTH.id("$month:${index + 1}") to ride }
+        challengesReached(rides).mapIndexed { index, ride -> BadgeGroup.MONTH.id("$month:${index + 1}") to ride }
     }
 
     fun moments(): List<Found> {
         val first = counted.firstOrNull() ?: return emptyList()
         val anniversary = first.date.plusYears(1)
         return listOfNotNull(
-            counted.firstOrNull { it.isAtDawn() }.earns(BadgeGroup.MOMENT.id("dawn")),
-            counted.firstOrNull { it.isAtNight() }.earns(BadgeGroup.MOMENT.id("night")),
-            counted.firstOrNull { it.date.dayOfYear == 1 }.earns(BadgeGroup.MOMENT.id("new_year")),
-            counted.firstOrNull { it.date >= anniversary }.earns(BadgeGroup.MOMENT.id("one_year")),
+            counted.firstOrNull { it.isAtDawn() }.earns(BadgeGroup.MOMENT.id(MomentBadge.DAWN.key)),
+            counted.firstOrNull { it.isAtNight() }.earns(BadgeGroup.MOMENT.id(MomentBadge.NIGHT.key)),
+            counted.firstOrNull { it.date.dayOfYear == 1 }.earns(BadgeGroup.MOMENT.id(MomentBadge.NEW_YEAR.key)),
+            counted.firstOrNull { it.date >= anniversary }.earns(BadgeGroup.MOMENT.id(MomentBadge.ONE_YEAR.key)),
         )
     }
 
@@ -81,11 +77,11 @@ private class RideHistory(private val all: List<BadgeRide>, private val dateOf: 
 
     fun secrets(): List<Found> = listOfNotNull(
         counted.firstOrNull { it.hundredthsKm in BadgeConfig.MARATHON_HUNDREDTHS }
-            .earns(BadgeGroup.SECRET.id("marathon")),
+            .earns(BadgeGroup.SECRET.id(SecretBadge.MARATHON.key)),
         counted.groupBy { it.date }.values.mapNotNull { it.getOrNull(BadgeConfig.RIDES_IN_ONE_DAY - 1) }
-            .minByOrNull { it.startedAtMs }.earns(BadgeGroup.SECRET.id("three_rides")),
+            .minByOrNull { it.startedAtMs }.earns(BadgeGroup.SECRET.id(SecretBadge.THREE_RIDES.key)),
         counted.firstOrNull { it.hundredthsKm / HUNDREDTHS_PER_TENTH in BadgeConfig.TWIN_TENTHS }
-            .earns(BadgeGroup.SECRET.id("twin")),
+            .earns(BadgeGroup.SECRET.id(SecretBadge.TWIN.key)),
     )
 
     private fun BadgeRide.isAtDawn(): Boolean {
@@ -106,21 +102,29 @@ private class RideHistory(private val all: List<BadgeRide>, private val dateOf: 
 
     private fun BadgeRide?.earns(id: String): Found? = this?.let { id to it }
 
-    /** The ride that brought the sum of [value] to [target]. */
-    private fun List<BadgeRide>.reaching(target: Double, value: (BadgeRide) -> Double): BadgeRide? {
-        var sum = 0.0
-        return firstOrNull { ride ->
-            sum += value(ride)
-            sum >= target
-        }
-    }
-
-    /** As the app shows a ride, so "10.00 km" on screen is 10 km here. */
-    private val BadgeRide.hundredthsKm: Int
-        get() = (distanceM / Units.METERS_PER_KM * HUNDREDTHS_PER_KM).roundToInt()
-
     private companion object {
-        const val HUNDREDTHS_PER_KM = 100
         const val HUNDREDTHS_PER_TENTH = 10
     }
 }
+
+/** The ride that reached each monthly challenge, among the [rides] of one month, oldest first. */
+internal fun challengesReached(rides: List<BadgeRide>): List<BadgeRide> = listOfNotNull(
+    rides.reaching(MonthlyChallengeConfig.DISTANCE_TARGET_M) { it.distanceM },
+    rides.reaching(MonthlyChallengeConfig.ASCENT_TARGET_M) { it.ascentM },
+    rides.getOrNull(MonthlyChallengeConfig.RIDE_COUNT_TARGET - 1),
+).sortedBy { it.startedAtMs }
+
+/** The ride that brought the sum of [value] to [target]. */
+private fun List<BadgeRide>.reaching(target: Double, value: (BadgeRide) -> Double): BadgeRide? {
+    var sum = 0.0
+    return firstOrNull { ride ->
+        sum += value(ride)
+        sum >= target
+    }
+}
+
+/** As the app shows a ride, so "10.00 km" on screen is 10 km here. */
+internal val BadgeRide.hundredthsKm: Int
+    get() = (distanceM / Units.METERS_PER_KM * HUNDREDTHS_PER_KM).roundToInt()
+
+internal const val HUNDREDTHS_PER_KM: Int = 100

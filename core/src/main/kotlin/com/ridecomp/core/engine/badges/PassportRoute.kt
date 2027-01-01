@@ -1,6 +1,9 @@
 package com.ridecomp.core.engine.badges
 
+import com.ridecomp.core.config.Units.METERS_PER_KM
 import com.ridecomp.core.engine.geo.GeoMath
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /** A stop of the passport, [atM] metres from Sabang along the route. [id] is part of a stored badge id. */
 public data class PassportCity(
@@ -9,7 +12,31 @@ public data class PassportCity(
     val latDeg: Double,
     val lonDeg: Double,
     val atM: Double,
-)
+    /** As it fits on a stamp. */
+    val shortName: String,
+) {
+    public val km: Int get() = (atM / METERS_PER_KM).roundToInt()
+}
+
+/** Where the rider is on the passport's way after [totalM] metres: [legShare] of the way to [next]. */
+public data class PassportProgress(
+    val totalM: Double,
+    val last: PassportCity,
+    /** Null once in Merauke, where the way ends. */
+    val next: PassportCity?,
+    val legShare: Double,
+) {
+    /** From the start, in step with the distances on the stamps. */
+    public val totalKm: Int get() = last.km + legDoneKm
+
+    /** From [last] to [next]; [legDoneKm] and [toGoKm] add up to it. */
+    public val legKm: Int get() = if (next == null) 0 else next.km - last.km
+    public val legDoneKm: Int get() = legKm - toGoKm
+
+    /** At least one until the rider is there. */
+    public val toGoKm: Int
+        get() = if (next == null) 0 else ceil((next.atM - totalM) / METERS_PER_KM).toInt().coerceIn(1, legKm)
+}
 
 /**
  * The way of the passport, Sabang to Merauke over every big island. The total distance of all rides moves the
@@ -18,10 +45,10 @@ public data class PassportCity(
  */
 public object PassportRoute {
     public val cities: List<PassportCity> = buildList {
-        fun stop(id: String, name: String, latDeg: Double, lonDeg: Double) {
+        fun stop(id: String, name: String, latDeg: Double, lonDeg: Double, shortName: String = name) {
             val last = lastOrNull()
             val legM = last?.let { GeoMath.distanceM(it.latDeg, it.lonDeg, latDeg, lonDeg) } ?: 0.0
-            add(PassportCity(id, name, latDeg, lonDeg, (last?.atM ?: 0.0) + legM))
+            add(PassportCity(id, name, latDeg, lonDeg, (last?.atM ?: 0.0) + legM, shortName))
         }
         stop("sabang", "Sabang", 5.89, 95.32)
         stop("banda_aceh", "Banda Aceh", 5.55, 95.32)
@@ -29,8 +56,8 @@ public object PassportRoute {
         stop("lhokseumawe", "Lhokseumawe", 5.18, 97.14)
         stop("langsa", "Langsa", 4.47, 97.97)
         stop("medan", "Medan", 3.59, 98.67)
-        stop("pematangsiantar", "Pematangsiantar", 2.96, 99.06)
-        stop("padangsidimpuan", "Padangsidimpuan", 1.38, 99.27)
+        stop("pematangsiantar", "Pematangsiantar", 2.96, 99.06, shortName = "P. Siantar")
+        stop("padangsidimpuan", "Padangsidimpuan", 1.38, 99.27, shortName = "Sidimpuan")
         stop("bukittinggi", "Bukittinggi", -0.31, 100.37)
         stop("pekanbaru", "Pekanbaru", 0.51, 101.45)
         stop("rengat", "Rengat", -0.38, 102.55)
@@ -87,5 +114,17 @@ public object PassportRoute {
         stop("oksibil", "Oksibil", -4.9, 140.63)
         stop("tanah_merah", "Tanah Merah", -6.1, 140.3)
         stop("merauke", "Merauke", -8.49, 140.4)
+    }
+
+    /** [totalM] beyond Merauke counts as there. */
+    public fun progress(totalM: Double): PassportProgress {
+        val last = cities.last { it.atM <= totalM }
+        val next = cities.getOrNull(cities.indexOf(last) + 1)
+        return PassportProgress(
+            totalM = totalM.coerceAtMost(cities.last().atM),
+            last = last,
+            next = next,
+            legShare = if (next == null) 0.0 else (totalM - last.atM) / (next.atM - last.atM),
+        )
     }
 }

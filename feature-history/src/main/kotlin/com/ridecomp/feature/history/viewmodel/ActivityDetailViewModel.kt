@@ -3,6 +3,7 @@ package com.ridecomp.feature.history.viewmodel
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.GuideTip
 import com.ridecomp.core.model.Lap
@@ -16,6 +17,7 @@ import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.usecase.ActivityAnalysis
 import com.ridecomp.core.usecase.AnalysisSectionKind
 import com.ridecomp.core.usecase.AnalysisStatKind
+import com.ridecomp.core.usecase.BadgeBook
 import com.ridecomp.core.usecase.ChartPoint
 import com.ridecomp.core.usecase.ClimbData
 import com.ridecomp.core.usecase.ClimbRecalculation
@@ -53,6 +55,7 @@ import com.ridecomp.core.usecase.isDuration
 import com.ridecomp.core.usecase.routeGaps
 import com.ridecomp.core.usecase.valueOf
 import com.ridecomp.core.util.Outcome
+import com.ridecomp.core.util.runCatchingCancellable
 import com.ridecomp.ui.component.ChartValue
 import com.ridecomp.ui.map.MapPoint
 import com.ridecomp.ui.map.MapSource
@@ -117,6 +120,8 @@ data class ActivityDetailUiState(
     val climbResult: ClimbRecalculation? = null,
     /** The ride ended just now and can still go on (T37.3). */
     val canContinue: Boolean = false,
+    /** The badges a deleted ride takes with it (T39.3); null until [ActivityDetailUiEvent.DeleteAsked] found them. */
+    val lostBadges: ImmutableList<BadgeSlot>? = null,
 ) {
     val hasHeartRate: Boolean get() = sections.any { it.kind == AnalysisSectionKind.HEART_RATE }
 
@@ -172,6 +177,9 @@ sealed interface ActivityDetailUiEvent {
     /** "Save to Downloads": the document was picked via SAF. */
     data class SaveTo(val format: ExportFormat, val destinationUri: String) : ActivityDetailUiEvent
 
+    /** "Delete" was tapped; the sheet that asks for sure opens once [ActivityDetailUiState.lostBadges] are known. */
+    data object DeleteAsked : ActivityDetailUiEvent
+
     data object Delete : ActivityDetailUiEvent
 
     /** Queue (or retry) the upload to Strava. */
@@ -224,6 +232,7 @@ data class ActivityDetailUseCases(
     val recalculateClimb: RecalculateRideClimbUseCase,
     val observeCanContinue: ObserveCanContinueRideUseCase,
     val continueSaved: ContinueSavedRideUseCase,
+    val badges: BadgeBook,
 )
 
 /** Activity detail (T1.13): totals, charts, laps; export/share FIT & GPX (T1.14); delete. */
@@ -257,6 +266,7 @@ class ActivityDetailViewModel(
     private val save = useCases.save
     private val suggestName = useCases.suggestName
     private val delete = useCases.delete
+    private val lostWith = useCases.badges::lostWith
     private val dismissTip = useCases.dismissTip
     private val saveAsRoute = useCases.saveAsRoute
     private val getComparable = useCases.getComparable
@@ -319,6 +329,12 @@ class ActivityDetailViewModel(
             is ActivityDetailUiEvent.Share -> runFileAction(successMessage = null) { share(activityId, event.format) }
             is ActivityDetailUiEvent.SaveTo -> runFileAction(FileMessage.SAVED) {
                 save(activityId, event.format, event.destinationUri)
+            }
+            ActivityDetailUiEvent.DeleteAsked -> viewModelScope.launch {
+                updateState { copy(lostBadges = null) }
+                // A damaged database must not stand in the way of the question.
+                val lost = runCatchingCancellable { lostWith(activityId) }.getOrDefault(emptyList()).toImmutableList()
+                updateState { copy(lostBadges = lost) }
             }
             ActivityDetailUiEvent.Delete -> unlessWorking {
                 delete(activityId)

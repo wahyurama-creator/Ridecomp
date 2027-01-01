@@ -269,7 +269,7 @@
     <string name="licenses_overture">Nama tempat Overture Maps</string>
     <string name="licenses_play_services">Layanan Google Play (login Google Drive)</string>
     <string name="licenses_noto_sans">Noto Sans, huruf di peta</string>
-    <string name="licenses_outfit">Outfit, font di kartu share</string>
+    <string name="licenses_outfit">Outfit, font di kartu share dan badge</string>
     <string name="licenses_copernicus">Data tanjakan Copernicus</string>
     <string name="licenses_open_meteo">Data cuaca Open-Meteo</string>
     <string name="licenses_various">BSD, MIT, Boost, FreeType, dan lainnya</string>

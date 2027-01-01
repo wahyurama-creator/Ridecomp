@@ -108,6 +108,26 @@ object RideCompDimens {
     val routeSketchHeight = 180.dp
     val onboardingProgressHeight = 4.dp
 
+    /** Badges (T39.3). On a medal smaller than the first, only the drawing and the number can be read. */
+    val medalSmallBelow = 60.dp
+    val medalInRow = 28.dp
+    val medalOnShelfMax = 72.dp
+    val medalRecent = 88.dp
+    val medalDetail = 132.dp
+    val medalBesideText = 56.dp
+    val streakFlame = 76.dp
+
+    /** In normal-size text: "Baterai HP 100%" in two lines. */
+    val batteryTextMin = 56.dp
+    val streakPillHeight = 48.dp
+
+    /** How far the streak on Home reaches over the spacing around the header, so the header stays low. */
+    val streakPillOverlap = 10.dp
+    val streakDaySize = 36.dp
+    val streakWeekSize = 32.dp
+    val passportBikeWidth = 38.dp
+    val passportBikeHeight = 26.dp
+
     /** Icon of a riding level (T10.12). */
     val levelIcon = 40.dp
 

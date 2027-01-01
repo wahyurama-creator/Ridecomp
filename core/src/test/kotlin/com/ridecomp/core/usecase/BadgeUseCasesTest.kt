@@ -1,13 +1,16 @@
 package com.ridecomp.core.usecase
 
+import com.ridecomp.core.engine.badges.BadgeGroup
 import com.ridecomp.core.engine.badges.EarnedBadge
 import com.ridecomp.core.engine.elevation.TerrainClimb
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityStatus
+import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBadgeRepository
+import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakePressureSource
 import com.ridecomp.core.testing.FakeTerrainSource
@@ -21,6 +24,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
@@ -202,5 +206,56 @@ class BadgeUseCasesTest {
         badges.beforeAdd = {}
         process()
         assertEquals(setOf("rides:1", "longest:10"), badges.stored.keys)
+    }
+
+    @Test
+    fun `the badges that go with a ride are known before it is deleted`() = runTest(dispatcher) {
+        ride(1, "2026-12-02T07:00")
+        ride(2, "2026-12-03T07:00", km = 60.0)
+        ride(3, "2027-01-01T07:00", km = 60.0)
+        process()
+
+        // The others still earn the distances and the first ride.
+        assertEquals(emptyList(), book.lostWith(1))
+        // 72 km is not enough for the stamp at 111 km.
+        assertEquals(setOf("stamp:sigli", "moment:new_year"), book.lostWith(3).mapNotNull { it.earned?.id }.toSet())
+        assertEquals(true, "moment:new_year" in badges.stored)
+    }
+
+    @Test
+    fun `a month is lost once, with the most it reached`() = runTest(dispatcher) {
+        // 300 km and 3,000 m in one ride: two of the three challenges.
+        ride(1, "2026-12-02T07:00", km = 300.0, ascentM = 3_000.0)
+        process()
+        assertEquals(setOf("month:2026-12:1", "month:2026-12:2"), badges.stored.keys.filter { "month" in it }.toSet())
+
+        assertEquals(listOf("2026-12:2"), book.lostWith(1).filter { it.group == BadgeGroup.MONTH }.map { it.key })
+    }
+
+    @Test
+    fun `a badge the rider does not have is not lost`() = runTest(dispatcher) {
+        ride(1, "2027-01-01T07:00")
+        activities.analyzedVersions[1] = 1
+
+        assertEquals(emptyList(), book.lostWith(1))
+    }
+
+    @Test
+    fun `the collection follows the rides and the badges`() = runTest(dispatcher) {
+        val observe = ObserveBadgesUseCase(
+            badges,
+            FakeBikeRepository(listOf(Bike(id = 1, name = "Strattos", profileId = 1))),
+            TrainingCalendar(FakeClock(at("2026-12-02T12:00"))) { ZoneOffset.UTC },
+            dispatchers,
+        )
+        ride(1, "2026-12-02T07:00")
+        process()
+
+        val page = observe().first()
+
+        assertEquals(setOf("longest:10", "rides:1"), page.earned.map { it.group.id(it.key) }.toSet())
+        assertEquals("Ride", page.earned.first().earned?.rideName)
+        assertEquals(1, page.streak.streak.weeks)
+        assertEquals("Strattos", page.bikeNames["1"])
     }
 }

@@ -106,6 +106,7 @@ Tur 3 layar → #1 Izin → #2 Tentang kamu → Sepeda → Tujuan → #22 Siap g
  └─ BottomNav (T16.5: Ride jadi FAB tengah, Sensor bukan tab)
      ├─ Riwayat → #11 (Aktivitas) / #28 (kosong) ─ item → #23 Detail aktivitas
      │            tab Rekor → #20 ; tab Segmen → daftar segmen
+     │            baris Badge → halaman Badge → detail badge / lembar streak / Paspor
      ├─ Latihan → #20 + target hari ini, tujuan, rencana, workout
      ├─ Rute → daftar rute → #12 → Ubah rute
      │        └─ Buat rute → Simpan rute
@@ -143,6 +144,7 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 
 #### #3 Home (`Home.dc.html`)
 - **Isi:** header logo "Ride**Comp**" + "Baterai HP 86%" → **kartu recovery** (bila ada ride belum tersimpan, T37.3): gaya kartu Ride terakhir, dengan jalur, "Belum disimpan" (`warn`), nama, tanggal, tiga angka, lalu tombol **Lanjutkan** (oranye, ikon play; langsung merekam, D-351), **Simpan** (abu), **Buang** (teks merah; tidak ada untuk ride lama yang dibuka lagi). Tanpa izin lokasi, Lanjutkan dan Simpan mati dan ada penjelasan merah → **strip Unduh peta offline** (membuka Setelan → Peta, T16.12) → **4 tile status**: GPS (±akurasi), HR (% baterai sensor), Cadence (%), Power ("Estimasi" bila tidak ada power meter, abu-abu) → **kartu Latihan hari ini** (lingkaran target, T16.12) → **MULAI RIDE** (88, ikon play) → **kartu Rute aktif** (nama, jarak · tanjakan, tombol hapus 44) → **kartu Ride terakhir** (jarak, bergerak, rata-rata) → **BottomNav** (Ride aktif).
+- **Angka streak (T39.3, D-377):** api dan jumlah minggu di kanan header. Oranye kalau minggu ini sudah ada ride, abu-abu kalau belum, hilang kalau streak 0. Ketuk → lembar streak: hari yang sudah ride, badge beruntun berikutnya, streak terpanjang, sisa libur bulan ini. Kalau tempat yang tersisa tidak cukup, teks baterai disembunyikan.
 - **State:** tanpa recovery → kartu hilang; tanpa rute aktif → kartu hilang (opsional: ajakan pilih rute); tanpa ride → kartu ride terakhir hilang. Kartu pengingat backup (#27, 12 §12.4) muncul di posisi yang sama dengan kartu recovery bila relevan (recovery lebih prioritas).
 
 #### #4 Sensor (`Sensors.dc.html`)
@@ -188,6 +190,7 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 
 #### #11 Riwayat (`History.dc.html`)
 - **Isi:** judul "Riwayat" → SegmentedTabs (**Aktivitas** aktif · Rekor · Segmen · Latihan) → kartu ringkasan **BULAN INI**: jarak, jumlah ride, tanjakan, dan baris **Tantangan bulan ini** ("2 dari 3 tercapai") yang bisa dibuka → **Year in Ride** dan **Peta semua ride** berdampingan → "SEMUA RIDE · 150" → daftar kartu aktivitas: nama + status ekspor ("FIT diekspor" hijau / "Belum diekspor" kuning), waktu relatif, jarak · jam · m↑ → BottomNav (Riwayat aktif).
+- **Baris Badge (T39.3, D-378):** di kartu BULAN INI, di bawah tantangan, dengan tiga medali terbaru. Ketuk → halaman Badge.
 - **State kosong:** #28. Pagination lazy (20 per halaman).
 - **Ride pertama harus terlihat tanpa menggulir di layar 360 × 640 dp** (T10.22). Jangan menambah kartu di atas daftar tanpa mengecek ini.
 - **Database pernah rusak:** banner kuning "Sebagian data ride rusak" di paling atas, dengan **Pulihkan backup** dan **Tutup**, sampai ditutup (juga di #28, judulnya "Data ride rusak").
@@ -242,6 +245,7 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 - **Redesign (D-77):** sketsa rute (tanpa tile; titik start hijau, finish oranye) → StatGrid 3 kolom (jarak, waktu bergerak, rata/maks kecepatan, tanjakan, total waktu; HR/power/kadens/kalori bila ada; satuan kecil di samping angka) → kartu **Bagikan sebagai gambar** (border oranye) → tab grafik + kartu grafik: judul, ringkasan RATA/MAKS (dari total ride; elevasi MIN/MAKS), angka sumbu kiri (maks/tengah/min) dan bawah (jarak awal/tengah/akhir), area isi, **sentuh/geser untuk membaca nilai** → tabel lap → tips → **EKSPOR & STRAVA** (ListCard ber-ikon: Kirim FIT · Simpan FIT (status "Sudah diekspor") · Kirim GPX · Cara upload ke Strava) → **LAINNYA** (Buat segmen · Hapus aktivitas merah).
 - **Titik tiga (T37.3, D-343):** hanya untuk ride terakhir, paling lama 12 jam setelah disimpan, saat tidak ada ride lain yang berjalan atau belum disimpan. Isinya **Lanjutkan ride ini**, dengan satu konfirmasi, lalu langsung ke layar ride. Tanpa izin lokasi muncul pesan dan ride tidak berubah. Kalau rekaman gagal jalan, app pindah ke Beranda. Kalau ride sudah di Strava, konfirmasinya berisi dua langkah: hapus aktivitas lama di Strava, lalu upload lagi (T37.4). Titik tiga hilang sementara selama versi baru sedang dikirim.
 - **Kartu "Strava masih versi lama" (T37.4, D-345):** paling atas, hanya kalau ride dilanjutkan setelah terkirim. Isinya jarak dan waktu di Strava → di RideComp, lalu **View on Strava** (aktivitas lama di strava.com) dan **Upload lagi**. Keterangannya mengikuti keadaan kiriman; merah kalau aktivitas lama masih ada atau kiriman gagal. Selama kartu ini tampil, baris Strava di Ekspor & Strava disembunyikan.
+- **Hapus ride (T39.3, D-387):** lembar konfirmasi menyebut badge yang ikut hilang, paling banyak tiga nama.
 
 #### #24 Editor halaman data (`DataPageEditor.dc.html`)
 - **Isi:** TopBarBack "Halaman data" + "Profil Road" → chip halaman: **Utama** (aktif, putih) · Peta · Tanjakan · Lap · **+** (tambah) → **JUMLAH KOTAK**: 1 · 2 · 3 · 4 · **6** · 8 → "Tap kotak untuk mengganti metriknya" → pratinjau grid layout (kotak pertama lebar penuh; kotak terpilih ber-border oranye) → **bottom sheet** "Ganti metrik kotak 6": chip kategori (Kecepatan · **Cadence** · Power · Heart rate · Navigasi) + daftar metrik kategori (Cadence ✓ · Avg cadence · Lap avg cadence).
@@ -296,6 +300,7 @@ Desain canvas awal tidak memuat layar ini. Acuannya mockup dan laporan task masi
 | Ghost & bandingkan ride | Fase 29 | [PHASE-PLAN](../phase/phase29-advanced-analysis/PHASE-PLAN.md) |
 | Buat rute, simpan rute, daftar rute ringkas | T31.3–T31.5 | [PHASE-PLAN](../phase/phase31-route-builder/PHASE-PLAN.md) |
 | Buat rute: panel yang bisa dikecilkan, tombol 2D/3D dan zoom | T41.8 | [Report](../phase/phase41-mesin-rute/T41.8-panel-geser/REPORT.md) |
+| Halaman Badge, detail badge, lembar streak, Paspor Nusantara | T39.3 | [Report](../phase/phase39-event-aplikasi/T39.3-halaman-badge/REPORT.md) |
 | Buat rute: tab "Pilih rute" dan label rute lain di peta | T41.4 | [Report](../phase/phase41-mesin-rute/T41.4-pilihan-rute/REPORT.md) |
 
 ## 5. Catatan ketidaksesuaian & hal yang belum digambar

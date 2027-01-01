@@ -27,6 +27,7 @@ import com.ridecomp.feature.training.R
 import com.ridecomp.feature.training.model.label
 import com.ridecomp.feature.training.model.valueText
 import com.ridecomp.feature.training.viewmodel.shareStats
+import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.map.RouteSnapshot
 import java.text.NumberFormat
 import java.time.Instant
@@ -214,7 +215,7 @@ private val CARD_WEIGHTS = listOf(FontWeight.Normal, FontWeight.Medium, FontWeig
 /** One variable font file, one entry per weight the cards use. */
 private val OUTFIT = FontFamily(
     CARD_WEIGHTS.map { weight ->
-        Font(R.font.outfit, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+        Font(UiR.font.outfit, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
     },
 )
 private val CONDENSED = FontFamily(

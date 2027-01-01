@@ -57,6 +57,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ChallengeProgress
 import com.ridecomp.core.model.ChallengeType
@@ -64,6 +65,7 @@ import com.ridecomp.core.model.PeriodTotals
 import com.ridecomp.core.usecase.monthlyChallengeProgress
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.history.R
+import com.ridecomp.feature.history.viewmodel.BadgesViewModel
 import com.ridecomp.feature.history.viewmodel.HistoryUiEvent
 import com.ridecomp.feature.history.viewmodel.HistoryUiState
 import com.ridecomp.feature.history.viewmodel.HistoryViewModel
@@ -97,6 +99,7 @@ import com.ridecomp.ui.theme.RideCompTheme
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.koin.androidx.compose.koinViewModel
@@ -117,8 +120,11 @@ fun HistoryRoute(
     onOpenHeatmap: () -> Unit = {},
     recordsContent: (@Composable () -> Unit)? = null,
     segmentsContent: (@Composable () -> Unit)? = null,
+    onOpenBadges: () -> Unit = {},
     viewModel: HistoryViewModel = koinViewModel(),
+    badgesViewModel: BadgesViewModel = koinViewModel(),
 ) {
+    val badges by badgesViewModel.overview.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val mapSource by viewModel.mapSource.collectAsStateWithLifecycle()
     HistoryScreen(
@@ -135,6 +141,8 @@ fun HistoryRoute(
         segmentsContent = segmentsContent,
         onDismissDamageNotice = { viewModel.onEvent(HistoryUiEvent.DismissDamageNotice) },
         modifier = modifier,
+        newestBadges = badges?.earned.orEmpty().take(NEWEST_BADGES).toImmutableList(),
+        onOpenBadges = onOpenBadges,
     )
 }
 
@@ -164,6 +172,8 @@ fun HistoryScreen(
     recordsContent: (@Composable () -> Unit)? = null,
     segmentsContent: (@Composable () -> Unit)? = null,
     onDismissDamageNotice: () -> Unit = {},
+    newestBadges: ImmutableList<BadgeSlot> = persistentListOf(),
+    onOpenBadges: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(HistoryTab.ACTIVITIES) }
     ScreenScaffold(modifier = modifier, title = stringResource(R.string.history_title)) {
@@ -191,6 +201,7 @@ fun HistoryScreen(
                 onOpenYearInRide,
                 onOpenHeatmap,
                 onDismissDamageNotice,
+                badgesRow = { BadgesRow(newestBadges, onOpenBadges) },
             )
             HistoryTab.RECORDS -> recordsContent?.invoke()
             HistoryTab.SEGMENTS -> segmentsContent?.invoke()
@@ -210,6 +221,7 @@ private fun ActivitiesTab(
     onOpenYearInRide: () -> Unit,
     onOpenHeatmap: () -> Unit,
     onDismissDamageNotice: () -> Unit,
+    badgesRow: @Composable () -> Unit,
 ) {
     val damageNotice: (@Composable () -> Unit)? = if (state.hasDamageNotice) {
         { DamageNotice(isAllLost = state.rides.isEmpty(), onRestore, onDismissDamageNotice) }
@@ -238,7 +250,7 @@ private fun ActivitiesTab(
             verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap),
         ) {
             if (damageNotice != null) item { damageNotice() }
-            item { MonthCard(state.month, formatter) }
+            item { MonthCard(state.month, formatter, badgesRow) }
             item { EntryCards(onOpenYearInRide, onOpenHeatmap) }
             if (state.isLoaded) {
                 item {
@@ -268,7 +280,7 @@ private fun ActivitiesTab(
  * small phone everything above the rides hid them all (T10.22). The challenges derive from [month], nothing is stored.
  */
 @Composable
-private fun MonthCard(month: PeriodTotals, format: UnitFormatter) {
+private fun MonthCard(month: PeriodTotals, format: UnitFormatter, badgesRow: @Composable () -> Unit) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     val challenges = remember(month) { monthlyChallengeProgress(month) }
     ListCard {
@@ -312,8 +324,28 @@ private fun MonthCard(month: PeriodTotals, format: UnitFormatter) {
                 challenges.forEach { challenge -> ChallengeRow(challenge, format) }
             }
         }
+        HorizontalDivider(thickness = RideCompDimens.dividerThickness, color = RideCompTheme.colors.divider)
+        badgesRow()
     }
 }
+
+/** To the Badge page, with the newest medals (T39.3). */
+@Composable
+private fun BadgesRow(newest: List<BadgeSlot>, onClick: () -> Unit) {
+    ListCardRow(
+        title = stringResource(R.string.badges_title),
+        onClick = onClick,
+        hasDivider = false,
+        trailing = {
+            Row(horizontalArrangement = Arrangement.spacedBy(-MEDAL_OVERLAP)) {
+                newest.forEach { BadgeMedal(it, Modifier.size(RideCompDimens.medalInRow)) }
+            }
+        },
+    )
+}
+
+private const val NEWEST_BADGES = 3
+private val MEDAL_OVERLAP = RideCompDimens.spacingS
 
 @Composable
 private fun ChallengeRow(challenge: ChallengeProgress, format: UnitFormatter) {

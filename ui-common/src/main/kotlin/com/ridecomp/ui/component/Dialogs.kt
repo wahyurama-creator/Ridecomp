@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -151,11 +152,29 @@ fun RideCompBottomSheet(
     modifier: Modifier = Modifier,
     /** Null when [content] already carries its own heading. */
     title: String? = null,
+    /** A button that stays on screen under [content], which then scrolls by itself. */
+    closeLabel: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    SheetShell(rememberModalBottomSheetState(skipPartiallyExpanded = true), onDismissRequest, modifier) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val close = rememberSheetClose(sheetState)
+    SheetShell(sheetState, onDismissRequest, modifier) {
         title?.let { SheetTitle(it, Modifier.padding(bottom = RideCompDimens.spacingSm)) }
-        content()
+        if (closeLabel == null) {
+            content()
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                content = content,
+            )
+            BigButton(
+                text = closeLabel,
+                onClick = { close(onDismissRequest) },
+                modifier = Modifier.padding(top = RideCompDimens.spacingM),
+                style = BigButtonStyle.SECONDARY,
+                size = BigButtonSize.TERTIARY,
+            )
+        }
     }
 }
 

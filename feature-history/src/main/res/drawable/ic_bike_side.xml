@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The bike of the passport (T39.1); white so Compose can tint it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="38dp"
+    android:height="23dp"
+    android:viewportWidth="52"
+    android:viewportHeight="31">
+    <group
+        android:translateX="1"
+        android:translateY="1">
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M3 20a8 8 0 1 0 16 0a8 8 0 1 0 -16 0zM31 20a8 8 0 1 0 16 0a8 8 0 1 0 -16 0zM11 20L18 7H34L39 20M18 7L24 20H11M24 20L34 7M15.5 3.5H21M17 3.5L18 7M34 7L33 2H37.5"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3.4" />
+    </group>
+</vector>
