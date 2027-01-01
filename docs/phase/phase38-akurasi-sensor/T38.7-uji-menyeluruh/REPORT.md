@@ -2,7 +2,7 @@
 Phase: phase38-akurasi-sensor
 Status: done
 Depends on: [T38.1](../T38.1-alat-ukur/REPORT.md), [T38.3](../T38.3-data-sensor/REPORT.md), [T38.3b](../T38.3b-power-est/REPORT.md), [T38.3c](../T38.3c-ketinggian/REPORT.md), [T38.3d](../T38.3d-rekor-ringkasan/REPORT.md), [T38.3e](../T38.3e-kalori-auto-pause/REPORT.md), [T38.5](../T38.5-ban-cda-roda/REPORT.md), [T38.6](../T38.6-kalibrasi-nol/REPORT.md)
-Related: D-355
+Related: D-355, D-373
 ---
 
 # Feature Report — T38.7: Ukur ulang, uji menyeluruh, dan panduan

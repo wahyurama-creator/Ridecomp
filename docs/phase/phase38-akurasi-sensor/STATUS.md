@@ -15,4 +15,4 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T38.4 Angin di POWER EST. · Status: diterima agent atas delegasi pemilik 2027-01-01 ([Report](T38.4-angin/REPORT.md))
 - [x] T38.5 Jenis ban, CdA, dan saran keliling roda, dengan mockup. · Status: diterima agent atas delegasi pemilik 2027-01-01 ([Report](T38.5-ban-cda-roda/REPORT.md))
 - [x] T38.6 Kalibrasi nol power meter, dengan mockup. · Status: diterima agent atas delegasi pemilik 2027-01-01 ([Report](T38.6-kalibrasi-nol/REPORT.md))
-- [ ] T38.7 Ukur ulang, uji menyeluruh, laporan, dan panduan pengguna.
+- [x] T38.7 Ukur ulang, uji menyeluruh, laporan, dan panduan pengguna. · Status: diterima agent atas delegasi pemilik 2027-01-01 ([Report](T38.7-uji-menyeluruh/REPORT.md))
