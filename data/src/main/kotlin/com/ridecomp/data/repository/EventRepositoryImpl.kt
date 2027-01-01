@@ -22,4 +22,17 @@ class EventRepositoryImpl(private val dao: SettingsDao) : EventRepository {
     override suspend fun setNextCheckMs(atMs: Long) {
         dao.upsert(SettingEntity(SettingsKeys.EVENTS_NEXT_CHECK_MS, atMs.toString()))
     }
+
+    override fun observeClosed(): Flow<List<String>> = dao.observe(SettingsKeys.EVENTS_CLOSED)
+        .map { it.orEmpty().split(SEPARATOR).filter(String::isNotEmpty) }
+        .distinctUntilChanged()
+
+    override suspend fun setClosed(ids: List<String>) {
+        dao.upsert(SettingEntity(SettingsKeys.EVENTS_CLOSED, ids.joinToString(SEPARATOR)))
+    }
+
+    private companion object {
+        /** Not part of an event id. */
+        const val SEPARATOR = ","
+    }
 }

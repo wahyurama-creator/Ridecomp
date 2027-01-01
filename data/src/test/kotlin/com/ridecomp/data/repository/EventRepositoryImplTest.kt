@@ -32,4 +32,15 @@ class EventRepositoryImplTest {
         dao.upsert(SettingEntity("events.next_check_ms", "soon"))
         assertNull(repository.nextCheckMs())
     }
+
+    @Test
+    fun `the closed events are kept in order`() = runTest {
+        assertEquals(emptyList(), repository.observeClosed().first())
+
+        repository.setClosed(listOf("ramadan-2027", "lebaran-2027"))
+        assertEquals(listOf("ramadan-2027", "lebaran-2027"), repository.observeClosed().first())
+
+        repository.setClosed(emptyList())
+        assertEquals(emptyList(), repository.observeClosed().first())
+    }
 }

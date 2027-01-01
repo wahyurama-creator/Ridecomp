@@ -23,6 +23,8 @@ import com.ridecomp.core.usecase.CheckSensorUseCase
 import com.ridecomp.core.usecase.CheckStravaConnectionUseCase
 import com.ridecomp.core.usecase.ClearMapCacheUseCase
 import com.ridecomp.core.usecase.ClearShareCardsUseCase
+import com.ridecomp.core.usecase.CloseEventNudgeUseCase
+import com.ridecomp.core.usecase.CloseStreakNudgeUseCase
 import com.ridecomp.core.usecase.CompareRidesUseCase
 import com.ridecomp.core.usecase.CompleteOnboardingUseCase
 import com.ridecomp.core.usecase.CompleteStravaAuthUseCase
@@ -79,6 +81,7 @@ import com.ridecomp.core.usecase.GetComparableRidesUseCase
 import com.ridecomp.core.usecase.GetComponentUseCase
 import com.ridecomp.core.usecase.GetCustomPlanUseCase
 import com.ridecomp.core.usecase.GetEditableRouteUseCase
+import com.ridecomp.core.usecase.GetEventPictureUseCase
 import com.ridecomp.core.usecase.GetFreeStorageUseCase
 import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
 import com.ridecomp.core.usecase.GetLapsUseCase
@@ -152,6 +155,7 @@ import com.ridecomp.core.usecase.ObserveComponentWearUseCase
 import com.ridecomp.core.usecase.ObserveDataPagesUseCase
 import com.ridecomp.core.usecase.ObserveDriveBackupUseCase
 import com.ridecomp.core.usecase.ObserveElevationRegionsUseCase
+import com.ridecomp.core.usecase.ObserveEventsOnUseCase
 import com.ridecomp.core.usecase.ObserveEventsUseCase
 import com.ridecomp.core.usecase.ObserveGpsStatusUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
@@ -176,6 +180,7 @@ import com.ridecomp.core.usecase.ObserveProfileChoiceUseCase
 import com.ridecomp.core.usecase.ObserveProfileUseCase
 import com.ridecomp.core.usecase.ObserveProvincesUseCase
 import com.ridecomp.core.usecase.ObserveRecordKindsUseCase
+import com.ridecomp.core.usecase.ObserveRideNudgesUseCase
 import com.ridecomp.core.usecase.ObserveRideResultsUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveRidesOnStravaUseCase
@@ -254,6 +259,7 @@ import com.ridecomp.core.usecase.SetAppThemeUseCase
 import com.ridecomp.core.usecase.SetAutoUpdateCheckUseCase
 import com.ridecomp.core.usecase.SetDriveOptionsUseCase
 import com.ridecomp.core.usecase.SetDrivePasswordUseCase
+import com.ridecomp.core.usecase.SetEventsOnUseCase
 import com.ridecomp.core.usecase.SetMapCacheLimitUseCase
 import com.ridecomp.core.usecase.SetMapDetailUseCase
 import com.ridecomp.core.usecase.SetMapMobileDataUseCase
@@ -546,8 +552,8 @@ val useCaseModule = module {
         )
     }
     // Single: one mutex keeps looking at the badges and deleting a ride apart.
-    single { BadgeBook(get(), get(), get()) }
-    factory { ObserveBadgesUseCase(get(), get(), get(), get()) }
+    single { BadgeBook(get(), get(), get(), get()) }
+    factory { ObserveBadgesUseCase(get(), get(), get(), get(), get()) }
     factory { GetRideRewardsUseCase(get(), get(), get()) }
     factory { OpenBadgesUseCase(get(), get()) }
     factory { MarkStreakShownUseCase(get()) }
@@ -600,7 +606,13 @@ val useCaseModule = module {
     factory { DismissUpdateUseCase(get()) }
     single { EventBook(get(), get(), get(), get(), get(), get()) }
     factory { CheckEventsUseCase(get(), get(), get(), get(), get()) }
-    factory { ObserveEventsUseCase(get(), get(), get(), get()) }
+    factory { ObserveEventsUseCase(get(), get(), get()) }
+    factory { ObserveEventsOnUseCase(get()) }
+    factory { SetEventsOnUseCase(get()) }
+    factory { GetEventPictureUseCase(get(), get()) }
+    factory { ObserveRideNudgesUseCase(get(), get(), get(), get(), get(), get()) }
+    factory { CloseStreakNudgeUseCase(get()) }
+    factory { CloseEventNudgeUseCase(get()) }
     factory { ClearShareCardsUseCase(get()) }
     factory { ObserveGuideUseCase(get()) }
     factory { SetRiderLevelUseCase(get()) }

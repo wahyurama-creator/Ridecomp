@@ -14,5 +14,8 @@ public enum class AppLanguage(
         /** The stored tag back to a language; unknown or empty = follow the phone. */
         public fun fromTag(tag: String?): AppLanguage =
             entries.firstOrNull { it.tag != null && it.tag == tag?.substringBefore('-') } ?: SYSTEM
+
+        /** Of a language of the phone; Android still reports Indonesian as "in" on some versions. */
+        public fun isIndonesian(language: String): Boolean = language == INDONESIAN.tag || language == "in"
     }
 }

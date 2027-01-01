@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.engine.badges.BadgeGroup
 import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.engine.badges.NextBadge
+import com.ridecomp.core.engine.events.ChallengeKind
 import com.ridecomp.feature.history.R
 import com.ridecomp.feature.history.viewmodel.BadgesViewModel
 import com.ridecomp.ui.R as UiR
@@ -99,18 +100,27 @@ private fun almostText(next: NextBadge, bikeNames: Map<String, String>): String 
     val name = badgeName(next.slot, bikeNames)
     val toGo = wholeNumber(next.toGo)
     return when (next.slot.group) {
-        BadgeGroup.LONGEST_RIDE -> {
-            val target = next.slot.target ?: 0
-            stringResource(R.string.almost_longest, wholeNumber(target - next.toGo), wholeNumber(target))
-        }
+        BadgeGroup.LONGEST_RIDE -> longestText(next)
         BadgeGroup.ASCENT -> stringResource(R.string.almost_ascent, toGo, name)
         BadgeGroup.RIDES -> pluralStringResource(R.plurals.almost_rides, next.toGo, toGo, name)
         BadgeGroup.STREAK -> pluralStringResource(R.plurals.almost_weeks, next.toGo, toGo, name)
         BadgeGroup.STAMP -> stringResource(R.string.passport_to_go, toGo, next.slot.city?.name.orEmpty())
+        BadgeGroup.EVENT -> when (next.slot.event?.event?.challenge?.kind) {
+            ChallengeKind.TOTAL_KM -> stringResource(R.string.almost_bike, toGo, name)
+            ChallengeKind.LONGEST_KM -> longestText(next)
+            ChallengeKind.RIDES, null -> pluralStringResource(R.plurals.almost_rides, next.toGo, toGo, name)
+        }
         // The others have nothing to count, so they are never the nearest.
         BadgeGroup.BIKE, BadgeGroup.MONTH, BadgeGroup.MOMENT, BadgeGroup.SECRET, BadgeGroup.PASSPORT,
         -> stringResource(R.string.almost_bike, toGo, name)
     }
+}
+
+/** "42 dari 50 km di satu ride". */
+@Composable
+private fun longestText(next: NextBadge): String {
+    val target = next.slot.target ?: 0
+    return stringResource(R.string.almost_longest, wholeNumber(target - next.toGo), wholeNumber(target))
 }
 
 @ThemePreviews

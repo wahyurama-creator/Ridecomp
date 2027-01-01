@@ -104,7 +104,7 @@ private fun ColumnScope.BadgeDetail(slot: BadgeSlot, shelf: BadgeShelf?, bikeNam
                     )
                 }
                 Text(text = progress, style = typography.caption, color = colors.textSecondary)
-                ShareBar(((shelf?.value ?: 0.0) / (wanted.target ?: 1)).toFloat())
+                ShareBar(((shelf?.valueFor(wanted) ?: 0.0) / (wanted.target ?: 1)).toFloat())
             }
         }
     }

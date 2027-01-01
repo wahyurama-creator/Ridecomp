@@ -18,8 +18,11 @@ public interface BadgeRepository {
     /** As [earned], live. */
     public fun observeEarned(): Flow<List<EarnedBadge>>
 
-    /** A badge that is already there stays as it is. */
-    public suspend fun add(badges: List<EarnedBadge>)
+    /** A badge that is already there stays as it is. [pictures]: those of event badges, by badge id. */
+    public suspend fun add(badges: List<EarnedBadge>, pictures: Map<String, ByteArray> = emptyMap())
+
+    /** The picture of an event badge; null for every other. */
+    public suspend fun picture(id: String): ByteArray?
 
     public suspend fun remove(ids: Set<String>)
 
@@ -46,4 +49,9 @@ public interface BadgeRepository {
     public fun observeIsReminderOn(): Flow<Boolean>
 
     public suspend fun setReminderOn(isOn: Boolean)
+
+    /** Monday of the last week whose streak card the rider closed on Home (T39.6a). */
+    public fun observeClosedStreakWeek(): Flow<LocalDate?>
+
+    public suspend fun closeStreakWeek(monday: LocalDate)
 }

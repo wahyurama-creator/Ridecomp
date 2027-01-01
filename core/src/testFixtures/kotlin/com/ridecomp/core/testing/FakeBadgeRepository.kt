@@ -52,11 +52,17 @@ public class FakeBadgeRepository(private val activities: FakeActivityRepository 
         earned().map { badge -> badge.copy(rideName = badge.rideId?.let { activities.get(it) }?.name) }
     }
 
-    override suspend fun add(badges: List<EarnedBadge>) {
+    /** Of event badges, by badge id. */
+    public val pictures: MutableMap<String, ByteArray> = mutableMapOf()
+
+    override suspend fun add(badges: List<EarnedBadge>, pictures: Map<String, ByteArray>) {
         beforeAdd()
         badges.forEach { stored.putIfAbsent(it.id, it) }
+        pictures.forEach { (id, picture) -> this.pictures.putIfAbsent(id, picture) }
         changes.value++
     }
+
+    override suspend fun picture(id: String): ByteArray? = pictures[id]
 
     override suspend fun remove(ids: Set<String>) {
         stored -= ids
@@ -94,5 +100,13 @@ public class FakeBadgeRepository(private val activities: FakeActivityRepository 
 
     override suspend fun setReminderOn(isOn: Boolean) {
         isReminderOn.value = isOn
+    }
+
+    private val closedStreakWeek = MutableStateFlow<LocalDate?>(null)
+
+    override fun observeClosedStreakWeek(): Flow<LocalDate?> = closedStreakWeek
+
+    override suspend fun closeStreakWeek(monday: LocalDate) {
+        closedStreakWeek.value = monday
     }
 }

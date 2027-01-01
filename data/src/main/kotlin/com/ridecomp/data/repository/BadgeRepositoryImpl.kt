@@ -2,6 +2,7 @@ package com.ridecomp.data.repository
 
 import com.ridecomp.core.engine.badges.BadgeRide
 import com.ridecomp.core.engine.badges.EarnedBadge
+import com.ridecomp.core.engine.events.EventText
 import com.ridecomp.core.repository.BadgeRepository
 import com.ridecomp.data.db.dao.BadgeDao
 import com.ridecomp.data.db.dao.BadgeRideRow
@@ -27,9 +28,16 @@ class BadgeRepositoryImpl(private val dao: BadgeDao, private val settings: Setti
     override fun observeEarned(): Flow<List<EarnedBadge>> =
         dao.observeAll().distinctUntilChanged().map { rows -> rows.map { it.toBadge() } }
 
-    override suspend fun add(badges: List<EarnedBadge>) {
-        dao.insertAll(badges.map { BadgeEntity(it.id, it.earnedAtMs, it.rideId, it.openedAtMs) })
+    override suspend fun add(badges: List<EarnedBadge>, pictures: Map<String, ByteArray>) {
+        dao.insertAll(
+            badges.map { badge ->
+                val title = badge.title?.let { it.id + LANGUAGE_SEPARATOR + it.en }
+                BadgeEntity(badge.id, badge.earnedAtMs, badge.rideId, badge.openedAtMs, title, pictures[badge.id])
+            },
+        )
     }
+
+    override suspend fun picture(id: String): ByteArray? = dao.getImage(id)
 
     override suspend fun remove(ids: Set<String>) {
         dao.delete(ids)
@@ -68,6 +76,14 @@ class BadgeRepositoryImpl(private val dao: BadgeDao, private val settings: Setti
         settings.upsert(SettingEntity(SettingsKeys.BADGES_REMINDER_ENABLED, isOn.toString()))
     }
 
+    override fun observeClosedStreakWeek(): Flow<LocalDate?> = settings.observe(SettingsKeys.BADGES_STREAK_CLOSED)
+        .map { stored -> stored?.toLongOrNull()?.let(LocalDate::ofEpochDay) }
+        .distinctUntilChanged()
+
+    override suspend fun closeStreakWeek(monday: LocalDate) {
+        settings.upsert(SettingEntity(SettingsKeys.BADGES_STREAK_CLOSED, monday.toEpochDay().toString()))
+    }
+
     private fun BadgeRideRow.toRide() = BadgeRide(
         id = id,
         startedAtMs = startedAt,
@@ -79,10 +95,20 @@ class BadgeRepositoryImpl(private val dao: BadgeDao, private val settings: Setti
         startLonDeg = startLon,
     )
 
-    private fun BadgeRow.toBadge() = EarnedBadge(id, earnedAt, activityId, openedAt, rideName)
+    private fun BadgeRow.toBadge() = EarnedBadge(
+        id = id,
+        earnedAtMs = earnedAt,
+        rideId = activityId,
+        openedAtMs = openedAt,
+        rideName = rideName,
+        title = title?.split(LANGUAGE_SEPARATOR)?.let { EventText(id = it.first(), en = it.last()) },
+    )
 
     private companion object {
         /** Value of [SettingsKeys.BADGES_STARTED] until the rider is told of the badges from before. */
         const val SUMMARY_DUE = "summary_due"
+
+        /** Between the Indonesian and the English name of an event badge; the names are one line each. */
+        const val LANGUAGE_SEPARATOR = "\n"
     }
 }

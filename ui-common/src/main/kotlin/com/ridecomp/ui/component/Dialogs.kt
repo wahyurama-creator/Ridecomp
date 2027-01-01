@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -157,11 +159,15 @@ fun RideCompBottomSheet(
     closeLabel: String? = null,
     /** The main button, beside the one that closes. */
     action: SheetAction? = null,
+    /** A quiet action under [closeLabel]; the sheet slides away first. */
+    quietAction: SheetAction? = null,
+    /** From edge to edge at the top, in place of the handle. */
+    header: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val close = rememberSheetClose(sheetState)
-    SheetShell(sheetState, onDismissRequest, modifier) {
+    SheetShell(sheetState, onDismissRequest, modifier, header) {
         title?.let { SheetTitle(it, Modifier.padding(bottom = RideCompDimens.spacingSm)) }
         if (closeLabel == null) {
             content()
@@ -171,6 +177,18 @@ fun RideCompBottomSheet(
                 content = content,
             )
             SheetButtons(closeLabel, onClose = { close(onDismissRequest) }, action)
+            quietAction?.let { quiet ->
+                TextButton(
+                    onClick = { close(quiet.onClick) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = RideCompDimens.touchTargetMin),
+                ) {
+                    Text(
+                        text = quiet.label,
+                        style = RideCompTheme.typography.bodyStrong,
+                        color = RideCompTheme.colors.textSecondary,
+                    )
+                }
+            }
         }
     }
 }
@@ -229,6 +247,7 @@ internal fun SheetShell(
     sheetState: SheetState,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    header: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = RideCompTheme.colors
@@ -241,7 +260,7 @@ internal fun SheetShell(
             topEnd = RideCompDimens.cornerRadiusHero,
         ),
         containerColor = colors.surface,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.disabled) },
+        dragHandle = { header?.invoke() ?: BottomSheetDefaults.DragHandle(color = colors.disabled) },
     ) {
         // Chips, fields and buttons are `surface` themselves: raised here, so they stand out on every sheet.
         CompositionLocalProvider(LocalRideCompColors provides colors.copy(surface = colors.surfaceRaised)) {

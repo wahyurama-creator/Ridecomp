@@ -10,8 +10,11 @@ import com.ridecomp.core.model.TrainingGoal
 import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.source.Clock
 import com.ridecomp.core.usecase.BackupReminder
+import com.ridecomp.core.usecase.CheckEventsUseCase
 import com.ridecomp.core.usecase.CheckForUpdateUseCase
 import com.ridecomp.core.usecase.CheckGpsAvailabilityUseCase
+import com.ridecomp.core.usecase.CloseEventNudgeUseCase
+import com.ridecomp.core.usecase.CloseStreakNudgeUseCase
 import com.ridecomp.core.usecase.DismissMapRegionOfferUseCase
 import com.ridecomp.core.usecase.DismissUpdateUseCase
 import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
@@ -27,11 +30,14 @@ import com.ridecomp.core.usecase.ObserveHistoryPageUseCase
 import com.ridecomp.core.usecase.ObserveLiveRideUseCase
 import com.ridecomp.core.usecase.ObserveMapRegionOfferUseCase
 import com.ridecomp.core.usecase.ObserveProfileChoiceUseCase
+import com.ridecomp.core.usecase.ObserveRideNudgesUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveSavedSensorsUseCase
 import com.ridecomp.core.usecase.ObserveTrainingGoalUseCase
 import com.ridecomp.core.usecase.ReadBatteryUseCase
 import com.ridecomp.core.usecase.RecoveryChoice
+import com.ridecomp.core.usecase.RideNudges
+import com.ridecomp.core.usecase.SetEventsOnUseCase
 import com.ridecomp.core.usecase.SnoozeBackupReminderUseCase
 import com.ridecomp.core.usecase.TrainingDashboard
 import com.ridecomp.core.usecase.isRideInProgress
@@ -40,16 +46,18 @@ import com.ridecomp.ui.udf.UdfViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** What Home asks for, the most urgent first; one at a time, so START RIDE stays on the screen (T36.1). */
-enum class HomeNotice { RECOVERY, BACKUP, UPDATE, MAP }
+enum class HomeNotice { RECOVERY, BACKUP, UPDATE, MAP, STREAK, EVENT }
 
 @Immutable
 data class HomeUiState(
@@ -80,6 +88,8 @@ data class HomeUiState(
     val installedVersion: String = "",
     /** "Download your region's map" (T11.12): the region of the last ride when not installed. */
     val mapOffer: MapRegionOffer? = null,
+    /** The streak at the weekend and the event of now (T39.6a). */
+    val nudges: RideNudges = RideNudges(),
 ) {
     val notice: HomeNotice?
         get() = when {
@@ -87,6 +97,8 @@ data class HomeUiState(
             backupReminder != null -> HomeNotice.BACKUP
             update != null -> HomeNotice.UPDATE
             mapOffer != null -> HomeNotice.MAP
+            nudges.streak != null -> HomeNotice.STREAK
+            nudges.event != null -> HomeNotice.EVENT
             else -> null
         }
 
@@ -119,6 +131,18 @@ sealed interface HomeUiEvent {
     data object DismissMap : HomeUiEvent
 }
 
+/** On the streak and event cards (T39.6a). */
+sealed interface HomeNudgeUiEvent : HomeUiEvent {
+    /** Not shown again before the next week. */
+    data object CloseStreak : HomeNudgeUiEvent
+
+    /** Not shown again for this event. */
+    data object CloseEvent : HomeNudgeUiEvent
+
+    /** Every event; on again in Settings → App updates. */
+    data object TurnEventsOff : HomeNudgeUiEvent
+}
+
 sealed interface HomeEffect {
     data object OpenPreRide : HomeEffect
 
@@ -143,6 +167,7 @@ data class HomeUseCases(
     val training: HomeTrainingUseCases,
     val updates: HomeUpdateUseCases,
     val maps: HomeMapUseCases,
+    val nudges: HomeNudgeUseCases,
 )
 
 /** The last ride and its line. */
@@ -158,6 +183,15 @@ data class HomeTrainingUseCases(
 
 /** The region map offer (T11.12). */
 data class HomeMapUseCases(val observeOffer: ObserveMapRegionOfferUseCase, val dismiss: DismissMapRegionOfferUseCase)
+
+/** The streak at the weekend and the seasonal events (T39.6a). */
+data class HomeNudgeUseCases(
+    val observe: ObserveRideNudgesUseCase,
+    val closeStreak: CloseStreakNudgeUseCase,
+    val closeEvent: CloseEventNudgeUseCase,
+    val checkEvents: CheckEventsUseCase,
+    val setEventsOn: SetEventsOnUseCase,
+)
 
 /** The in-app update check (T10.9). */
 data class HomeUpdateUseCases(
@@ -175,8 +209,8 @@ data class HomeDeviceUseCases(
 
 class HomeViewModel(private val useCases: HomeUseCases, private val clock: Clock) :
     UdfViewModel<HomeUiState, HomeUiEvent, HomeEffect>(HomeUiState()) {
-    /** Bumped when today's plan or minutes may have changed: a ride saved or deleted, the app opened again. */
-    private val trainingRefreshes = MutableStateFlow(0)
+    /** Bumped when what depends on today may have changed: a ride saved or deleted, the app opened again. */
+    private val refreshes = MutableStateFlow(0)
 
     init {
         refreshDevice()
@@ -185,7 +219,7 @@ class HomeViewModel(private val useCases: HomeUseCases, private val clock: Clock
                 val profileId = choice.selected?.id
                 updateState { copy(trainingGoal = null, trainingDashboard = null) }
                 if (profileId == null) return@collectLatest
-                useCases.training.observeGoal(profileId).combine(trainingRefreshes) { goal, _ ->
+                useCases.training.observeGoal(profileId).combine(refreshes) { goal, _ ->
                     goal
                 }.collectLatest { goal ->
                     updateState { copy(trainingGoal = goal) }
@@ -199,6 +233,7 @@ class HomeViewModel(private val useCases: HomeUseCases, private val clock: Clock
         updateState { copy(installedVersion = useCases.updates.observe.installedVersion) }
         viewModelScope.launch { useCases.updates.observe().collect { updateState { copy(update = it) } } }
         viewModelScope.launch { useCases.maps.observeOffer().collect { updateState { copy(mapOffer = it) } } }
+        observeNudges()
         viewModelScope.launch {
             useCases.observeBackupReminder().collect { updateState { copy(backupReminder = it) } }
         }
@@ -213,12 +248,20 @@ class HomeViewModel(private val useCases: HomeUseCases, private val clock: Clock
                 Triple(live.isRideInProgress(), last.firstOrNull(), settings.unitSystem)
             }.collect { (inProgress, last, units) ->
                 // The service's own ride is "recording" in the database too: never offer it for recovery.
-                if (last != currentState.lastRide) trainingRefreshes.update { it + 1 }
+                if (last != currentState.lastRide) refreshes.update { it + 1 }
                 val recoverable = if (inProgress) null else useCases.getRecoverable()
                 updateState {
                     copy(recoverable = recoverable, lastRide = last, isRideInProgress = inProgress, unitSystem = units)
                 }
             }
+        }
+    }
+
+    /** Again on every refresh, as the day may be another one. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeNudges() {
+        viewModelScope.launch {
+            refreshes.flatMapLatest { useCases.nudges.observe() }.collect { updateState { copy(nudges = it) } }
         }
     }
 
@@ -254,7 +297,8 @@ class HomeViewModel(private val useCases: HomeUseCases, private val clock: Clock
             HomeUiEvent.SnoozeBackupReminder -> viewModelScope.launch { useCases.snoozeBackupReminder() }
             HomeUiEvent.Refresh -> {
                 refreshDevice()
-                trainingRefreshes.update { it + 1 }
+                refreshes.update { it + 1 }
+                viewModelScope.launch { useCases.nudges.checkEvents() }
             }
             HomeUiEvent.OpenUpdate -> currentState.update?.let { sendEffect(HomeEffect.OpenUrl(it.pageUrl)) }
             HomeUiEvent.DismissUpdate -> currentState.update?.let { release ->
@@ -263,6 +307,16 @@ class HomeViewModel(private val useCases: HomeUseCases, private val clock: Clock
             HomeUiEvent.DismissMap -> currentState.mapOffer?.let { offer ->
                 viewModelScope.launch { useCases.maps.dismiss(offer) }
             }
+            is HomeNudgeUiEvent -> viewModelScope.launch { onNudge(event) }
+        }
+    }
+
+    private suspend fun onNudge(event: HomeNudgeUiEvent) {
+        val nudges = currentState.nudges
+        when (event) {
+            HomeNudgeUiEvent.CloseStreak -> nudges.streak?.let { useCases.nudges.closeStreak(it) }
+            HomeNudgeUiEvent.CloseEvent -> nudges.event?.let { useCases.nudges.closeEvent(it.progress.event.id) }
+            HomeNudgeUiEvent.TurnEventsOff -> useCases.nudges.setEventsOn(false)
         }
     }
 

@@ -13,4 +13,9 @@ public interface EventRepository {
     public suspend fun nextCheckMs(): Long?
 
     public suspend fun setNextCheckMs(atMs: Long)
+
+    /** Ids of the events whose card the rider closed on Home, oldest first (T39.6a). */
+    public fun observeClosed(): Flow<List<String>>
+
+    public suspend fun setClosed(ids: List<String>)
 }

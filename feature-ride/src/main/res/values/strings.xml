@@ -484,6 +484,33 @@
     <string name="home_map_update_body">Newer map data is available.</string>
     <string name="home_map_open">Choose</string>
 
+    <!-- Streak and event on Home (T39.6a) -->
+    <plurals name="home_streak_title">
+        <item quantity="one">Keep your %1$d-week streak</item>
+        <item quantity="other">Keep your %1$d-week streak</item>
+    </plurals>
+    <plurals name="home_streak_body">
+        <item quantity="one">No ride yet, %1$d day left</item>
+        <item quantity="other">No ride yet, %1$d days left</item>
+    </plurals>
+    <string name="home_event_title">%1$s: %2$s</string>
+    <plurals name="event_rides">
+        <item quantity="one">%1$s of %2$s ride</item>
+        <item quantity="other">%1$s of %2$s rides</item>
+    </plurals>
+    <string name="event_total_km">%1$s of %2$s km</string>
+    <string name="event_longest_km">%1$s of %2$s km in one ride</string>
+    <plurals name="event_days_to_go">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <string name="event_last_day">Last day</string>
+    <string name="event_today_only">Today only</string>
+    <string name="event_dates">%1$s to %2$s</string>
+    <string name="event_dates_and_left">%1$s · %2$s</string>
+    <string name="event_reward">Reward: a special badge</string>
+    <string name="event_turn_off">Turn off events</string>
+
     <!-- Training card (T16.7, Fase 16 §4) -->
     <string name="home_training_label">Today\'s training</string>
     <string name="home_training_minutes">minutes</string>

@@ -4,8 +4,10 @@ import com.ridecomp.core.engine.badges.EarnedBadge
 import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeEvents
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.ObserveBadgesUseCase
+import com.ridecomp.core.usecase.ObserveEventsUseCase
 import com.ridecomp.core.usecase.TrainingCalendar
 import com.ridecomp.feature.history.viewmodel.BadgesViewModel
 import kotlin.test.AfterTest
@@ -34,12 +36,14 @@ class BadgesViewModelTest {
     @Test
     fun `nothing is read once no badge is on screen`() = runTest(dispatcher) {
         var reads = 0
+        val calendar = TrainingCalendar(FakeClock())
         val badges = FakeBadgeRepository().apply { beforeRead = { reads++ } }
         val viewModel = BadgesViewModel(
             ObserveBadgesUseCase(
                 badges,
                 FakeBikeRepository(),
-                TrainingCalendar(FakeClock()),
+                ObserveEventsUseCase(FakeEvents(calendar).book, calendar, TestDispatcherProvider(dispatcher)),
+                calendar,
                 TestDispatcherProvider(dispatcher),
             ),
         )

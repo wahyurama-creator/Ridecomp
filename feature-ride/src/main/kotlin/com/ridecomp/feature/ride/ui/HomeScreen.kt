@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -186,13 +187,8 @@ fun HomeScreen(
         HomeHeader(state.battery, streakContent)
         when (state.notice) {
             HomeNotice.RECOVERY -> RecoveryCard(state, format, onEvent, onDiscard = { isDiscardDialogShown = true })
-            HomeNotice.BACKUP -> state.backupReminder?.let { BackupNotice(it, onEvent) }
-            HomeNotice.UPDATE -> state.update?.let {
-                UpdateCard(it, state.installedVersion, onEvent, onOpenDetails = onOpenUpdate)
-            }
-            HomeNotice.MAP -> state.mapOffer?.let {
-                MapNotice(it, onOpenMaps, onDismiss = { onEvent(HomeUiEvent.DismissMap) })
-            }
+            HomeNotice.BACKUP, HomeNotice.UPDATE, HomeNotice.MAP, HomeNotice.STREAK, HomeNotice.EVENT,
+            -> Notice(state, onEvent, onOpenMaps, onOpenUpdate)
             null -> tipContent?.invoke()
         }
         StartCard(state, onEvent, onOpenSensors)
@@ -214,6 +210,28 @@ fun HomeScreen(
             },
             onDismiss = { isDiscardDialogShown = false },
         )
+    }
+}
+
+/** Every card of [HomeUiState.notice] but the one of an unsaved ride. */
+@Composable
+private fun Notice(
+    state: HomeUiState,
+    onEvent: (HomeUiEvent) -> Unit,
+    onOpenMaps: () -> Unit,
+    onOpenUpdate: () -> Unit,
+) {
+    when (state.notice) {
+        HomeNotice.BACKUP -> state.backupReminder?.let { BackupNotice(it, onEvent) }
+        HomeNotice.UPDATE -> state.update?.let {
+            UpdateCard(it, state.installedVersion, onEvent, onOpenDetails = onOpenUpdate)
+        }
+        HomeNotice.MAP -> state.mapOffer?.let {
+            MapNotice(it, onOpenMaps, onDismiss = { onEvent(HomeUiEvent.DismissMap) })
+        }
+        HomeNotice.STREAK -> state.nudges.streak?.let { StreakNudgeCard(it, onEvent) }
+        HomeNotice.EVENT -> state.nudges.event?.let { EventNudgeCard(it, onEvent) }
+        HomeNotice.RECOVERY, null -> Unit
     }
 }
 
@@ -609,41 +627,52 @@ private fun NoticeCard(
     onDismiss: () -> Unit,
 ) {
     val colors = RideCompTheme.colors
-    val closeLabel = stringResource(R.string.home_backup_later)
     val isNarrow = isNarrow()
     val actionText: @Composable () -> Unit = {
         Text(text = action, style = RideCompTheme.typography.buttonSmall, color = colors.accent)
     }
+    ClosableCard(stringResource(R.string.home_backup_later), onDismiss, onClick = onAction) {
+        IconTile(iconRes, tint = tint)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = RideCompTheme.typography.cardTitle, color = colors.textPrimary)
+            Text(text = body, style = RideCompTheme.typography.caption, color = colors.textSecondary)
+            if (isNarrow) actionText()
+        }
+        if (!isNarrow) actionText()
+    }
+}
+
+/** A card of Home with ✕, which is called [closeLabel]. */
+@Composable
+internal fun ClosableCard(
+    closeLabel: String,
+    onClose: () -> Unit,
+    onClick: (() -> Unit)? = null,
+    content: @Composable RowScope.() -> Unit,
+) {
     RideCompCard(contentPadding = false) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clickable(role = Role.Button, onClick = onAction)
+                    .thenIf(onClick != null) { clickable(role = Role.Button) { onClick?.invoke() } }
                     .padding(start = RideCompTheme.dimens.cardPaddingHorizontal)
                     .padding(vertical = RideCompDimens.spacingSm),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
-            ) {
-                IconTile(iconRes, tint = tint)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = title, style = RideCompTheme.typography.cardTitle, color = colors.textPrimary)
-                    Text(text = body, style = RideCompTheme.typography.caption, color = colors.textSecondary)
-                    if (isNarrow) actionText()
-                }
-                if (!isNarrow) actionText()
-            }
+                content = content,
+            )
             Box(
                 modifier = Modifier
                     .size(RideCompDimens.touchTargetMin)
-                    .clickable(role = Role.Button, onClick = onDismiss)
+                    .clickable(role = Role.Button, onClick = onClose)
                     .semantics { contentDescription = closeLabel },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(UiR.drawable.ic_close),
                     contentDescription = null,
-                    tint = colors.textSecondary,
+                    tint = RideCompTheme.colors.textSecondary,
                     modifier = Modifier.size(RideCompDimens.iconSize),
                 )
             }

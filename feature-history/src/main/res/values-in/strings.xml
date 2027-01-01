@@ -286,12 +286,20 @@
     <string name="badge_group_moment">Momen</string>
     <string name="badge_group_bike">Sepeda</string>
     <string name="badge_group_secret">Rahasia</string>
+    <string name="badge_group_event">Event</string>
+    <plurals name="badge_event_count">
+        <item quantity="other">%1$d badge</item>
+    </plurals>
+    <string name="badge_text_event">Tantangan event selesai.</string>
 
     <string name="badge_progress">%1$s dari %2$s</string>
     <string name="badge_progress_km">%1$s dari %2$s km</string>
     <string name="badge_progress_m">%1$s dari %2$s m</string>
     <string name="badge_progress_weeks">%1$s dari %2$s minggu</string>
     <string name="badge_progress_named">%1$s: %2$s</string>
+    <plurals name="badge_progress_rides">
+        <item quantity="other">%1$s dari %2$s ride</item>
+    </plurals>
     <string name="badge_secret_none">Belum ada yang terbuka</string>
 
     <!-- Tulisan di medali, huruf besar dan pendek -->

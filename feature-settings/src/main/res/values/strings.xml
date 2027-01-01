@@ -517,6 +517,8 @@
     <string name="update_fixes">Fixes</string>
     <string name="update_auto">Check for updates automatically</string>
     <string name="update_auto_hint">When you open the app, at most once a day. Only GitHub is asked; nothing about you is sent.</string>
+    <string name="events_on">Seasonal events</string>
+    <string name="events_on_hint">Ramadan, Eid and others. Only ridecomp.ai.id is asked, at most once a day; nothing about you is sent.</string>
     <string name="update_checking_title">Looking for a new version…</string>
     <string name="update_checking">Checking…</string>
     <string name="update_failed_title">Could not check</string>

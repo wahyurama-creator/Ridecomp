@@ -1,5 +1,6 @@
 package com.ridecomp.core.usecase
 
+import com.ridecomp.core.engine.badges.BadgeGroup
 import com.ridecomp.core.engine.badges.BadgeOverview
 import com.ridecomp.core.engine.badges.BadgeRide
 import com.ridecomp.core.engine.badges.BadgeRules
@@ -9,6 +10,8 @@ import com.ridecomp.core.engine.badges.NextBadge
 import com.ridecomp.core.engine.badges.StreakOverview
 import com.ridecomp.core.engine.badges.WeekStreak
 import com.ridecomp.core.engine.badges.withMonthsOnce
+import com.ridecomp.core.engine.events.EventImageKind
+import com.ridecomp.core.engine.events.progress
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.repository.BadgeRepository
 import com.ridecomp.core.repository.BikeRepository
@@ -41,6 +44,7 @@ public data class RideLoss(val badges: List<BadgeSlot> = emptyList(), val streak
  */
 public class BadgeBook(
     private val badges: BadgeRepository,
+    private val events: EventBook,
     private val calendar: TrainingCalendar,
     private val dispatchers: DispatcherProvider,
 ) {
@@ -67,9 +71,45 @@ public class BadgeBook(
                 EarnedBadge(id, ride.startedAtMs, ride.id, openedAtMs = ride.startedAtMs.takeIf { isFirstLook })
             }
             if (new.isNotEmpty()) badges.add(new)
-            if (isFirstLook) badges.markStarted(isSummaryDue = known.isNotEmpty() || new.isNotEmpty())
+            val isEventAdded = addEventBadges(rides, known, isFirstLook)
+            if (isFirstLook) badges.markStarted(isSummaryDue = known.isNotEmpty() || new.isNotEmpty() || isEventAdded)
             lookedAt.value = rides.map { it.id }.toSet()
         }
+    }
+
+    /** The badges of events alone: new events may have come after the rides that count for them. */
+    public suspend fun updateEvents() {
+        mutex.withLock {
+            // Before the first look the rides may still wait for their analysis.
+            if (!badges.isStarted()) return
+            // Live, as that leaves out the start positions, which are slow to read.
+            addEventBadges(badges.observeRides().first(), badges.earned().map { it.id }.toSet(), isOpened = false)
+        }
+    }
+
+    /** With name and picture, as the event goes away. They stay for good: no rule asks for them again. */
+    private suspend fun addEventBadges(rides: List<BadgeRide>, known: Set<String>, isOpened: Boolean): Boolean {
+        val new = events.observe().first().filter { BadgeGroup.EVENT.id(it.id) !in known }.mapNotNull { event ->
+            val ride = event.progress(rides, calendar::dateOf).doneBy ?: return@mapNotNull null
+            val picture = events.picture(event.id, EventImageKind.BADGE) ?: return@mapNotNull null
+            val badge = EarnedBadge(
+                id = BadgeGroup.EVENT.id(event.id),
+                earnedAtMs = ride.startedAtMs,
+                rideId = ride.id,
+                openedAtMs = ride.startedAtMs.takeIf { isOpened },
+                title = event.texts.badge,
+            )
+            badge to picture
+        }
+        if (new.isNotEmpty()) {
+            badges.add(
+                new.map {
+                    it.first
+                },
+                new.associate { (badge, picture) -> badge.id to picture },
+            )
+        }
+        return new.isNotEmpty()
     }
 
     /**
@@ -113,12 +153,19 @@ public class BadgeBook(
 public class ObserveBadgesUseCase(
     private val badges: BadgeRepository,
     private val bikes: BikeRepository,
+    private val events: ObserveEventsUseCase,
     private val calendar: TrainingCalendar,
     private val dispatchers: DispatcherProvider,
 ) {
     public operator fun invoke(): Flow<BadgeOverview> =
-        combine(badges.observeRides(), badges.observeEarned(), bikes.observeAll()) { rides, earned, bikes ->
-            BadgeOverview.of(rides, earned, bikes.associate { it.id to it.name }, calendar.today(), calendar::dateOf)
+        combine(badges.observeRides(), badges.observeEarned(), bikes.observeAll(), events()) {
+                rides,
+                earned,
+                bikes,
+                events,
+            ->
+            val names = bikes.associate { it.id to it.name }
+            BadgeOverview.of(rides, earned, names, calendar.today(), calendar::dateOf, events)
         }.distinctUntilChanged().flowOn(dispatchers.default)
 }
 
