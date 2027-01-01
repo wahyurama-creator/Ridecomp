@@ -70,7 +70,7 @@ Peta lengkap: [INDEX.md](INDEX.md).
 | 36 | Modernisasi halaman | Selesai (10/10) | [PHASE-PLAN](phase/phase36-modernisasi-halaman/PHASE-PLAN.md) · [STATUS](phase/phase36-modernisasi-halaman/STATUS.md) |
 | 37 | Lanjutkan ride | Selesai (5/5), belum dirilis | [PHASE-PLAN](phase/phase37-lanjutkan-ride/PHASE-PLAN.md) · [STATUS](phase/phase37-lanjutkan-ride/STATUS.md) |
 | 38 | Akurasi sensor | Selesai (12/12), belum dirilis | [PHASE-PLAN](phase/phase38-akurasi-sensor/PHASE-PLAN.md) · [STATUS](phase/phase38-akurasi-sensor/STATUS.md) |
-| 39 | Badge dan event | Belum mulai (0/9), rencana disetujui | [PHASE-PLAN](phase/phase39-event-aplikasi/PHASE-PLAN.md) · [STATUS](phase/phase39-event-aplikasi/STATUS.md) |
+| 39 | Badge dan event | Berjalan (4/12) | [PHASE-PLAN](phase/phase39-event-aplikasi/PHASE-PLAN.md) · [STATUS](phase/phase39-event-aplikasi/STATUS.md) |
 | 40 | Live GPS lewat web | Belum mulai (0/9), rencana disetujui | [PHASE-PLAN](phase/phase40-live-gps/PHASE-PLAN.md) · [STATUS](phase/phase40-live-gps/STATUS.md) |
 | 41 | Mesin rute lebih pintar | Selesai (8/8) | [PHASE-PLAN](phase/phase41-mesin-rute/PHASE-PLAN.md) · [STATUS](phase/phase41-mesin-rute/STATUS.md) |
 
