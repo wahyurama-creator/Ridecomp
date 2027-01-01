@@ -9,7 +9,7 @@ Related: D-435, [BUGS](BUGS.md), [panduan](../../../../site/event-sumber/README.
 
 **Tanggal:** 2027-01-01
 **Branch:** `feature/T39.8b-ramadan-lebaran`
-**Status:** Menunggu persetujuan pemilik
+**Status:** Diterima pemilik 2027-01-01
 
 ## 1. Ringkasan
 Dua event pertama siap diunggah, dalam bahasa Indonesia dan Inggris.
@@ -68,7 +68,8 @@ Tidak ada.
 ## 7. Risiko & batas yang diketahui
 - **Hanya versi app setelah 0.14.0 yang menampilkan event.** Tanpa rilis sebelum 8 Februari, tidak ada yang melihatnya.
 - Unduhan dari situs belum dicoba dengan event ini, karena belum diunggah. Berkasnya ditaruh langsung di simpanan app. Jalur unduhnya diuji di T39.5.
-- Dua temuan terbuka di [BUGS](BUGS.md): teks "sejauh apa pun" dan tanggal "09 Maret".
+- Satu temuan terbuka di [BUGS](BUGS.md): tanggal "09 Maret".
+- Kalimat penjelasan Lebaran diganti sesudah uji emulator, atas persetujuan pemilik. Panjangnya hampir sama, dan pembaca app menerimanya. `hasil.png` masih memuat kalimat lama.
 
 ## 8. Cara menguji
 1. `scripts/event.py buat` untuk membuat dan memeriksa ulang.

@@ -119,7 +119,7 @@ Satu event berisi id, tanggal mulai dan selesai, judul dan teks (Indonesia dan I
 | Event | Waktu | Tantangan |
 |---|---|---|
 | Ramadan | 8 Februari – 9 Maret | 5 ride |
-| Lebaran | 9–16 Maret | Satu ride, jarak bebas |
+| Lebaran | 9–16 Maret | Satu ride, mulai dari 1 km |
 | Hari Sepeda Sedunia | 3 Juni | Satu ride hari itu |
 | Kemerdekaan | 1–17 Agustus | Total 78 km |
 | Hari Pahlawan | 10 November | Satu ride 10 km |
