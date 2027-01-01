@@ -211,6 +211,7 @@ import com.ridecomp.core.usecase.OpenBadgesUseCase
 import com.ridecomp.core.usecase.PairSensorUseCase
 import com.ridecomp.core.usecase.PerformIncidentActionUseCase
 import com.ridecomp.core.usecase.PerformRideActionUseCase
+import com.ridecomp.core.usecase.PlanSpotRouteUseCase
 import com.ridecomp.core.usecase.PrepareWorkoutUseCase
 import com.ridecomp.core.usecase.PreviewNewRecordsUseCase
 import com.ridecomp.core.usecase.ProcessSavedRidesUseCase
@@ -563,7 +564,8 @@ val useCaseModule = module {
     single { CityBook(get(), get(CITY_FILES), get(), get(), get(), get()) }
     factory { CheckCitiesUseCase(get(), get(), get(), get(), get()) }
     factory { FindRideSpotsUseCase(get(), get(), get(), get(), get(), get()) }
-    factory { ObserveBadgesUseCase(get(), get(), get(), get(), get()) }
+    factory { ObserveBadgesUseCase(get(), get(), get(), get(), get(), get()) }
+    factory { PlanSpotRouteUseCase(get(), get()) }
     factory { GetRideRewardsUseCase(get(), get(), get()) }
     factory { OpenBadgesUseCase(get(), get()) }
     factory { MarkStreakShownUseCase(get()) }

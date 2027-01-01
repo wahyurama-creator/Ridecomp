@@ -67,3 +67,59 @@ object MedalColors {
         flag = Color(0xFF767676),
     )
 }
+
+/** Colours of a shield: [picture] has its edge, sky (face), ground (ring), light (highlight), ink and accent (flag). */
+@Immutable
+data class ShieldPalette(val rim: Color, val picture: MedalPalette)
+
+/** The badges of places (T39.10b): each place has colours of its own in the same golden frame. */
+object ShieldColors {
+    private val Edge = Color(0xFF5F4A1C)
+    private val Rim = Color(0xFFD9B45C)
+
+    /** Every place of a city. */
+    val WholeCity = ShieldPalette(
+        rim = Color(0xFFFFE38A),
+        picture = MedalColors.Gold,
+    )
+
+    /** For a place the phone has no picture of. */
+    val Unknown = of(
+        sky = MedalColors.Bike.face,
+        ground = MedalColors.Bike.ring,
+        ink = MedalColors.Bike.ink,
+        light = MedalColors.Bike.highlight,
+        accent = MedalColors.Bike.ring,
+    )
+
+    fun of(sky: Color, ground: Color, ink: Color, light: Color, accent: Color): ShieldPalette = ShieldPalette(
+        Rim,
+        MedalPalette(edge = Edge, ring = ground, face = sky, highlight = light, ink = ink, flag = accent),
+    )
+
+    /** Still to get. */
+    fun locked(isDark: Boolean): ShieldPalette = if (isDark) LockedDark else LockedLight
+
+    private val LockedDark = ShieldPalette(
+        rim = Color(0xFF2A2A2A),
+        picture = MedalPalette(
+            edge = Color(0xFF3D3D3D),
+            ring = Color(0xFF2A2A2A),
+            face = Color(0xFF1A1A1A),
+            highlight = Color(0xFF8A8A8A),
+            ink = Color(0xFF5F5F5F),
+            flag = Color(0xFF747474),
+        ),
+    )
+    private val LockedLight = ShieldPalette(
+        rim = Color(0xFFDEDEDE),
+        picture = MedalPalette(
+            edge = Color(0xFFC4C4C4),
+            ring = Color(0xFFD6D6D6),
+            face = Color(0xFFEBEBEB),
+            highlight = Color(0xFF767676),
+            ink = Color(0xFFA6A6A6),
+            flag = Color(0xFF909090),
+        ),
+    )
+}

@@ -36,6 +36,8 @@ import com.ridecomp.ui.theme.MedalPalette
 import com.ridecomp.ui.theme.OutfitFont
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
+import com.ridecomp.ui.theme.ShieldColors
+import com.ridecomp.ui.theme.ShieldPalette
 import com.ridecomp.ui.util.thenIf
 import kotlin.math.PI
 import kotlin.math.cos
@@ -44,6 +46,24 @@ import kotlin.math.sin
 /** A badge as a chainring (D-378), as wide as [modifier] allows. Without a [description] it is decoration. */
 @Composable
 fun Medal(art: MedalArt, palette: MedalPalette, modifier: Modifier = Modifier, description: String? = null) {
+    BadgeDrawing(art, palette, modifier, description) { drawChainring(palette) }
+}
+
+/** The badge of a place as a shield (T39.10b), in the same box as a [Medal]. */
+@Composable
+fun Shield(art: MedalArt, palette: ShieldPalette, modifier: Modifier = Modifier, description: String? = null) {
+    BadgeDrawing(art, palette.picture, modifier, description) { drawShield(palette) }
+}
+
+/** [art] on the [frame] of its kind. */
+@Composable
+private fun BadgeDrawing(
+    art: MedalArt,
+    palette: MedalPalette,
+    modifier: Modifier,
+    description: String?,
+    frame: DrawScope.() -> Unit,
+) {
     val typeface = badgeTypeface()
     Spacer(
         modifier = modifier
@@ -60,7 +80,7 @@ fun Medal(art: MedalArt, palette: MedalPalette, modifier: Modifier = Modifier, d
                 val paint = badgePaint(typeface)
                 onDrawBehind {
                     scale(size.minDimension / BADGE_BOX, pivot = Offset.Zero) {
-                        drawChainring(palette)
+                        frame()
                         parts.forEach { drawPart(it, palette, paint) }
                     }
                 }
@@ -98,11 +118,14 @@ private class Part(val shape: MedalShape, val path: Path?)
 private fun MedalShape.toPart(): Part = Part(
     this,
     when (this) {
-        is MedalShape.Area -> parsePath(path)
-        is MedalShape.Line -> parsePath(path)
+        is MedalShape.Area -> path.toPathOrNull()
+        is MedalShape.Line -> path.toPathOrNull()
         is MedalShape.Dot, is MedalShape.Word, is MedalShape.Bike -> null
     },
 )
+
+/** The picture of a place comes from the project's site: a shape that is no path is left out. */
+private fun String.toPathOrNull(): Path? = runCatching { parsePath(this) }.getOrNull()
 
 private fun DrawScope.drawPart(part: Part, palette: MedalPalette, paint: Paint) {
     when (val shape = part.shape) {
@@ -137,6 +160,24 @@ private fun DrawScope.drawChainring(palette: MedalPalette) {
     drawCircle(palette.edge, Chainring.FACE_RADIUS + Chainring.FACE_EDGE, center)
     drawCircle(palette.face, Chainring.FACE_RADIUS, center)
     if (palette.hasSheen) drawPath(Chainring.sheen, palette.highlight, alpha = Chainring.SHEEN_ALPHA)
+}
+
+private fun DrawScope.drawShield(palette: ShieldPalette) {
+    drawPath(ShieldFrame.outer, palette.picture.edge)
+    scale(ShieldFrame.RIM_SCALE, pivot = Offset(BADGE_BOX / 2, BADGE_BOX / 2)) {
+        drawPath(ShieldFrame.outer, palette.rim)
+    }
+    drawPath(ShieldFrame.inner, palette.picture.face)
+}
+
+/** Shapes every shield shares, in its box. */
+private object ShieldFrame {
+    const val RIM_SCALE = 0.955f
+    val outer: Path = parsePath("M50 3C62 9 76 12 90 12V50C90 73 73 88 50 97C27 88 10 73 10 50V12C24 12 38 9 50 3Z")
+    val inner: Path = parsePath(
+        "M50 9.6C60.3 14.7 72.4 17.3 84.4 17.3V50C84.4 69.8 69.8 82.7 50 90.4" +
+            "C30.2 82.7 15.6 69.8 15.6 50V17.3C27.6 17.3 39.7 14.7 50 9.6Z",
+    )
 }
 
 /** Shapes every medal shares, in its box. */
@@ -192,6 +233,8 @@ private fun MedalPreview() {
             Medal(MedalArts.bike("1.000 KM"), MedalColors.Bike, size)
             Medal(MedalArts.Everest, MedalColors.locked(RideCompTheme.colors.isDark), size)
             Medal(MedalArts.Closed, MedalColors.closed(RideCompTheme.colors.isDark), size)
+            Shield(MedalArts.wholeCity("8 DARI 8"), ShieldColors.WholeCity, size)
+            Shield(MedalArts.wholeCity("8 DARI 8"), ShieldColors.locked(RideCompTheme.colors.isDark), size)
         }
     }
 }

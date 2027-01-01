@@ -1,11 +1,16 @@
 package com.ridecomp.core.usecase
 
+import app.cash.turbine.test
 import com.ridecomp.core.config.CityConfig
 import com.ridecomp.core.engine.cities.City
+import com.ridecomp.core.engine.cities.SpotGoal
 import com.ridecomp.core.engine.events.EventText
+import com.ridecomp.core.engine.map.TrailPoint
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideStatus
+import com.ridecomp.core.testing.FakeOfflineMapRepository
+import com.ridecomp.core.testing.FakeRouteRepository
 import com.ridecomp.core.testing.testClimb
 import com.ridecomp.core.testing.testPlace
 import kotlin.test.BeforeTest
@@ -29,6 +34,11 @@ class CityUseCasesTest : BadgeTestBase() {
     private val solo = City("solo", "Solo", listOf(testPlace("solo.manahan", LAT + 1, LON + 1)))
     private val requests = AnalysisRequests()
     private val check = CheckCitiesUseCase(cities.book, requests, rides, dispatchers, logger)
+
+    private val planSpotRoute = PlanSpotRouteUseCase(
+        cities.book,
+        GetPlannerStartUseCase(activities, FakeRouteRepository(), FakeOfflineMapRepository()),
+    )
 
     @BeforeTest
     fun setUp() {
@@ -291,6 +301,85 @@ class CityUseCasesTest : BadgeTestBase() {
         assertEquals(emptySet(), cities.repository.stored.getValue(1).spots)
         assertNull(cities.repository.stored.getValue(1).bounds)
     }
+
+    @Test
+    fun `the cities follow a new list`() = runTest(dispatcher) {
+        cities.publish(semarang)
+        cities.book.observe().test {
+            assertEquals(emptyList(), awaitItem())
+            check()
+            assertEquals(listOf(semarang), awaitItem())
+        }
+    }
+
+    @Test
+    fun `the sheet before deleting a ride names the badges of a city`() = runTest(dispatcher) {
+        cities.put(solo, semarang.copy(spots = listOf(gombel)))
+        up(1, "2027-01-02T07:00")
+        process()
+
+        val lost = book.lostWith(1).badges.map { it.group.id(it.key) }
+
+        assertEquals(listOf("spot:semarang.gombel", "city:semarang"), lost.filter { it.contains("semarang") })
+    }
+
+    @Test
+    fun `the collection has the cities of the list`() = runTest(dispatcher) {
+        cities.put(semarang)
+        up(1, "2027-01-02T07:00")
+        process()
+
+        assertEquals(1, rewards(1).badges.single { it.key == "semarang.gombel" }.place?.earned)
+    }
+
+    @Test
+    fun `a route to a climb starts where the last ride began and goes up its road`() = runTest(dispatcher) {
+        val bend = TrailPoint(LAT + 0.4 / 111, LON + 0.001)
+        val line = (gombel.goal as SpotGoal.Climb).line
+        // Of its bends the one nearest to halfway is on the route.
+        val low = TrailPoint(LAT + 0.1 / 111, LON)
+        val high = TrailPoint(LAT + 0.9 / 111, LON)
+        val goal = SpotGoal.Climb(listOf(line.first(), low, bend, high, line.last()), gainM = 80.0)
+        cities.put(semarang.copy(spots = listOf(gombel.copy(goal = goal), tugu)))
+        past(1, "2027-01-02T07:00", km = 5.0)
+
+        val route = planSpotRoute("semarang.gombel")
+
+        assertEquals(listOf(TrailPoint(LAT, LON + 5 * KM), line.first(), bend, line.last()), route?.points())
+        assertEquals(true, route?.hasStart)
+    }
+
+    @Test
+    fun `a route to a place ends on a road within its circle`() = runTest(dispatcher) {
+        cities.put(semarang.copy(spots = listOf(testPlace("semarang.simpang", LAT, LON, radiusM = 170.0))))
+        past(1, "2027-01-02T07:00", km = 5.0)
+
+        val route = planSpotRoute("semarang.simpang")
+
+        assertEquals(listOf(TrailPoint(LAT, LON + 5 * KM), TrailPoint(LAT, LON)), route?.points())
+        assertEquals(170.0, route?.plan?.points?.last()?.snapM)
+    }
+
+    @Test
+    fun `a ride that began too far away or nowhere is no start`() = runTest(dispatcher) {
+        cities.put(semarang)
+        assertEquals(false, planSpotRoute("semarang.tugu")?.hasStart)
+
+        past(1, "2027-01-02T07:00", km = 40.0)
+        val route = planSpotRoute("semarang.tugu")
+
+        assertEquals(listOf(TrailPoint(LAT, LON + 3 * KM)), route?.points())
+        assertEquals(false, route?.hasStart)
+    }
+
+    @Test
+    fun `a spot that is not on the list has no route`() = runTest(dispatcher) {
+        assertNull(planSpotRoute("semarang.tugu"))
+        cities.put(solo)
+        assertNull(planSpotRoute("semarang.tugu"))
+    }
+
+    private fun SpotRoute.points() = plan.points.map { it.tap }
 
     private companion object {
         /** On the equator a degree is as long both ways. */

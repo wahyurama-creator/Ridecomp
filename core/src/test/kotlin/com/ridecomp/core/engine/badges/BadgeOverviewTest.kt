@@ -37,7 +37,7 @@ class BadgeOverviewTest {
     }
 
     private fun overview(): BadgeOverview =
-        BadgeOverview.of(rides, earned, bikes, LocalDate.parse("2026-12-10"), ::dateOf, events)
+        BadgeOverview.of(rides, earned, bikes, LocalDate.parse("2026-12-10"), ::dateOf, FromSite(events))
 
     private fun shelf(group: BadgeGroup): BadgeShelf = overview().shelves.single { it.group == group }
 

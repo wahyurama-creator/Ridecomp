@@ -77,6 +77,7 @@ class RewardsViewModelTest {
                 badges,
                 FakeBikeRepository(),
                 ObserveEventsUseCase(events, calendar, TestDispatcherProvider(dispatcher)),
+                FakeCities(calendar).book,
                 calendar,
                 TestDispatcherProvider(dispatcher),
             ),

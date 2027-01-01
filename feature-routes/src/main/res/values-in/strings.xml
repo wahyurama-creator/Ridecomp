@@ -50,6 +50,7 @@
     <string name="planner_show_points">Lihat semua titik</string>
     <string name="planner_map">Peta untuk membuat rute</string>
     <string name="planner_tip_add">Ketuk peta untuk menambah titik</string>
+    <string name="planner_tip_start">Ketuk peta di titik awalmu</string>
     <string name="planner_tip_move">Titik %1$d bisa digeser</string>
     <string name="planner_tip_drop">Lepas jari untuk memasang</string>
     <string name="planner_tip_line">Garis diketuk</string>

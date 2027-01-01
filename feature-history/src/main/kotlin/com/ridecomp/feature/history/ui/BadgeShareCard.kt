@@ -55,7 +55,7 @@ internal const val BADGE_CARD_WIDTH_DP = 360
 internal const val BADGE_CARD_DENSITY = 3f
 
 /** Sizes in the card's own dp (mockup 04, story; the square keeps the same look lower). */
-private class CardSizes(
+internal class CardSizes(
     val top: Dp,
     val picture: Dp,
     val name: TextUnit,
@@ -69,7 +69,7 @@ private val StorySizes =
 private val SquareSizes =
     CardSizes(top = 26.dp, picture = 172.dp, name = 34.sp, nameLines = 1, text = 14.sp, bottom = 18.dp)
 
-private class CardInk(val name: Color, val text: Color, val note: Color)
+internal class CardInk(val name: Color, val text: Color, val note: Color)
 
 private val MedalInks = CardInk(name = Color.White, text = Color(0xFFB9C4CE), note = Color(0xFF8D99A5))
 private val PaperInks = CardInk(name = Color(0xFF2A1D12), text = Color(0xFF6A563F), note = Color(0xFF6A563F))
@@ -79,7 +79,10 @@ private val CardPaper = Color(0xFFF1E9D8)
 private val CardLand = Color(0xFFDDD0B6)
 private val CardStampInk = Color(0xFFB3361E)
 
-/** The picture that is shared: a medal on its chainrings, or a stamp on the map. The same in both app themes. */
+/**
+ * The picture that is shared: a medal on its chainrings, a stamp on the map, or the shield of a place in its colours.
+ * The same in both app themes.
+ */
 @Composable
 internal fun BadgeShareCard(slot: BadgeSlot, format: ShareFormat, bikeNames: Map<String, String>) {
     val sizes = when (format) {
@@ -87,7 +90,12 @@ internal fun BadgeShareCard(slot: BadgeSlot, format: ShareFormat, bikeNames: Map
         ShareFormat.SQUARE -> SquareSizes
     }
     val city = slot.city
-    if (city == null) MedalCard(slot, sizes, bikeNames) else StampCard(city, sizes)
+    val place = slot.place
+    when {
+        city != null -> StampCard(city, sizes)
+        place != null -> PlaceCard(slot, place, sizes)
+        else -> MedalCard(slot, sizes, bikeNames)
+    }
 }
 
 @Composable
@@ -109,10 +117,9 @@ private fun MedalCard(slot: BadgeSlot, sizes: CardSizes, bikeNames: Map<String, 
         CardWords(
             name = badgeName(slot, bikeNames),
             text = badgeText(slot),
-            note = slot.earned?.let { longDate(it) }.orEmpty(),
             sizes = sizes,
             ink = MedalInks,
-        )
+        ) { CardNote(slot.earned?.let { longDate(it) }.orEmpty(), sizes, MedalInks) }
     }
 }
 
@@ -145,17 +152,22 @@ private fun StampCard(city: PassportCity, sizes: CardSizes) {
             CardWords(
                 name = stringResource(R.string.badge_card_stamp, city.name),
                 text = stringResource(R.string.badge_text_stamp, km),
-                note = stringResource(R.string.passport_title),
                 sizes = sizes,
                 ink = PaperInks,
-            )
+            ) { CardNote(stringResource(R.string.passport_title), sizes, PaperInks) }
         }
     }
 }
 
-/** Name, text and date in the room between the picture and the RideComp mark. */
+/** Name, text and what comes [below] them in the room between the picture and the RideComp mark. */
 @Composable
-private fun ColumnScope.CardWords(name: String, text: String, note: String, sizes: CardSizes, ink: CardInk) {
+internal fun ColumnScope.CardWords(
+    name: String,
+    text: String,
+    sizes: CardSizes,
+    ink: CardInk,
+    below: @Composable () -> Unit,
+) {
     Column(
         modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = CARD_MARGIN),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -177,12 +189,7 @@ private fun ColumnScope.CardWords(name: String, text: String, note: String, size
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = WORD_GAP),
         )
-        Text(
-            text = note,
-            color = ink.note,
-            style = cardStyle(sizes.text * NOTE_SHARE, FontWeight.Medium),
-            modifier = Modifier.padding(top = WORD_GAP * 2),
-        )
+        below()
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MARK_GAP)) {
         Icon(
@@ -199,12 +206,23 @@ private fun ColumnScope.CardWords(name: String, text: String, note: String, size
     }
 }
 
-private fun cardStyle(size: TextUnit, weight: FontWeight) =
+/** A date or the like, the quietest line of a card. */
+@Composable
+internal fun CardNote(text: String, sizes: CardSizes, ink: CardInk) {
+    Text(
+        text = text,
+        color = ink.note,
+        style = cardStyle(sizes.text * NOTE_SHARE, FontWeight.Medium),
+        modifier = Modifier.padding(top = WORD_GAP * 2),
+    )
+}
+
+internal fun cardStyle(size: TextUnit, weight: FontWeight) =
     TextStyle(fontFamily = OutfitFont, fontSize = size, fontWeight = weight)
 
 /** "11 Februari 2027". */
 @Composable
-private fun longDate(badge: EarnedBadge): String =
+internal fun longDate(badge: EarnedBadge): String =
     DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(appLocale())
         .format(Instant.ofEpochMilli(badge.earnedAtMs).atZone(ZoneId.systemDefault()))
 
@@ -229,6 +247,8 @@ private fun BadgeShareCardPreview() {
         Row(horizontalArrangement = Arrangement.spacedBy(CARD_MARGIN)) {
             val semeru = BadgeSlot(BadgeGroup.ASCENT, "3676", EarnedBadge("ascent:3676", 0, null, null))
             BadgeCardPreview(semeru, ShareFormat.STORY, emptyMap(), Modifier.size(180.dp, 320.dp))
+            val gombel = previewBadges().earned.first { it.group == BadgeGroup.SPOT }
+            BadgeCardPreview(gombel, ShareFormat.STORY, emptyMap(), Modifier.size(180.dp, 320.dp))
             BadgeCardPreview(
                 BadgeSlot(BadgeGroup.STAMP, "medan"),
                 ShareFormat.SQUARE,

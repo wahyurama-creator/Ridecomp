@@ -116,6 +116,12 @@ object RideCompDimens {
     val medalDetail = 132.dp
     val medalBesideText = 56.dp
 
+    /** The shields of a city (T39.10b): on the card of a spot, and large enough for its words beside the progress. */
+    val medalOnCard = 96.dp
+    val medalOfCity = 64.dp
+    val stepBarHeight = 8.dp
+    val stepBarGap = 3.dp
+
     /** One ride of an event challenge (T39.6a). */
     val challengeDot = 12.dp
     val challengeDotStroke = 1.5.dp

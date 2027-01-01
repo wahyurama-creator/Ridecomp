@@ -6,6 +6,7 @@ import com.ridecomp.core.engine.badges.BadgeRide
 import com.ridecomp.core.engine.badges.BadgeRules
 import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.engine.badges.EarnedBadge
+import com.ridecomp.core.engine.badges.FromSite
 import com.ridecomp.core.engine.badges.NextBadge
 import com.ridecomp.core.engine.badges.StreakOverview
 import com.ridecomp.core.engine.badges.WeekStreak
@@ -154,19 +155,22 @@ public class ObserveBadgesUseCase(
     private val badges: BadgeRepository,
     private val bikes: BikeRepository,
     private val events: ObserveEventsUseCase,
+    private val cities: CityBook,
     private val calendar: TrainingCalendar,
     private val dispatchers: DispatcherProvider,
 ) {
-    public operator fun invoke(): Flow<BadgeOverview> =
-        combine(badges.observeRides(), badges.observeEarned(), bikes.observeAll(), events()) {
+    public operator fun invoke(): Flow<BadgeOverview> {
+        val site = combine(events(), cities.observe(), ::FromSite)
+        return combine(badges.observeRides(), badges.observeEarned(), bikes.observeAll(), site) {
                 rides,
                 earned,
                 bikes,
-                events,
+                site,
             ->
             val names = bikes.associate { it.id to it.name }
-            BadgeOverview.of(rides, earned, names, calendar.today(), calendar::dateOf, events)
+            BadgeOverview.of(rides, earned, names, calendar.today(), calendar::dateOf, site)
         }.distinctUntilChanged().flowOn(dispatchers.default)
+    }
 }
 
 /** What to show after a ride: the streak first, then the badges not opened yet, oldest first. */

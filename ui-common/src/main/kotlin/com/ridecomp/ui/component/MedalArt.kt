@@ -143,6 +143,17 @@ object MedalArts {
         small = listOf(MedalShape.Bike(27f, 40f, 0.92f, 3.2f)),
     )
 
+    /** On the shield of a city the rider has every place of; [count] is "8 OF 8", or empty. */
+    fun wholeCity(count: String): MedalArt {
+        val picture = listOf(
+            MedalShape.Bike(26f, 37f, 0.96f, 3f),
+            area(
+                "M50 17L52.6 22.4L58.5 23.2L54.2 27.3L55.3 33.2L50 30.3L44.7 33.2L45.8 27.3L41.5 23.2L47.4 22.4Z",
+            ),
+        )
+        return MedalArt(large = picture + word(count, 75f, 10f, 0.4f), small = picture)
+    }
+
     /** A page of the calendar with [reached] of three challenges. */
     fun month(name: String, reached: Int): MedalArt = MedalArt(
         listOf(

@@ -3,6 +3,7 @@ package com.ridecomp.feature.history.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ridecomp.core.engine.badges.BadgeGroup
 import com.ridecomp.core.engine.badges.BadgeOverview
 import com.ridecomp.core.engine.badges.BadgeShelf
 import com.ridecomp.core.engine.badges.BadgeSlot
@@ -58,12 +60,13 @@ import org.koin.androidx.compose.koinViewModel
 fun BadgesRoute(
     onBack: () -> Unit,
     onOpenPassport: () -> Unit,
+    onOpenCities: () -> Unit,
     onOpenNew: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: BadgesViewModel = koinViewModel(),
 ) {
     val overview by viewModel.overview.collectAsStateWithLifecycle()
-    BadgesScreen(overview, onBack, onOpenPassport, onOpenNew, modifier)
+    BadgesScreen(overview, onBack, onOpenPassport, onOpenCities, onOpenNew, modifier)
 }
 
 /** [overview]: null while loading. */
@@ -72,36 +75,24 @@ fun BadgesScreen(
     overview: BadgeOverview?,
     onBack: () -> Unit,
     onOpenPassport: () -> Unit,
+    /** To the badges of cities (T39.10b). */
+    onOpenCities: () -> Unit,
     /** To the badges the rider has not opened yet (T39.4). */
     onOpenNew: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // The id, so the sheet is there again after turning the screen.
-    var openBadge by rememberSaveable { mutableStateOf<String?>(null) }
-    var sharedBadge by rememberSaveable { mutableStateOf<String?>(null) }
     var isStreakOpen by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(modifier = modifier, title = stringResource(R.string.badges_title), onBack = onBack) {
         if (overview != null) {
-            BadgeList(
-                overview,
-                onOpenBadge = { if (it.isUnopened) onOpenNew() else openBadge = it.id },
-                onOpenNew = onOpenNew,
-                onOpenStreak = { isStreakOpen = true },
-                onOpenPassport = onOpenPassport,
-            )
-            openBadge?.let { id ->
-                BadgeDetailSheet(
+            BadgeSheets(overview, onOpenNew) { onOpenBadge ->
+                BadgeList(
                     overview,
-                    id,
-                    onShare = {
-                        sharedBadge = id
-                        openBadge = null
-                    },
-                    onDismiss = { openBadge = null },
+                    onOpenBadge = onOpenBadge,
+                    onOpenNew = onOpenNew,
+                    onOpenStreak = { isStreakOpen = true },
+                    onOpenPassport = onOpenPassport,
+                    onOpenCities = onOpenCities,
                 )
-            }
-            overview.earned.firstOrNull { it.id == sharedBadge }?.let {
-                BadgeShareSheet(it, onDismiss = { sharedBadge = null }, overview.bikeNames)
             }
             if (isStreakOpen) StreakSheet(overview.streak, onDismiss = { isStreakOpen = false })
         }
@@ -115,6 +106,7 @@ private fun BadgeList(
     onOpenNew: () -> Unit,
     onOpenStreak: () -> Unit,
     onOpenPassport: () -> Unit,
+    onOpenCities: () -> Unit,
 ) {
     LazyColumn(
         contentPadding = PaddingValues(
@@ -143,7 +135,11 @@ private fun BadgeList(
                             color = RideCompTheme.colors.divider,
                         )
                     }
-                    Shelf(shelf, overview.bikeNames, onOpenBadge)
+                    if (shelf.group == BadgeGroup.SPOT) {
+                        CityShelfRow(shelf, onOpenCities)
+                    } else {
+                        Shelf(shelf, overview.bikeNames, onOpenBadge)
+                    }
                 }
             }
         }
@@ -242,7 +238,7 @@ private fun RecentLabel(slot: BadgeSlot, overview: BadgeOverview, textAlign: Tex
 
 /** "Hari ini" or "23 Jan". */
 @Composable
-private fun badgeDate(badge: EarnedBadge, today: LocalDate): String {
+internal fun badgeDate(badge: EarnedBadge, today: LocalDate): String {
     val zone = ZoneId.systemDefault()
     val isToday = Instant.ofEpochMilli(badge.earnedAtMs).atZone(zone).toLocalDate() == today
     return if (isToday) {
@@ -255,30 +251,7 @@ private fun badgeDate(badge: EarnedBadge, today: LocalDate): String {
 /** One kind of badges, six in a row at most; each medal opens its sheet. */
 @Composable
 private fun Shelf(shelf: BadgeShelf, bikeNames: Map<String, String>, onOpen: (BadgeSlot) -> Unit) {
-    Column(
-        modifier = Modifier.padding(
-            horizontal = RideCompDimens.cardPaddingHorizontal,
-            vertical = RideCompDimens.spacingSm,
-        ),
-        verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
-    ) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(shelf.group.titleRes()),
-                style = RideCompTheme.typography.bodyStrong,
-                color = RideCompTheme.colors.textPrimary,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = shelfProgress(shelf, bikeNames),
-                style = RideCompTheme.typography.caption,
-                color = RideCompTheme.colors.textSecondary,
-            )
-        }
+    ShelfFrame(shelf, bikeNames) {
         shelf.slots.chunked(MEDALS_IN_ROW).forEach { row ->
             Row {
                 row.forEach { slot ->
@@ -304,7 +277,63 @@ private fun Shelf(shelf: BadgeShelf, bikeNames: Map<String, String>, onOpen: (Ba
     }
 }
 
-/** A badge as [openBadge][BadgesScreen] keeps it. */
+/** The first city with the medals the rider has in front; the whole row opens the page of all cities. */
+@Composable
+private fun CityShelfRow(shelf: BadgeShelf, onClick: () -> Unit) {
+    ShelfFrame(shelf, emptyMap(), Modifier.clickable(role = Role.Button, onClick = onClick)) {
+        Row {
+            val shown = shelf.slots.take(MEDALS_IN_ROW)
+            shown.forEach {
+                BadgeMedal(
+                    it,
+                    Modifier
+                        .weight(1f, fill = false)
+                        .widthIn(max = RideCompDimens.medalOnShelfMax)
+                        .padding(MEDAL_INSET),
+                )
+            }
+            repeat(MEDALS_IN_ROW - shown.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+/** Title and progress over the medals of a shelf. */
+@Composable
+private fun ShelfFrame(
+    shelf: BadgeShelf,
+    bikeNames: Map<String, String>,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier.padding(
+            horizontal = RideCompDimens.cardPaddingHorizontal,
+            vertical = RideCompDimens.spacingSm,
+        ),
+        verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
+    ) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(shelf.group.titleRes()),
+                style = RideCompTheme.typography.bodyStrong,
+                color = RideCompTheme.colors.textPrimary,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = shelfProgress(shelf, bikeNames),
+                style = RideCompTheme.typography.caption,
+                color = RideCompTheme.colors.textSecondary,
+            )
+        }
+        content()
+    }
+}
+
+/** A badge as [BadgeSheets] keeps it. */
 internal val BadgeSlot.id: String get() = group.id(key)
 
 private const val RECENT_BADGES = 3
@@ -316,5 +345,7 @@ private val MEDAL_INSET = RideCompDimens.spacingXs
 @ThemePreviews
 @Composable
 private fun BadgesScreenPreview() {
-    RideCompPreview { BadgesScreen(previewBadges(), onBack = {}, onOpenPassport = {}, onOpenNew = {}) }
+    RideCompPreview {
+        BadgesScreen(previewBadges(), onBack = {}, onOpenPassport = {}, onOpenCities = {}, onOpenNew = {})
+    }
 }

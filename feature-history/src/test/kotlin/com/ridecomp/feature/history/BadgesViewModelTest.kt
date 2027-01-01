@@ -3,6 +3,7 @@ package com.ridecomp.feature.history
 import com.ridecomp.core.engine.badges.EarnedBadge
 import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBikeRepository
+import com.ridecomp.core.testing.FakeCities
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeEvents
 import com.ridecomp.core.testing.TestDispatcherProvider
@@ -43,6 +44,7 @@ class BadgesViewModelTest {
                 badges,
                 FakeBikeRepository(),
                 ObserveEventsUseCase(FakeEvents(calendar).book, calendar, TestDispatcherProvider(dispatcher)),
+                FakeCities(calendar).book,
                 calendar,
                 TestDispatcherProvider(dispatcher),
             ),

@@ -46,14 +46,18 @@ internal fun BadgeMedal(
     description: String? = null,
     isClosed: Boolean = slot.isUnopened,
 ) {
-    if (isClosed) {
-        Medal(MedalArts.Closed, MedalColors.closed(RideCompTheme.colors.isDark), modifier, description)
-        return
+    when {
+        isClosed -> Medal(MedalArts.Closed, MedalColors.closed(RideCompTheme.colors.isDark), modifier, description)
+        slot.group == BadgeGroup.EVENT ->
+            EventPicture(slot.key, EventPictureKind.BADGE, modifier.aspectRatio(1f), description, !slot.isEarned)
+        slot.group == BadgeGroup.SPOT || slot.group == BadgeGroup.CITY -> CityShield(slot, modifier, description)
+        else -> RideMedal(slot, modifier, description)
     }
-    if (slot.group == BadgeGroup.EVENT) {
-        EventPicture(slot.key, EventPictureKind.BADGE, modifier.aspectRatio(1f), description, isGrey = !slot.isEarned)
-        return
-    }
+}
+
+/** A medal this version of the app has the picture of. */
+@Composable
+private fun RideMedal(slot: BadgeSlot, modifier: Modifier, description: String?) {
     val caption = medalCaption(slot)
     val locale = appLocale()
     val art = remember(slot.group, slot.key, slot.isEarned, caption, locale) { medalArt(slot, caption, locale) }
@@ -104,8 +108,13 @@ internal fun badgeName(slot: BadgeSlot, bikeNames: Map<String, String> = emptyMa
     BadgeGroup.STAMP ->
         stringResource(R.string.badge_name_stamp, slot.city?.name.orEmpty())
     BadgeGroup.PASSPORT -> stringResource(R.string.badge_name_passport)
-    BadgeGroup.EVENT, BadgeGroup.SPOT, BadgeGroup.CITY -> eventBadgeName(slot)
+    BadgeGroup.EVENT, BadgeGroup.SPOT, BadgeGroup.CITY -> siteBadgeName(slot)
 }
+
+/** From a list of the project's site. */
+@Composable
+private fun siteBadgeName(slot: BadgeSlot): String =
+    if (slot.group == BadgeGroup.EVENT) eventBadgeName(slot) else cityBadgeName(slot)
 
 /** That of the bike, as long as the rider has it. */
 @Composable
@@ -142,9 +151,12 @@ internal fun badgeText(slot: BadgeSlot): String = when (slot.group) {
     BadgeGroup.MOMENT, BadgeGroup.SECRET -> slot.special?.let { stringResource(it.textRes) }.orEmpty()
     BadgeGroup.PASSPORT -> stringResource(R.string.badge_text_passport, wholeNumber(PassportRoute.cities.last().km))
     BadgeGroup.STAMP -> stringResource(R.string.badge_text_stamp, wholeNumber(slot.city?.km ?: 0))
-    // No slot is of a city before T39.10b.
-    BadgeGroup.EVENT, BadgeGroup.SPOT, BadgeGroup.CITY -> eventBadgeText(slot)
+    BadgeGroup.EVENT, BadgeGroup.SPOT, BadgeGroup.CITY -> siteBadgeText(slot)
 }
+
+@Composable
+private fun siteBadgeText(slot: BadgeSlot): String =
+    if (slot.group == BadgeGroup.EVENT) eventBadgeText(slot) else cityBadgeText(slot)
 
 /** The city of a stamp. */
 internal val BadgeSlot.city: PassportCity?
@@ -184,6 +196,7 @@ internal fun shelfProgress(shelf: BadgeShelf, bikeNames: Map<String, String>): S
             shelf.slots.last().month?.let { monthName(it) }.orEmpty(),
             outOf((shelf.value ?: 0.0).toInt(), MONTH_CHALLENGES),
         )
+        shelf.group == BadgeGroup.SPOT -> cityShelfProgress(shelf)
         // Another event may come.
         shelf.group == BadgeGroup.EVENT && next == null ->
             pluralStringResource(R.plurals.badge_event_count, earned, earned)
@@ -201,6 +214,14 @@ internal fun shelfProgress(shelf: BadgeShelf, bikeNames: Map<String, String>): S
         )
         else -> badgeProgress(shelf, next) ?: outOf(earned, shelf.slots.size)
     }
+}
+
+/** "Semarang: 3 dari 8", also with all of them; the number of badges alone without the list of cities. */
+@Composable
+private fun cityShelfProgress(shelf: BadgeShelf): String {
+    val place = shelf.slots.first().place
+        ?: return pluralStringResource(R.plurals.badge_event_count, shelf.slots.size, shelf.slots.size)
+    return stringResource(R.string.badge_progress_named, place.city.name, outOf(place.earned, place.total))
 }
 
 @Composable
@@ -331,7 +352,7 @@ private fun eventBadgeProgress(slot: BadgeSlot, done: String, target: Int): Stri
 }
 
 @Composable
-private fun EventText.here(): String = inLanguage(appLocale().language)
+internal fun EventText.here(): String = inLanguage(appLocale().language)
 
 @Composable
 internal fun appLocale(): Locale = LocalConfiguration.current.locales[0]
