@@ -1,0 +1,116 @@
+1798817840 MEQCIEYHd2SnVQVkE2U6dHWC0yJsMoogYjamqkr9qlpuYsYWAiBT1eTqlTMErUVSnWv0OdXMh3JtkOSKK9o9xQpiPY0oHA==
+{
+ "format": 1,
+ "events": [
+  {
+   "id": "ramadan-2027",
+   "start": "2027-02-08",
+   "end": "2027-03-09",
+   "name": {
+    "id": "Ramadan",
+    "en": "Ramadan"
+   },
+   "title": {
+    "id": "Ramadan 1448 H",
+    "en": "Ramadan 1448 AH"
+   },
+   "description": {
+    "id": "Selesaikan 5 ride selama Ramadan. Ngabuburit, sahur, atau habis tarawih, semuanya dihitung.",
+    "en": "Finish 5 rides during Ramadan. Before iftar, before dawn, or after tarawih, they all count."
+   },
+   "badge": {
+    "id": "5 ride Ramadan",
+    "en": "5 Ramadan rides"
+   },
+   "cardTitle": {
+    "id": "Gowes Ramadan",
+    "en": "Ramadan ride"
+   },
+   "colors": {
+    "title": "#FFF4D6",
+    "accent": "#FFE08A",
+    "muted": "#D6CFEE"
+   },
+   "hashtag": "#RideCompRamadan",
+   "images": {
+    "story": {
+     "file": "ramadan-2027-story-532ca53e.webp",
+     "sha256": "532ca53ed956178743929edc10b8f35d382759e8268b2828333272b18044c9d6"
+    },
+    "square": {
+     "file": "ramadan-2027-square-7294a67b.webp",
+     "sha256": "7294a67b9dddc1b1b7b26482eba7ecc969a24b2c5d7c390adad1073cb319ff6b"
+    },
+    "banner": {
+     "file": "ramadan-2027-banner-4fffcc6c.webp",
+     "sha256": "4fffcc6ce67fd91c63f277eb7d75dc91ecb3bd07c4bef737597ebcb7b01b8d96"
+    },
+    "badge": {
+     "file": "ramadan-2027-badge-f42fe24e.webp",
+     "sha256": "f42fe24e131c69e163baf7072ecbc38a669fd96032925cc20b78519134729b3d"
+    }
+   },
+   "challenge": {
+    "kind": "rides",
+    "target": 5
+   }
+  },
+  {
+   "id": "lebaran-2027",
+   "start": "2027-03-09",
+   "end": "2027-03-16",
+   "name": {
+    "id": "Lebaran",
+    "en": "Eid"
+   },
+   "title": {
+    "id": "Idulfitri 1448 H",
+    "en": "Eid al-Fitr 1448 AH"
+   },
+   "description": {
+    "id": "Cukup satu ride selama Lebaran, mulai dari 1 km. Silaturahmi naik sepeda juga dihitung.",
+    "en": "One ride during Eid is enough, from 1 km. Visiting family by bike counts too."
+   },
+   "badge": {
+    "id": "Gowes Lebaran",
+    "en": "Eid ride"
+   },
+   "cardTitle": {
+    "id": "Selamat Idulfitri",
+    "en": "Happy Eid al-Fitr"
+   },
+   "cardSubtitle": {
+    "id": "Mohon maaf lahir dan batin",
+    "en": "Wishing you peace and joy"
+   },
+   "colors": {
+    "title": "#F8F1D2",
+    "accent": "#DFE08A",
+    "muted": "#B9D8C4"
+   },
+   "hashtag": "#RideCompLebaran",
+   "images": {
+    "story": {
+     "file": "lebaran-2027-story-b27d7cd6.webp",
+     "sha256": "b27d7cd68c44de6e726d4e05362d612f544922b65eb43facd89122695b8ec414"
+    },
+    "square": {
+     "file": "lebaran-2027-square-76e7f146.webp",
+     "sha256": "76e7f146ea8878e65be347b1573c6ec34231d50eca42c341c59425cc72acd42b"
+    },
+    "banner": {
+     "file": "lebaran-2027-banner-9fc93fa7.webp",
+     "sha256": "9fc93fa77e05fb45cbbdc295dd297701b8bd9e81c3537181b8bb9cca7fd156bf"
+    },
+    "badge": {
+     "file": "lebaran-2027-badge-05fc60af.webp",
+     "sha256": "05fc60af16df8d8aa052abf1e146ccf2f04ab0bb96d787a5245a726d1aed08f3"
+    }
+   },
+   "challenge": {
+    "kind": "rides",
+    "target": 1
+   }
+  }
+ ]
+}

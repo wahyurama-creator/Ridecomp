@@ -119,7 +119,7 @@ Satu event berisi id, tanggal mulai dan selesai, judul dan teks (Indonesia dan I
 | Event | Waktu | Tantangan |
 |---|---|---|
 | Ramadan | 8 Februari – 9 Maret | 5 ride |
-| Lebaran | 9–16 Maret | Satu ride, jarak bebas |
+| Lebaran | 9–16 Maret | Satu ride, mulai dari 1 km |
 | Hari Sepeda Sedunia | 3 Juni | Satu ride hari itu |
 | Kemerdekaan | 1–17 Agustus | Total 78 km |
 | Hari Pahlawan | 10 November | Satu ride 10 km |
@@ -154,7 +154,7 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 - [x] T39.7 Misi mingguan: satu misi dari tiga pilihan, dengan target dari kebiasaan pengguna. ([Report](T39.7-misi-mingguan/REPORT.md))
 - [x] T39.11 Streak di widget, tiga ukuran. ([Report](T39.11-streak-widget/REPORT.md))
 - [x] T39.8a Template, skrip, dan panduan membuat event. ([Report](T39.8a-template-event/REPORT.md))
-- [ ] T39.8b Isi event Ramadan dan Lebaran.
+- [x] T39.8b Isi event Ramadan dan Lebaran. ([Report](T39.8b-ramadan-lebaran/REPORT.md))
 - [ ] T39.9 Uji menyeluruh, laporan, dan panduan pengguna.
 
 **Tenggat:** rilis sebelum 8 Februari, atas perintah pemilik. Kalau mepet, yang ditunda berurutan: streak di widget, badge rahasia dan badge sepeda, kartu share badge, lalu misi mingguan. Urutan pengerjaan mengikuti daftar di atas: badge daerah setelah event karena memakai pengunduh yang sama, lalu misi, lalu widget.
