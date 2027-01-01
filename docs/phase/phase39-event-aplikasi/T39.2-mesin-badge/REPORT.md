@@ -1,6 +1,6 @@
 ---
 Phase: phase39-event-aplikasi
-Status: in-progress
+Status: done
 Depends on: [T39.1](../T39.1-mockup-badge-event/REPORT.md)
 Related: D-374, D-382, D-383, D-384, [T37.3](../../phase37-lanjutkan-ride/STATUS.md)
 ---
@@ -9,7 +9,7 @@ Related: D-374, D-382, D-383, D-384, [T37.3](../../phase37-lanjutkan-ride/STATUS
 
 **Tanggal:** 2027-01-01
 **Branch:** `feature/T39.2-mesin-badge`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2027-01-01
 
 ## 1. Ringkasan
 App sekarang menghitung dan menyimpan badge. Belum ada yang terlihat di layar; halamannya dibuat di T39.3 dan T39.4.
