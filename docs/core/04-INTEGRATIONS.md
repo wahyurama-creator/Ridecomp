@@ -239,7 +239,7 @@ Open-Meteo (`api.open-meteo.com`, D-244), mati secara bawaan. Lokasi dibulatkan 
 Satu daftar `https://ridecomp.ai.id/events/events.signed` dan gambarnya di folder yang sama. Cara membuatnya:
 
 1. Isi template di `site/event-sumber/` lalu jalankan `scripts/event.py buat` ([panduan](../../site/event-sumber/README.md), D-408). Skrip menulis `site/events/events.json` dan gambar WebP-nya.
-2. `scripts/sign-events.sh`, yang dipanggil skrip itu, menandatanganinya jadi `events.signed`, lalu memeriksa semuanya dengan pembaca yang sama dengan app (`EventsJson`). Hanya bisa di Mac pemilik, karena kuncinya di sana (SEC-BLD-05).
+2. `scripts/sign-site.sh events`, yang dipanggil skrip itu, menandatanganinya jadi `events.signed`, lalu memeriksa semuanya dengan pembaca yang sama dengan app (`EventsJson`). Hanya bisa di Mac pemilik, karena kuncinya di sana (SEC-BLD-05).
 3. `scripts/event.py unggah` menaruh `events.signed` dan gambarnya di `gh-pages`, atas izin pemilik. `events.json` tidak perlu ikut.
 
 **Tanda tangan (D-400).** Baris pertama `events.signed` berisi nomor urut (detik saat ditandatangani) dan tanda tangan ECDSA P-256 dengan SHA-256 dalam Base64, sisanya isi `events.json` apa adanya. Yang ditandatangani: `events/events.signed`, baris baru, nomor urut, baris baru, lalu isinya. App memeriksanya dengan `SiteConfig.PUBLIC_KEY` sebelum membaca isinya, juga setiap kali membaca salinan di HP. Daftar dengan nomor urut lebih kecil dari yang tersimpan ditolak. Gambar terlindungi lewat SHA-256 di dalam daftar.
@@ -277,7 +277,11 @@ App mengecek paling sering sekali sehari, atau satu jam setelah gagal. Gambar di
 
 ### Daftar kota (T39.10a, D-380)
 
-`https://ridecomp.ai.id/cities/cities.signed`, dengan tanda tangan yang sama seperti event. Yang ditandatangani diawali `cities/cities.signed`, jadi kedua daftar tidak bisa ditukar. Isi tiap kota ada di `site/kota-sumber/<id>.json`; penggabung dan pengunggahnya dibuat di T39.10c.
+`https://ridecomp.ai.id/cities/cities.signed`, dengan tanda tangan yang sama seperti event. Yang ditandatangani diawali `cities/cities.signed`, jadi kedua daftar tidak bisa ditukar. Cara membuatnya:
+
+1. Isi template di `site/kota-sumber/<id>/`, lalu jalankan `scripts/kota.py buat` ([panduan](../../site/kota-sumber/README.md), D-423). Skrip mencari garis tanjakannya di OpenStreetMap (`overpass-api.de`) dan menghitung naiknya dari Copernicus GLO-30. Keduanya hanya dihubungi dari Mac pemilik, tidak dari app.
+2. Hasilnya `site/cities/cities.json` dan `cities.signed`, ditandatangani `scripts/sign-site.sh cities` dan diperiksa dengan pembaca app (`CitiesJson`).
+3. `scripts/kota.py unggah` menaruh `cities.signed` di `gh-pages`, atas izin pemilik.
 
 ```json
 {"format": 1, "cities": [{"id": "semarang", "name": "Semarang", "spots": [{
@@ -300,4 +304,4 @@ App mengecek paling sering sekali sehari, atau satu jam setelah gagal. Gambar di
 | `place` | Pengganti `climb` untuk tempat: `lat`, `lon`, dan `radiusM` 50–500 |
 | `emblem` | Kelima warna, 1–24 bentuk. Path SVG di bidang 100×100, paling panjang 1.500 karakter. Dengan `stroke` bentuknya garis, tanpa itu diisi |
 
-`source` di berkas kota menyebut OpenStreetMap (ODbL) dan Copernicus; app tidak membacanya. Kota yang tidak lolos dilewati, yang lain tetap jalan. App bertanya paling sering seminggu sekali, atau satu jam setelah gagal (D-416). Daftarnya disimpan di `noBackupFilesDir/cities`.
+`source` di daftar menyebut OpenStreetMap (ODbL) dan Copernicus; app tidak membacanya. Kota yang tidak lolos dilewati, yang lain tetap jalan. App bertanya paling sering seminggu sekali, atau satu jam setelah gagal (D-416). Daftarnya disimpan di `noBackupFilesDir/cities`.

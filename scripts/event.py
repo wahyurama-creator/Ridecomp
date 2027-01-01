@@ -8,6 +8,7 @@ event.py unggah     buat, tanya dulu, lalu unggah ke situs dan tunggu sampai tay
 """
 import configparser
 import datetime
+import functools
 import hashlib
 import html
 import json
@@ -24,7 +25,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "site/event-sumber"
 TEMPLATE = SOURCE / "TEMPLATE"
 OUT = ROOT / "site/events"
-LIVE = "https://ridecomp.ai.id/events/events.signed"
+LIVE = "https://ridecomp.ai.id"
+# Nama folder dan id, sama dengan yang diterima app.
+ID = "[a-z0-9][a-z0-9-]{2,39}"
 # Sama dengan EventImageKind di app: nama di app, lebar, tinggi, batas KB.
 IMAGES = {"story": ("story", 1080, 1920, 300), "kotak": ("square", 1080, 1080, 300), "banner": ("banner", 1080, 450, 150), "badge": ("badge", 512, 512, 100)}
 CHALLENGES = {"jumlah_ride": "rides", "total_km": "total_km", "satu_ride_km": "longest_km"}
@@ -37,20 +40,20 @@ QUALITIES = (90, 80, 70, 60, 50, 40)
 
 
 class Problems(Exception):
-    """Daftar kalimat untuk pembuat event."""
+    """Daftar kalimat untuk pembuat event atau kota."""
 
 
 def run(*command, cwd=ROOT):
     return subprocess.run(command, cwd=cwd, capture_output=True, text=True)
 
 
-def new(folder):
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{2,39}", folder.name):
+def new(folder, template=TEMPLATE):
+    if not re.fullmatch(ID, folder.name):
         raise Problems([f"'{folder.name}' tidak bisa dipakai: 3 sampai 40 huruf kecil, angka, atau tanda -"])
     if folder.exists():
         raise Problems([f"{folder} sudah ada"])
     folder.mkdir(parents=True)
-    shutil.copy(TEMPLATE / "isi.ini", folder)
+    shutil.copy(template / "isi.ini", folder)
 
 
 def to_webp(path, width, height, max_kb, has_transparency):
@@ -72,22 +75,29 @@ def to_webp(path, width, height, max_kb, has_transparency):
     raise Problems([f"{path.name} terlalu rumit untuk {max_kb} KB, sederhanakan gambarnya"])
 
 
-def read(folder):
-    """(event untuk app, berkas gambarnya); semua yang salah sekaligus dalam satu Problems."""
+def read_ini(folder):
     ini = configparser.ConfigParser(interpolation=None)
     try:
         ini.read(folder / "isi.ini", encoding="utf-8")
     except configparser.Error as error:
         raise Problems([f"isi.ini tidak bisa dibaca: {error}"]) from error
-    bad = []
+    return ini
 
-    def value(section, key, rule=".*", hint="satu baris"):
-        text = ini.get(section, key, fallback="").strip()
-        if not text:
-            bad.append(f"[{section}] {key} belum diisi")
-        elif not re.fullmatch(rule, text):
-            bad.append(f"[{section}] {key} harus {hint}")
-        return text
+
+def value_of(ini, bad, section, key, rule=".*", hint="satu baris"):
+    """Isi satu baris isi.ini; yang salah ditambahkan ke bad."""
+    text = ini.get(section, key, fallback="").strip()
+    if not text:
+        bad.append(f"[{section}] {key} belum diisi")
+    elif not re.fullmatch(rule, text):
+        bad.append(f"[{section}] {key} harus {hint}")
+    return text
+
+
+def read(folder):
+    """(event untuk app, berkas gambarnya); semua yang salah sekaligus dalam satu Problems."""
+    ini, bad = read_ini(folder), []
+    value = functools.partial(value_of, ini, bad)
 
     def day(key):
         text = value("event", key)
@@ -147,34 +157,43 @@ def collect(source, today):
 
 
 def refused(output):
-    """Alasan pembaca app menolak, dari keluaran scripts/sign-events.sh; nomornya urutan event."""
+    """Alasan pembaca app menolak, dari keluaran scripts/sign-site.sh; nomornya urutan event atau kota."""
     found = re.search(r"but was:<\[(.*)\]>", html.unescape(output))
     if not found:
-        return [output.strip() or "scripts/sign-events.sh gagal"]
-    reasons = re.split(r", (?=event \d+: |[a-z0-9-]+\.webp )", found[1])
+        return [output.strip() or "scripts/sign-site.sh gagal"]
+    reasons = re.split(r", (?=(?:event|city) \d+: |[a-z0-9-]+\.(?:webp |[a-z0-9-]+: ))", found[1])
     # Gambar event yang ditolak ikut disebut tidak terpakai; itu bukan salahnya.
     return [reason for reason in reasons if not reason.endswith("belongs to no event")]
 
 
-def make():
-    for tool, fix in (("cwebp", "brew install webp"), ("sips", "hanya ada di Mac"), ("openssl", "brew install openssl")):
+def need(**tools):
+    for tool, fix in tools.items():
         if not shutil.which(tool):
             raise Problems([f"{tool} tidak ada: {fix}"])
+
+
+def make():
+    need(cwebp="brew install webp", sips="hanya ada di Mac", openssl="brew install openssl")
     events, files = collect(SOURCE, datetime.date.today())
-    shutil.rmtree(OUT, ignore_errors=True)
-    OUT.mkdir()
-    for name, content in files.items():
-        (OUT / name).write_bytes(content)
-    (OUT / "events.json").write_text(json.dumps({"format": 1, "events": events}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     for number, made in enumerate(events, 1):
         print(f"{number}. {made['id']}: {made['start']} sampai {made['end']}, {made['challenge']['kind']} {made['challenge']['target']}")
+    prepare(OUT, json.dumps({"format": 1, "events": events}, ensure_ascii=False, indent=1) + "\n", files)
+
+
+def prepare(out, text, files):
+    """Isi folder untuk situs: daftar bertanda tangan yang sudah lolos pembaca app, dan berkas lainnya."""
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir()
+    for name, content in files.items():
+        (out / name).write_bytes(content)
+    (out / f"{out.name}.json").write_text(text, encoding="utf-8")
     print("Menandatangani dan memeriksa dengan pembaca app, sekitar setengah menit…")
-    signed = run("scripts/sign-events.sh")
+    signed = run("scripts/sign-site.sh", out.name)
     if signed.returncode:
         # Semuanya dibuat lagi dari sumbernya; sisa yang salah akan menggagalkan ./gradlew test.
-        shutil.rmtree(OUT)
+        shutil.rmtree(out)
         raise Problems(refused(signed.stdout + signed.stderr))
-    print(f"Berkas siap di {OUT.relative_to(ROOT)}")
+    print(f"Berkas siap di {out.relative_to(ROOT)}")
 
 
 def text_of(path):
@@ -182,35 +201,37 @@ def text_of(path):
     return path.read_bytes().partition(b"\n")[2] if path.exists() else None
 
 
-def upload(is_trial):
+def upload(out, is_trial, wait):
+    """Unggah folder dari prepare. `wait`: paling lambat HP pengguna mengambilnya."""
+    signed = out / f"{out.name}.signed"
     with tempfile.TemporaryDirectory() as temp:
         site = pathlib.Path(temp) / "site"
         origin = run("git", "remote", "get-url", "origin").stdout.strip()
         cloned = run("git", "clone", "--quiet", "--depth", "1", "--branch", "gh-pages", origin, str(site))
         if cloned.returncode:
             raise Problems([cloned.stderr.strip()])
-        folder = site / "events"
-        if text_of(folder / "events.signed") == text_of(OUT / "events.signed"):
+        folder = site / out.name
+        if text_of(folder / signed.name) == text_of(signed):
             print("Situs sudah sama dengan isi di sini")
             return
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir()
-        for path in [OUT / "events.signed", *OUT.glob("*.webp")]:
+        for path in [signed, *out.glob("*.webp")]:
             shutil.copy(path, folder)
-        run("git", "add", "events", cwd=site)
+        run("git", "add", out.name, cwd=site)
         print("Yang berubah di situs:\n" + run("git", "diff", "--cached", "--stat", cwd=site).stdout)
         if is_trial or input("Unggah ke ridecomp.ai.id? Ketik ya: ").strip().lower() != "ya":
             print("Tidak ada yang diunggah")
             return
-        for command in (("git", "commit", "--quiet", "-m", "chore: update events"), ("git", "push", "--quiet", "origin", "gh-pages")):
+        for command in (("git", "commit", "--quiet", "-m", f"chore: update {out.name}"), ("git", "push", "--quiet", "origin", "gh-pages")):
             done = run(*command, cwd=site)
             if done.returncode:
                 raise Problems([done.stderr.strip()])
     for _ in range(60):
         try:
-            with urllib.request.urlopen(f"{LIVE}?{time.time_ns()}", timeout=15) as reply:
-                if reply.read() == (OUT / "events.signed").read_bytes():
-                    print("Tayang. HP pengguna mengambilnya paling lambat sehari setelah app dibuka")
+            with urllib.request.urlopen(f"{LIVE}/{out.name}/{signed.name}?{time.time_ns()}", timeout=15) as reply:
+                if reply.read() == signed.read_bytes():
+                    print(f"Tayang. HP pengguna mengambilnya paling lambat {wait} setelah app dibuka")
                     return
         except OSError:
             pass
@@ -226,7 +247,7 @@ def main(arguments):
     elif arguments in (["buat"], ["coba"], ["unggah"]):
         make()
         if arguments != ["buat"]:
-            upload(is_trial=arguments == ["coba"])
+            upload(OUT, is_trial=arguments == ["coba"], wait="sehari")
     else:
         sys.exit(__doc__)
 

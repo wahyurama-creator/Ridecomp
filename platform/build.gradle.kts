@@ -10,9 +10,9 @@ android {
 // ShippedRegionIndexTest reads the region indexes the app ships.
 tasks.withType<Test>().configureEach {
     inputs.dir(rootProject.file("app/src/main/assets")).withPathSensitivity(PathSensitivity.RELATIVE)
-    // SiteEventsTest reads the events made for the site; the folder comes with the first one.
+    // SiteEventsTest and SiteCitiesTest read what is made for the site; a folder comes with the first event or city.
     inputs.files(rootProject.fileTree("site/events")).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(rootProject.fileTree("site/kota-sumber")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(rootProject.fileTree("site/cities")).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 dependencies {

@@ -5,7 +5,7 @@ public object EventConfig {
     /** Folder on the site. */
     public const val FOLDER: String = "events/"
 
-    /** The list with its signature; made from `events.json` by scripts/sign-events.sh. */
+    /** The list with its signature; made from `events.json` by scripts/sign-site.sh. */
     public const val LIST_FILE: String = "events.signed"
 
     /** Where the list is on the site; the signature covers this too. */

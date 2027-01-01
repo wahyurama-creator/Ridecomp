@@ -1,14 +1,10 @@
 // node pack.js <id>...: terrain packs of provinces (scripts/maps/provinces.json) in packs/<id>.rcel; tiles are cached in data/.
 // Format: core/src/main/kotlin/com/ridecomp/core/engine/elevation/ElevationPack.kt
-const fs=require('fs'),z=require('zlib'),path=require('path'),{load}=require('./dem.js');
+const fs=require('fs'),z=require('zlib'),path=require('path'),{load,tile:file}=require('./dem.js');
 const provinces=JSON.parse(fs.readFileSync(path.join(__dirname,'../maps/provinces.json'))).provinces;
 const PER_DEG=1800,BLOCK=256,MARGIN=2,HEADER=24;
-// Tile whose north edge is `top` and west edge is `west`, as 1800 x 1800 cells of 0.5 m; null = sea, not in the data set.
-const name=(top,west)=>{const s=top-1;return`${s<0?'S':'N'}${String(Math.abs(s)).padStart(2,'0')}_00_${west<0?'W':'E'}${String(Math.abs(west)).padStart(3,'0')}`};
-async function tile(top,west){const n=name(top,west),f=`data/${n}.tif`,sea=`data/${n}.sea`;if(fs.existsSync(sea))return null;
-if(!fs.existsSync(f)){const id=`Copernicus_DSM_COG_10_${n}_00_DEM`,r=await fetch(`https://copernicus-dem-30m.s3.amazonaws.com/${id}/${id}.tif`);
-if(r.status===404){fs.writeFileSync(sea,'');return null}if(!r.ok)throw Error(`${n}: HTTP ${r.status}`);
-fs.writeFileSync(f+'.part',Buffer.from(await r.arrayBuffer()));fs.renameSync(f+'.part',f)}
+// The tile of dem.js as 1800 x 1800 cells of 0.5 m; null = sea.
+async function tile(top,west){const f=await file(top,west,'data');if(!f)return null;const n=path.basename(f);
 const t=load(f);if(t.W!==3600||t.H!==3600)throw Error(`${n}: ${t.W}x${t.H}`);const o=new Int16Array(PER_DEG*PER_DEG);
 for(let r=0;r<PER_DEG;r++)for(let c=0;c<PER_DEG;c++){const i=r*2*3600+c*2,m=(t.a[i]+t.a[i+1]+t.a[i+3600]+t.a[i+3601])/4;if(!(m>-500&&m<9000))throw Error(`${n}: height ${m}`);o[r*PER_DEG+c]=Math.round(m*2)}return o}
 async function pack(p){const[minLon,minLat,maxLon,maxLat]=p.bbox;

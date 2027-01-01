@@ -22,7 +22,7 @@ import org.json.JSONObject
 
 /**
  * Checks `site/events` with the app's own reader before it goes to the site, so the two can never disagree
- * (scripts/check-events.sh).
+ * (scripts/check-site.sh).
  */
 class SiteEventsTest {
     private val signer = TestSigner()
@@ -60,7 +60,7 @@ class SiteEventsTest {
         writeSample()
         val signed = File(sample, EventConfig.LIST_FILE)
         val notSigned =
-            listOf("events.signed is not this events.json signed by the project: run scripts/sign-events.sh")
+            listOf("events.signed is not this events.json signed by the project: run scripts/sign-site.sh")
 
         File(sample, SOURCE).appendText("\n")
         assertEquals(notSigned, problemsIn(sample))
@@ -77,7 +77,7 @@ class SiteEventsTest {
         val problems = mutableListOf<String>()
         if (signed.size > EventConfig.MAX_LIST_BYTES) problems += "events.signed is larger than the app reads"
         if (key.open(EventConfig.LIST_PATH, signed)?.text != json) {
-            problems += "events.signed is not this events.json signed by the project: run scripts/sign-events.sh"
+            problems += "events.signed is not this events.json signed by the project: run scripts/sign-site.sh"
         }
         val events = EventsJson(key, RecordingLogger()).read(json) { index, reason ->
             problems += "event ${index + 1}: ${reason.message}"

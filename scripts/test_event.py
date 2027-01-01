@@ -132,6 +132,14 @@ class EventTest(unittest.TestCase):
         self.assertEqual(["event 1: more than 60 days", "event 2: target is not 1 to 60"], event.refused(output))
         self.assertEqual(["Kunci tidak ada"], event.refused("Kunci tidak ada\n"))
 
+    def test_what_is_refused_of_a_city_is_shown_one_by_one(self):
+        output = (
+            '<failure message="java.lang.AssertionError: expected:&lt;[]&gt; but was:&lt;[city 1: solo.gombel: a climb of 90 m, '
+            'semarang.gombel: a ride down gets it]&gt;"\n'
+        )
+
+        self.assertEqual(["city 1: solo.gombel: a climb of 90 m", "semarang.gombel: a ride down gets it"], event.refused(output))
+
     def test_a_text_over_two_lines_is_refused(self):
         self.fill(tagar="#Ride\nComp")
         self.images()
