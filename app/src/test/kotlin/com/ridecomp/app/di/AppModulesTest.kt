@@ -19,6 +19,7 @@ import com.ridecomp.core.repository.ActivityProfileRepository
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.ActivityRoutePreviewRepository
 import com.ridecomp.core.repository.ActivityYearRepository
+import com.ridecomp.core.repository.BadgeRepository
 import com.ridecomp.core.repository.BestEffortRepository
 import com.ridecomp.core.repository.BikeComponentRepository
 import com.ridecomp.core.repository.BikeRepository
@@ -82,6 +83,7 @@ import com.ridecomp.core.testing.FakeBackupDatabase
 import com.ridecomp.core.testing.FakeBackupFiles
 import com.ridecomp.core.testing.FakeBackupManifestCodec
 import com.ridecomp.core.testing.FakeBackupStateRepository
+import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBatteryLevelSource
 import com.ridecomp.core.testing.FakeBestEffortRepository
 import com.ridecomp.core.testing.FakeBikeComponentRepository
@@ -291,6 +293,7 @@ class AppModulesTest {
         single<ShareStyleRepository> { FakeShareStyleRepository() }
         single<MapPackStateRepository> { FakeMapPackStateRepository() }
         single<RidePositionRepository> { FakeRidePositionRepository() }
+        single<BadgeRepository> { FakeBadgeRepository() }
         single<BestEffortRepository> { FakeBestEffortRepository(get()) }
         single<SegmentRepository> { FakeSegmentRepository(get()) }
         single<TrainingRepository> { FakeTrainingRepository(FakeActivityRepository()) }

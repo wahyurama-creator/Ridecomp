@@ -9,6 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.ridecomp.core.model.BuiltInProfiles
 import com.ridecomp.data.db.dao.ActivityDao
 import com.ridecomp.data.db.dao.ActivityProfileDao
+import com.ridecomp.data.db.dao.BadgeDao
 import com.ridecomp.data.db.dao.BestEffortDao
 import com.ridecomp.data.db.dao.BikeComponentDao
 import com.ridecomp.data.db.dao.BikeDao
@@ -29,6 +30,7 @@ import com.ridecomp.data.db.dao.TrainingGoalDao
 import com.ridecomp.data.db.dao.WorkoutDao
 import com.ridecomp.data.db.entity.ActivityEntity
 import com.ridecomp.data.db.entity.ActivityProfileEntity
+import com.ridecomp.data.db.entity.BadgeEntity
 import com.ridecomp.data.db.entity.BestEffortEntity
 import com.ridecomp.data.db.entity.BikeComponentEntity
 import com.ridecomp.data.db.entity.BikeEntity
@@ -84,6 +86,7 @@ import com.ridecomp.data.db.entity.WorkoutEntity
         TrainingGoalEntity::class,
         DailyPlanEntity::class,
         WorkoutEntity::class,
+        BadgeEntity::class,
     ],
     version = RideCompDatabase.VERSION,
     exportSchema = true,
@@ -130,8 +133,10 @@ abstract class RideCompDatabase : RoomDatabase() {
 
     abstract fun workoutDao(): WorkoutDao
 
+    abstract fun badgeDao(): BadgeDao
+
     companion object {
-        const val VERSION = 20
+        const val VERSION = 21
 
         /**
          * Builds the database in internal storage (SEC-STO-01). Destructive migration is never enabled:
@@ -435,6 +440,17 @@ object RideCompMigrations {
         }
     }
 
+    /** v21 (T39.2): the badges the rider has. Empty: the app fills it from the rides at its next start. */
+    val MIGRATION_20_21: Migration = object : Migration(20, 21) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `${DbNames.TABLE_BADGES}` (`id` TEXT NOT NULL, " +
+                    "`earned_at` INTEGER NOT NULL, `activity_id` INTEGER, `opened_at` INTEGER, `title` TEXT, " +
+                    "`image` BLOB, PRIMARY KEY(`id`))",
+            )
+        }
+    }
+
     private const val CASCADE_ACTIVITY_PROFILES =
         "REFERENCES `${DbNames.TABLE_ACTIVITY_PROFILES}`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE"
     private const val CASCADE_ACTIVITIES =
@@ -515,6 +531,7 @@ object RideCompMigrations {
             MIGRATION_17_18,
             MIGRATION_18_19,
             MIGRATION_19_20,
+            MIGRATION_20_21,
         )
 }
 

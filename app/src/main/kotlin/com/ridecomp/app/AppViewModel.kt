@@ -3,7 +3,6 @@ package com.ridecomp.app
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.usecase.AnalysisRequests
-import com.ridecomp.core.usecase.AnalyzeActivitiesUseCase
 import com.ridecomp.core.usecase.CheckStravaConnectionUseCase
 import com.ridecomp.core.usecase.ClearShareCardsUseCase
 import com.ridecomp.core.usecase.DownloadDriveBackupUseCase
@@ -11,6 +10,7 @@ import com.ridecomp.core.usecase.DriveBackupRequests
 import com.ridecomp.core.usecase.DriveTrigger
 import com.ridecomp.core.usecase.ObserveHistoryCountUseCase
 import com.ridecomp.core.usecase.ObserveOnboardingDoneUseCase
+import com.ridecomp.core.usecase.ProcessSavedRidesUseCase
 import com.ridecomp.core.usecase.ProcessStravaUploadsUseCase
 import com.ridecomp.core.usecase.QueueNewRidesForStravaUseCase
 import com.ridecomp.core.usecase.RunDriveBackupUseCase
@@ -44,7 +44,7 @@ data class UploadQueues(val strava: StravaQueue, val drive: DriveBackupQueue)
 
 /**
  * Where the app starts: null while loading, then onboarding (first launch) or home. While the app is open it
- * also analyzes saved rides (records and segments, D-67): at start for rides not analyzed yet, then whenever a
+ * also analyzes saved rides (records and segments, D-67) and gives their badges (T39.2): at start, then whenever a
  * ride is saved or a new segment asks for old rides to be matched. Nothing runs once the app is closed
  * (BAT-05); an interrupted analysis resumes at the next start.
  */
@@ -52,7 +52,7 @@ class AppViewModel(
     observeOnboardingDone: ObserveOnboardingDoneUseCase,
     observeRideCount: ObserveHistoryCountUseCase,
     analysisRequests: AnalysisRequests,
-    analyze: AnalyzeActivitiesUseCase,
+    processSavedRides: ProcessSavedRidesUseCase,
     clearShareCards: ClearShareCardsUseCase,
     private val queues: UploadQueues,
 ) : ViewModel() {
@@ -64,14 +64,16 @@ class AppViewModel(
         // Share card images of earlier sessions (12-FEATURE-SPECS §11).
         viewModelScope.launch { clearShareCards() }
         viewModelScope.launch {
-            merge(observeRideCount().distinctUntilChanged(), analysisRequests.flow).collectLatest { analyze() }
+            merge(observeRideCount().distinctUntilChanged(), analysisRequests.flow).collectLatest {
+                processSavedRides()
+            }
         }
         // Strava uploads (T5.3): at start, after each saved ride (auto-upload) and when a ride is queued.
         // One run at a time, never cancelled mid-upload.
         viewModelScope.launch {
             merge(observeRideCount().distinctUntilChanged().map { }, queues.strava.requests.flow).collect {
-                // First, so Strava gets the climb the app shows (T27.3c).
-                analyze()
+                // First, so Strava gets the climb the app shows (T27.3c) and the backup below has the badges.
+                processSavedRides()
                 queues.strava.queueNewRides()
                 queues.strava.process()
                 // Last, so the backup also knows which rides are on Strava.

@@ -10,7 +10,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 **Terkait:** [kartu share Fase 34](../phase34-redesign-kartu-share/PHASE-PLAN.md), [tantangan bulanan T22.4](../phase22-post-ride/PHASE-PLAN.md), cek pembaruan (D-103), urutan pemberitahuan Beranda (D-307), urutan fase (D-314).
 
 ## Yang diputuskan pemilik
-Rincian: [D-374 sampai D-381](../../reports/decisions/phase39-badge-event.md).
+Rincian: [D-374 sampai D-384](../../reports/decisions/phase39-badge-event.md).
 
 1. Event baru tidak boleh butuh rilis. Daftarnya diunggah ke `ridecomp.ai.id`.
 2. Badge yang bisa dikoleksi seperti Duolingo, dengan enam ide tambahan: nama khas Indonesia, "Sedikit lagi", jatah libur, badge momen, badge sepeda, badge rahasia.
@@ -29,6 +29,8 @@ Rincian: [D-374 sampai D-381](../../reports/decisions/phase39-badge-event.md).
 
 ## Aturan umum
 - **Ride yang dihitung:** ride RideComp yang sudah disimpan, minimal 1 km atau 10 menit bergerak. Ride indoor ikut dihitung. Hari dan minggunya ditentukan jam mulai ride, dengan zona waktu HP saat dihitung. Zona waktu ride tidak tersimpan, jadi ride dari zona lain bisa bergeser sehari; ini diterima.
+- **Angka total memakai semua ride,** termasuk yang pendek: total tanjakan, Paspor, badge sepeda, dan badge bulanan. Dengan begitu angkanya sama dengan total di Riwayat dan kartu tantangan bulanan. Batas 1 km atau 10 menit berlaku untuk jumlah ride, streak, momen, dan rahasia (D-382).
+- **Jarak dinilai seperti yang tampil,** dua angka di belakang koma. Ride yang tertulis 10,00 km dapat badge 10 km.
 - **Ride lama ikut dihitung.** Setelah update, pengguna melihat satu ringkasan "Kamu sudah punya 14 badge". Medalinya tidak perlu dibuka satu per satu. Hal yang sama berlaku setelah memulihkan backup lama.
 - **Badge tidak hilang** karena update, rumus baru, atau event berakhir. Satu pengecualian: ride dihapus, misalnya rekaman yang tidak sengaja jalan di mobil.
 - **Saat ride dihapus,** syarat dihitung sebelum dan sesudahnya. Hanya badge yang tadinya terpenuhi lalu tidak lagi yang hilang, termasuk stempel paspor. Posisi sepeda di paspor ikut mundur. Misi dan event yang sudah selesai dicatat tersendiri dan tidak dihitung ulang.
@@ -79,8 +81,8 @@ Tiap kota punya set badge sendiri (D-380). Emblemnya berbentuk perisai, seperti 
 
 ## Paspor Nusantara
 - Total jarak semua ride menjalankan sepeda virtual di rute tetap dari Sabang ke Merauke. Ini menggantikan badge total jarak.
-- Jarak antarkota memakai garis lurus. Hitungan awal dengan 38 kota: sekitar 11.000 km. Medan di km 490 dan Jakarta di km 2.121.
-- Rutenya melewati semua pulau besar, termasuk Kalimantan. Stempel pertama Banda Aceh di km 38. Jarak antarstempel dibuat paling jauh sekitar 300 km, jadi di timur perlu tambahan kota singgah. Daftar final dibuat di T39.2.
+- Jarak antarkota memakai garis lurus. Rute final: 63 stempel, 12.603 km. Medan di km 490.
+- Rutenya melewati semua pulau besar, termasuk Kalimantan. Stempel pertama Banda Aceh di km 38. Jarak antarstempel paling jauh 311 km (Sorong–Manokwari). Daftarnya di `PassportRoute` dan tidak boleh diubah setelah rilis, karena stempel akan datang di jarak yang lain (D-383).
 - Gambar petanya sederhana dan ditanam di app, tanpa peta online.
 - Setelah Merauke, pengguna mendapat badge emas dan paspor berhenti di sana.
 
@@ -134,7 +136,7 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 
 ## Daftar task
 - [x] T39.1 Mockup: streak mingguan, halaman Badge, Paspor, misi, buka medali, "Sedikit lagi", kartu event, kategori Event, serta bingkai dan badge Ramadan dan Lebaran. ([Report](T39.1-mockup-badge-event/REPORT.md))
-- [ ] T39.2 Mesin badge: aturan, beruntun, paspor, tabel v21, dan ride lama.
+- [x] T39.2 Mesin badge: aturan, beruntun, paspor, tabel v21, dan ride lama. ([Report](T39.2-mesin-badge/REPORT.md))
 - [ ] T39.3 Halaman Badge dan Paspor, serta angka streak di Beranda dan lembarnya.
 - [ ] T39.4 Layar streak setelah ride, buka medali, "Sedikit lagi", dan kartu share badge.
 - [ ] T39.5 Event: pembaca, pengambil, penyimpan, dan pemeriksa file di `scripts/`.
