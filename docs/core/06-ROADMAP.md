@@ -41,7 +41,7 @@ Kerjakan **berurutan**. **Setiap task** mengikuti alur di `10-FEATURE-CHECKLIST.
 | 36 | Modernisasi halaman | 13 halaman hasil audit tampilan (`phase/phase36-modernisasi-halaman/PHASE-PLAN.md`) | ✅ Selesai (10/10) | [plan](../phase/phase36-modernisasi-halaman/PHASE-PLAN.md) · [status](../phase/phase36-modernisasi-halaman/STATUS.md) |
 | 37 | Lanjutkan ride | Ride yang tidak sengaja diakhiri bisa dilanjutkan tanpa kehilangan data (`phase/phase37-lanjutkan-ride/PHASE-PLAN.md`) | ✅ Selesai (5/5) | [plan](../phase/phase37-lanjutkan-ride/PHASE-PLAN.md) · [status](../phase/phase37-lanjutkan-ride/STATUS.md) |
 | 38 | Akurasi sensor | Pembacaan sensor diaudit, POWER EST lebih dekat ke power meter asli dan terukur (`phase/phase38-akurasi-sensor/PHASE-PLAN.md`) | ✅ Selesai (12/12) | [plan](../phase/phase38-akurasi-sensor/PHASE-PLAN.md) · [status](../phase/phase38-akurasi-sensor/STATUS.md) |
-| 39 | Event aplikasi | Event musiman dengan kartu share dan tantangan, muncul dan hilang sesuai tanggal (`phase/phase39-event-aplikasi/PHASE-PLAN.md`) | ⬜ Belum mulai (0/7) | [plan](../phase/phase39-event-aplikasi/PHASE-PLAN.md) · [status](../phase/phase39-event-aplikasi/STATUS.md) |
+| 39 | Badge dan event | Badge yang dikoleksi, Paspor Nusantara, misi mingguan, dan event musiman yang muncul tanpa rilis (`phase/phase39-event-aplikasi/PHASE-PLAN.md`) | ⬜ Belum mulai (0/9) | [plan](../phase/phase39-event-aplikasi/PHASE-PLAN.md) · [status](../phase/phase39-event-aplikasi/STATUS.md) |
 | 40 | Live GPS lewat web | Berbagi posisi lewat tautan sementara dengan data terenkripsi (`phase/phase40-live-gps/PHASE-PLAN.md`) | ⬜ Belum mulai (0/9) | [plan](../phase/phase40-live-gps/PHASE-PLAN.md) · [status](../phase/phase40-live-gps/STATUS.md) |
 | 41 | Mesin rute lebih pintar | Buat rute memilih jalan yang wajar untuk sepeda dan menawarkan 2–3 rute. Dikerjakan sebelum Fase 37, D-319 (`phase/phase41-mesin-rute/PHASE-PLAN.md`) | ✅ Selesai (8/8) | [plan](../phase/phase41-mesin-rute/PHASE-PLAN.md) · [status](../phase/phase41-mesin-rute/STATUS.md) |
 
@@ -64,4 +64,7 @@ Ide yang sudah terwujud dicentang beserta task-nya; sisanya dipindah ke fase bil
 - [x] Pelacakan komponen sepeda (T7.3).
 - [x] Backup ke file (T2, backup terenkripsi).
 - [x] Export file untuk platform lain (FIT/GPX, T1/T3).
-Semua ide di bank sudah dijadwalkan ke Fase 23–30 (lihat tabel di atas); bank ide ini sekarang kosong sampai ada ide baru.
+- [ ] Peta Kabut: peta gelap yang terbuka di daerah yang pernah dilewati. Fase sendiri setelah Fase 39 (D-376).
+- [ ] Maskot RideComp, gayanya dipilih pemilik. Fase sendiri setelah Fase 39 (D-376).
+- [ ] Badge provinsi, butuh batas wilayah yang lebih teliti daripada kotak (D-376).
+- [ ] Beruntun mingguan di widget (D-376).
