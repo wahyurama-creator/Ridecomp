@@ -87,6 +87,11 @@ public class AnalysisRequests {
             recent.addLast(generation to fromVersion)
             while (recent.size > MAX_REMEMBERED) recent.removeFirst()
         }
+        wake()
+    }
+
+    /** The saved rides need another look, no step of the analysis does. */
+    public fun wake() {
         requests.tryEmit(Unit)
     }
 

@@ -27,13 +27,13 @@ import com.ridecomp.core.source.AccelerometerSource
 import com.ridecomp.core.source.AppLanguageStore
 import com.ridecomp.core.source.AppRestarter
 import com.ridecomp.core.source.BatteryLevelSource
+import com.ridecomp.core.source.CityListReader
 import com.ridecomp.core.source.Clock
 import com.ridecomp.core.source.DeviceCapabilitySource
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.source.DriveApi
 import com.ridecomp.core.source.DriveAuthorizer
 import com.ridecomp.core.source.DriveBackupStore
-import com.ridecomp.core.source.EventFiles
 import com.ridecomp.core.source.EventListReader
 import com.ridecomp.core.source.GpxDocumentSource
 import com.ridecomp.core.source.IdGenerator
@@ -49,6 +49,7 @@ import com.ridecomp.core.source.RideController
 import com.ridecomp.core.source.RideNameProvider
 import com.ridecomp.core.source.RoadTileSource
 import com.ridecomp.core.source.SafetyMessages
+import com.ridecomp.core.source.SiteFiles
 import com.ridecomp.core.source.SiteSource
 import com.ridecomp.core.source.SmsGateway
 import com.ridecomp.core.source.StravaAccountStore
@@ -81,6 +82,7 @@ import com.ridecomp.platform.ble.AndroidBleScanner
 import com.ridecomp.platform.ble.AndroidPowerMeterCalibrator
 import com.ridecomp.platform.ble.AndroidSensorConnector
 import com.ridecomp.platform.ble.AndroidSensorProbe
+import com.ridecomp.platform.city.CitiesJson
 import com.ridecomp.platform.crash.CrashLogConfig
 import com.ridecomp.platform.crash.CrashLogStore
 import com.ridecomp.platform.device.AlertPlayer
@@ -91,7 +93,6 @@ import com.ridecomp.platform.device.UuidIdGenerator
 import com.ridecomp.platform.drive.AndroidDriveBackupStore
 import com.ridecomp.platform.drive.GoogleDriveAuthorizer
 import com.ridecomp.platform.drive.HttpDriveApi
-import com.ridecomp.platform.event.AndroidEventFiles
 import com.ridecomp.platform.event.EventsJson
 import com.ridecomp.platform.locale.AndroidAppLanguageStore
 import com.ridecomp.platform.location.AndroidLocationSource
@@ -115,6 +116,7 @@ import com.ridecomp.platform.service.RecordingDependencies
 import com.ridecomp.platform.service.RideStateHolder
 import com.ridecomp.platform.service.RideWidget
 import com.ridecomp.platform.service.ServiceRideController
+import com.ridecomp.platform.site.AndroidSiteFiles
 import com.ridecomp.platform.strava.AndroidStravaAccountStore
 import com.ridecomp.platform.strava.HttpStravaApi
 import com.ridecomp.platform.system.AndroidClock
@@ -152,8 +154,10 @@ val platformModule = module {
     single<WeatherSource> { OpenMeteoSource(get(), get(), get()) }
     single<ReleaseSource> { GitHubReleaseSource(get(), get()) }
     single<SiteSource> { HttpSiteSource(get(), get()) }
-    single<EventFiles> { AndroidEventFiles(androidContext(), get(), get()) }
+    single<SiteFiles> { AndroidSiteFiles(androidContext(), AndroidSiteFiles.EVENTS, get(), get()) }
+    single<SiteFiles>(CITY_FILES) { AndroidSiteFiles(androidContext(), AndroidSiteFiles.CITIES, get(), get()) }
     single<EventListReader> { EventsJson(SignedFiles(SiteConfig.PUBLIC_KEY), get()) }
+    single<CityListReader> { CitiesJson(SignedFiles(SiteConfig.PUBLIC_KEY), get()) }
     single<AppInfoSource> { AndroidAppInfoSource(androidContext()) }
     single { AlertPlayer(androidContext()) }
     single { RideStateHolder() }

@@ -26,6 +26,12 @@ public enum class BadgeGroup(private val prefix: String) {
 
     /** The challenge of a seasonal event, by the id of the event. */
     EVENT("event"),
+
+    /** A spot of a city, by the id of the spot, "spot:semarang.gombel". */
+    SPOT("spot"),
+
+    /** Every spot of a city, by the id of the city. */
+    CITY("city"),
     ;
 
     public fun id(key: Any): String = "$prefix:$key"
@@ -78,6 +84,6 @@ public data class EarnedBadge(
     val openedAtMs: Long?,
     /** Null when the ride is gone. */
     val rideName: String? = null,
-    /** Of an event badge, which outlives the event. */
+    /** Of an event or a city, whose list may be gone from the phone. */
     val title: EventText? = null,
 )

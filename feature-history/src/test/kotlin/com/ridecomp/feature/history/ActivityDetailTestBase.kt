@@ -8,6 +8,7 @@ import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBestEffortRepository
 import com.ridecomp.core.testing.FakeBikeRepository
+import com.ridecomp.core.testing.FakeCities
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakeElevationPackRepository
@@ -141,7 +142,8 @@ abstract class ActivityDetailTestBase {
     protected val badges = FakeBadgeRepository(repository)
     private val calendar = TrainingCalendar(FakeClock())
     private val events = FakeEvents(calendar).book
-    protected val badgeBook = BadgeBook(badges, events, calendar, TestDispatcherProvider(dispatcher))
+    protected val badgeBook =
+        BadgeBook(badges, events, FakeCities(calendar).book, calendar, TestDispatcherProvider(dispatcher))
 
     private val getRewards = GetRideRewardsUseCase(
         ObserveBadgesUseCase(

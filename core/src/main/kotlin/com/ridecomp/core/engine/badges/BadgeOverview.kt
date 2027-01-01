@@ -31,6 +31,7 @@ public data class BadgeSlot(
             BadgeGroup.MONTH -> (1..challenges).map { group.id("$month$MONTH_SEPARATOR$it") }.toSet()
             BadgeGroup.LONGEST_RIDE, BadgeGroup.ASCENT, BadgeGroup.RIDES, BadgeGroup.STREAK, BadgeGroup.MOMENT,
             BadgeGroup.BIKE, BadgeGroup.SECRET, BadgeGroup.STAMP, BadgeGroup.PASSPORT, BadgeGroup.EVENT,
+            BadgeGroup.SPOT, BadgeGroup.CITY,
             -> setOf(group.id(key))
         }
 
@@ -40,7 +41,9 @@ public data class BadgeSlot(
             BadgeGroup.LONGEST_RIDE, BadgeGroup.ASCENT, BadgeGroup.RIDES, BadgeGroup.STREAK -> key.toIntOrNull()
             BadgeGroup.BIKE -> BadgeConfig.BIKE_KM
             BadgeGroup.EVENT -> event?.event?.challenge?.target
-            BadgeGroup.MONTH, BadgeGroup.MOMENT, BadgeGroup.SECRET, BadgeGroup.STAMP, BadgeGroup.PASSPORT -> null
+            BadgeGroup.MONTH, BadgeGroup.MOMENT, BadgeGroup.SECRET, BadgeGroup.STAMP, BadgeGroup.PASSPORT,
+            BadgeGroup.SPOT, BadgeGroup.CITY,
+            -> null
         }
 
     /** Null for a badge with colours of its own, and for a month without a challenge reached. */
@@ -51,8 +54,10 @@ public data class BadgeSlot(
             BadgeGroup.RIDES -> tierFrom(BadgeConfig.RIDE_COUNT_TIERS)
             BadgeGroup.STREAK -> tierFrom(BadgeConfig.STREAK_TIERS)
             BadgeGroup.MONTH -> BadgeTier.entries.getOrNull(challenges - 1)
-            BadgeGroup.PASSPORT -> BadgeTier.GOLD
-            BadgeGroup.MOMENT, BadgeGroup.BIKE, BadgeGroup.SECRET, BadgeGroup.STAMP, BadgeGroup.EVENT -> null
+            BadgeGroup.PASSPORT, BadgeGroup.CITY -> BadgeTier.GOLD
+            BadgeGroup.MOMENT, BadgeGroup.BIKE, BadgeGroup.SECRET, BadgeGroup.STAMP, BadgeGroup.EVENT,
+            BadgeGroup.SPOT,
+            -> null
         }
 
     /** The month of a monthly badge. */
@@ -81,6 +86,8 @@ public data class BadgeSlot(
         fun of(badge: EarnedBadge): BadgeSlot? = BadgeGroup.split(badge.id)
             ?.takeUnless { (group, key) -> group == BadgeGroup.MONTH && !MONTH_KEY.matches(key) }
             ?.takeUnless { (group, _) -> group == BadgeGroup.EVENT && badge.title == null }
+            // Their page comes with T39.10b; until then nothing could show them.
+            ?.takeUnless { (group, _) -> group == BadgeGroup.SPOT || group == BadgeGroup.CITY }
             ?.let { (group, key) -> BadgeSlot(group, key, badge) }
     }
 }

@@ -15,12 +15,14 @@ import com.ridecomp.core.usecase.BackupWriter
 import com.ridecomp.core.usecase.BadgeBook
 import com.ridecomp.core.usecase.BestEffortsStep
 import com.ridecomp.core.usecase.CalibratePowerMeterUseCase
+import com.ridecomp.core.usecase.CheckCitiesUseCase
 import com.ridecomp.core.usecase.CheckDrivePasswordUseCase
 import com.ridecomp.core.usecase.CheckEventsUseCase
 import com.ridecomp.core.usecase.CheckForUpdateUseCase
 import com.ridecomp.core.usecase.CheckGpsAvailabilityUseCase
 import com.ridecomp.core.usecase.CheckSensorUseCase
 import com.ridecomp.core.usecase.CheckStravaConnectionUseCase
+import com.ridecomp.core.usecase.CityBook
 import com.ridecomp.core.usecase.ClearMapCacheUseCase
 import com.ridecomp.core.usecase.ClearShareCardsUseCase
 import com.ridecomp.core.usecase.CloseEventNudgeUseCase
@@ -71,6 +73,7 @@ import com.ridecomp.core.usecase.ExportedFileHandler
 import com.ridecomp.core.usecase.ExtendTrainingToTodayUseCase
 import com.ridecomp.core.usecase.FindDueComponentsUseCase
 import com.ridecomp.core.usecase.FindPositionUseCase
+import com.ridecomp.core.usecase.FindRideSpotsUseCase
 import com.ridecomp.core.usecase.FindSafetyCopyUseCase
 import com.ridecomp.core.usecase.ForgetSensorUseCase
 import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
@@ -302,6 +305,9 @@ import org.koin.dsl.module
 
 /** The index of climb data next to the one of province maps (T27.3b). */
 internal val ELEVATION_INDEX = named("elevation")
+
+/** The files of the cities; those of the events have no name. */
+internal val CITY_FILES = named("cities")
 
 /** The index of place names (T27.7). */
 internal val PLACES_INDEX = named("places")
@@ -553,14 +559,17 @@ val useCaseModule = module {
         )
     }
     // Single: one mutex keeps looking at the badges and deleting a ride apart.
-    single { BadgeBook(get(), get(), get(), get()) }
+    single { BadgeBook(get(), get(), get(), get(), get()) }
+    single { CityBook(get(), get(CITY_FILES), get(), get(), get(), get()) }
+    factory { CheckCitiesUseCase(get(), get(), get(), get(), get()) }
+    factory { FindRideSpotsUseCase(get(), get(), get(), get(), get(), get()) }
     factory { ObserveBadgesUseCase(get(), get(), get(), get(), get()) }
     factory { GetRideRewardsUseCase(get(), get(), get()) }
     factory { OpenBadgesUseCase(get(), get()) }
     factory { MarkStreakShownUseCase(get()) }
     factory { ObserveBadgeSummaryDueUseCase(get(), get()) }
     factory { MarkBadgeSummaryShownUseCase(get()) }
-    factory { ProcessSavedRidesUseCase(get(), get(), get(), get()) }
+    factory { ProcessSavedRidesUseCase(get(), get(), get(), get(), get()) }
     factory { GetWeekStreakUseCase(get(), get(), get()) }
     factory { ObserveStreakReminderUseCase(get()) }
     factory { SetStreakReminderUseCase(get(), get()) }

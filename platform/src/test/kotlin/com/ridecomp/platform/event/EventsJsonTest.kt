@@ -97,7 +97,7 @@ class EventsJsonTest {
         assertEquals("Event 1 left out: there is no challenge \"climb\"", logger.entries.last().message)
 
         read("""{"format":2,"events":[]}""")
-        assertEquals("The list of events has format 2, not 1", logger.entries.last().message)
+        assertEquals("Unreadable list of events: format 2, not 1", logger.entries.last().message)
     }
 
     @Test

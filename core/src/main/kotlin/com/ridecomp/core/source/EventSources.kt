@@ -1,5 +1,6 @@
 package com.ridecomp.core.source
 
+import com.ridecomp.core.engine.cities.CityList
 import com.ridecomp.core.engine.events.EventList
 
 /** Small public files of the project's own site. Nothing about the rider is sent. Implemented in :platform. */
@@ -16,8 +17,13 @@ public fun interface EventListReader {
     public fun read(file: ByteArray): EventList?
 }
 
-/** The app's own folder for downloaded events, outside every backup. Implemented in :platform. */
-public interface EventFiles {
+/** As [EventListReader], for the list of cities (T39.10). */
+public fun interface CityListReader {
+    public fun read(file: ByteArray): CityList?
+}
+
+/** A folder of the app's own for files of the site, outside every backup. Implemented in :platform. */
+public interface SiteFiles {
     public suspend fun names(): Set<String>
 
     public suspend fun read(name: String): ByteArray?

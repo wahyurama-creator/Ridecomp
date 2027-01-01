@@ -274,3 +274,30 @@ Isi `events.json`:
 Event yang tidak lolos dilewati, yang lain tetap jalan. Jenis tantangan baru atau `format` baru tidak merusak app lama: event atau seluruh daftarnya diabaikan. Menghapus event dari daftar menghilangkannya dari HP di pengecekan berikutnya.
 
 App mengecek paling sering sekali sehari, atau satu jam setelah gagal. Gambar diunduh mulai 14 hari sebelum event dan dihapus 7 hari sesudahnya, disimpan di `noBackupFilesDir/events` dengan nama SHA-256-nya.
+
+### Daftar kota (T39.10a, D-380)
+
+`https://ridecomp.ai.id/cities/cities.signed`, dengan tanda tangan yang sama seperti event. Yang ditandatangani diawali `cities/cities.signed`, jadi kedua daftar tidak bisa ditukar. Isi tiap kota ada di `site/kota-sumber/<id>.json`; penggabung dan pengunggahnya dibuat di T39.10c.
+
+```json
+{"format": 1, "cities": [{"id": "semarang", "name": "Semarang", "spots": [{
+  "id": "gombel", "name": "Gombel", "area": "Banyumanik",
+  "title": {"id": "Tanjakan Gombel", "en": "Gombel climb"},
+  "climb": {"line": [[-7.03365, 110.41785], [-7.04177, 110.42222]], "gainM": 115},
+  "emblem": {
+    "colors": {"sky": "#F2894A", "ground": "#8A3B1C", "ink": "#3B1508", "light": "#FFE2B8", "accent": "#C95A26"},
+    "shapes": [{"path": "M16 62L64 31L84 42V50Z", "color": "ground"}, {"path": "M42 82L48 70", "color": "light", "stroke": 2.2}]
+  }
+}]}]}
+```
+
+| Bagian | Batas |
+|---|---|
+| File | Paling besar 1 MB, paling banyak 200 kota dan 20 tempat per kota, `format` harus 1 |
+| `id` | 3–40 karakter `a-z 0-9 -`, tidak ganda. Jangan diubah setelah tayang, karena jadi id badge |
+| Teks | Satu baris. `name` 24 karakter, `title` dan `area` 48 |
+| `climb` | `line` dari bawah ke puncak, 2–400 titik, 200 m sampai 30 km, rata-rata paling curam 30 % |
+| `place` | Pengganti `climb` untuk tempat: `lat`, `lon`, dan `radiusM` 50–500 |
+| `emblem` | Kelima warna, 1–24 bentuk. Path SVG di bidang 100×100, paling panjang 1.500 karakter. Dengan `stroke` bentuknya garis, tanpa itu diisi |
+
+`source` di berkas kota menyebut OpenStreetMap (ODbL) dan Copernicus; app tidak membacanya. Kota yang tidak lolos dilewati, yang lain tetap jalan. App bertanya paling sering seminggu sekali, atau satu jam setelah gagal (D-416). Daftarnya disimpan di `noBackupFilesDir/cities`.

@@ -15,10 +15,10 @@ import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.BadgeRepository
 import com.ridecomp.core.repository.EventRepository
 import com.ridecomp.core.source.DispatcherProvider
-import com.ridecomp.core.source.EventFiles
 import com.ridecomp.core.source.EventListReader
 import com.ridecomp.core.source.Logger
 import com.ridecomp.core.source.RideController
+import com.ridecomp.core.source.SiteFiles
 import com.ridecomp.core.source.SiteSource
 import com.ridecomp.core.util.runCatchingCancellable
 import java.security.MessageDigest
@@ -43,7 +43,7 @@ import kotlinx.coroutines.withContext
  */
 public class EventBook(
     private val site: SiteSource,
-    private val files: EventFiles,
+    private val files: SiteFiles,
     private val reader: EventListReader,
     private val settings: EventRepository,
     private val calendar: TrainingCalendar,

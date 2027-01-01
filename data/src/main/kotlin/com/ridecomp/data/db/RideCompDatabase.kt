@@ -19,6 +19,7 @@ import com.ridecomp.data.db.dao.EventDao
 import com.ridecomp.data.db.dao.IncidentDao
 import com.ridecomp.data.db.dao.LapDao
 import com.ridecomp.data.db.dao.ProfileDao
+import com.ridecomp.data.db.dao.RideSpotsDao
 import com.ridecomp.data.db.dao.RouteDao
 import com.ridecomp.data.db.dao.SegmentDao
 import com.ridecomp.data.db.dao.SensorDao
@@ -41,6 +42,7 @@ import com.ridecomp.data.db.entity.EventEntity
 import com.ridecomp.data.db.entity.IncidentEntity
 import com.ridecomp.data.db.entity.LapEntity
 import com.ridecomp.data.db.entity.ProfileEntity
+import com.ridecomp.data.db.entity.RideSpotsEntity
 import com.ridecomp.data.db.entity.RouteClimbEntity
 import com.ridecomp.data.db.entity.RouteEntity
 import com.ridecomp.data.db.entity.RoutePointEntity
@@ -87,6 +89,7 @@ import com.ridecomp.data.db.entity.WorkoutEntity
         DailyPlanEntity::class,
         WorkoutEntity::class,
         BadgeEntity::class,
+        RideSpotsEntity::class,
     ],
     version = RideCompDatabase.VERSION,
     exportSchema = true,
@@ -135,8 +138,10 @@ abstract class RideCompDatabase : RoomDatabase() {
 
     abstract fun badgeDao(): BadgeDao
 
+    abstract fun rideSpotsDao(): RideSpotsDao
+
     companion object {
-        const val VERSION = 21
+        const val VERSION = 22
 
         /**
          * Builds the database in internal storage (SEC-STO-01). Destructive migration is never enabled:
@@ -451,6 +456,18 @@ object RideCompMigrations {
         }
     }
 
+    /** v22 (T39.10): the spots each ride reached. Empty: the app fills it once it has the list of cities. */
+    val MIGRATION_21_22: Migration = object : Migration(21, 22) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `${DbNames.TABLE_RIDE_SPOTS}` (`activity_id` INTEGER NOT NULL, " +
+                    "`min_lat` REAL, `min_lon` REAL, `max_lat` REAL, `max_lon` REAL, `spots` TEXT NOT NULL, " +
+                    "`mark` INTEGER NOT NULL, PRIMARY KEY(`activity_id`), " +
+                    "FOREIGN KEY(`activity_id`) $CASCADE_ACTIVITIES )",
+            )
+        }
+    }
+
     private const val CASCADE_ACTIVITY_PROFILES =
         "REFERENCES `${DbNames.TABLE_ACTIVITY_PROFILES}`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE"
     private const val CASCADE_ACTIVITIES =
@@ -532,6 +549,7 @@ object RideCompMigrations {
             MIGRATION_18_19,
             MIGRATION_19_20,
             MIGRATION_20_21,
+            MIGRATION_21_22,
         )
 }
 

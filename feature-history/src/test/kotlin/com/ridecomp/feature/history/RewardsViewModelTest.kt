@@ -9,6 +9,7 @@ import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBikeRepository
+import com.ridecomp.core.testing.FakeCities
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeEvents
 import com.ridecomp.core.testing.TestDispatcherProvider
@@ -52,7 +53,8 @@ class RewardsViewModelTest {
     private val clock = FakeClock(FakeClock.DEFAULT_START_MS + 5.days.inWholeMilliseconds)
     private val calendar = TrainingCalendar(clock)
     private val events = FakeEvents(calendar).book
-    private val book = BadgeBook(badges, events, calendar, TestDispatcherProvider(dispatcher))
+    private val book =
+        BadgeBook(badges, events, FakeCities(calendar).book, calendar, TestDispatcherProvider(dispatcher))
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)

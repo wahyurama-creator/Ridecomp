@@ -3,7 +3,6 @@ package com.ridecomp.core.usecase
 import com.ridecomp.core.engine.badges.StreakReminder
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.model.RideStatus
-import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.RecordingLogger
 import java.time.YearMonth
 import kotlin.test.BeforeTest
@@ -15,7 +14,6 @@ import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StreakReminderUseCasesTest : BadgeTestBase() {
-    private val rides = FakeRideController()
     private val set = SetStreakReminderUseCase(badges, rearm)
     private val onAlarm = HandleStreakAlarmUseCase(badges, weekStreak, rides, calendar, rearm, scheduler)
 

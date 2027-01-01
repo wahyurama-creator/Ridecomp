@@ -287,6 +287,7 @@
     <string name="badge_group_bike">Sepeda</string>
     <string name="badge_group_secret">Rahasia</string>
     <string name="badge_group_event">Event</string>
+    <string name="badge_group_city">Badge daerah</string>
     <plurals name="badge_event_count">
         <item quantity="other">%1$d badge</item>
     </plurals>

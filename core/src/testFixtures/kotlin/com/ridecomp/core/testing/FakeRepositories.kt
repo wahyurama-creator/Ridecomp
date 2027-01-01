@@ -190,8 +190,17 @@ public class FakeActivityRepository :
 
     override suspend fun getEvents(activityId: Long): List<RideEvent> = events[activityId].orEmpty().toList()
 
-    override suspend fun getSamples(activityId: Long, afterTimeMs: Long, limit: Int): List<RideSample> =
-        samples[activityId].orEmpty().filter { it.timeMs > afterTimeMs }.take(limit)
+    /** The ride of every [getSamples], in order. */
+    public val sampleReads: MutableList<Long> = mutableListOf()
+
+    /** Runs in every [getSamples], e.g. to fail or to start a ride there. */
+    public var onSampleRead: (activityId: Long) -> Unit = {}
+
+    override suspend fun getSamples(activityId: Long, afterTimeMs: Long, limit: Int): List<RideSample> {
+        sampleReads += activityId
+        onSampleRead(activityId)
+        return samples[activityId].orEmpty().filter { it.timeMs > afterTimeMs }.take(limit)
+    }
 
     override suspend fun getSampleCount(activityId: Long): Int = samples[activityId].orEmpty().size
 

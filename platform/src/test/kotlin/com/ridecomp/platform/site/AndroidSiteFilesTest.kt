@@ -1,4 +1,4 @@
-package com.ridecomp.platform.event
+package com.ridecomp.platform.site
 
 import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
@@ -16,10 +16,10 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class AndroidEventFilesTest {
+class AndroidSiteFilesTest {
     private val parent = createTempDirectory().toFile()
     private val dispatcher = StandardTestDispatcher()
-    private val files = AndroidEventFiles({ parent }, TestDispatcherProvider(dispatcher), RecordingLogger())
+    private val files = AndroidSiteFiles({ parent }, "events", TestDispatcherProvider(dispatcher), RecordingLogger())
 
     @AfterTest
     fun tearDown() {

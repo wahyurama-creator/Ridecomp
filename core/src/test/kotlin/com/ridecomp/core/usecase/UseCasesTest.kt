@@ -16,6 +16,7 @@ import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBestEffortRepository
+import com.ridecomp.core.testing.FakeCities
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakeEvents
@@ -118,7 +119,7 @@ class ActivityUseCasesTest {
         val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
         val training = FakeTrainingRepository(repository)
         val badges = FakeBadgeRepository(repository)
-        val book = BadgeBook(badges, FakeEvents(calendar).book, calendar, dispatchers)
+        val book = BadgeBook(badges, FakeEvents(calendar).book, FakeCities(calendar).book, calendar, dispatchers)
         book.update()
         assertEquals(setOf("rides:1", "longest:10"), badges.stored.keys.toSet())
 

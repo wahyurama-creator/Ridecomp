@@ -7,9 +7,12 @@ import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBikeRepository
+import com.ridecomp.core.testing.FakeCities
+import com.ridecomp.core.testing.FakeCityRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeEvents
 import com.ridecomp.core.testing.FakePressureSource
+import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeStreakReminderScheduler
 import com.ridecomp.core.testing.FakeTerrainSource
 import com.ridecomp.core.testing.RecordingLogger
@@ -32,7 +35,9 @@ abstract class BadgeTestBase {
     protected val calendar = TrainingCalendar(clock) { ZoneOffset.UTC }
     protected val events = FakeEvents(calendar)
     protected val observeEvents = ObserveEventsUseCase(events.book, calendar, dispatchers)
-    protected val book = BadgeBook(badges, events.book, calendar, dispatchers)
+    protected val cities = FakeCities(calendar, FakeCityRepository(activities), events.settings)
+    protected val rides = FakeRideController()
+    protected val book = BadgeBook(badges, events.book, cities.book, calendar, dispatchers)
     protected val rewards = GetRideRewardsUseCase(
         ObserveBadgesUseCase(badges, FakeBikeRepository(), observeEvents, calendar, dispatchers),
         book,
@@ -41,15 +46,17 @@ abstract class BadgeTestBase {
     protected val scheduler = FakeStreakReminderScheduler()
     protected val weekStreak = GetWeekStreakUseCase(activities, calendar, dispatchers)
     protected val rearm = RearmStreakReminderUseCase(badges, weekStreak, calendar, scheduler)
+    private val readTrack = ReadRideTrackUseCase(activities, dispatchers)
     protected val process = ProcessSavedRidesUseCase(
         AnalyzeActivitiesUseCase(
             analysis,
-            ReadRideTrackUseCase(activities, dispatchers),
+            readTrack,
             emptyList(),
             AnalysisRequests(),
             logger,
             CorrectRideClimbUseCase(FakeTerrainSource(), analysis, FakePressureSource()),
         ),
+        FindRideSpotsUseCase(cities.book, cities.repository, readTrack, rides, dispatchers, logger),
         book,
         rearm,
         logger,
