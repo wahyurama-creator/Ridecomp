@@ -36,7 +36,7 @@ Rincian: [D-374 sampai D-384](../../reports/decisions/phase39-badge-event.md).
 - **Saat ride dihapus,** syarat dihitung sebelum dan sesudahnya. Hanya badge yang tadinya terpenuhi lalu tidak lagi yang hilang, termasuk stempel paspor. Posisi sepeda di paspor ikut mundur. Misi dan event yang sudah selesai dicatat tersendiri dan tidak dihitung ulang.
 - **Saat ride dilanjutkan (Fase 37),** badge yang sudah ada tetap. Hitungan berikutnya menunggu ride disimpan lagi.
 - **Tidak ada di layar ride.** Tidak ada badge, misi, atau event yang muncul saat merekam.
-- **Tidak ada notifikasi**, papan peringkat, XP, level, dan badge kecepatan.
+- **Satu-satunya notifikasi** adalah pengingat streak (D-390). Tidak ada papan peringkat, XP, level, dan badge kecepatan.
 - Semua dihitung di HP dan ikut backup, karena tersimpan di database.
 
 ## Badge
@@ -140,7 +140,7 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 - [x] T39.1 Mockup: streak mingguan, halaman Badge, Paspor, misi, buka medali, "Sedikit lagi", kartu event, kategori Event, serta bingkai dan badge Ramadan dan Lebaran. ([Report](T39.1-mockup-badge-event/REPORT.md))
 - [x] T39.2 Mesin badge: aturan, beruntun, paspor, tabel v21, dan ride lama. ([Report](T39.2-mesin-badge/REPORT.md))
 - [x] T39.3 Halaman Badge dan Paspor, serta angka streak di Beranda dan lembarnya. ([Report](T39.3-halaman-badge/REPORT.md))
-- [ ] T39.4 Layar streak setelah ride, buka medali, "Sedikit lagi", dan kartu share badge.
+- [ ] T39.4 Layar streak setelah ride, buka medali, "Sedikit lagi", dan kartu share badge. ([Report](T39.4-setelah-ride/REPORT.md))
 - [ ] T39.12 Notifikasi HP kalau minggu ini belum ride dan streak masih berjalan (D-390).
 - [ ] T39.5 Event: pembaca, pengambil, penyimpan, dan pemeriksa file di `scripts/`.
 - [ ] T39.6 Kartu pengingat streak dan kartu event di Beranda, tantangan event, kategori Event di kartu share, dan Setelan.
@@ -190,7 +190,7 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 - **Ukuran APK:** gambar badge digambar dengan kode atau vektor, bukan foto.
 
 ## Di luar lingkup
-Peta Kabut, maskot, badge provinsi, hadiah badge emas, rekap Senin (semuanya masuk bank ide di roadmap). Hadiah fisik, papan peringkat, notifikasi, event buatan pengguna, dan dashboard event.
+Peta Kabut, maskot, badge provinsi, hadiah badge emas, rekap Senin (semuanya masuk bank ide di roadmap). Hadiah fisik, papan peringkat, notifikasi selain pengingat streak, event buatan pengguna, dan dashboard event.
 
 ## DoD
 - Semua kasus di atas punya unit test atau bukti uji, dicatat per nomor di laporan task.
