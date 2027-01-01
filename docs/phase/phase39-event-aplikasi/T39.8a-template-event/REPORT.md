@@ -9,7 +9,7 @@ Related: D-408, [panduan](../../../../site/event-sumber/README.md)
 
 **Tanggal:** 2027-01-01
 **Branch:** `feature/T39.8a-template-event`
-**Status:** Menunggu diterima pemilik
+**Status:** Diterima pemilik 2027-01-01
 
 ## 1. Ringkasan
 Pemilik bisa membuat event sendiri: isi satu file teks, taruh empat gambar, jalankan satu perintah.
