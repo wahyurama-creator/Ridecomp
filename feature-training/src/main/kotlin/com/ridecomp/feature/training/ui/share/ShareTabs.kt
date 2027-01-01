@@ -37,25 +37,27 @@ import com.ridecomp.core.engine.share.ShareNeed
 import com.ridecomp.core.engine.share.ShareStat
 import com.ridecomp.core.engine.share.ShareStyle
 import com.ridecomp.feature.training.R
+import com.ridecomp.feature.training.viewmodel.GalleryCard
 import com.ridecomp.feature.training.viewmodel.ShareCardUiEvent
 import com.ridecomp.ui.component.SwitchRow
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 
 @Composable
-internal fun TabContent(tab: EditTab, source: CardSource, design: ShareDesign, actions: ShareCardActions) {
-    val style = source.state.styleOf(design)
+internal fun TabContent(tab: EditTab, source: CardSource, card: GalleryCard, actions: ShareCardActions) {
+    val design = card.design
+    val style = source.state.styleOf(card)
     val edit = Editing(actions.onEvent)
     when (tab) {
         EditTab.PHOTO -> PhotoTab(design, style.photo, edit, actions.onPickPhoto)
-        EditTab.ELEMENTS -> ElementsTab(source, design, edit)
+        EditTab.ELEMENTS -> ElementsTab(source, card, edit)
         EditTab.TEXT -> TextTab(source, design, style, edit)
         EditTab.COLOR -> ColorTab(style.colors ?: design.ownColors(source.facts), edit)
         EditTab.GLASS -> GlassTab(style, edit)
         EditTab.CORNERS -> CornersTab(style, edit)
         EditTab.DATA -> DataTab(source, design, style, edit)
         EditTab.SIZE -> SizeTab(style.format, edit)
-        EditTab.SAVED -> SavedTab(source, design, style, actions.onEvent)
+        EditTab.SAVED -> SavedTab(source, card, style, actions.onEvent)
     }
 }
 
@@ -187,7 +189,8 @@ private fun CornersTab(style: ShareStyle, edit: Editing) {
 @Composable
 private fun DataTab(source: CardSource, design: ShareDesign, style: ShareStyle, edit: Editing) {
     val stats = source.state.stats
-    if (design.elements.any { it in STAT_ELEMENTS }) {
+    val canChoose = design.elements.any { it in STAT_ELEMENTS } && design != ShareDesign.EVENT_RESULT
+    if (canChoose) {
         val shown = style.statsFor(design, stats)
         Chips {
             stats.filterNot { design.isDistanceHero && it == ShareStat.DISTANCE }.forEach { stat ->
@@ -209,7 +212,7 @@ private fun DataTab(source: CardSource, design: ShareDesign, style: ShareStyle, 
             onCheckedChange = { edit.once { copy(isEndsHidden = it) } },
         )
     }
-    if (!hasRoute && design.elements.none { it in STAT_ELEMENTS }) {
+    if (!hasRoute && !canChoose) {
         Text(
             stringResource(R.string.share_data_fixed),
             style = RideCompTheme.typography.body,

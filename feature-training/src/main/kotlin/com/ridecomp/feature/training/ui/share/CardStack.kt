@@ -38,9 +38,9 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.ridecomp.core.engine.share.ShareDesign
 import com.ridecomp.core.util.runCatchingCancellable
 import com.ridecomp.feature.training.R
+import com.ridecomp.feature.training.viewmodel.GalleryCard
 import com.ridecomp.feature.training.viewmodel.ShareCardUiEvent
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.SharePageColors
@@ -58,7 +58,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun CardStack(
     source: CardSource,
-    front: ShareDesign,
+    front: GalleryCard,
     onEvent: (ShareCardUiEvent) -> Unit,
     modifier: Modifier = Modifier,
     /** Over the front card, exactly as large. It takes the finger, so the card cannot be thrown meanwhile. */
@@ -76,8 +76,8 @@ internal fun CardStack(
         val offset = remember(front) { Animatable(Offset.Zero, Offset.VectorConverter) }
         val canThrow = overlay == null && pile.size > 1 && !source.state.isBusy
         for (index in pile.indices.reversed()) {
-            val design = pile[index]
-            key(design) {
+            val card = pile[index]
+            key(card) {
                 Box(
                     Modifier
                         .offset(y = top)
@@ -99,13 +99,13 @@ internal fun CardStack(
                         }
                         .then(
                             if (index == 0) {
-                                Modifier.frontCard(design, onEvent, canThrow, offset, widthPx)
+                                Modifier.frontCard(source, card, onEvent, canThrow, offset, widthPx)
                             } else {
                                 Modifier
                             },
                         ),
                 ) {
-                    LiveCard(source, design, overlay = overlay?.takeIf { index == 0 })
+                    LiveCard(source, card, overlay = overlay?.takeIf { index == 0 })
                 }
             }
         }
@@ -114,14 +114,15 @@ internal fun CardStack(
 
 @Composable
 private fun Modifier.frontCard(
-    design: ShareDesign,
+    source: CardSource,
+    card: GalleryCard,
     onEvent: (ShareCardUiEvent) -> Unit,
     canThrow: Boolean,
     offset: Animatable<Offset, *>,
     widthPx: Float,
 ): Modifier {
     val scope = rememberCoroutineScope()
-    val name = stringResource(R.string.share_card_description, stringResource(design.labelRes()))
+    val name = stringResource(R.string.share_card_description, source.nameOf(card))
     val next = stringResource(R.string.share_next_design)
     val previous = stringResource(R.string.share_previous_design)
     val described = semantics {
@@ -134,7 +135,7 @@ private fun Modifier.frontCard(
         }
     }
     if (!canThrow) return described
-    return described.pointerInput(design, widthPx) {
+    return described.pointerInput(card, widthPx) {
         val velocity = VelocityTracker()
         detectDragGestures(
             onDragStart = { velocity.resetTracking() },
@@ -166,18 +167,18 @@ private fun Modifier.frontCard(
 @Composable
 internal fun LiveCard(
     source: CardSource,
-    design: ShareDesign,
+    card: GalleryCard,
     modifier: Modifier = Modifier,
     overlay: (@Composable (CardScene) -> Unit)? = null,
 ) {
-    val input = source.input(design)
+    val input = source.input(card)
     val blurred = rememberBlur(source, input)
     val measurer = remember(source.renderer) { source.renderer.measurer(TEXT_CACHE) }
     val scene = remember(input, blurred) { layoutCard(input.copy(blurred = blurred), measurer) }
     val corner = CardScene.cardRadius(input.style)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val shape = RoundedCornerShape(maxWidth * (corner / CARD_WIDTH))
-        val isBare = design.isTransparent && input.photo == null
+        val isBare = card.design.isTransparent && input.photo == null
         val edge = Modifier.border(RideCompDimens.borderThin, SharePageColors.CardEdge, shape)
         Canvas(
             Modifier.fillMaxSize().then(edge).clip(shape).then(if (isBare) Modifier.checkerboard() else Modifier),
@@ -215,7 +216,7 @@ private fun CardInput.behindGlass(): CardInput = copy(
     ),
 )
 
-private const val CARDS_BEHIND = 2
+internal const val CARDS_BEHIND = 2
 private const val HALF = 0.5f
 private const val DEPTH_SCALE = 0.07f
 

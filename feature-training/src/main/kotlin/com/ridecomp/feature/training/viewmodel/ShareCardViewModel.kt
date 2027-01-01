@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.lifecycle.viewModelScope
+import com.ridecomp.core.engine.events.ShareEvent
 import com.ridecomp.core.engine.share.EditHistory
 import com.ridecomp.core.engine.share.PacedLine
 import com.ridecomp.core.engine.share.SavedShareStyle
@@ -23,6 +24,7 @@ import com.ridecomp.core.usecase.DeleteShareStyleUseCase
 import com.ridecomp.core.usecase.LoadShareCardUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
+import com.ridecomp.core.usecase.ObserveShareEventsUseCase
 import com.ridecomp.core.usecase.ObserveShareStylesUseCase
 import com.ridecomp.core.usecase.SaveShareCardUseCase
 import com.ridecomp.core.usecase.SaveShareStyleUseCase
@@ -64,6 +66,10 @@ data class ShareLine(
     val trail: ImmutableList<MapPoint> = persistentListOf(),
 )
 
+/** One card of the gallery; the event designs are there once for every event of the ride, by its id. */
+@Immutable
+data class GalleryCard(val design: ShareDesign, val eventId: String? = null)
+
 @Immutable
 data class ShareCardUiState(
     val data: ShareCardData? = null,
@@ -74,13 +80,15 @@ data class ShareCardUiState(
     /** Online tiles when allowed, else offline regions. */
     val isMapOnline: Boolean = false,
     val mapRegions: ImmutableList<String> = persistentListOf(),
+    /** The events this ride belongs to (T39.6b). */
+    val events: ImmutableList<ShareEvent> = persistentListOf(),
     /** The gallery's filter; null = all. */
     val category: ShareCategory? = null,
-    /** The design being edited; null = the gallery. */
-    val design: ShareDesign? = null,
-    /** Undo steps of every design opened while this page is open. */
-    val edits: Map<ShareDesign, EditHistory<ShareStyle>> = emptyMap(),
-    /** What a design that was not opened yet takes over: format, title, privacy and photo. */
+    /** The card being edited; null = the gallery. */
+    val card: GalleryCard? = null,
+    /** Undo steps of every card opened while this page is open. */
+    val edits: Map<GalleryCard, EditHistory<ShareStyle>> = emptyMap(),
+    /** What a card that was not opened yet takes over: format, title, privacy and photo. */
     val lastStyle: ShareStyle = ShareStyle(),
     val photo: ImageBitmap? = null,
     val photoUri: String? = null,
@@ -98,29 +106,47 @@ data class ShareCardUiState(
     /** The look asks for another photo than the one in memory. */
     val isPhotoLoading: Boolean get() = style.photo?.let { it.uri != photoUri } == true
 
-    /** The designs this ride has the data for. */
-    val available: ImmutableList<ShareDesign>
-        get() = data?.let { ShareDesign.available(needs(it)) }.orEmpty().toImmutableList()
+    val design: ShareDesign? get() = card?.design
+
+    /** The cards this ride has the data for, those of the events first. */
+    val available: ImmutableList<GalleryCard>
+        get() {
+            val has = data?.let(::needs) ?: return persistentListOf()
+            val ofAnEvent = ShareDesign.available(has + ShareNeed.EVENT).filter { ShareNeed.EVENT in it.needs }
+            val ofEvents = events.flatMap { event ->
+                ofAnEvent.map { GalleryCard(it, event.event.id) }.filterNot { event.isOver && isLocked(it) }
+            }
+            return (ofEvents + ShareDesign.available(has).map(::GalleryCard)).toImmutableList()
+        }
 
     /** [available] within the chosen category. */
-    val designs: ImmutableList<ShareDesign>
-        get() = available.filter { category == null || it.category == category }.toImmutableList()
+    val gallery: ImmutableList<GalleryCard>
+        get() = available.filter { category == null || it.design.category == category }.toImmutableList()
+
+    /** The cards of [gallery] that can be opened. */
+    val pile: List<GalleryCard> get() = gallery.filterNot(::isLocked)
 
     val stats: List<ShareStat> get() = data?.shareStats().orEmpty()
 
-    val style: ShareStyle get() = design?.let(::styleOf) ?: lastStyle
-    val canUndo: Boolean get() = edits[design]?.canUndo == true
-    val canRedo: Boolean get() = edits[design]?.canRedo == true
+    val style: ShareStyle get() = card?.let(::styleOf) ?: lastStyle
+    val canUndo: Boolean get() = edits[card]?.canUndo == true
+    val canRedo: Boolean get() = edits[card]?.canRedo == true
 
-    fun styleOf(design: ShareDesign): ShareStyle = edits[design]?.present ?: lastStyle.inheritedBy(design)
+    fun styleOf(card: GalleryCard): ShareStyle = edits[card]?.present ?: lastStyle.inheritedBy(card.design)
+
+    fun eventOf(card: GalleryCard): ShareEvent? = events.find { it.event.id == card.eventId }
+
+    /** The result of an event is a reward: it opens with its challenge. */
+    fun isLocked(card: GalleryCard): Boolean =
+        card.design == ShareDesign.EVENT_RESULT && eventOf(card)?.doneAtMs == null
 
     fun lineOf(style: ShareStyle): ShareLine = if (style.isEndsHidden) trimmedLine else wholeLine
 
-    /** The [count] designs after [from] in the pile; the pile goes round. */
-    fun following(from: ShareDesign, count: Int): List<ShareDesign> {
-        val pile = designs
-        val at = pile.indexOf(from)
-        return if (at < 0) emptyList() else (1..minOf(count, pile.size - 1)).map { pile[(at + it) % pile.size] }
+    /** The [count] cards after [from] in the pile; the pile goes round. */
+    fun following(from: GalleryCard, count: Int): List<GalleryCard> {
+        val cards = pile
+        val at = cards.indexOf(from)
+        return if (at < 0) emptyList() else (1..minOf(count, cards.size - 1)).map { cards[(at + it) % cards.size] }
     }
 
     private fun needs(data: ShareCardData): Set<ShareNeed> = buildSet {
@@ -168,8 +194,8 @@ sealed interface ShareCardUiEvent {
 
     data class SetCategory(val category: ShareCategory?) : ShareCardUiEvent
 
-    /** Opens a design from the gallery. */
-    data class Open(val design: ShareDesign) : ShareCardUiEvent
+    /** Opens a card from the gallery. */
+    data class Open(val card: GalleryCard) : ShareCardUiEvent
 
     data object BackToGallery : ShareCardUiEvent
 
@@ -220,6 +246,7 @@ data class ShareCardUseCases(
     val observeStyles: ObserveShareStylesUseCase,
     val saveStyle: SaveShareStyleUseCase,
     val deleteStyle: DeleteShareStyleUseCase,
+    val observeEvents: ObserveShareEventsUseCase,
 )
 
 class ShareCardViewModel(
@@ -251,6 +278,11 @@ class ShareCardViewModel(
             }
         }
         viewModelScope.launch {
+            useCases.observeEvents(activityId).collect { events ->
+                updateState { copy(events = events.toImmutableList()) }
+            }
+        }
+        viewModelScope.launch {
             useCases.observeStyles().collect { styles -> updateState { copy(savedStyles = styles.toImmutableList()) } }
         }
     }
@@ -266,10 +298,10 @@ class ShareCardViewModel(
         if (currentState.isBusy && event !is ShareCardUiEvent.Drawn) return
         when (event) {
             is ShareCardUiEvent.SetCategory -> updateState { copy(category = event.category) }
-            is ShareCardUiEvent.Open -> open(event.design)
-            ShareCardUiEvent.BackToGallery -> updateState { copy(design = null, selected = null, message = null) }
+            is ShareCardUiEvent.Open -> if (!currentState.isLocked(event.card)) open(event.card)
+            ShareCardUiEvent.BackToGallery -> updateState { copy(card = null, selected = null, message = null) }
             ShareCardUiEvent.NextDesign -> step(1)
-            ShareCardUiEvent.PreviousDesign -> step(currentState.designs.size)
+            ShareCardUiEvent.PreviousDesign -> step(currentState.pile.size)
             is ShareCardUiEvent.StyleEvent -> edit(event)
             is ShareCardUiEvent.Select -> updateState { copy(selected = event.element) }
             is ShareCardUiEvent.PhotoPicked -> pick(event.uri)
@@ -280,12 +312,12 @@ class ShareCardViewModel(
         }
     }
 
-    private fun open(design: ShareDesign) {
+    private fun open(card: GalleryCard) {
         updateState {
-            val history = (edits[design] ?: EditHistory(styleOf(design))).endGesture()
+            val history = (edits[card] ?: EditHistory(styleOf(card))).endGesture()
             copy(
-                design = design,
-                edits = edits + (design to history),
+                card = card,
+                edits = edits + (card to history),
                 lastStyle = history.present,
                 selected = null,
                 message = null,
@@ -296,22 +328,22 @@ class ShareCardViewModel(
 
     /** The pile goes round, so its whole length forward ends one design back. */
     private fun step(count: Int) {
-        currentState.design?.let { currentState.following(it, count) }?.lastOrNull()?.let(::open)
+        currentState.card?.let { currentState.following(it, count) }?.lastOrNull()?.let(::open)
     }
 
     private fun edit(event: ShareCardUiEvent.StyleEvent) {
-        val design = currentState.design ?: return
+        val card = currentState.card ?: return
         updateState {
-            val history = edits[design] ?: EditHistory(styleOf(design))
+            val history = edits[card] ?: EditHistory(styleOf(card))
             val next = when (event) {
                 is ShareCardUiEvent.Edit -> history.edit(event.change(history.present), event.gesture)
-                is ShareCardUiEvent.UseStyle -> history.edit(event.saved.applyTo(history.present, design))
+                is ShareCardUiEvent.UseStyle -> history.edit(event.saved.applyTo(history.present, card.design))
                 ShareCardUiEvent.Reset -> history.edit(ShareStyle())
                 ShareCardUiEvent.EndGesture -> history.endGesture()
                 ShareCardUiEvent.Undo -> history.undo()
                 ShareCardUiEvent.Redo -> history.redo()
             }
-            copy(edits = edits + (design to next), lastStyle = next.present, message = null)
+            copy(edits = edits + (card to next), lastStyle = next.present, message = null)
         }
         loadPhoto()
     }

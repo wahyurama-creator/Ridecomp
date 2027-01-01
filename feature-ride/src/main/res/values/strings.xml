@@ -508,7 +508,7 @@
     <string name="event_today_only">Today only</string>
     <string name="event_dates">%1$s to %2$s</string>
     <string name="event_dates_and_left">%1$s · %2$s</string>
-    <string name="event_reward">Reward: a special badge</string>
+    <string name="event_reward">Reward: a special badge and card</string>
     <string name="event_turn_off">Turn off events</string>
 
     <!-- Training card (T16.7, Fase 16 §4) -->

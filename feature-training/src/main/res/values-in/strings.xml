@@ -348,6 +348,8 @@
     </plurals>
     <string name="workout_ride">Mulai ride dengan workout ini</string>
     <!-- Words printed on the share cards (T34.4) -->
+    <string name="share_design_event_numbers">%1$s angka</string>
+    <string name="share_design_event_result">%1$s selesai</string>
     <string name="share_design_track_line">Jalur</string>
     <string name="share_design_peaks">Puncak</string>
     <string name="share_design_race_number">Nomor start</string>
@@ -385,6 +387,7 @@
     <string name="share_design_map_light">Peta terang</string>
     <string name="share_design_map_dark">Peta gelap</string>
     <string name="share_category_all">Semua</string>
+    <string name="share_category_event">Event</string>
     <string name="share_category_card">Kartu</string>
     <string name="share_category_glass">Kaca</string>
     <string name="share_category_transparent">Transparan</string>
@@ -442,6 +445,8 @@
     <string name="share_element_hero">Angka besar</string>
     <string name="share_element_route">Rute</string>
     <string name="share_element_chart">Grafik</string>
+    <string name="share_element_medal">Medali</string>
+    <string name="share_element_small_text">Teks kecil</string>
     <string name="share_element_stats">Angka kecil</string>
     <string name="share_element_stat_1">Label 1</string>
     <string name="share_element_stat_2">Label 2</string>
@@ -468,6 +473,12 @@
     <string name="share_reset">Atur ulang</string>
     <string name="share_cancel">Batal</string>
     <string name="share_card_distance">jarak</string>
+    <string name="share_event_done_on">Selesai %1$s</string>
+    <plurals name="share_event_rides_left">
+        <item quantity="other">%1$d ride lagi</item>
+    </plurals>
+    <string name="share_event_km_left">%1$d km lagi</string>
+    <string name="share_event_longest">Satu ride %1$d km</string>
     <string name="share_card_time">waktu</string>
     <string name="share_card_ascent">tanjakan</string>
     <string name="share_card_avg_speed">%1$s rata-rata</string>

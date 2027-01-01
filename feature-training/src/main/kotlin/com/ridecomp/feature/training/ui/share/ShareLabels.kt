@@ -1,6 +1,11 @@
 package com.ridecomp.feature.training.ui.share
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.ridecomp.core.engine.events.ChallengeKind
+import com.ridecomp.core.engine.events.ShareEvent
 import com.ridecomp.core.engine.share.ShareCategory
 import com.ridecomp.core.engine.share.ShareColors
 import com.ridecomp.core.engine.share.ShareDesign
@@ -8,10 +13,12 @@ import com.ridecomp.core.engine.share.ShareElement
 import com.ridecomp.core.engine.share.ShareFont
 import com.ridecomp.core.engine.share.ShareFormat
 import com.ridecomp.feature.training.R
+import com.ridecomp.feature.training.viewmodel.GalleryCard
 
 @Suppress("CyclomaticComplexMethod") // One name per design, exhaustive so none is missed.
 @StringRes
 internal fun ShareDesign.labelRes(): Int = when (this) {
+    ShareDesign.EVENT_ROUTE, ShareDesign.EVENT_NUMBERS, ShareDesign.EVENT_RESULT -> eventLabelRes()
     ShareDesign.TRACK_LINE -> R.string.share_design_track_line
     ShareDesign.PEAKS -> R.string.share_design_peaks
     ShareDesign.RACE_NUMBER -> R.string.share_design_race_number
@@ -50,10 +57,33 @@ internal fun ShareDesign.labelRes(): Int = when (this) {
     ShareDesign.MAP_DARK -> R.string.share_design_map_dark
 }
 
+/** With a place for the name of the event. */
+private fun ShareDesign.eventLabelRes(): Int = when (this) {
+    ShareDesign.EVENT_ROUTE -> R.string.share_design_event_route
+    ShareDesign.EVENT_NUMBERS -> R.string.share_design_event_numbers
+    else -> R.string.share_design_event_result
+}
+
+/** "Ramadan angka"; only the event designs say whose they are. */
+@Composable
+internal fun CardSource.nameOf(card: GalleryCard): String = stringResource(
+    card.design.labelRes(),
+    state.eventOf(card)?.event?.texts?.name?.inLanguage(facts.language).orEmpty(),
+)
+
+/** What opens the result of an event: "3 ride lagi". */
+@Composable
+internal fun ShareEvent.leftText(): String = when (event.challenge.kind) {
+    ChallengeKind.RIDES -> pluralStringResource(R.plurals.share_event_rides_left, left, left)
+    ChallengeKind.TOTAL_KM -> stringResource(R.string.share_event_km_left, left)
+    ChallengeKind.LONGEST_KM -> stringResource(R.string.share_event_longest, event.challenge.target)
+}
+
 /** Null = every category. */
 @StringRes
 internal fun ShareCategory?.labelRes(): Int = when (this) {
     null -> R.string.share_category_all
+    ShareCategory.EVENT -> R.string.share_category_event
     ShareCategory.CARD -> R.string.share_category_card
     ShareCategory.GLASS -> R.string.share_category_glass
     ShareCategory.TRANSPARENT -> R.string.share_category_transparent
@@ -81,10 +111,11 @@ internal fun ShareColors.labelRes(): Int = when (this) {
 @StringRes
 internal fun ShareElement.labelRes(design: ShareDesign): Int = when (this) {
     ShareElement.TITLE -> R.string.share_element_title
-    ShareElement.DATE -> R.string.share_element_date
+    ShareElement.DATE -> design.dateLabelRes()
     ShareElement.HERO -> if (design.isDistanceHero) R.string.share_stat_distance else R.string.share_element_hero
     ShareElement.ROUTE -> R.string.share_element_route
     ShareElement.CHART -> R.string.share_element_chart
+    ShareElement.MEDAL -> R.string.share_element_medal
     ShareElement.STATS -> R.string.share_element_stats
     ShareElement.STAT_1 -> R.string.share_element_stat_1
     ShareElement.STAT_2 -> R.string.share_element_stat_2
@@ -92,6 +123,10 @@ internal fun ShareElement.labelRes(design: ShareDesign): Int = when (this) {
     ShareElement.PANEL -> R.string.share_element_panel
     ShareElement.LOGO -> R.string.share_element_logo
 }
+
+/** An event may have a sentence of its own there. */
+private fun ShareDesign.dateLabelRes(): Int =
+    if (category == ShareCategory.EVENT) R.string.share_element_small_text else R.string.share_element_date
 
 @StringRes
 internal fun ShareFont.labelRes(): Int = when (this) {

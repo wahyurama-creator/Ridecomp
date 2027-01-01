@@ -238,6 +238,7 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 
 #### #21 Kartu share WA/IG (`ShareCard.dc.html`)
 - **Isi:** TopBarBack "Bagikan" → **pratinjau kartu** (rasio 9:16): tanggal, nama aktivitas, jejak rute oranye (tanpa peta tile), 4 statistik (JARAK, WAKTU, TANJAKAN, AVG), footer "2 PR BARU · RideComp" → chip **Story 9:16** (terpilih) / Kotak 1:1 → ListCard: toggle **Sembunyikan awal & akhir rute** ("Melindungi lokasi rumah (500 m)", aktif) · toggle **Tampilkan jejak rute** (aktif) · baris **Statistik** (pilihan saat ini) → **Bagikan ke WhatsApp / Instagram** (64).
+- **Selama event dan tujuh hari sesudahnya (T39.6b):** chip **Event** sebelum "Semua", dengan kartu event paling depan. Kartu "selesai" redup dengan gembok dan sisa tantangan ("3 ride lagi") sampai tantangannya selesai. Kartu event tidak punya tab Foto dan Warna.
 - **Acuan:** 12 §11.
 
 ### Baris 5 — Layar pelengkap & state

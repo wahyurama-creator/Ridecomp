@@ -35,6 +35,8 @@ val appModule = module {
                 when (kind) {
                     EventPictureKind.BADGE -> EventImageKind.BADGE
                     EventPictureKind.BANNER -> EventImageKind.BANNER
+                    EventPictureKind.STORY -> EventImageKind.STORY
+                    EventPictureKind.SQUARE -> EventImageKind.SQUARE
                 },
             )
         }
