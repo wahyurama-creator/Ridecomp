@@ -1,6 +1,6 @@
 ---
 Phase: phase39-event-aplikasi
-Status: in-progress
+Status: done
 Depends on: [T39.1](../T39.1-mockup-badge-event/REPORT.md)
 Related: D-374, D-398, D-399, D-400, D-401, [BUGS](BUGS.md)
 ---
@@ -9,7 +9,7 @@ Related: D-374, D-398, D-399, D-400, D-401, [BUGS](BUGS.md)
 
 **Tanggal:** 2027-01-01
 **Branch:** `feature/T39.5-mesin-event`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2027-01-01
 
 ## 1. Ringkasan
 App bisa mengambil event dari `ridecomp.ai.id`, memeriksanya, menyimpannya, dan tahu event mana yang berjalan hari ini. Belum ada tampilan, dan belum ada bagian app yang memanggilnya. Itu T39.6.
