@@ -42,6 +42,7 @@ FOREGROUND_SERVICE_CONNECTED_DEVICE    (Android 14+, untuk BLE)
 BLUETOOTH_SCAN (neverForLocation), BLUETOOTH_CONNECT   (Android 12+)
 BLUETOOTH, BLUETOOTH_ADMIN (maxSdkVersion 30)
 POST_NOTIFICATIONS                     (Android 13+)
+RECEIVE_BOOT_COMPLETED                 (pasang ulang alarm pengingat setelah restart, D-395)
 POST_PROMOTED_NOTIFICATIONS            (Android 16+, Live Update; diberikan otomatis)
 WAKE_LOCK
 REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
