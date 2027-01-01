@@ -44,7 +44,7 @@ Dipecah per fase (164 keputusan, D-01–D-164) agar tiap file tetap ringkas. **T
 | 36 — Modernisasi halaman | [decisions/phase36-modernisasi.md](decisions/phase36-modernisasi.md) | D-307 |
 | 37 — Lanjutkan ride | [decisions/phase37-lanjutkan-ride.md](decisions/phase37-lanjutkan-ride.md) | D-342–D-353 |
 | 38 — Akurasi sensor | [decisions/phase38-akurasi-sensor.md](decisions/phase38-akurasi-sensor.md) | D-354–D-373 |
-| 39 — Badge dan event | [decisions/phase39-badge-event.md](decisions/phase39-badge-event.md) | D-374–D-407 |
+| 39 — Badge dan event | [decisions/phase39-badge-event.md](decisions/phase39-badge-event.md) | D-374–D-408 |
 | 41 — Mesin rute lebih pintar | [decisions/phase41-mesin-rute.md](decisions/phase41-mesin-rute.md) | D-319 sampai D-331 |
 | Lintas-fase & lainnya | [decisions/cross-cutting.md](decisions/cross-cutting.md) | U0–U3a, TB/TL/TM/TU.*, bugfix lintas-fase, dll. |
 
