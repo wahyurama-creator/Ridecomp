@@ -9,7 +9,7 @@ Related: D-389, D-436, D-437, [BUGS](BUGS.md)
 
 **Tanggal:** 2027-01-01
 **Branch:** `feature/T39.9-uji-menyeluruh`
-**Status:** Menunggu persetujuan pemilik
+**Status:** Diterima pemilik 2027-01-02
 
 ## 1. Ringkasan
 Fase 39 lulus uji di build release. Update dari 0.14.0 dengan 500 ride lama tidak menghilangkan data, dan 60 badge siap 7 detik setelah app dibuka. Tiga temuan lama diperbaiki, dan panduan "Badge & streak" ditambahkan.
