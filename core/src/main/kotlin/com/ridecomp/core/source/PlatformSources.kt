@@ -153,3 +153,14 @@ public interface TrainingReminderScheduler {
 
     public fun cancel()
 }
+
+/**
+ * The alarm behind the streak reminder (T39.12): one at a time, and only in a week that may need it (documented
+ * exception to BAT-05, D-395). Both calls also take away a reminder still on the phone: it may no longer be true.
+ */
+public interface StreakReminderScheduler {
+    /** Replaces the alarm set before. It may come up to an hour late. */
+    public fun schedule(atMs: Long)
+
+    public fun cancel()
+}

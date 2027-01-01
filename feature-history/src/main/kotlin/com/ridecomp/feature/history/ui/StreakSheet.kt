@@ -162,7 +162,7 @@ private fun RowScope.WeekBox(week: MarkedWeek, label: String) {
     )
 }
 
-/** The week in days, the next badge, the longest streak and the rule (mockup 01). */
+/** The week in days, the next badge, the longest streak, the reminder and the rule (mockup 01 and 11). */
 @Composable
 internal fun StreakSheet(overview: StreakOverview, onDismiss: () -> Unit) {
     val streak = overview.streak
@@ -189,6 +189,7 @@ internal fun StreakSheet(overview: StreakOverview, onDismiss: () -> Unit) {
                     modifier = Modifier.weight(1f),
                 )
             }
+            StreakReminderRow()
             Text(
                 text = stringResource(R.string.streak_rule),
                 style = RideCompTheme.typography.caption,

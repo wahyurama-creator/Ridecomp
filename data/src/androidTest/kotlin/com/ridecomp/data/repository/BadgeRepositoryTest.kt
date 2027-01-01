@@ -149,6 +149,17 @@ class BadgeRepositoryTest {
         assertFalse(badges.isStreakShown(monday.plusWeeks(1)))
     }
 
+    @Test
+    fun the_streak_reminder_is_on_until_the_rider_switches_it_off() = runTest {
+        assertTrue(badges.observeIsReminderOn().first())
+
+        badges.setReminderOn(false)
+        assertFalse(badges.observeIsReminderOn().first())
+
+        badges.setReminderOn(true)
+        assertTrue(badges.observeIsReminderOn().first())
+    }
+
     /** 500 rides of ten minutes, half of them indoors, where the search for a position reads every point. */
     @Test
     fun five_hundred_rides_are_read_quickly() = runTest {

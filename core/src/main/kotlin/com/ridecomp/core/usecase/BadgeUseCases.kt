@@ -185,10 +185,14 @@ public class MarkBadgeSummaryShownUseCase(private val badges: BadgeRepository) {
     }
 }
 
-/** What saved rides still need: their analysis, then the badges, which count the climb it corrects (T27.3c). */
+/**
+ * What saved rides still need: their analysis, then the badges, which count the climb it corrects (T27.3c), and the
+ * streak reminder, which waits a week longer after a ride (T39.12).
+ */
 public class ProcessSavedRidesUseCase(
     private val analyze: AnalyzeActivitiesUseCase,
     private val badges: BadgeBook,
+    private val rearmReminder: RearmStreakReminderUseCase,
     private val logger: Logger,
 ) {
     public suspend operator fun invoke() {
@@ -196,6 +200,8 @@ public class ProcessSavedRidesUseCase(
         // As for the analysis: a database failure must not crash the app, the next time tries again.
         runCatchingCancellable { badges.update() }
             .onFailure { error -> logger.error(TAG, error) { "Badges not updated; retried next time" } }
+        runCatchingCancellable { rearmReminder() }
+            .onFailure { error -> logger.error(TAG, error) { "Streak reminder not set; retried next time" } }
     }
 
     private companion object {

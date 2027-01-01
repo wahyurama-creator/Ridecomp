@@ -87,4 +87,12 @@ public class FakeBadgeRepository(private val activities: FakeActivityRepository 
     override suspend fun markStreakShown(monday: LocalDate) {
         streakShown = monday
     }
+
+    public val isReminderOn: MutableStateFlow<Boolean> = MutableStateFlow(true)
+
+    override fun observeIsReminderOn(): Flow<Boolean> = isReminderOn
+
+    override suspend fun setReminderOn(isOn: Boolean) {
+        isReminderOn.value = isOn
+    }
 }

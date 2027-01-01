@@ -1,5 +1,8 @@
 package com.ridecomp.core.config
 
+import java.time.DayOfWeek
+import java.time.LocalTime
+
 /** Targets of the badges (Phase 39 plan). Each is part of a stored badge id: add targets, never change one. */
 public object BadgeConfig {
     /** A ride counts from here on, by distance or by moving time, so a recording started by accident does not. */
@@ -28,6 +31,16 @@ public object BadgeConfig {
 
     /** Weeks on the Badge page, the running one last. */
     public const val RECENT_WEEKS: Int = 7
+
+    /** The streak reminder: when there is still a day and a half to ride (D-395). */
+    public val REMINDER_DAY: DayOfWeek = DayOfWeek.SATURDAY
+    public val REMINDER_TIME: LocalTime = LocalTime.of(16, 0)
+
+    /** A reminder that comes up during a ride waits this long and looks again: the ride may not count in the end. */
+    public const val REMINDER_RETRY_MS: Long = 3_600_000
+
+    /** A shorter streak is no loss yet. */
+    public const val REMINDER_MIN_WEEKS: Int = 2
 
     /** Dawn and night rides. */
     public const val MOMENT_MIN_RIDE_M: Double = 5_000.0

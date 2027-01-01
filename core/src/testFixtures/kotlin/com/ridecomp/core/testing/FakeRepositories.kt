@@ -45,6 +45,7 @@ import com.ridecomp.core.repository.TrainingPlanRepository
 import com.ridecomp.core.repository.WorkoutRepository
 import com.ridecomp.core.source.IdGenerator
 import com.ridecomp.core.source.RideNameProvider
+import com.ridecomp.core.source.StreakReminderScheduler
 import com.ridecomp.core.source.TrainingReminderScheduler
 import com.ridecomp.core.usecase.ValidateWorkoutUseCase
 import com.ridecomp.core.usecase.withTerrainClimb
@@ -538,5 +539,23 @@ public class FakeWorkoutRepository : WorkoutRepository {
 
     override suspend fun delete(id: Long) {
         workouts.value = workouts.value.filterNot { it.id == id }
+    }
+}
+
+/** Holds the armed streak reminder, for assertions. */
+public class FakeStreakReminderScheduler : StreakReminderScheduler {
+    public var scheduledAtMs: Long? = null
+
+    /** Runs before the alarm is set or cancelled, e.g. to fail there. */
+    public var beforeChange: () -> Unit = {}
+
+    override fun schedule(atMs: Long) {
+        beforeChange()
+        scheduledAtMs = atMs
+    }
+
+    override fun cancel() {
+        beforeChange()
+        scheduledAtMs = null
     }
 }

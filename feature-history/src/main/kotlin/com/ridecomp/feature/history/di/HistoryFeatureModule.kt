@@ -13,6 +13,7 @@ import com.ridecomp.feature.history.viewmodel.RideComparisonViewModel
 import com.ridecomp.feature.history.viewmodel.RideHeatmapViewModel
 import com.ridecomp.feature.history.viewmodel.RoutePreviewViewModel
 import com.ridecomp.feature.history.viewmodel.StravaHelpViewModel
+import com.ridecomp.feature.history.viewmodel.StreakReminderViewModel
 import com.ridecomp.feature.history.viewmodel.WorkoutResultViewModel
 import com.ridecomp.feature.history.viewmodel.YearInRideViewModel
 import org.koin.core.module.dsl.viewModel
@@ -40,6 +41,7 @@ val historyFeatureModule = module {
     viewModel { BadgesViewModel(get()) }
     viewModel { BadgeShareViewModel(get(), get()) }
     viewModel { BadgeSummaryViewModel(get(), get()) }
+    viewModel { StreakReminderViewModel(get(), get()) }
     viewModel { params -> RewardsViewModel(rideId = params.getOrNull(), get(), get(), get()) }
     viewModel { YearInRideViewModel(get(), get(), get(), get(), get()) }
 }

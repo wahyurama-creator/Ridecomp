@@ -68,7 +68,7 @@ Aturan hitungnya sama dengan **Beruntun** di atas. Tempat tampilnya (D-377):
 - **Setelah ride:** ride pertama yang dihitung tiap minggu memunculkan layar streak. Ride berikutnya di minggu yang sama tidak. Kalau ada badge baru juga, streak tampil dulu, lalu medali.
 - **Sabtu dan Minggu:** kalau streak masih ada dan minggu ini belum ada ride, Beranda menampilkan kartu "Jaga 6 minggu beruntunmu". Prioritasnya satu tingkat di atas kartu event, di bawah pemulihan ride, backup, pembaruan, dan peta. Bisa ditutup sampai minggu berikutnya.
 - **Widget:** tanpa rencana latihan, widget menampilkan streak dan hari yang sudah ride. Sabtu dan Minggu tanpa ride: "Jaga 6 minggu" dengan tombol Mulai. Kalau ada rencana latihan, isinya tetap dan streak hanya angka kecil di pojok. Saat merekam atau streak 0, widget tidak berubah (D-379).
-- **Notifikasi HP (T39.12, D-390):** paling banyak satu per minggu, Sabtu sore, hanya kalau streak masih berjalan dan minggu ini belum ada ride. Isinya mengikuti keadaan: kalau jatah libur bulan itu masih ada, streak tidak putus dan notifikasinya bilang begitu. Kalau sudah terpakai, notifikasinya bilang streak akan hilang dan mulai dari nol. Bisa dimatikan. Rinciannya disetujui pemilik di rencana T39.12.
+- **Notifikasi HP (T39.12, D-390):** paling banyak satu per minggu, Sabtu sore, hanya kalau streak masih berjalan dan minggu ini belum ada ride. Isinya mengikuti keadaan: kalau jatah libur bulan itu masih ada, streak tidak putus dan notifikasinya bilang begitu. Kalau sudah terpakai, notifikasinya bilang streak akan hilang dan mulai dari nol. Bisa dimatikan. Sabtu sekitar 16.00 (D-396), awalnya menyala, hanya untuk streak 2 minggu atau lebih, sakelarnya di lembar streak, dan alarmnya dipasang lagi setelah HP di-restart (D-395, [mockup](mockup/11-notifikasi-streak.png)).
 
 ## Badge daerah
 Tiap kota punya set badge sendiri (D-380). Emblemnya berbentuk perisai, seperti plat di kepala rangka sepeda, supaya beda dari medali gir.
@@ -141,7 +141,7 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 - [x] T39.2 Mesin badge: aturan, beruntun, paspor, tabel v21, dan ride lama. ([Report](T39.2-mesin-badge/REPORT.md))
 - [x] T39.3 Halaman Badge dan Paspor, serta angka streak di Beranda dan lembarnya. ([Report](T39.3-halaman-badge/REPORT.md))
 - [x] T39.4 Layar streak setelah ride, buka medali, "Sedikit lagi", dan kartu share badge. ([Report](T39.4-setelah-ride/REPORT.md))
-- [ ] T39.12 Notifikasi HP kalau minggu ini belum ride dan streak masih berjalan (D-390).
+- [x] T39.12 Notifikasi HP kalau minggu ini belum ride dan streak masih berjalan (D-390). ([Report](T39.12-notifikasi-streak/REPORT.md))
 - [ ] T39.5 Event: pembaca, pengambil, penyimpan, dan pemeriksa file di `scripts/`.
 - [ ] T39.6 Kartu pengingat streak dan kartu event di Beranda, tantangan event, kategori Event di kartu share, dan Setelan.
 - [ ] T39.10 Badge daerah: daftar kota dan tempat di situs, pencocokan dengan ride, halaman kota, dan isi Semarang.

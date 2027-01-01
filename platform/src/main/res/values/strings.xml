@@ -45,6 +45,12 @@
     <string name="notification_body_training_rest">Today: rest day.</string>
     <string name="notification_body_training_session">Today: %1$s ride.</string>
     <string name="notification_body_training_no_plan">Open RideComp to see today\'s recommendation.</string>
+    <string name="notification_channel_streak_reminder">Streak reminder</string>
+    <string name="notification_channel_streak_reminder_description">On Saturday, when the week has no ride yet.</string>
+    <string name="notification_title_streak_ending">Your %1$d-week streak is about to end</string>
+    <string name="notification_body_streak_ending">No ride this week yet. If Sunday passes without one, the streak starts again from zero.</string>
+    <string name="notification_title_streak_waiting">No ride this week yet</string>
+    <string name="notification_body_streak_waiting">Your %1$d-week streak is still safe, because the free week of %2$s is not used yet. One ride this weekend makes it %3$d.</string>
     <string name="notification_channel_component_service">Bike service</string>
     <string name="notification_channel_component_service_description">Parts of your bike that reached their service limit.</string>
     <string name="notification_title_component_service">Time to service your bike</string>

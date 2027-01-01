@@ -377,6 +377,8 @@
     <string name="streak_longest">Longest</string>
     <string name="streak_weeks_off">Weeks off left in %1$s</string>
     <string name="streak_rule">One ride a week is enough, Monday to Sunday. One empty week a month does not break the streak.</string>
+    <string name="streak_reminder">Remind me on Saturday</string>
+    <string name="streak_reminder_description">Around %1$02d:%2$02d, when the week has no ride yet.</string>
     <string name="streak_day_ridden">%1$s, ride done</string>
     <string name="streak_week_ridden">Week of %1$s, ride done</string>
     <string name="streak_week_off">Week of %1$s, off</string>

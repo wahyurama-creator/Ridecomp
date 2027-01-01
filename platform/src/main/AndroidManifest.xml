@@ -20,6 +20,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Android 16+: lets the ride notification be a Live Update (T33.5). Granted at install, no dialog. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- Alarms are gone after a restart: sets the reminders again (T39.12, D-395). Granted at install, no dialog. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Whether there is internet / Wi‑Fi for the online map (D-90, AndroidNetworkStatusSource). -->

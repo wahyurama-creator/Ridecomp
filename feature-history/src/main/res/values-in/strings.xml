@@ -369,6 +369,8 @@
     <string name="streak_longest">Terpanjang</string>
     <string name="streak_weeks_off">Sisa libur %1$s</string>
     <string name="streak_rule">Satu ride seminggu sudah cukup, Senin sampai Minggu. Satu minggu kosong per bulan tidak memutus streak.</string>
+    <string name="streak_reminder">Ingatkan hari Sabtu</string>
+    <string name="streak_reminder_description">Sekitar jam %1$02d.%2$02d, kalau minggu itu belum ada ride.</string>
     <string name="streak_day_ridden">%1$s, ada ride</string>
     <string name="streak_week_ridden">Minggu %1$s, ada ride</string>
     <string name="streak_week_off">Minggu %1$s, libur</string>

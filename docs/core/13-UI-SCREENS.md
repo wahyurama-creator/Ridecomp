@@ -144,7 +144,7 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 
 #### #3 Home (`Home.dc.html`)
 - **Isi:** header logo "Ride**Comp**" + "Baterai HP 86%" → **kartu recovery** (bila ada ride belum tersimpan, T37.3): gaya kartu Ride terakhir, dengan jalur, "Belum disimpan" (`warn`), nama, tanggal, tiga angka, lalu tombol **Lanjutkan** (oranye, ikon play; langsung merekam, D-351), **Simpan** (abu), **Buang** (teks merah; tidak ada untuk ride lama yang dibuka lagi). Tanpa izin lokasi, Lanjutkan dan Simpan mati dan ada penjelasan merah → **strip Unduh peta offline** (membuka Setelan → Peta, T16.12) → **4 tile status**: GPS (±akurasi), HR (% baterai sensor), Cadence (%), Power ("Estimasi" bila tidak ada power meter, abu-abu) → **kartu Latihan hari ini** (lingkaran target, T16.12) → **MULAI RIDE** (88, ikon play) → **kartu Rute aktif** (nama, jarak · tanjakan, tombol hapus 44) → **kartu Ride terakhir** (jarak, bergerak, rata-rata) → **BottomNav** (Ride aktif).
-- **Angka streak (T39.3, D-377):** api dan jumlah minggu di kanan header. Oranye kalau minggu ini sudah ada ride, abu-abu kalau belum, hilang kalau streak 0. Ketuk → lembar streak: hari yang sudah ride, badge beruntun berikutnya, streak terpanjang, sisa libur bulan ini. Kalau tempat yang tersisa tidak cukup, teks baterai disembunyikan.
+- **Angka streak (T39.3, D-377):** api dan jumlah minggu di kanan header. Oranye kalau minggu ini sudah ada ride, abu-abu kalau belum, hilang kalau streak 0. Ketuk → lembar streak: hari yang sudah ride, badge beruntun berikutnya, streak terpanjang, sisa libur bulan ini, dan sakelar "Ingatkan hari Sabtu" (T39.12, D-395). Kalau tempat yang tersisa tidak cukup, teks baterai disembunyikan.
 - **State:** tanpa recovery → kartu hilang; tanpa rute aktif → kartu hilang (opsional: ajakan pilih rute); tanpa ride → kartu ride terakhir hilang. Kartu pengingat backup (#27, 12 §12.4) muncul di posisi yang sama dengan kartu recovery bila relevan (recovery lebih prioritas).
 
 #### #4 Sensor (`Sensors.dc.html`)
@@ -303,6 +303,7 @@ Desain canvas awal tidak memuat layar ini. Acuannya mockup dan laporan task masi
 | Buat rute, simpan rute, daftar rute ringkas | T31.3–T31.5 | [PHASE-PLAN](../phase/phase31-route-builder/PHASE-PLAN.md) |
 | Buat rute: panel yang bisa dikecilkan, tombol 2D/3D dan zoom | T41.8 | [Report](../phase/phase41-mesin-rute/T41.8-panel-geser/REPORT.md) |
 | Halaman Badge, detail badge, lembar streak, Paspor Nusantara | T39.3 | [Report](../phase/phase39-event-aplikasi/T39.3-halaman-badge/REPORT.md) |
+| Sakelar pengingat di lembar streak dan notifikasi Sabtu | T39.12 | [Report](../phase/phase39-event-aplikasi/T39.12-notifikasi-streak/REPORT.md) |
 | Layar streak, buka medali, ringkasan badge, kartu share badge dan stempel | T39.4 | [Report](../phase/phase39-event-aplikasi/T39.4-setelah-ride/REPORT.md) |
 | Buat rute: tab "Pilih rute" dan label rute lain di peta | T41.4 | [Report](../phase/phase41-mesin-rute/T41.4-pilihan-rute/REPORT.md) |
 

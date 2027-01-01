@@ -3,7 +3,6 @@ package com.ridecomp.platform.reminder
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import com.ridecomp.core.config.Units
@@ -43,7 +42,7 @@ class TrainingReminderNotifier(private val context: Context) {
             .setContentText(body(plan, formatter))
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setContentIntent(openAppIntent())
+            .setContentIntent(context.openAppIntent())
             .build()
 
     private fun body(plan: DailyPlan?, formatter: UnitFormatter): String = when {
@@ -52,17 +51,6 @@ class TrainingReminderNotifier(private val context: Context) {
         else -> context.getString(
             R.string.notification_body_training_session,
             formatter.duration(plan.targetDurationS * Units.MS_PER_SECOND),
-        )
-    }
-
-    /** Opens the app's launcher activity; explicit and immutable (SEC-PLT-02). */
-    private fun openAppIntent(): PendingIntent? {
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-        return PendingIntent.getActivity(
-            context,
-            0,
-            launch,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
     }
 

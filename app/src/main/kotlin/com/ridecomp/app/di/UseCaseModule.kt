@@ -101,9 +101,11 @@ import com.ridecomp.core.usecase.GetTrainingRainAdviceUseCase
 import com.ridecomp.core.usecase.GetTrainingReminderContentUseCase
 import com.ridecomp.core.usecase.GetUsualSpeedUseCase
 import com.ridecomp.core.usecase.GetWeatherUseCase
+import com.ridecomp.core.usecase.GetWeekStreakUseCase
 import com.ridecomp.core.usecase.GetWorkoutUseCase
 import com.ridecomp.core.usecase.GetYearSummaryUseCase
 import com.ridecomp.core.usecase.HandleRecoveredRideUseCase
+import com.ridecomp.core.usecase.HandleStreakAlarmUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.HasDamageNoticeUseCase
 import com.ridecomp.core.usecase.HasProfileUseCase
@@ -184,6 +186,7 @@ import com.ridecomp.core.usecase.ObserveSegmentsUseCase
 import com.ridecomp.core.usecase.ObserveShareStylesUseCase
 import com.ridecomp.core.usecase.ObserveStravaStatusUseCase
 import com.ridecomp.core.usecase.ObserveStravaUploadUseCase
+import com.ridecomp.core.usecase.ObserveStreakReminderUseCase
 import com.ridecomp.core.usecase.ObserveTrainerUseCase
 import com.ridecomp.core.usecase.ObserveTrainingGoalUseCase
 import com.ridecomp.core.usecase.ObserveTrainingReminderUseCase
@@ -205,6 +208,7 @@ import com.ridecomp.core.usecase.QueueStravaUploadUseCase
 import com.ridecomp.core.usecase.ReadBackupSummaryUseCase
 import com.ridecomp.core.usecase.ReadBatteryUseCase
 import com.ridecomp.core.usecase.ReadRideTrackUseCase
+import com.ridecomp.core.usecase.RearmStreakReminderUseCase
 import com.ridecomp.core.usecase.RearmTrainingReminderUseCase
 import com.ridecomp.core.usecase.RecalculateRideClimbUseCase
 import com.ridecomp.core.usecase.RecomputeTrainingUseCase
@@ -254,6 +258,7 @@ import com.ridecomp.core.usecase.SetOnboardingGoalUseCase
 import com.ridecomp.core.usecase.SetRiderLevelUseCase
 import com.ridecomp.core.usecase.SetSafetyEnabledUseCase
 import com.ridecomp.core.usecase.SetStravaAutoUploadUseCase
+import com.ridecomp.core.usecase.SetStreakReminderUseCase
 import com.ridecomp.core.usecase.SetTrainerTargetUseCase
 import com.ridecomp.core.usecase.SetTrainingGoalUseCase
 import com.ridecomp.core.usecase.SetTrainingReminderUseCase
@@ -545,7 +550,12 @@ val useCaseModule = module {
     factory { MarkStreakShownUseCase(get()) }
     factory { ObserveBadgeSummaryDueUseCase(get(), get()) }
     factory { MarkBadgeSummaryShownUseCase(get()) }
-    factory { ProcessSavedRidesUseCase(get(), get(), get()) }
+    factory { ProcessSavedRidesUseCase(get(), get(), get(), get()) }
+    factory { GetWeekStreakUseCase(get(), get(), get()) }
+    factory { ObserveStreakReminderUseCase(get()) }
+    factory { SetStreakReminderUseCase(get(), get()) }
+    factory { RearmStreakReminderUseCase(get(), get(), get(), get()) }
+    factory { HandleStreakAlarmUseCase(get(), get(), get(), get(), get(), get()) }
     factory { PreviewNewRecordsUseCase(get(), get(), get()) }
     factory { ObservePersonalRecordsUseCase(get()) }
     factory { ObserveRideResultsUseCase(get(), get()) }
