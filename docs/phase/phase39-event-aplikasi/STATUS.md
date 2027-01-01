@@ -10,6 +10,8 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [ ] T39.4 Layar streak setelah ride, buka medali, "Sedikit lagi", dan kartu share badge.
 - [ ] T39.5 Event: pembaca, pengambil, penyimpan, dan pemeriksa file di `scripts/`.
 - [ ] T39.6 Kartu pengingat streak dan kartu event di Beranda, tantangan event, kategori Event di kartu share, dan Setelan.
+- [ ] T39.10 Badge daerah: daftar kota dan tempat di situs, pencocokan dengan ride, halaman kota, dan isi Semarang.
 - [ ] T39.7 Misi mingguan.
+- [ ] T39.11 Streak di widget, tiga ukuran.
 - [ ] T39.8 Isi event Ramadan dan Lebaran, serta panduan membuat event.
 - [ ] T39.9 Uji menyeluruh, laporan, dan panduan pengguna.

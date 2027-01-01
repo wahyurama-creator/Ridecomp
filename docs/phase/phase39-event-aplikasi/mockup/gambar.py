@@ -90,3 +90,42 @@ def peta(w,land,edge,todo,done,ink,bg=None):
     me=(pts[i][0]+(pts[i+1][0]-pts[i][0])*f,pts[i][1]+(pts[i+1][1]-pts[i][1])*f)
     L=lambda q:'M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in q)
     return f'<svg width="{w}" height="{w*122/320:.0f}" viewBox="0 0 320 122" role="img" aria-label="Peta Indonesia dengan perjalanan dari Sabang ke Merauke" style="display: block"><path d="{IDN}" fill="{land}" stroke="{edge}" stroke-width="0.6" stroke-linejoin="round"></path><path d="{L([me]+pts[i+1:])}" fill="none" stroke="{todo}" stroke-width="1.1" stroke-dasharray="2.500 2.500"></path>'+''.join(ci(round(x,1),round(y,1),1.100,todo) for x,y in pts[i+1:-1])+f'<path d="{L(pts[:i+1]+[me])}" fill="none" stroke="{done}" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"></path>{ci(round(pts[0][0],1),round(pts[0][1],1),2.400,ink)}{ci(round(pts[-1][0],1),round(pts[-1][1],1),2.400,todo)}{ci(round(me[0],1),round(me[1],1),5,done)}{ci(round(me[0],1),round(me[1],1),2,ink)}</svg>'
+# ---- emblem daerah (bentuk plat kepala rangka sepeda)
+SH='M50 3C62 9 76 12 90 12V50C90 73 73 88 50 97C27 88 10 73 10 50V12C24 12 38 9 50 3Z'
+SI='M50 9.600C60.300 14.700 72.400 17.300 84.400 17.300V50C84.400 69.800 69.800 82.700 50 90.400C30.200 82.700 15.600 69.800 15.600 50V17.300C27.600 17.300 39.700 14.700 50 9.600Z'
+def tnh(y,c): return pa(f'M16 {y}H84C81.500 {y+17} 68 83.500 50 90.400C32 83.500 18.500 {y+17} 16 {y}Z',c)
+def w_(langit,tanah,tinta,terang,aksen): return dict(langit=langit,tanah=tanah,tinta=tinta,terang=terang,aksen=aksen)
+KUNCI=w_('#1a1a1a','#2a2a2a','#5f5f5f','#8a8a8a','#747474')
+def gombel(p): return pa('M16 62L64 31L84 42V50C84 70 69 83 50 90.400C31 83 17 72 16 62Z',p['tanah'])+pa('M27 78L59 34H66L55 88.500L50 90.400Q38 86 27 78Z',p['tinta'])+ln('M42 82L48 70M51 63L55 55M57 49L60 42',p['terang'],2.200)+txt('7,7%',39,14,p['terang'],800,35)
+def sigar(p): return pa('M84 30L60 25L56 46L60 60L53 89.200C72 82 84.400 69 84.400 50Z',p['tanah'])+pa('M16 30L40 25L44 46L40 60L47 89.200C28 82 15.600 69 15.600 50Z',p['tanah'])+pa('M47 89.200L48 40H52L53 89.200L50 90.400Z',p['tinta'])+ln('M50 82V75M50 68V62M50 56V51M50 46V43',p['terang'],1.800)+ln('M22 42L34 38M22 54L33 52M78 42L66 38M78 54L67 52M28 66L37 65M72 66L63 65',p['aksen'],2)
+def trangkil(p): return pa('M16 54Q34 30 54 31T84 50C84 70 69 83 50 90.400C31 83 17 70 16 54Z',p['tanah'])+ln('M50 86C22 77 80 68 54 57S44 44 55 34',p['tinta'],8)+ln('M50 84C26 77 78 68 54 57S46 44 55 35',p['terang'],1.400)+pa('M30 60L36 47L42 60ZM66 52L71 41L76 52ZM24 52L28 43L32 52Z',p['aksen'])
+def songo(p): return pa('M16 58L38 33L50 45L63 29L84 56V58Z',p['aksen'])+tnh(57,p['tanah'])+pa('M34 77H66V71H62V58H65V54H35V58H38V71H34Z',p['tinta'])+pa('M39 54H61L58 47H42ZM43 47H57L55 41H45ZM46.500 41H53.500L50 30Z',p['tinta'])+pa('M46 71V62a4 4 0 0 1 8 0V71Z',p['terang'])
+def simpang(p):
+    r='M50 50V19M50 50L77.500 41M50 50L67 73M50 50L33 73M50 50L22.500 41'
+    return ln(r,p['tinta'],10)+ln(r,p['terang'],1.300)+ci(50,50,18,p['tinta'])+ci(50,50,13,p['tanah'])+ln('M43 45.500H57V54.500H43ZM50 45.500V54.500',p['terang'],1.500)
+def tugu(p): return tnh(66,p['tanah'])+pa('M32 79H68V74H32ZM37 74H63L58 63H42Z',p['tinta'])+pa('M43.500 63H56.500L54 37H46Z',p['tinta'])+ln('M48 59L48.700 41M52 59L51.300 41',p['aksen'],1.300)+pa('M50 18c6 6 7.500 12 0 18c-7.500-6-6-12 0-18z',p['terang'])
+def blenduk(p): return tnh(66,p['tanah'])+pa('M31 51C31 37 41 32 50 27C59 32 69 37 69 51Z',p['aksen'])+pa('M28 51H72V77H28Z',p['terang'])+pa('M22 77V43H32V77ZM68 77V43H78V77Z',p['tinta'])+pa('M21 43C21 36 25 34 27 30C29 34 33 36 33 43ZM67 43C67 36 71 34 73 30C75 34 79 36 79 43Z',p['aksen'])+pa('M45 77V65a5 5 0 0 1 10 0V77ZM36 62a3 3 0 0 1 6 0v6h-6zM58 62a3 3 0 0 1 6 0v6h-6z',p['tinta'])+ln('M50 20V27M47 23H53',p['tinta'],1.800)
+def kreo(p): return pa('M16 60C19 38 36 26 53 28S81 42 84 60Z',p['tinta'])+pa('M36 60C36 45 43 38 50 38S64 45 64 60Z',p['langit'])+ci(57,45,3.500,p['terang'])+tnh(59,p['tanah'])+ln('M26 67q4-3.500 8 0t8 0t8 0t8 0t8 0t8 0M34 76q4-3.500 8 0t8 0t8 0t8 0',p['terang'],2.200)
+def tuntas(p): return bike(26,37,.96,p['tinta'],3)+txt('8 DARI 8',75,10,p['tinta'],800,ls=.4)+pa('M50 17L52.600 22.400L58.500 23.200L54.200 27.300L55.300 33.200L50 30.300L44.700 33.200L45.800 27.300L41.500 23.200L47.400 22.400Z',p['tinta'])
+def sentul(p): return pa('M16 58L36 38L52 52L66 34L84 54V58Z',p['aksen'])+tnh(57,p['tanah'])+pa('M35 79V45a15 15 0 0 1 30 0V79Z',p['terang'])+txt('KM',54,11,p['tinta'],800)+txt('0',73,20,p['tinta'])
+def punclut(p): return ''.join(ci(x,y,1.500,p['terang']) for x,y in [(26,30),(40,25),(62,28),(74,36)])+pa('M16 52Q40 34 84 46V50C84 70 69 83 50 90.400C31 83 17 70 16 52Z',p['tanah'])+ln('M30 74C50 70 70 64 50 56S40 46 54 42',p['tinta'],6)+''.join(ci(x,y,1.800,p['aksen']) for x,y in [(26,60),(34,66),(62,76),(70,70),(76,60),(56,82),(44,80)])
+def ijo(p): return tnh(66,p['tanah'])+pa('M27 78V50H73V78Z',p['terang'])+pa('M22 50L28 34H72L78 50Z',p['tinta'])+''.join(pa(f'M{22+9.33*i:.1f} 50h9.330a4.665 4.665 0 0 1-9.330 0z',p['aksen'] if i%2 else p['tinta']) for i in range(6))+pa('M33 60H49V70H33ZM55 59H67V78H55Z',p['tinta'])
+def hi(p): return tnh(66,p['tanah'])+pa('M44 74L46.500 40H53.500L56 74Z',p['tinta'])+pa('M41 40H59V37H41Z',p['tinta'])+ln('M46 37L47 28M53 37L54 28M47 29L42 21M54 29L60 20',p['tinta'],3)+ci(47.500,24.500,2.300,p['tinta'])+ci(54.500,24,2.300,p['tinta'])+ln('M28 74C28 58 36 54 40 60M72 74C72 58 64 54 60 60M34 76C35 66 40 64 43 68M66 76C65 66 60 64 57 68',p['terang'],2.400)
+W_={'gombel':(gombel,w_('#f2894a','#8a3b1c','#3b1508','#ffe2b8','#c95a26'),'Gombel'),
+'sigar':(sigar,w_('#7cc7e8','#5d6b3a','#2b3319','#f4f7e6','#8b9c58'),'Sigar Bencah'),
+'trangkil':(trangkil,w_('#f6c453','#3f7d4e','#1b3a24','#fdf3d0','#24553a'),'Trangkil'),
+'songo':(songo,w_('#b9a5e8','#4c3d78','#251b42','#f0e9ff','#7d69b8'),'Gedong Songo'),
+'simpang':(simpang,w_('#2f9a8f','#62c466','#0d3f3b','#e9fff2','#62c466'),'Simpang Lima'),
+'tugu':(tugu,w_('#2c4f8f','#4b9a5a','#dfe6f2','#ffcf4d','#8fa3c4'),'Tugu Muda'),
+'blenduk':(blenduk,w_('#8fd0ea','#c9a777','#5b3a2a','#fff6e6','#b8472e'),'Kota Lama'),
+'kreo':(kreo,w_('#123b4f','#2f8fb0','#6b7f55','#dff6ff','#8fb06a'),'Goa Kreo'),
+'tuntas':(tuntas,w_('#f4bd1c','#cf9407','#3a2600','#ffe38a','#cf9407'),'Semarang tuntas'),
+'sentul':(sentul,w_('#86cdb0','#3c7a55','#173322','#ffffff','#5aa37c'),'KM 0 Sentul'),
+'punclut':(punclut,w_('#1f2a5c','#2f5f54','#12231f','#ffe9b0','#ffcf4d'),'Punclut'),
+'ijo':(ijo,w_('#f7d98a','#a77b45','#1f6b3a','#fff8e0','#54b36b'),'Warung Ijo'),
+'hi':(hi,w_('#ef8a6b','#2d7aa8','#4a1d14','#d8f3ff','#4a1d14'),'Bundaran HI')}
+def plat(size,k,kunci=False,label=''):
+    f,p,n=W_[k]; p=KUNCI if kunci else p
+    e,r=('#3d3d3d','#2a2a2a') if kunci else (('#9a6800','#ffe38a') if k=='tuntas' else ('#5f4a1c','#d9b45c'))
+    role=f'role="img" aria-label="Badge {n}{", belum didapat" if kunci else ""}"' if label!='-' else 'aria-hidden="true"'
+    return f'<svg width="{size}" height="{size}" viewBox="0 0 100 100" {role} style="display: block; flex: 0 0 auto">{pa(SH,e)}<path d="{SH}" fill="{r}" transform="translate(50 50) scale(.955) translate(-50 -50)"></path>{pa(SI,p["langit"])}{f(p)}</svg>'
