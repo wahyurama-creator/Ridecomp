@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.ridecomp.core.engine.badges.BadgeGroup
 import com.ridecomp.core.engine.badges.EarnedBadge
 import com.ridecomp.core.model.RideTotals
+import com.ridecomp.core.repository.BadgeRepository
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBadgeRepository
@@ -20,6 +21,7 @@ import com.ridecomp.feature.history.viewmodel.RewardPage
 import com.ridecomp.feature.history.viewmodel.RewardsEffect
 import com.ridecomp.feature.history.viewmodel.RewardsUiEvent
 import com.ridecomp.feature.history.viewmodel.RewardsViewModel
+import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -63,7 +65,7 @@ class RewardsViewModelTest {
         return id
     }
 
-    private fun viewModel(rideId: Long?) = RewardsViewModel(
+    private fun viewModel(rideId: Long?, streakMarks: BadgeRepository = badges) = RewardsViewModel(
         rideId,
         GetRideRewardsUseCase(
             ObserveBadgesUseCase(badges, FakeBikeRepository(), calendar, TestDispatcherProvider(dispatcher)),
@@ -71,7 +73,7 @@ class RewardsViewModelTest {
             badges,
         ),
         OpenBadgesUseCase(badges, clock),
-        MarkStreakShownUseCase(badges),
+        MarkStreakShownUseCase(streakMarks),
     )
 
     private val RewardsViewModel.badgesOnPage: List<String>
@@ -139,6 +141,20 @@ class RewardsViewModelTest {
     @Test
     fun `with nothing left to show the page closes`() = runTest(dispatcher) {
         viewModel(rideId = null).effects.test { assertEquals(RewardsEffect.Done, awaitItem()) }
+    }
+
+    @Test
+    fun `a full phone still shows the streak and the badges`() = runTest(dispatcher) {
+        book.update()
+        val full = object : BadgeRepository by badges {
+            override suspend fun markStreakShown(monday: LocalDate) = error("no room")
+        }
+
+        val viewModel = viewModel(savedRide(km = 12.0), streakMarks = full)
+
+        assertIs<RewardPage.Streak>(viewModel.uiState.value.page)
+        viewModel.onEvent(RewardsUiEvent.Next)
+        assertEquals(1, viewModel.badgesOnPage.size)
     }
 
     @Test

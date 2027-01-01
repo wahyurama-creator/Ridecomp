@@ -41,4 +41,16 @@ class BadgeShareViewModelTest {
 
         assertEquals(BadgeShareUiState(isSharing = true, isFailed = false), viewModel.uiState.value)
     }
+
+    @Test
+    fun `a sheet that was closed does not share by itself or show an old error when it opens again`() {
+        viewModel.onEvent(BadgeShareUiEvent.Share)
+        viewModel.onEvent(BadgeShareUiEvent.Closed)
+        assertEquals(BadgeShareUiState(), viewModel.uiState.value)
+
+        viewModel.onEvent(BadgeShareUiEvent.Share)
+        viewModel.onEvent(BadgeShareUiEvent.CaptureFailed)
+        viewModel.onEvent(BadgeShareUiEvent.Closed)
+        assertEquals(BadgeShareUiState(), viewModel.uiState.value)
+    }
 }

@@ -1,0 +1,57 @@
+package com.ridecomp.core.usecase
+
+import com.ridecomp.core.model.Activity
+import com.ridecomp.core.model.ActivityStatus
+import com.ridecomp.core.model.RideTotals
+import com.ridecomp.core.testing.FakeActivityAnalysisRepository
+import com.ridecomp.core.testing.FakeActivityRepository
+import com.ridecomp.core.testing.FakeBadgeRepository
+import com.ridecomp.core.testing.FakeBikeRepository
+import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakePressureSource
+import com.ridecomp.core.testing.FakeTerrainSource
+import com.ridecomp.core.testing.RecordingLogger
+import com.ridecomp.core.testing.TestDispatcherProvider
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+/** Rides and their badges with fakes behind them. */
+@OptIn(ExperimentalCoroutinesApi::class)
+abstract class BadgeTestBase {
+    protected val dispatcher = StandardTestDispatcher()
+    protected val dispatchers = TestDispatcherProvider(dispatcher)
+    protected val activities = FakeActivityRepository()
+    protected val analysis = FakeActivityAnalysisRepository(activities)
+    protected val badges = FakeBadgeRepository(activities)
+    protected val logger = RecordingLogger()
+    protected val clock = FakeClock(at("2027-01-01T12:00"))
+    protected val calendar = TrainingCalendar(clock) { ZoneOffset.UTC }
+    protected val book = BadgeBook(badges, calendar, dispatchers)
+    protected val rewards = GetRideRewardsUseCase(
+        ObserveBadgesUseCase(badges, FakeBikeRepository(), calendar, dispatchers),
+        book,
+        badges,
+    )
+    protected val process = ProcessSavedRidesUseCase(
+        AnalyzeActivitiesUseCase(
+            analysis,
+            ReadRideTrackUseCase(activities, dispatchers),
+            emptyList(),
+            AnalysisRequests(),
+            logger,
+            CorrectRideClimbUseCase(FakeTerrainSource(), analysis, FakePressureSource()),
+        ),
+        book,
+        logger,
+    )
+
+    protected fun at(time: String): Long = LocalDateTime.parse(time).toInstant(ZoneOffset.UTC).toEpochMilli()
+
+    protected fun ride(id: Long, time: String, km: Double = 12.0, ascentM: Double = 0.0) {
+        val totals = RideTotals(distanceM = km * 1_000, ascentM = ascentM)
+        activities.put(Activity(id, "u$id", "Ride", ActivityStatus.FINISHED, at(time), at(time) + 1, totals, at(time)))
+    }
+
+    protected fun opened(): Map<String, Long?> = badges.stored.mapValues { it.value.openedAtMs }
+}

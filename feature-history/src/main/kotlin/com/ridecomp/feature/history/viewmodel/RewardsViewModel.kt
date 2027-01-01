@@ -64,10 +64,10 @@ class RewardsViewModel(
     init {
         viewModelScope.launch {
             // A damaged database must not stop the app here; what is not opened comes back.
-            val rewards = runCatchingCancellable {
-                getRewards(rideId).also { found -> found.streak?.let { markStreakShown(it.monday) } }
-            }.getOrNull()
+            val rewards = runCatchingCancellable { getRewards(rideId) }.getOrNull()
             if (rewards == null || rewards.isEmpty) finish() else show(rewards)
+            // Apart: a phone without room can still show them.
+            rewards?.streak?.let { runCatchingCancellable { markStreakShown(it.monday) } }
         }
     }
 

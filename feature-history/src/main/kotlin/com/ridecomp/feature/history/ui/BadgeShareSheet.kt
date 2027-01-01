@@ -42,7 +42,11 @@ internal fun BadgeShareSheet(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     RideCompBottomSheet(
-        onDismissRequest = onDismiss,
+        // The view model outlives the sheet: without this it would share by itself when opened again.
+        onDismissRequest = {
+            viewModel.onEvent(BadgeShareUiEvent.Closed)
+            onDismiss()
+        },
         closeLabel = stringResource(R.string.badges_close),
         action = SheetAction(
             label = stringResource(R.string.badges_share),

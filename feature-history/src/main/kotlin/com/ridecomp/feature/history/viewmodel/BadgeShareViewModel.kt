@@ -28,6 +28,8 @@ sealed interface BadgeShareUiEvent {
 
     /** E.g. out of memory on a low-end phone. */
     data object CaptureFailed : BadgeShareUiEvent
+
+    data object Closed : BadgeShareUiEvent
 }
 
 /** The share card of a badge or stamp (T39.4). */
@@ -39,6 +41,7 @@ class BadgeShareViewModel(private val shareCard: ShareCardImageUseCase, private 
             BadgeShareUiEvent.Share -> updateState { copy(isSharing = true, isFailed = false) }
             is BadgeShareUiEvent.Captured -> share(event.image)
             BadgeShareUiEvent.CaptureFailed -> updateState { copy(isSharing = false, isFailed = true) }
+            BadgeShareUiEvent.Closed -> updateState { copy(isSharing = false, isFailed = false) }
         }
     }
 
