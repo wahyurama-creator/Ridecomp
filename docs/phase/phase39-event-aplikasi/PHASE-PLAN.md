@@ -10,12 +10,13 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 **Terkait:** [kartu share Fase 34](../phase34-redesign-kartu-share/PHASE-PLAN.md), [tantangan bulanan T22.4](../phase22-post-ride/PHASE-PLAN.md), cek pembaruan (D-103), urutan pemberitahuan Beranda (D-307), urutan fase (D-314).
 
 ## Yang diputuskan pemilik
-Rincian: [D-374 sampai D-378](../../reports/decisions/phase39-badge-event.md).
+Rincian: [D-374 sampai D-381](../../reports/decisions/phase39-badge-event.md).
 
 1. Event baru tidak boleh butuh rilis. Daftarnya diunggah ke `ridecomp.ai.id`.
 2. Badge yang bisa dikoleksi seperti Duolingo, dengan enam ide tambahan: nama khas Indonesia, "Sedikit lagi", jatah libur, badge momen, badge sepeda, badge rahasia.
 3. Paspor Nusantara, misi mingguan, dan buka medali masuk fase ini. Peta Kabut dan maskot dikerjakan di fase sendiri sesudahnya.
-4. Streak mingguan dibuat menonjol, dengan tempat sendiri di Beranda dan setelah ride.
+4. Streak mingguan dibuat menonjol, dengan tempat sendiri di Beranda, setelah ride, dan di widget.
+5. Badge daerah: tiap kota punya set badge sendiri dari tanjakan dan tempat yang dikenal pesepeda.
 
 ## Pilihan cara
 | Bagian | Dipilih | Yang lain | Alasan |
@@ -62,7 +63,19 @@ Aturan hitungnya sama dengan **Beruntun** di atas. Tempat tampilnya (D-377):
 - **Lembar streak,** dibuka dari angka itu atau dari kartu di halaman Badge: hari yang sudah ride minggu ini, jarak ke badge beruntun berikutnya, streak terpanjang, dan sisa libur bulan ini.
 - **Setelah ride:** ride pertama yang dihitung tiap minggu memunculkan layar streak. Ride berikutnya di minggu yang sama tidak. Kalau ada badge baru juga, streak tampil dulu, lalu medali.
 - **Sabtu dan Minggu:** kalau streak masih ada dan minggu ini belum ada ride, Beranda menampilkan kartu "Jaga 6 minggu beruntunmu". Prioritasnya satu tingkat di atas kartu event, di bawah pemulihan ride, backup, pembaruan, dan peta. Bisa ditutup sampai minggu berikutnya.
+- **Widget:** tanpa rencana latihan, widget menampilkan streak dan hari yang sudah ride. Sabtu dan Minggu tanpa ride: "Jaga 6 minggu" dengan tombol Mulai. Kalau ada rencana latihan, isinya tetap dan streak hanya angka kecil di pojok. Saat merekam atau streak 0, widget tidak berubah (D-379).
 - Tidak ada notifikasi HP.
+
+## Badge daerah
+Tiap kota punya set badge sendiri (D-380). Emblemnya berbentuk perisai, seperti plat di kepala rangka sepeda, supaya beda dari medali gir.
+
+- **Tanjakan:** didapat kalau dinaiki dari bawah sampai puncak dalam satu ride. Boleh berhenti. Waktu tidak dinilai dan turunannya tidak dihitung, supaya tidak mendorong ngebut. Pencocokannya memakai `SegmentMatcher` yang sudah ada.
+- **Tempat:** didapat kalau ride melewatinya dalam radius tertentu.
+- **Kota tuntas:** badge emas kalau semua badge kota itu sudah didapat. Kalau kota itu mendapat tempat baru, badge tuntas yang sudah ada tetap.
+- **Daftar kota dan tempat** ditaruh di situs seperti event, jadi kota baru tidak butuh rilis. App mengunduh daftar lengkap dan mencocokkan di HP; lokasi pengguna tidak dikirim. Setelah daftar bertambah, ride lama dicek lagi.
+- **Badge yang belum didapat** punya tombol "Buat rute" ke tempatnya.
+- **Semarang dulu:** Gombel, Sigar Bencah, Trangkil, Gedong Songo, Simpang Lima, Tugu Muda, Kota Lama, Goa Kreo. Daftarnya masih bisa dikoreksi pemilik. Kota lain menyusul lewat situs.
+- Titik lokasi dan jalur tanjakan dicek ke OpenStreetMap dan data ketinggian, tidak disalin dari aplikasi lain. Tempat harus boleh dilewati sepeda: tidak di jalan tol atau lahan tertutup.
 
 ## Paspor Nusantara
 - Total jarak semua ride menjalankan sepeda virtual di rute tetap dari Sabang ke Merauke. Ini menggantikan badge total jarak.
@@ -126,11 +139,13 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 - [ ] T39.4 Layar streak setelah ride, buka medali, "Sedikit lagi", dan kartu share badge.
 - [ ] T39.5 Event: pembaca, pengambil, penyimpan, dan pemeriksa file di `scripts/`.
 - [ ] T39.6 Kartu pengingat streak dan kartu event di Beranda, tantangan event, kategori Event di kartu share, dan Setelan.
+- [ ] T39.10 Badge daerah: daftar kota dan tempat di situs, pencocokan dengan ride, halaman kota, dan isi Semarang.
 - [ ] T39.7 Misi mingguan.
+- [ ] T39.11 Streak di widget, tiga ukuran.
 - [ ] T39.8 Isi event Ramadan dan Lebaran, serta panduan membuat event.
 - [ ] T39.9 Uji menyeluruh, laporan, dan panduan pengguna.
 
-**Tenggat:** rilis sebelum 8 Februari, atas perintah pemilik. Kalau mepet, yang ditunda berurutan: badge rahasia dan badge sepeda, kartu share badge, lalu misi mingguan. Karena itu misi dikerjakan setelah event.
+**Tenggat:** rilis sebelum 8 Februari, atas perintah pemilik. Kalau mepet, yang ditunda berurutan: streak di widget, badge rahasia dan badge sepeda, kartu share badge, lalu misi mingguan. Urutan pengerjaan mengikuti daftar di atas: badge daerah setelah event karena memakai pengunduh yang sama, lalu misi, lalu widget.
 
 ## Kasus yang harus benar
 | # | Kasus | Yang terjadi |
@@ -159,6 +174,8 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 | 22 | Dua ride dalam satu minggu, atau ride dilanjutkan lalu disimpan lagi | Layar streak hanya sekali, di ride pertama yang dihitung. |
 | 23 | Sabtu tanpa ride, streak 0 | Tidak ada kartu pengingat dan tidak ada angka di Beranda. |
 | 24 | Ride pertama minggu ini kurang dari 1 km dan 10 menit | Tidak dihitung: api tetap abu-abu, layar streak tidak muncul. |
+| 25 | Tanjakan dituruni, atau dinaiki dari tengah | Badge tidak didapat. |
+| 26 | Daftar kota bertambah setelah ride lama | Ride lama dicek lagi, badge lama tidak ganda. |
 
 ## Risiko
 - **Jam HP bisa diubah** untuk membuka event. Dibiarkan, karena hadiahnya hanya gambar.
@@ -168,7 +185,7 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 - **Ukuran APK:** gambar badge digambar dengan kode atau vektor, bukan foto.
 
 ## Di luar lingkup
-Peta Kabut, maskot, badge provinsi, beruntun di widget (keempatnya masuk bank ide di roadmap). Hadiah fisik, papan peringkat, notifikasi, event buatan pengguna, dan dashboard event.
+Peta Kabut, maskot, badge provinsi, hadiah badge emas, rekap Senin (semuanya masuk bank ide di roadmap). Hadiah fisik, papan peringkat, notifikasi, event buatan pengguna, dan dashboard event.
 
 ## DoD
 - Semua kasus di atas punya unit test atau bukti uji, dicatat per nomor di laporan task.
