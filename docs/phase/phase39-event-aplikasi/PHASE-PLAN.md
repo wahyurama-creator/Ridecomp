@@ -148,7 +148,8 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 - [ ] T39.10 Badge daerah: daftar kota dan tempat di situs, pencocokan dengan ride, halaman kota, dan isi Semarang.
 - [ ] T39.7 Misi mingguan.
 - [ ] T39.11 Streak di widget, tiga ukuran.
-- [ ] T39.8 Isi event Ramadan dan Lebaran, serta panduan membuat event.
+- [x] T39.8a Template, skrip, dan panduan membuat event. ([Report](T39.8a-template-event/REPORT.md))
+- [ ] T39.8b Isi event Ramadan dan Lebaran.
 - [ ] T39.9 Uji menyeluruh, laporan, dan panduan pengguna.
 
 **Tenggat:** rilis sebelum 8 Februari, atas perintah pemilik. Kalau mepet, yang ditunda berurutan: streak di widget, badge rahasia dan badge sepeda, kartu share badge, lalu misi mingguan. Urutan pengerjaan mengikuti daftar di atas: badge daerah setelah event karena memakai pengunduh yang sama, lalu misi, lalu widget.
