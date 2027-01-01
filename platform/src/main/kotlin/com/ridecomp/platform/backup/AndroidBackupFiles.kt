@@ -3,11 +3,11 @@ package com.ridecomp.platform.backup
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.StatFs
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import com.ridecomp.core.usecase.BackupFiles
 import com.ridecomp.platform.export.ExportPaths
-import com.ridecomp.platform.map.allocatableBytes
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.InputStream
@@ -38,7 +38,8 @@ class AndroidBackupFiles(private val context: Context) : BackupFiles {
             "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}"
         }
 
-    override fun freeBytes(): Long = context.allocatableBytes(context.cacheDir)
+    // Without the 500 MB Android keeps back: a phone that is nearly full needs its backup most (T10.24).
+    override fun freeBytes(): Long = StatFs(context.cacheDir.path).availableBytes
 
     override fun downloadFile(): File = File(File(context.cacheDir, WORK_DIRECTORY).apply { mkdirs() }, DOWNLOAD_FILE)
 

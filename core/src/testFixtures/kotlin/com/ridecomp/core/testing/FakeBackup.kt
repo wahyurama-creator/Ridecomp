@@ -75,9 +75,17 @@ public class FakeBackupFiles(private val root: File) : BackupFiles {
         restoredFit += files.map { it.readText() }
     }
 
-    override fun openOutput(uri: String): OutputStream = File(root, uri).outputStream()
+    public var openError: Exception? = null
 
-    override fun openInput(uri: String): InputStream = File(root, uri).inputStream()
+    override fun openOutput(uri: String): OutputStream {
+        openError?.let { throw it }
+        return File(root, uri).outputStream()
+    }
+
+    override fun openInput(uri: String): InputStream {
+        openError?.let { throw it }
+        return File(root, uri).inputStream()
+    }
 
     /** False for a place that does not let apps delete. */
     public var canDelete: Boolean = true

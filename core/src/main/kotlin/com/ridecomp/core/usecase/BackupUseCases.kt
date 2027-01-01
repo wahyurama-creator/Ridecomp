@@ -24,6 +24,7 @@ import com.ridecomp.core.source.RideController
 import com.ridecomp.core.util.Outcome
 import com.ridecomp.core.util.asFailure
 import com.ridecomp.core.util.asSuccess
+import com.ridecomp.core.util.runCatchingCancellable
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -267,22 +268,18 @@ public class CreateBackupUseCase(
             is Outcome.Failure -> opened.also { if (isEmpty(uri)) files.delete(uri) }
         }
 
-    private suspend fun open(uri: String): Outcome<OutputStream, BackupError> = try {
+    // Any error, here and while writing: the chosen place may be another app, with errors of its own.
+    private suspend fun open(uri: String): Outcome<OutputStream, BackupError> = runCatchingCancellable {
         when {
             controller.liveRide.value.isRideInProgress() -> BackupError.RIDE_IN_PROGRESS.asFailure()
             !writer.hasSpace() -> BackupError.PHONE_FULL.asFailure()
             else -> files.openOutput(uri).asSuccess()
         }
-    } catch (e: IOException) {
-        failed(e)
-    }
+    }.getOrElse(::failed)
 
     /** True for the file the picker just made. One with something in it may be an older backup. */
-    private fun isEmpty(uri: String): Boolean = try {
-        files.openInput(uri).use { it.read() < 0 }
-    } catch (_: IOException) {
-        false
-    }
+    private fun isEmpty(uri: String): Boolean =
+        runCatching { files.openInput(uri).use { it.read() < 0 } }.getOrDefault(false)
 
     private suspend fun writeUnlessRiding(
         output: OutputStream,
@@ -292,13 +289,10 @@ public class CreateBackupUseCase(
         controller.liveRide.filter { it.isRideInProgress() }.map { BackupError.RIDE_IN_PROGRESS.asFailure() },
     ).first()
 
-    private suspend fun write(output: OutputStream, password: CharArray?): Outcome<BackupWritten, BackupError> = try {
-        writer.write(output, password).asSuccess()
-    } catch (e: IOException) {
-        failed(e)
-    }
+    private suspend fun write(output: OutputStream, password: CharArray?): Outcome<BackupWritten, BackupError> =
+        runCatchingCancellable { writer.write(output, password).asSuccess() }.getOrElse(::failed)
 
-    private fun failed(cause: IOException): Outcome<Nothing, BackupError> {
+    private fun failed(cause: Throwable): Outcome<Nothing, BackupError> {
         logger.warn(TAG, cause) { "Backup failed" }
         return BackupError.WRITE_FAILED.asFailure()
     }

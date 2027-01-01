@@ -19,7 +19,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda. "done (no 
 - [x] T10.21 Persiapan rilis 0.13.1. · Status: selesai 2026-12-27 · [Report](T10.21-persiapan-rilis/REPORT.md)
 - [x] T10.22 Riwayat ride tidak boleh hilang: database yang rusak diselamatkan, dan daftar ride langsung terlihat di HP kecil (laporan pengguna 2026-12-30). · Status: done, diterima 2026-12-30 · [Report](T10.22-riwayat-hilang/REPORT.md) · [Bugs](T10.22-riwayat-hilang/BUGS.md)
 - [x] T10.23 Persiapan rilis 0.14.0. · Status: selesai 2026-12-30 · [Report](T10.23-persiapan-rilis/REPORT.md)
-- [ ] T10.24 Backup ke file tidak rusak saat halamannya ditinggal, dan jauh lebih cepat (temuan T39.9). · Status: dikerjakan
+- [x] T10.24 Backup ke file tidak rusak saat halamannya ditinggal, dan jauh lebih cepat (temuan T39.9). · Status: done · [Report](T10.24-backup-ditinggal/REPORT.md) · [Bugs](T10.24-backup-ditinggal/BUGS.md)
 
 **Tambahan dari Feature Report (tidak tercantum di checklist roadmap)**
 - [x] TL.1 Bahasa aplikasi + TB.1 sepeda tersimpan (TL.1 + TB.1) · Status: done · [Report](TL.1-TB.1-bikes-and-language/REPORT.md)

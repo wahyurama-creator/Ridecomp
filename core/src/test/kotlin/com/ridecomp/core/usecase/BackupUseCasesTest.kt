@@ -149,6 +149,18 @@ class BackupUseCasesTest {
     }
 
     @Test
+    fun `any error of the chosen place is a message, not a crash`() = runTest {
+        val create = create(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        files.openError = SecurityException("not yours any more")
+        assertEquals(Outcome.Failure(BackupError.WRITE_FAILED), create.result(DOC, null))
+
+        files.openError = null
+        database.snapshotError = IllegalStateException("place is gone")
+        assertEquals(Outcome.Failure(BackupError.WRITE_FAILED), create.result(DOC, null))
+        assertFalse(File(root, DOC).exists())
+    }
+
+    @Test
     fun `a backup that cannot start removes the empty file of the picker, never an older backup`() = runTest {
         val create = create(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
         controller.live.value = LiveRide(status = RideStatus.PAUSED)

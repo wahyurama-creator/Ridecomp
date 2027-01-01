@@ -351,6 +351,8 @@ File backup berisi lokasi (alamat rumah tersirat) dan data HR, dan biasanya disi
 - Proses di `Dispatchers.IO`, ditulis secara **streaming** (tidak memuat seluruh DB/FIT ke memori), dengan progres. Tidak boleh saat ride sedang direkam.
 - Tetap berjalan kalau halamannya ditinggal. Halaman yang dibuka lagi menunjukkan backup yang masih berjalan atau hasilnya (T10.24, D-438).
 - Ride dimulai → backup berhenti. File yang tidak selesai dihapus, atau pengguna diminta menghapusnya kalau lokasinya menolak. File yang belum disentuh dan sudah ada isinya tidak dihapus.
+- Ruang kosong dicek sebelum mulai: 2 kali ukuran database ditambah 20 MB (D-440).
+- Batas: app yang dimatikan di tengah backup bisa meninggalkan file rusak. Tidak ada foreground service.
 - Mencatat tanggal backup terakhir, hanya untuk backup yang selesai.
 
 ### 12.4 Pengingat backup (tanpa kerja background)
