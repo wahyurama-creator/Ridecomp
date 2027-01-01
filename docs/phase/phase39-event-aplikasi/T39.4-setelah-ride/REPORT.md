@@ -1,6 +1,6 @@
 ---
 Phase: phase39-event-aplikasi
-Status: in-progress
+Status: done
 Depends on: [T39.3](../T39.3-halaman-badge/REPORT.md)
 Related: D-377, D-378, D-387, D-388, D-389, D-391, D-392, D-393, D-394, [BUGS](BUGS.md)
 ---
@@ -9,7 +9,7 @@ Related: D-377, D-378, D-387, D-388, D-389, D-391, D-392, D-393, D-394, [BUGS](B
 
 **Tanggal:** 2027-01-01
 **Branch:** `feature/T39.4-setelah-ride`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2027-01-01
 
 ## 1. Ringkasan
 Setelah ride disimpan, app menunjukkan apa yang didapat.
