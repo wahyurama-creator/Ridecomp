@@ -27,12 +27,11 @@ import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.component.RideCompBottomSheet
 import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.SheetAction
+import com.ridecomp.ui.component.fullDate
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** One badge big: what it took and when, or how far it still is. Nothing when [id] is not there any more. */
 @Composable
@@ -168,8 +167,8 @@ internal fun ShareBar(share: Float, modifier: Modifier = Modifier) {
 /** "Kamis, 11 Februari 2027 · Gowes Ngabuburit"; the date alone once the ride is gone. */
 @Composable
 private fun earnedLine(badge: EarnedBadge): String {
-    val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(appLocale())
-        .format(Instant.ofEpochMilli(badge.earnedAtMs).atZone(ZoneId.systemDefault()))
+    val day = Instant.ofEpochMilli(badge.earnedAtMs).atZone(ZoneId.systemDefault()).toLocalDate()
+    val date = fullDate(day, appLocale())
     return badge.rideName?.takeIf { it.isNotBlank() }
         ?.let { stringResource(R.string.badges_date_and_ride, date, it) } ?: date
 }

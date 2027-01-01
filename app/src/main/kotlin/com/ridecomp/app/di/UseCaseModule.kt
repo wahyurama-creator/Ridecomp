@@ -190,6 +190,7 @@ import com.ridecomp.core.usecase.ObserveRidesOnStravaUseCase
 import com.ridecomp.core.usecase.ObserveRouteUseCase
 import com.ridecomp.core.usecase.ObserveRoutesUseCase
 import com.ridecomp.core.usecase.ObserveSafetyUseCase
+import com.ridecomp.core.usecase.ObserveSavedRidesUseCase
 import com.ridecomp.core.usecase.ObserveSavedSensorsUseCase
 import com.ridecomp.core.usecase.ObserveSegmentEffortsUseCase
 import com.ridecomp.core.usecase.ObserveSegmentUseCase
@@ -324,6 +325,7 @@ val useCaseModule = module {
     factory { GetRecoverableRideUseCase(get()) }
     factory { ObserveHistoryPageUseCase(get()) }
     factory { ObserveHistoryCountUseCase(get()) }
+    factory { ObserveSavedRidesUseCase(get(), get()) }
     factory { ObserveMonthTotalsUseCase(get(), get()) }
     factory { HasDamageNoticeUseCase(get()) }
     factory { DismissDamageNoticeUseCase(get()) }
@@ -368,7 +370,7 @@ val useCaseModule = module {
     factory { ReadBackupSummaryUseCase(get(), get(), get()) }
     factory { FindSafetyCopyUseCase(get(), get()) }
     factory { RestoreBackupUseCase(get(), get(), get(), get(), get(), get()) }
-    factory { ObserveBackupReminderUseCase(get(), get(), get(), get()) }
+    factory { ObserveBackupReminderUseCase(get(), get(), get(), get(), get()) }
     single { DriveBackupRequests() }
     factory { DriveCalls(get(), get()) }
     factory { DriveArchiver(get(), get(), get()) }
@@ -432,12 +434,13 @@ val useCaseModule = module {
         )
     }
     factory { LoadMapRegionIndexUseCase(get()) }
-    factory { ObserveMapRegionsUseCase(get(), get<OfflineMapRepository>(), get(), get(), get()) }
+    factory { ObserveMapRegionsUseCase(get(), get<OfflineMapRepository>(), get(), get(), get(), get()) }
     factory {
         ObserveElevationRegionsUseCase(
             ObserveMapRegionsUseCase(
                 LoadMapRegionIndexUseCase(get(ELEVATION_INDEX)),
                 get<ElevationPackRepository>(),
+                get(),
                 get(),
                 get(),
                 get(),
@@ -449,6 +452,7 @@ val useCaseModule = module {
             ObserveMapRegionsUseCase(
                 LoadMapRegionIndexUseCase(get(PLACES_INDEX)),
                 get<PlacePackRepository>(),
+                get(),
                 get(),
                 get(),
                 get(),

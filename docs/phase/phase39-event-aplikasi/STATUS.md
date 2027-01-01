@@ -19,4 +19,4 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T39.11 Streak di widget, tiga ukuran. ([Report](T39.11-streak-widget/REPORT.md))
 - [x] T39.8a Template, skrip, dan panduan membuat event. ([Report](T39.8a-template-event/REPORT.md))
 - [x] T39.8b Isi event Ramadan dan Lebaran. Belum diunggah. ([Report](T39.8b-ramadan-lebaran/REPORT.md))
-- [ ] T39.9 Uji menyeluruh, laporan, dan panduan pengguna.
+- [x] T39.9 Uji menyeluruh, perbaikan kecil, laporan, dan panduan pengguna. ([Report](T39.9-uji-menyeluruh/REPORT.md))

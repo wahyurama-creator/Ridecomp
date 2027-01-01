@@ -6,9 +6,15 @@ import com.ridecomp.core.model.Lap
 import com.ridecomp.core.model.PeriodTotals
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.source.Clock
+import com.ridecomp.core.source.RideController
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 
 /** Finds a ride left unfinished by a crash/kill, to offer resume/save/discard (03-ARCHITECTURE §4.5). */
 public class GetRecoverableRideUseCase(private val repository: ActivityRepository) {
@@ -39,6 +45,17 @@ public class ObserveMonthTotalsUseCase(
 /** Number of saved rides. */
 public class ObserveHistoryCountUseCase(private val repository: ActivityRepository) {
     public operator fun invoke(): Flow<Int> = repository.observeFinishedCount()
+}
+
+/**
+ * A signal at the start, when the number of saved rides changes, and after every ride: a saved ride that was continued
+ * leaves the number as it was. None during a ride (D-389).
+ */
+public class ObserveSavedRidesUseCase(private val repository: ActivityRepository, private val rides: RideController) {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    public operator fun invoke(): Flow<Unit> = rides.isRiding().flatMapLatest { isRiding ->
+        if (isRiding) emptyFlow() else repository.observeFinishedCount().distinctUntilChanged().map { }
+    }
 }
 
 /** A single ride, updated live. */

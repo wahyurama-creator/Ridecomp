@@ -6,11 +6,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.ridecomp.ui.R
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 /** "Hari ini", "Kemarin", the weekday within a week, then the date. */
 @Composable
@@ -38,7 +40,12 @@ fun shortDate(timeMs: Long, nowMs: Long): String {
     return DateTimeFormatter.ofPattern(pattern, locale).format(day)
 }
 
+/** "Selasa, 9 Maret 2027". Android's own full style writes "09 Maret" in Indonesian. */
+fun fullDate(day: LocalDate, locale: Locale): String =
+    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, FULL_DATE), locale).format(day)
+
 private const val DAY_MONTH = "dMMM"
 private const val DAY_MONTH_YEAR = "dMMMyyyy"
+private const val FULL_DATE = "EEEEdMMMMyyyy"
 private const val DAYS_PER_WEEK = 7L
 private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)

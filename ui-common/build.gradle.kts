@@ -27,6 +27,8 @@ dependencies {
     api(libs.kotlinx.collections.immutable)
     api(libs.androidx.lifecycle.viewmodel)
     api(libs.androidx.lifecycle.runtime.compose)
+    // Already in the APK (same version): asking for the notification permission (D-436).
+    implementation(libs.androidx.activity.compose)
     // Offline map view (T3.3–T3.5, D-64); kept internal to :ui-common behind the RouteMap composable.
     implementation(libs.maplibre.android)
     // Already in the APK through MapLibre (same version): a client whose sockets are tagged (D-132).

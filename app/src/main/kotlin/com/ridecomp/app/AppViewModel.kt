@@ -8,8 +8,8 @@ import com.ridecomp.core.usecase.ClearShareCardsUseCase
 import com.ridecomp.core.usecase.DownloadDriveBackupUseCase
 import com.ridecomp.core.usecase.DriveBackupRequests
 import com.ridecomp.core.usecase.DriveTrigger
-import com.ridecomp.core.usecase.ObserveHistoryCountUseCase
 import com.ridecomp.core.usecase.ObserveOnboardingDoneUseCase
+import com.ridecomp.core.usecase.ObserveSavedRidesUseCase
 import com.ridecomp.core.usecase.ProcessSavedRidesUseCase
 import com.ridecomp.core.usecase.ProcessStravaUploadsUseCase
 import com.ridecomp.core.usecase.QueueNewRidesForStravaUseCase
@@ -18,7 +18,6 @@ import com.ridecomp.core.usecase.StravaUploadRequests
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
@@ -50,7 +49,7 @@ data class UploadQueues(val strava: StravaQueue, val drive: DriveBackupQueue)
  */
 class AppViewModel(
     observeOnboardingDone: ObserveOnboardingDoneUseCase,
-    observeRideCount: ObserveHistoryCountUseCase,
+    observeSavedRides: ObserveSavedRidesUseCase,
     analysisRequests: AnalysisRequests,
     processSavedRides: ProcessSavedRidesUseCase,
     clearShareCards: ClearShareCardsUseCase,
@@ -64,14 +63,14 @@ class AppViewModel(
         // Share card images of earlier sessions (12-FEATURE-SPECS §11).
         viewModelScope.launch { clearShareCards() }
         viewModelScope.launch {
-            merge(observeRideCount().distinctUntilChanged(), analysisRequests.flow).collectLatest {
+            merge(observeSavedRides(), analysisRequests.flow).collectLatest {
                 processSavedRides()
             }
         }
         // Strava uploads (T5.3): at start, after each saved ride (auto-upload) and when a ride is queued.
         // One run at a time, never cancelled mid-upload.
         viewModelScope.launch {
-            merge(observeRideCount().distinctUntilChanged().map { }, queues.strava.requests.flow).collect {
+            merge(observeSavedRides(), queues.strava.requests.flow).collect {
                 // First, so Strava gets the climb the app shows (T27.3c) and the backup below has the badges.
                 processSavedRides()
                 queues.strava.queueNewRides()

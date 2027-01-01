@@ -77,6 +77,26 @@ class GuideTextsTest {
         }
     }
 
+    @Test
+    fun `the topic about badges uses the names on their pages, in both languages`() {
+        LANGUAGES.forEach { folder ->
+            val body = text(SETTINGS, folder, "guide_badges_body")
+
+            listOf(
+                "history_title",
+                "badges_title",
+                "cities_title",
+                "badges_route",
+                "passport_title",
+                "mission_pick",
+                "streak_reminder",
+            ).forEach { assertTrue(body.contains(text(HISTORY, folder, it)), "$folder $it") }
+            listOf("settings_update", "events_on").forEach {
+                assertTrue(body.contains(text(SETTINGS, folder, it)), "$folder $it")
+            }
+        }
+    }
+
     private fun text(module: String, folder: String, name: String): String {
         val file = File("../$module/src/main/res/$folder/strings.xml").readText()
         return checkNotNull(Regex("""<string name="$name"[^>]*>(.*?)</string>""").find(file), { "$folder $name" })

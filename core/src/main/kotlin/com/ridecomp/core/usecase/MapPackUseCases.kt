@@ -299,6 +299,7 @@ public class ObserveMapRegionsUseCase(
     private val state: MapPackStateRepository,
     private val positions: RidePositionRepository,
     private val downloads: MapPackDownloads,
+    private val rides: RideController,
 ) {
     public operator fun invoke(): Flow<MapRegions> = flow {
         val index = loadIndex()
@@ -311,7 +312,7 @@ public class ObserveMapRegionsUseCase(
             indexFlow,
             packs.observeAll(),
             state.observeInstalled(),
-            positions.observeLastPosition(),
+            rides.followedAtRest(positions.observeLastPosition()),
             downloads.downloads,
         ) { index, stored, installed, position, running ->
             val sizes = stored.associate { it.name to it.sizeBytes }

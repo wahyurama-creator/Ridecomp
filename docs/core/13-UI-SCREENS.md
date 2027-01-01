@@ -238,6 +238,8 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 - **Isi:** judul "Riwayat" + SegmentedTabs (**Latihan** aktif) → 3 kartu: **FITNESS** (biru, "+5 / 4 mgg"), **KELELAHAN** (oranye, "7 hari"), **FORM** (putih, keterangan status) → kartu **TREN 8 MINGGU** + metode ("estimasi dari HR (TRIMP)"): grafik 3 garis — Fitness (biru, garis penuh), Kelelahan (oranye, putus-putus), Form (abu terang, titik-titik) + legenda → kartu **MINGGU INI**: ride · km · jam · beban → daftar rekor: "10 km tercepat — 21:14 · PR baru" (oranye), Ride terjauh, Tanjakan terbanyak.
 - **Catatan:** tab Rekor menampilkan daftar PR lengkap per profil; tab Segmen menampilkan daftar segmen (layar khusus belum digambar, ikuti pola ListCard). **Acuan:** 12 §8–§10.
 
+- **Pengingat harian (T39.9, D-436):** sakelar di tab Latihan. Menyalakannya meminta izin notifikasi. Selama notifikasi RideComp diblokir di HP, sakelarnya mati.
+
 #### #21 Kartu share WA/IG (`ShareCard.dc.html`)
 - **Isi:** TopBarBack "Bagikan" → **pratinjau kartu** (rasio 9:16): tanggal, nama aktivitas, jejak rute oranye (tanpa peta tile), 4 statistik (JARAK, WAKTU, TANJAKAN, AVG), footer "2 PR BARU · RideComp" → chip **Story 9:16** (terpilih) / Kotak 1:1 → ListCard: toggle **Sembunyikan awal & akhir rute** ("Melindungi lokasi rumah (500 m)", aktif) · toggle **Tampilkan jejak rute** (aktif) · baris **Statistik** (pilihan saat ini) → **Bagikan ke WhatsApp / Instagram** (64).
 - **Selama event dan tujuh hari sesudahnya (T39.6b):** chip **Event** sebelum "Semua", dengan kartu event paling depan. Kartu "selesai" redup dengan gembok dan sisa tantangan ("3 ride lagi") sampai tantangannya selesai. Kartu event tidak punya tab Foto dan Warna.
