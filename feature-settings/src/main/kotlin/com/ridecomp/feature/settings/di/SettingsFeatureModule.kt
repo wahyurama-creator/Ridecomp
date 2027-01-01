@@ -65,7 +65,7 @@ val settingsFeatureModule = module {
     viewModel { BackupViewModel(get()) }
     factory<LicenseTextReader> { AndroidLicenseTextReader(androidContext()) }
     viewModel { OssLicensesViewModel(get(), get()) }
-    factory { AppUpdateUseCases(get(), get(), get()) }
+    factory { AppUpdateUseCases(get(), get(), get(), get(), get()) }
     viewModel { AppUpdateViewModel(get()) }
     factory { StravaUseCases(get(), get(), get(), get(), get()) }
     viewModel { StravaViewModel(get()) }

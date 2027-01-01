@@ -11,6 +11,7 @@ import com.ridecomp.feature.ride.viewmodel.DataPagesEditorViewModel
 import com.ridecomp.feature.ride.viewmodel.HomeDeviceUseCases
 import com.ridecomp.feature.ride.viewmodel.HomeLastRideUseCases
 import com.ridecomp.feature.ride.viewmodel.HomeMapUseCases
+import com.ridecomp.feature.ride.viewmodel.HomeNudgeUseCases
 import com.ridecomp.feature.ride.viewmodel.HomeTrainingUseCases
 import com.ridecomp.feature.ride.viewmodel.HomeUpdateUseCases
 import com.ridecomp.feature.ride.viewmodel.HomeUseCases
@@ -35,9 +36,10 @@ val rideFeatureModule = module {
     factory { HomeDeviceUseCases(get(), get(), get()) }
     factory { HomeUpdateUseCases(get(), get(), get()) }
     factory { HomeMapUseCases(get(), get()) }
+    factory { HomeNudgeUseCases(get(), get(), get(), get(), get()) }
     factory { HomeLastRideUseCases(get(), get()) }
     factory { HomeTrainingUseCases(get(), get(), get(), get()) }
-    factory { HomeUseCases(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    factory { HomeUseCases(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { HomeViewModel(get(), get()) }
     factory { PreRideOptionUseCases(get(), get(), get(), get(), get(), get()) }
     factory { PreRideBikeUseCases(get(), get(), get(), get()) }

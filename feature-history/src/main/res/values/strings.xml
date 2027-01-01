@@ -289,12 +289,22 @@
     <string name="badge_group_moment">Moments</string>
     <string name="badge_group_bike">Bikes</string>
     <string name="badge_group_secret">Secret</string>
+    <string name="badge_group_event">Events</string>
+    <plurals name="badge_event_count">
+        <item quantity="one">%1$d badge</item>
+        <item quantity="other">%1$d badges</item>
+    </plurals>
+    <string name="badge_text_event">Event challenge completed.</string>
 
     <string name="badge_progress">%1$s of %2$s</string>
     <string name="badge_progress_km">%1$s of %2$s km</string>
     <string name="badge_progress_m">%1$s of %2$s m</string>
     <string name="badge_progress_weeks">%1$s of %2$s weeks</string>
     <string name="badge_progress_named">%1$s: %2$s</string>
+    <plurals name="badge_progress_rides">
+        <item quantity="one">%1$s of %2$s ride</item>
+        <item quantity="other">%1$s of %2$s rides</item>
+    </plurals>
     <string name="badge_secret_none">None unlocked yet</string>
 
     <!-- On the medals: capitals and short -->

@@ -1,16 +1,20 @@
 package com.ridecomp.core.testing
 
+import com.ridecomp.core.config.EventConfig
 import com.ridecomp.core.engine.events.AppEvent
 import com.ridecomp.core.engine.events.ChallengeKind
 import com.ridecomp.core.engine.events.EventChallenge
 import com.ridecomp.core.engine.events.EventImage
 import com.ridecomp.core.engine.events.EventImageKind
+import com.ridecomp.core.engine.events.EventList
 import com.ridecomp.core.engine.events.EventStyle
 import com.ridecomp.core.engine.events.EventText
 import com.ridecomp.core.engine.events.EventTexts
 import com.ridecomp.core.repository.EventRepository
 import com.ridecomp.core.source.EventFiles
 import com.ridecomp.core.source.SiteSource
+import com.ridecomp.core.usecase.EventBook
+import com.ridecomp.core.usecase.TrainingCalendar
 import java.security.MessageDigest
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -32,16 +36,54 @@ public class FakeEventRepository : EventRepository {
     override suspend fun setNextCheckMs(atMs: Long) {
         nextCheckMs = atMs
     }
+
+    public val closed: MutableStateFlow<List<String>> = MutableStateFlow(emptyList())
+
+    override fun observeClosed(): Flow<List<String>> = closed
+
+    override suspend fun setClosed(ids: List<String>) {
+        closed.value = ids
+    }
 }
 
-/** In-memory [EventFiles]; [isFull] refuses every write. */
+/** An [EventBook] with events already on the phone ([put]) or still on the site ([publish]). */
+public class FakeEvents(calendar: TrainingCalendar) {
+    public val settings: FakeEventRepository = FakeEventRepository()
+    public val files: FakeEventFiles = FakeEventFiles()
+    private val site = FakeSiteSource()
+    private var listed = emptyList<AppEvent>()
+    public val book: EventBook =
+        EventBook(site, files, { EventList(serial = 1, listed) }, settings, calendar, RecordingLogger())
+
+    /** Seen by who looks after this. */
+    public fun put(vararg events: AppEvent) {
+        listed = events.toList()
+        files.content[EventConfig.LIST_FILE] = ByteArray(1)
+        listed.forEach { event ->
+            event.images.forEach { (kind, image) -> files.content[image.sha256] = testImage(event.id, kind) }
+        }
+    }
+
+    public fun publish(vararg events: AppEvent) {
+        listed = events.toList()
+        site.content[EventConfig.LIST_PATH] = ByteArray(1)
+        listed.forEach { event ->
+            event.images.forEach { (kind, image) ->
+                site.content[EventConfig.FOLDER + image.file] = testImage(event.id, kind)
+            }
+        }
+    }
+}
+
+/** In-memory [EventFiles]; [isFull] refuses every write, and the [unreadable] are there but cannot be read. */
 public class FakeEventFiles : EventFiles {
     public val content: MutableMap<String, ByteArray> = linkedMapOf()
     public var isFull: Boolean = false
+    public var unreadable: Set<String> = emptySet()
 
     override suspend fun names(): Set<String> = content.keys.toSet()
 
-    override suspend fun read(name: String): ByteArray? = content[name]
+    override suspend fun read(name: String): ByteArray? = content[name].takeIf { name !in unreadable }
 
     override suspend fun write(name: String, bytes: ByteArray): Boolean {
         if (!isFull) content[name] = bytes

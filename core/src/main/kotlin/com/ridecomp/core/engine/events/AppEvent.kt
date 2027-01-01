@@ -1,11 +1,15 @@
 package com.ridecomp.core.engine.events
 
 import com.ridecomp.core.config.EventConfig
+import com.ridecomp.core.model.AppLanguage
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 /** A text of an event in both languages of the app. */
-public data class EventText(val id: String, val en: String)
+public data class EventText(val id: String, val en: String) {
+    /** For a [language] of the phone, e.g. "in". */
+    public fun inLanguage(language: String): String = if (AppLanguage.isIndonesian(language)) id else en
+}
 
 public data class EventTexts(
     /** Short, for the home screen: "Ramadan". */

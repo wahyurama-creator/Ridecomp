@@ -8,6 +8,7 @@ import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeEvents
 import com.ridecomp.core.testing.FakePressureSource
 import com.ridecomp.core.testing.FakeStreakReminderScheduler
 import com.ridecomp.core.testing.FakeTerrainSource
@@ -29,9 +30,11 @@ abstract class BadgeTestBase {
     protected val logger = RecordingLogger()
     protected val clock = FakeClock(at("2027-01-01T12:00"))
     protected val calendar = TrainingCalendar(clock) { ZoneOffset.UTC }
-    protected val book = BadgeBook(badges, calendar, dispatchers)
+    protected val events = FakeEvents(calendar)
+    protected val observeEvents = ObserveEventsUseCase(events.book, calendar, dispatchers)
+    protected val book = BadgeBook(badges, events.book, calendar, dispatchers)
     protected val rewards = GetRideRewardsUseCase(
-        ObserveBadgesUseCase(badges, FakeBikeRepository(), calendar, dispatchers),
+        ObserveBadgesUseCase(badges, FakeBikeRepository(), observeEvents, calendar, dispatchers),
         book,
         badges,
     )

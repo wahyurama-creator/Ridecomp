@@ -472,6 +472,29 @@
     <string name="home_map_update_body">Ada data peta yang lebih baru.</string>
     <string name="home_map_open">Pilih</string>
 
+    <!-- Streak dan event di Beranda (T39.6a) -->
+    <plurals name="home_streak_title">
+        <item quantity="other">Jaga %1$d minggu beruntunmu</item>
+    </plurals>
+    <plurals name="home_streak_body">
+        <item quantity="other">Belum ada ride, sisa %1$d hari</item>
+    </plurals>
+    <string name="home_event_title">%1$s: %2$s</string>
+    <plurals name="event_rides">
+        <item quantity="other">%1$s dari %2$s ride</item>
+    </plurals>
+    <string name="event_total_km">%1$s dari %2$s km</string>
+    <string name="event_longest_km">%1$s dari %2$s km di satu ride</string>
+    <plurals name="event_days_to_go">
+        <item quantity="other">%1$d hari lagi</item>
+    </plurals>
+    <string name="event_last_day">Hari terakhir</string>
+    <string name="event_today_only">Hari ini saja</string>
+    <string name="event_dates">%1$s sampai %2$s</string>
+    <string name="event_dates_and_left">%1$s · %2$s</string>
+    <string name="event_reward">Hadiah: badge khusus</string>
+    <string name="event_turn_off">Matikan event</string>
+
     <!-- Kartu latihan (T16.7, Fase 16 §4) -->
     <string name="home_training_label">Latihan hari ini</string>
     <string name="home_training_minutes">menit</string>

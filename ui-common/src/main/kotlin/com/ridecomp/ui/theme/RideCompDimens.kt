@@ -115,6 +115,10 @@ object RideCompDimens {
     val medalRecent = 88.dp
     val medalDetail = 132.dp
     val medalBesideText = 56.dp
+
+    /** One ride of an event challenge (T39.6a). */
+    val challengeDot = 12.dp
+    val challengeDotStroke = 1.5.dp
     val streakFlame = 76.dp
 
     /** The medal with its rays, or the flame, on the pages after a ride (T39.4). */

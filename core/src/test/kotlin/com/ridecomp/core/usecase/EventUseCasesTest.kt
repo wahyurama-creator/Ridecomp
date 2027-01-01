@@ -6,6 +6,7 @@ import com.ridecomp.core.engine.events.EventImageKind
 import com.ridecomp.core.engine.events.EventList
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.model.RideStatus
+import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeEventFiles
 import com.ridecomp.core.testing.FakeEventRepository
@@ -47,8 +48,14 @@ class EventUseCasesTest {
     private val published = mutableMapOf<String, AppEvent>()
     private var serial = 0
     private val book = newBook()
-    private val check = CheckEventsUseCase(book, settings, rides, dispatchers, logger)
-    private val observe = ObserveEventsUseCase(book, settings, calendar, dispatchers)
+    private val check = CheckEventsUseCase(
+        book,
+        BadgeBook(FakeBadgeRepository(), book, calendar, dispatchers),
+        rides,
+        dispatchers,
+        logger,
+    )
+    private val observe = ObserveEventsUseCase(book, calendar, dispatchers)
 
     private val ramadan = testEvent("ramadan-2027", "2027-02-08", "2027-03-09")
     private val nataru = testEvent("nataru-2026", "2026-12-20", "2027-01-01")

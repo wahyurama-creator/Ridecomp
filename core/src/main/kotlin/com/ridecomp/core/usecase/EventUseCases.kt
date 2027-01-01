@@ -2,12 +2,14 @@ package com.ridecomp.core.usecase
 
 import com.ridecomp.core.config.EventConfig
 import com.ridecomp.core.engine.backup.toHex
+import com.ridecomp.core.engine.badges.BadgeGroup
 import com.ridecomp.core.engine.events.AppEvent
 import com.ridecomp.core.engine.events.EventImage
 import com.ridecomp.core.engine.events.EventImageKind
 import com.ridecomp.core.engine.events.EventList
 import com.ridecomp.core.engine.events.webpSize
 import com.ridecomp.core.model.RideStatus
+import com.ridecomp.core.repository.BadgeRepository
 import com.ridecomp.core.repository.EventRepository
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.source.EventFiles
@@ -43,14 +45,22 @@ public class EventBook(
     private val mutex = Mutex()
     private val checks = MutableStateFlow(0)
 
-    /** The downloaded events that have all their images, of any date. */
-    public fun observe(): Flow<List<AppEvent>> = checks.map {
+    /** The downloaded events that have all their images, of any date; none while switched off. */
+    public fun observe(): Flow<List<AppEvent>> = combine(settings.observeIsOn(), checks) { isOn, _ ->
         val names = files.names()
-        stored()?.events.orEmpty().filter { event -> event.images.values.all { it.sha256 in names } }
+        stored().takeIf { isOn }?.events.orEmpty().filter { event -> event.images.values.all { it.sha256 in names } }
     }
 
-    /** Asks the site when it is time to; what it cannot get now stays as it is on the phone. */
-    public suspend fun refresh(): Unit = mutex.withLock {
+    /** An image of a downloaded event. */
+    public suspend fun picture(eventId: String, kind: EventImageKind): ByteArray? =
+        stored()?.events?.find { it.id == eventId }?.images?.get(kind)?.let { files.read(it.sha256) }
+
+    /**
+     * Asks the site when it is time to and the events are on; what it cannot get now stays as it is on the phone.
+     * False when it did not ask.
+     */
+    public suspend fun refresh(): Boolean = mutex.withLock {
+        if (!settings.observeIsOn().first()) return false
         val now = calendar.nowMs()
         // Without a list, as after a restored backup, only the wait after a failure counts.
         val longestWait = if (EventConfig.LIST_FILE in files.names()) {
@@ -59,11 +69,12 @@ public class EventBook(
             EventConfig.RETRY_MS
         }
         // A longer wait comes from a clock that was ahead.
-        if ((settings.nextCheckMs() ?: 0) - now in 1..longestWait) return
+        if ((settings.nextCheckMs() ?: 0) - now in 1..longestWait) return false
         val isDone = download()
         deleteOldImages()
         settings.setNextCheckMs(now + if (isDone) EventConfig.CHECK_INTERVAL_MS else EventConfig.RETRY_MS)
         checks.update { it + 1 }
+        true
     }
 
     /** False when something did not come or could not be stored; a wrong file is no reason to ask sooner. */
@@ -113,17 +124,17 @@ public class EventBook(
     }
 }
 
-/** Looks for events while the home screen is open (BAT-05): not when switched off, and never during a ride. */
+/** Looks for events while the home screen is open (BAT-05), never during a ride. */
 public class CheckEventsUseCase(
     private val book: EventBook,
-    private val settings: EventRepository,
+    private val badges: BadgeBook,
     private val rides: RideController,
     private val dispatchers: DispatcherProvider,
     private val logger: Logger,
 ) {
     public suspend operator fun invoke() {
-        if (rides.liveRide.value.status != RideStatus.IDLE || !settings.observeIsOn().first()) return
-        runCatchingCancellable { withContext(dispatchers.default) { book.refresh() } }
+        if (rides.liveRide.value.status != RideStatus.IDLE) return
+        runCatchingCancellable { withContext(dispatchers.default) { if (book.refresh()) badges.updateEvents() } }
             .onFailure { logger.warn(TAG, it) { "Events not checked" } }
     }
 
@@ -135,16 +146,30 @@ public class CheckEventsUseCase(
 /** The events of today that can be shown, the one that ends first in front; none when switched off. */
 public class ObserveEventsUseCase(
     private val book: EventBook,
-    private val settings: EventRepository,
     private val calendar: TrainingCalendar,
     private val dispatchers: DispatcherProvider,
 ) {
-    public operator fun invoke(): Flow<List<AppEvent>> = combine(settings.observeIsOn(), book.observe()) {
-            isOn,
-            events,
-        ->
+    public operator fun invoke(): Flow<List<AppEvent>> = book.observe().map { events ->
         val today = calendar.today()
-        events.filter { isOn && today in it.days }
+        events.filter { today in it.days }
             .sortedWith(compareBy({ it.days.endInclusive }, { it.days.start }, { it.id }))
     }.flowOn(dispatchers.default)
+}
+
+/** An image of an event, null when it is not there; that of a badge the rider has outlives the event. */
+public class GetEventPictureUseCase(private val badges: BadgeRepository, private val events: EventBook) {
+    public suspend operator fun invoke(eventId: String, kind: EventImageKind): ByteArray? =
+        badges.picture(BadgeGroup.EVENT.id(eventId)).takeIf { kind == EventImageKind.BADGE }
+            ?: events.picture(eventId, kind)
+}
+
+public class ObserveEventsOnUseCase(private val settings: EventRepository) {
+    public operator fun invoke(): Flow<Boolean> = settings.observeIsOn()
+}
+
+/** Off: no events are shown, and the site is not asked any more. */
+public class SetEventsOnUseCase(private val settings: EventRepository) {
+    public suspend operator fun invoke(isOn: Boolean) {
+        settings.setOn(isOn)
+    }
 }

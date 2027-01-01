@@ -1,6 +1,7 @@
 package com.ridecomp.feature.ride
 
 import app.cash.turbine.test
+import com.ridecomp.core.engine.events.EventProgress
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.training.DailyPlan
 import com.ridecomp.core.engine.training.PlanReason
@@ -20,11 +21,13 @@ import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeAppInfoSource
 import com.ridecomp.core.testing.FakeBackupStateRepository
+import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBatteryLevelSource
 import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakeDriveBackupStore
+import com.ridecomp.core.testing.FakeEvents
 import com.ridecomp.core.testing.FakeLocationSource
 import com.ridecomp.core.testing.FakeReleaseSource
 import com.ridecomp.core.testing.FakeRideController
@@ -33,10 +36,18 @@ import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeTrainingGoalRepository
 import com.ridecomp.core.testing.FakeTrainingRepository
 import com.ridecomp.core.testing.FakeUpdateRepository
+import com.ridecomp.core.testing.RecordingLogger
+import com.ridecomp.core.testing.TestDispatcherProvider
+import com.ridecomp.core.testing.testEvent
 import com.ridecomp.core.usecase.BackupReminder
+import com.ridecomp.core.usecase.BadgeBook
+import com.ridecomp.core.usecase.CheckEventsUseCase
 import com.ridecomp.core.usecase.CheckForUpdateUseCase
 import com.ridecomp.core.usecase.CheckGpsAvailabilityUseCase
+import com.ridecomp.core.usecase.CloseEventNudgeUseCase
+import com.ridecomp.core.usecase.CloseStreakNudgeUseCase
 import com.ridecomp.core.usecase.DismissUpdateUseCase
+import com.ridecomp.core.usecase.EventNudge
 import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
 import com.ridecomp.core.usecase.GetRecoverableRideUseCase
 import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
@@ -44,16 +55,21 @@ import com.ridecomp.core.usecase.HandleRecoveredRideUseCase
 import com.ridecomp.core.usecase.LoadRoutePreviewUseCase
 import com.ridecomp.core.usecase.ObserveAvailableUpdateUseCase
 import com.ridecomp.core.usecase.ObserveBackupReminderUseCase
+import com.ridecomp.core.usecase.ObserveEventsUseCase
 import com.ridecomp.core.usecase.ObserveHistoryPageUseCase
 import com.ridecomp.core.usecase.ObserveLiveRideUseCase
 import com.ridecomp.core.usecase.ObserveProfileChoiceUseCase
+import com.ridecomp.core.usecase.ObserveRideNudgesUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveSavedSensorsUseCase
 import com.ridecomp.core.usecase.ObserveTrainingGoalUseCase
 import com.ridecomp.core.usecase.ReadBatteryUseCase
 import com.ridecomp.core.usecase.RecoveryChoice
 import com.ridecomp.core.usecase.ReviewTrainingDayUseCase
+import com.ridecomp.core.usecase.RideNudges
+import com.ridecomp.core.usecase.SetEventsOnUseCase
 import com.ridecomp.core.usecase.SnoozeBackupReminderUseCase
+import com.ridecomp.core.usecase.StreakNudge
 import com.ridecomp.core.usecase.TrainingCalendar
 import com.ridecomp.feature.ride.model.TrainingTarget
 import com.ridecomp.feature.ride.model.todayTarget
@@ -61,12 +77,17 @@ import com.ridecomp.feature.ride.viewmodel.HomeDeviceUseCases
 import com.ridecomp.feature.ride.viewmodel.HomeEffect
 import com.ridecomp.feature.ride.viewmodel.HomeLastRideUseCases
 import com.ridecomp.feature.ride.viewmodel.HomeNotice
+import com.ridecomp.feature.ride.viewmodel.HomeNudgeUiEvent
+import com.ridecomp.feature.ride.viewmodel.HomeNudgeUseCases
 import com.ridecomp.feature.ride.viewmodel.HomeTrainingUseCases
 import com.ridecomp.feature.ride.viewmodel.HomeUiEvent
 import com.ridecomp.feature.ride.viewmodel.HomeUiState
 import com.ridecomp.feature.ride.viewmodel.HomeUpdateUseCases
 import com.ridecomp.feature.ride.viewmodel.HomeUseCases
 import com.ridecomp.feature.ride.viewmodel.HomeViewModel
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -94,6 +115,12 @@ class HomeViewModelTest {
     private val goals = FakeTrainingGoalRepository()
     private val dailyPlans = FakeDailyPlanRepository()
     private val trainingCalendar = TrainingCalendar(FakeClock())
+
+    /** Saturday 13 February 2027. */
+    private val nudgeClock = FakeClock(LocalDateTime.parse("2027-02-13T12:00").toInstant(ZoneOffset.UTC).toEpochMilli())
+    private val calendar = TrainingCalendar(nudgeClock) { ZoneOffset.UTC }
+    private val badges = FakeBadgeRepository(repository)
+    private val events = FakeEvents(calendar)
 
     private val previews = object : ActivityRoutePreviewRepository {
         override suspend fun getRoutePreview(activityId: Long, maxPoints: Int): List<RoutePoint> =
@@ -149,9 +176,35 @@ class HomeViewModelTest {
                 DismissUpdateUseCase(updates),
             ),
             emptyHomeMapUseCases(controller),
+            nudgeUseCases(),
         ),
         FakeClock(),
     )
+
+    private fun nudgeUseCases(): HomeNudgeUseCases {
+        val dispatchers = TestDispatcherProvider(UnconfinedTestDispatcher())
+        val observeEvents = ObserveEventsUseCase(events.book, calendar, dispatchers)
+        return HomeNudgeUseCases(
+            ObserveRideNudgesUseCase(badges, observeEvents, events.settings, controller, calendar, dispatchers),
+            CloseStreakNudgeUseCase(badges),
+            CloseEventNudgeUseCase(events.settings),
+            CheckEventsUseCase(
+                events.book,
+                BadgeBook(badges, events.book, calendar, dispatchers),
+                controller,
+                dispatchers,
+                RecordingLogger(),
+            ),
+            SetEventsOnUseCase(events.settings),
+        )
+    }
+
+    private suspend fun rideAt(time: String) {
+        val at = LocalDateTime.parse(time).toInstant(ZoneOffset.UTC).toEpochMilli()
+        val id = repository.create(NewActivity(time, "Ride", startedAtMs = at))
+        repository.finish(id, "Ride", RideTotals(distanceM = 12_000.0), endedAtMs = at + 1)
+        repository.analyzedVersions[id] = 1
+    }
 
     @Test
     fun `home checks for a new version once, opens its page and can put it off`() = runTest {
@@ -183,6 +236,58 @@ class HomeViewModelTest {
         assertEquals(HomeNotice.BACKUP, all.copy(recoverable = null).notice)
         assertEquals(HomeNotice.UPDATE, all.copy(recoverable = null, backupReminder = null).notice)
         assertNull(HomeUiState().notice)
+    }
+
+    @Test
+    fun `the streak goes before the event, and both come last`() {
+        val streak = StreakNudge(weeks = 2, daysLeft = 2, monday = LocalDate.parse("2027-02-08"))
+        val event = EventNudge(EventProgress(testEvent("e-1", "2027-02-08", "2027-03-09"), 2.0, null), daysToGo = 24)
+        val both = HomeUiState(nudges = RideNudges(streak, event))
+
+        assertEquals(HomeNotice.UPDATE, both.copy(update = AppRelease("0.9.2", UPDATE_PAGE)).notice)
+        assertEquals(HomeNotice.STREAK, both.notice)
+        assertEquals(HomeNotice.EVENT, both.copy(nudges = RideNudges(event = event)).notice)
+    }
+
+    @Test
+    fun `opening home asks for events and shows the one of today`() = runTest {
+        events.publish(testEvent("ramadan", "2027-02-08", "2027-03-09"))
+        val viewModel = homeViewModel()
+        assertNull(viewModel.uiState.value.nudges.event)
+
+        viewModel.onEvent(HomeUiEvent.Refresh)
+        assertEquals("ramadan", viewModel.uiState.value.nudges.event?.progress?.event?.id)
+
+        viewModel.onEvent(HomeNudgeUiEvent.CloseEvent)
+        assertNull(viewModel.uiState.value.nudges.event)
+        assertEquals(listOf("ramadan"), events.settings.closed.value)
+    }
+
+    @Test
+    fun `switching the events off hides them`() = runTest {
+        events.put(testEvent("ramadan", "2027-02-08", "2027-03-09"))
+        val viewModel = homeViewModel()
+        assertEquals("ramadan", viewModel.uiState.value.nudges.event?.progress?.event?.id)
+
+        viewModel.onEvent(HomeNudgeUiEvent.TurnEventsOff)
+
+        assertNull(viewModel.uiState.value.nudges.event)
+        assertEquals(false, events.settings.isOn.value)
+    }
+
+    @Test
+    fun `the closed streak card stays away, and another day is seen when home opens again`() = runTest {
+        rideAt("2027-02-03T07:00")
+        val viewModel = homeViewModel()
+        assertEquals(1, viewModel.uiState.value.nudges.streak?.weeks)
+
+        viewModel.onEvent(HomeNudgeUiEvent.CloseStreak)
+        assertNull(viewModel.uiState.value.nudges.streak)
+
+        rideAt("2027-02-10T07:00")
+        nudgeClock.advanceBy(7 * 24 * 3_600_000L)
+        viewModel.onEvent(HomeUiEvent.Refresh)
+        assertEquals(2, viewModel.uiState.value.nudges.streak?.weeks)
     }
 
     @Test

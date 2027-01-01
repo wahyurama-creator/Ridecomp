@@ -1,5 +1,10 @@
 package com.ridecomp.core.engine.badges
 
+import com.ridecomp.core.engine.events.AppEvent
+import com.ridecomp.core.engine.events.ChallengeKind
+import com.ridecomp.core.engine.events.EventChallenge
+import com.ridecomp.core.engine.events.EventText
+import com.ridecomp.core.testing.testEvent
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -17,6 +22,7 @@ class BadgeOverviewTest {
     private val rides = mutableListOf<BadgeRide>()
     private val earned = mutableListOf<EarnedBadge>()
     private var bikes = emptyMap<Long, String>()
+    private var events = emptyList<AppEvent>()
 
     private fun at(time: String): Long = LocalDateTime.parse(time).toInstant(ZoneOffset.UTC).toEpochMilli()
 
@@ -31,7 +37,7 @@ class BadgeOverviewTest {
     }
 
     private fun overview(): BadgeOverview =
-        BadgeOverview.of(rides, earned, bikes, LocalDate.parse("2026-12-10"), ::dateOf)
+        BadgeOverview.of(rides, earned, bikes, LocalDate.parse("2026-12-10"), ::dateOf, events)
 
     private fun shelf(group: BadgeGroup): BadgeShelf = overview().shelves.single { it.group == group }
 
@@ -308,6 +314,49 @@ class BadgeOverviewTest {
 
         assertEquals(4, overview().streak.firstRideId)
         assertEquals(5, overview().lastRideId)
+    }
+
+    @Test
+    fun `event badges the rider has come first, then the events that go on`() {
+        events = listOf(testEvent("rides-5", "2026-12-08", "2026-12-12"), testEvent("old", "2026-12-07", "2026-12-20"))
+        earned += EarnedBadge("event:old", at("2026-12-08T07:00"), 1, 1, title = EventText("Lama", "Old"))
+        earned += EarnedBadge("event:gone", at("2025-12-08T07:00"), 1, 1, title = EventText("Lalu", "Past"))
+        ride("2026-12-08")
+        ride("2026-12-09")
+
+        val shelf = shelf(BadgeGroup.EVENT)
+
+        assertEquals(listOf("gone", "old"), shelf.keys(isEarned = true))
+        assertEquals(listOf("rides-5"), shelf.keys(isEarned = false))
+        assertEquals(2.0, shelf.next?.event?.value)
+        assertEquals(5, shelf.next?.target)
+        assertEquals(listOf("old", "gone"), overview().earned.map { it.key })
+    }
+
+    @Test
+    fun `without an event there is no shelf for them`() {
+        assertTrue(overview().shelves.none { it.group == BadgeGroup.EVENT })
+    }
+
+    @Test
+    fun `an event badge that lost its title is left out`() {
+        badge("event:old", "2026-12-01")
+
+        assertEquals(emptyList(), overview().earned)
+    }
+
+    @Test
+    fun `an event can be the nearest target`() {
+        events = listOf(
+            testEvent("total", "2026-12-08", "2026-12-12", EventChallenge(ChallengeKind.TOTAL_KM, 78)),
+            testEvent("rides-5", "2026-12-08", "2026-12-20"),
+        )
+        repeat(4) { ride("2026-12-09") }
+
+        val near = overview().almostThere
+
+        assertEquals("rides-5", near?.slot?.key)
+        assertEquals(1, near?.toGo)
     }
 
     @Test

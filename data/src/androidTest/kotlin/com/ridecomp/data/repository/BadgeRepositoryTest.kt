@@ -6,13 +6,16 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ridecomp.core.engine.badges.BadgeRide
 import com.ridecomp.core.engine.badges.EarnedBadge
+import com.ridecomp.core.engine.events.EventText
 import com.ridecomp.data.db.DbNames
 import com.ridecomp.data.db.RideCompDatabase
 import com.ridecomp.data.db.entity.ActivityEntity
 import com.ridecomp.data.db.entity.TrackPointEntity
 import java.time.LocalDate
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.measureTimedValue
 import kotlinx.coroutines.flow.first
@@ -158,6 +161,30 @@ class BadgeRepositoryTest {
 
         badges.setReminderOn(true)
         assertTrue(badges.observeIsReminderOn().first())
+    }
+
+    @Test
+    fun an_event_badge_keeps_its_name_in_both_languages_and_its_picture() = runTest {
+        val ramadan = EarnedBadge("event:ramadan", 10, 1, null, title = EventText("5 ride Ramadan", "5 Ramadan rides"))
+        val picture = ByteArray(100 * 1_024) { it.toByte() }
+        badges.add(listOf(ramadan, EarnedBadge("rides:1", 20, 1, null)), mapOf("event:ramadan" to picture))
+
+        badges.add(listOf(ramadan.copy(title = EventText("Lain", "Other"))), mapOf("event:ramadan" to ByteArray(1)))
+
+        assertEquals(ramadan, badges.earned().first())
+        assertEquals(ramadan, badges.observeEarned().first().first())
+        assertContentEquals(picture, badges.picture("event:ramadan"))
+        assertNull(badges.picture("rides:1"))
+        assertNull(badges.picture("event:other"))
+    }
+
+    @Test
+    fun a_closed_streak_card_is_kept_by_its_week() = runTest {
+        assertNull(badges.observeClosedStreakWeek().first())
+
+        badges.closeStreakWeek(LocalDate.of(2027, 2, 8))
+
+        assertEquals(LocalDate.of(2027, 2, 8), badges.observeClosedStreakWeek().first())
     }
 
     /** 500 rides of ten minutes, half of them indoors, where the search for a position reads every point. */

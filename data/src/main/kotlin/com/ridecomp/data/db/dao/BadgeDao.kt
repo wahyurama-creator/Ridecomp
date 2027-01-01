@@ -14,11 +14,13 @@ data class BadgeRow(
     val earnedAt: Long,
     val activityId: Long?,
     val openedAt: Long?,
+    val title: String?,
     val rideName: String?,
 )
 
 private const val BADGES_QUERY =
-    "SELECT b.id, b.earned_at AS earnedAt, b.activity_id AS activityId, b.opened_at AS openedAt, a.name AS rideName " +
+    "SELECT b.id, b.earned_at AS earnedAt, b.activity_id AS activityId, b.opened_at AS openedAt, b.title, " +
+        "a.name AS rideName " +
         "FROM ${DbNames.TABLE_BADGES} b LEFT JOIN ${DbNames.TABLE_ACTIVITIES} a ON a.id = b.activity_id " +
         "ORDER BY b.earned_at"
 
@@ -60,6 +62,9 @@ interface BadgeDao {
 
     @Query(BADGES_QUERY)
     fun observeAll(): Flow<List<BadgeRow>>
+
+    @Query("SELECT image FROM ${DbNames.TABLE_BADGES} WHERE id = :id")
+    suspend fun getImage(id: String): ByteArray?
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(badges: List<BadgeEntity>)

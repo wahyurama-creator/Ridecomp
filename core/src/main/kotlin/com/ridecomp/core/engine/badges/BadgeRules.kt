@@ -115,7 +115,7 @@ internal fun challengesReached(rides: List<BadgeRide>): List<BadgeRide> = listOf
 ).sortedBy { it.startedAtMs }
 
 /** The ride that brought the sum of [value] to [target]. */
-private fun List<BadgeRide>.reaching(target: Double, value: (BadgeRide) -> Double): BadgeRide? {
+internal fun List<BadgeRide>.reaching(target: Double, value: (BadgeRide) -> Double): BadgeRide? {
     var sum = 0.0
     return firstOrNull { ride ->
         sum += value(ride)

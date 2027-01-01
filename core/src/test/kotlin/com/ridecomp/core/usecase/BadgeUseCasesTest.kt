@@ -234,6 +234,7 @@ class BadgeUseCasesTest : BadgeTestBase() {
         val observe = ObserveBadgesUseCase(
             badges,
             FakeBikeRepository(listOf(Bike(id = 1, name = "Strattos", profileId = 1))),
+            observeEvents,
             TrainingCalendar(FakeClock(at("2026-12-02T12:00"))) { ZoneOffset.UTC },
             dispatchers,
         )

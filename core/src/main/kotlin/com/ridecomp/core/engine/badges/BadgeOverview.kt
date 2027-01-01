@@ -2,6 +2,9 @@ package com.ridecomp.core.engine.badges
 
 import com.ridecomp.core.config.BadgeConfig
 import com.ridecomp.core.config.Units.METERS_PER_KM
+import com.ridecomp.core.engine.events.AppEvent
+import com.ridecomp.core.engine.events.EventProgress
+import com.ridecomp.core.engine.events.progress
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -10,7 +13,13 @@ import kotlin.math.ceil
 public enum class BadgeTier { BRONZE, SILVER, GOLD }
 
 /** A place in the collection: a badge the rider has, or one still to get. */
-public data class BadgeSlot(val group: BadgeGroup, val key: String, val earned: EarnedBadge? = null) {
+public data class BadgeSlot(
+    val group: BadgeGroup,
+    val key: String,
+    val earned: EarnedBadge? = null,
+    /** Of an event that goes on and whose badge the rider does not have yet. */
+    val event: EventProgress? = null,
+) {
     public val isEarned: Boolean get() = earned != null
 
     /** The rider has it but has not seen it yet. */
@@ -21,7 +30,7 @@ public data class BadgeSlot(val group: BadgeGroup, val key: String, val earned: 
         get() = when (group) {
             BadgeGroup.MONTH -> (1..challenges).map { group.id("$month$MONTH_SEPARATOR$it") }.toSet()
             BadgeGroup.LONGEST_RIDE, BadgeGroup.ASCENT, BadgeGroup.RIDES, BadgeGroup.STREAK, BadgeGroup.MOMENT,
-            BadgeGroup.BIKE, BadgeGroup.SECRET, BadgeGroup.STAMP, BadgeGroup.PASSPORT,
+            BadgeGroup.BIKE, BadgeGroup.SECRET, BadgeGroup.STAMP, BadgeGroup.PASSPORT, BadgeGroup.EVENT,
             -> setOf(group.id(key))
         }
 
@@ -30,6 +39,7 @@ public data class BadgeSlot(val group: BadgeGroup, val key: String, val earned: 
         get() = when (group) {
             BadgeGroup.LONGEST_RIDE, BadgeGroup.ASCENT, BadgeGroup.RIDES, BadgeGroup.STREAK -> key.toIntOrNull()
             BadgeGroup.BIKE -> BadgeConfig.BIKE_KM
+            BadgeGroup.EVENT -> event?.event?.challenge?.target
             BadgeGroup.MONTH, BadgeGroup.MOMENT, BadgeGroup.SECRET, BadgeGroup.STAMP, BadgeGroup.PASSPORT -> null
         }
 
@@ -42,7 +52,7 @@ public data class BadgeSlot(val group: BadgeGroup, val key: String, val earned: 
             BadgeGroup.STREAK -> tierFrom(BadgeConfig.STREAK_TIERS)
             BadgeGroup.MONTH -> BadgeTier.entries.getOrNull(challenges - 1)
             BadgeGroup.PASSPORT -> BadgeTier.GOLD
-            BadgeGroup.MOMENT, BadgeGroup.BIKE, BadgeGroup.SECRET, BadgeGroup.STAMP -> null
+            BadgeGroup.MOMENT, BadgeGroup.BIKE, BadgeGroup.SECRET, BadgeGroup.STAMP, BadgeGroup.EVENT -> null
         }
 
     /** The month of a monthly badge. */
@@ -64,9 +74,13 @@ public data class BadgeSlot(val group: BadgeGroup, val key: String, val earned: 
 
         private val MONTH_KEY = Regex("""\d{4}-(0[1-9]|1[0-2])$MONTH_SEPARATOR[1-3]""")
 
-        /** Null for a kind this version does not know, and for a month that is none: a restored file may hold any. */
+        /**
+         * Null for a kind this version does not know, for a month that is none and for an event without a name: a
+         * restored file may hold any.
+         */
         fun of(badge: EarnedBadge): BadgeSlot? = BadgeGroup.split(badge.id)
             ?.takeUnless { (group, key) -> group == BadgeGroup.MONTH && !MONTH_KEY.matches(key) }
+            ?.takeUnless { (group, _) -> group == BadgeGroup.EVENT && badge.title == null }
             ?.let { (group, key) -> BadgeSlot(group, key, badge) }
     }
 }
@@ -89,6 +103,9 @@ public data class BadgeShelf(
     val value: Double? = null,
 ) {
     val next: BadgeSlot? get() = slots.firstOrNull { !it.isEarned }
+
+    /** How far the rider is towards [slot]: each event has its own count. */
+    public fun valueFor(slot: BadgeSlot): Double? = slot.event?.value ?: value
 }
 
 /** A badge or stamp still to get: [share] of it is done, and [toGo] is left in its own unit, at least 1. */
@@ -129,14 +146,15 @@ public data class BadgeOverview(
     val bikeNames: Map<String, String>,
 ) {
     public companion object {
-        /** [bikes]: the names of the rider's bikes by id. */
+        /** [bikes]: the names of the rider's bikes by id; [events]: those of today, the first to end in front. */
         public fun of(
             rides: List<BadgeRide>,
             earned: List<EarnedBadge>,
             bikes: Map<Long, String>,
             today: LocalDate,
             dateOf: (Long) -> LocalDate,
-        ): BadgeOverview = Collection(rides, earned, bikes, today, dateOf).overview()
+            events: List<AppEvent> = emptyList(),
+        ): BadgeOverview = Collection(rides, earned, bikes, today, dateOf, events).overview()
     }
 }
 
@@ -146,6 +164,7 @@ private class Collection(
     private val bikes: Map<Long, String>,
     private val today: LocalDate,
     private val dateOf: (Long) -> LocalDate,
+    private val events: List<AppEvent>,
 ) {
     private val counted = rides.filter { it.isCounted }
     private val rideDates = counted.map { dateOf(it.startedAtMs) }
@@ -168,6 +187,7 @@ private class Collection(
         shelf(BadgeGroup.MOMENT, MomentBadge.entries.map { it.key }, value = null),
         bikeShelf(),
         shelf(BadgeGroup.SECRET, SecretBadge.entries.map { it.key }, value = null),
+        eventShelf(),
     )
     private val passport = PassportRoute.progress(rides.sumOf { it.distanceM })
 
@@ -197,10 +217,13 @@ private class Collection(
 
     /** A target already reached is left out: its badge comes in a moment. */
     private fun almostThere(): NextBadge? {
-        val badges = shelves.mapNotNull { shelf ->
-            val slot = shelf.next
-            val target = slot?.target ?: return@mapNotNull null
-            shelf.value?.let { NextBadge(slot, it / target, ceil(target - it).toInt()) }
+        val badges = shelves.flatMap { shelf ->
+            // Events do not build on each other, so each of them can be the nearest.
+            val open = if (shelf.group == BadgeGroup.EVENT) shelf.slots.filter { !it.isEarned } else listOf(shelf.next)
+            open.mapNotNull { slot ->
+                val target = slot?.target ?: return@mapNotNull null
+                shelf.valueFor(slot)?.let { NextBadge(slot, it / target, ceil(target - it).toInt()) }
+            }
         }
         val stamp = passport.next?.let {
             NextBadge(BadgeSlot(BadgeGroup.STAMP, it.id), passport.legShare, passport.toGoKm)
@@ -232,6 +255,14 @@ private class Collection(
             rides.filter { YearMonth.from(dateOf(it.startedAtMs)) == month }.sortedBy { it.startedAtMs },
         )
         return BadgeShelf(BadgeGroup.MONTH, months.filter { it.month != month } + running, reached.size.toDouble())
+    }
+
+    /** The badges of past events and the events of today; null when there is neither. */
+    private fun eventShelf(): BadgeShelf? {
+        val running = events.filterNot { isOwned(BadgeGroup.EVENT, it.id) }
+            .map { BadgeSlot(BadgeGroup.EVENT, it.id, event = it.progress(rides, dateOf)) }
+        val slots = owned[BadgeGroup.EVENT].orEmpty().sortedBy { it.earned?.earnedAtMs } + running
+        return BadgeShelf(BadgeGroup.EVENT, slots).takeIf { slots.isNotEmpty() }
     }
 
     /** The bikes with a badge and the one nearest to it; null when there is neither. */

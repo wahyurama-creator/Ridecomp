@@ -1,6 +1,7 @@
 package com.ridecomp.core.engine.badges
 
 import com.ridecomp.core.config.BadgeConfig
+import com.ridecomp.core.engine.events.EventText
 
 /** A kind of badge; its [id]s are stored on users' phones and in their backups, so a prefix never changes. */
 public enum class BadgeGroup(private val prefix: String) {
@@ -22,6 +23,9 @@ public enum class BadgeGroup(private val prefix: String) {
 
     /** The whole way of the passport. */
     PASSPORT("passport"),
+
+    /** The challenge of a seasonal event, by the id of the event. */
+    EVENT("event"),
     ;
 
     public fun id(key: Any): String = "$prefix:$key"
@@ -74,4 +78,6 @@ public data class EarnedBadge(
     val openedAtMs: Long?,
     /** Null when the ride is gone. */
     val rideName: String? = null,
+    /** Of an event badge, which outlives the event. */
+    val title: EventText? = null,
 )

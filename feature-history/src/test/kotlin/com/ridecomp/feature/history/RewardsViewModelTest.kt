@@ -10,11 +10,13 @@ import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeEvents
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.BadgeBook
 import com.ridecomp.core.usecase.GetRideRewardsUseCase
 import com.ridecomp.core.usecase.MarkStreakShownUseCase
 import com.ridecomp.core.usecase.ObserveBadgesUseCase
+import com.ridecomp.core.usecase.ObserveEventsUseCase
 import com.ridecomp.core.usecase.OpenBadgesUseCase
 import com.ridecomp.core.usecase.TrainingCalendar
 import com.ridecomp.feature.history.viewmodel.RewardPage
@@ -49,7 +51,8 @@ class RewardsViewModelTest {
     /** Not New Year's Day: that has a badge of its own. */
     private val clock = FakeClock(FakeClock.DEFAULT_START_MS + 5.days.inWholeMilliseconds)
     private val calendar = TrainingCalendar(clock)
-    private val book = BadgeBook(badges, calendar, TestDispatcherProvider(dispatcher))
+    private val events = FakeEvents(calendar).book
+    private val book = BadgeBook(badges, events, calendar, TestDispatcherProvider(dispatcher))
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -68,7 +71,13 @@ class RewardsViewModelTest {
     private fun viewModel(rideId: Long?, streakMarks: BadgeRepository = badges) = RewardsViewModel(
         rideId,
         GetRideRewardsUseCase(
-            ObserveBadgesUseCase(badges, FakeBikeRepository(), calendar, TestDispatcherProvider(dispatcher)),
+            ObserveBadgesUseCase(
+                badges,
+                FakeBikeRepository(),
+                ObserveEventsUseCase(events, calendar, TestDispatcherProvider(dispatcher)),
+                calendar,
+                TestDispatcherProvider(dispatcher),
+            ),
             book,
             badges,
         ),

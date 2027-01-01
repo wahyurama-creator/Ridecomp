@@ -80,9 +80,15 @@ internal object SettingsKeys {
     /** The streak reminder of T39.12; on without this key. */
     const val BADGES_REMINDER_ENABLED = "badges.reminder_enabled"
 
+    /** Monday (epoch day) of the last week whose streak card was closed on Home (T39.6a). */
+    const val BADGES_STREAK_CLOSED = "badges.streak_closed"
+
     /** Seasonal events (T39.5); on without the first key. */
     const val EVENTS_ENABLED = "events.enabled"
     const val EVENTS_NEXT_CHECK_MS = "events.next_check_ms"
+
+    /** Ids of the events whose card was closed on Home (T39.6a), with commas. */
+    const val EVENTS_CLOSED = "events.closed"
 
     /** In-app update check (T10.9, D-103). */
     const val UPDATE_AUTO_CHECK = "update.auto_check"
