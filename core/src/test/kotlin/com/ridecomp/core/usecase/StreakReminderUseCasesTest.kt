@@ -17,7 +17,7 @@ import kotlinx.coroutines.test.runTest
 class StreakReminderUseCasesTest : BadgeTestBase() {
     private val rides = FakeRideController()
     private val set = SetStreakReminderUseCase(badges, rearm)
-    private val content = GetStreakReminderUseCase(badges, weekStreak, rides, calendar)
+    private val onAlarm = HandleStreakAlarmUseCase(badges, weekStreak, rides, calendar, rearm, scheduler)
 
     /** A Wednesday; the Saturday of this week is the 20th. */
     @BeforeTest
@@ -71,46 +71,74 @@ class StreakReminderUseCasesTest : BadgeTestBase() {
 
         set(isOn = false)
         assertNull(scheduler.scheduledAtMs)
-        assertNull(content())
 
         rearm()
         assertNull(scheduler.scheduledAtMs)
 
         set(isOn = true)
         assertEquals(at("2027-02-20T16:00"), scheduler.scheduledAtMs)
+
+        set(isOn = false)
+        setNow(SATURDAY)
+        assertNull(onAlarm())
     }
 
     @Test
     fun `with the free week left the reminder names its month`() = runTest(dispatcher) {
         rideOn("2027-02-03", "2027-02-10")
+        setNow(SATURDAY)
 
-        assertEquals(StreakReminder(weeks = 2, monthOff = YearMonth.of(2027, 2)), content())
+        assertEquals(StreakReminder(weeks = 2, monthOff = YearMonth.of(2027, 2), weekLeftMs = 32 * HOUR_MS), onAlarm())
+        assertEquals(at("2027-02-27T16:00"), scheduler.scheduledAtMs)
     }
 
     @Test
     fun `with the free week used an empty week ends the streak`() = runTest(dispatcher) {
+        setNow(SATURDAY)
         // The week of the 8th was empty.
         rideOn("2027-01-27", "2027-02-03")
-        assertEquals(StreakReminder(weeks = 2, monthOff = null), content())
+        assertEquals(StreakReminder(weeks = 2, monthOff = null, weekLeftMs = 32 * HOUR_MS), onAlarm())
 
         // The week of the 1st was empty, and that of the 8th had a ride.
         activities.delete(2)
         ride(3, "2027-02-10T07:00")
-        assertEquals(StreakReminder(weeks = 2, monthOff = null), content())
+        assertEquals(StreakReminder(weeks = 2, monthOff = null, weekLeftMs = 32 * HOUR_MS), onAlarm())
     }
 
     @Test
-    fun `nothing to say with a ride this week, a streak of one week or during a ride`() = runTest(dispatcher) {
+    fun `nothing to say with a ride this week or a streak of one week`() = runTest(dispatcher) {
+        setNow(SATURDAY)
         rideOn("2027-02-10")
-        assertNull(content())
+        assertNull(onAlarm())
 
+        rideOn("2027-02-03", "2027-02-10", "2027-02-16")
+        assertNull(onAlarm())
+    }
+
+    @Test
+    fun `a ride holds the reminder back, for it may be thrown away`() = runTest(dispatcher) {
         rideOn("2027-02-03", "2027-02-10")
+        setNow(SATURDAY)
         rides.live.value = LiveRide(status = RideStatus.RECORDING)
-        assertNull(content())
 
+        assertNull(onAlarm())
+        assertEquals(at("2027-02-20T17:00"), scheduler.scheduledAtMs)
+
+        setNow("2027-02-20T17:00")
         rides.live.value = LiveRide()
-        ride(9, "2027-02-16T07:00")
-        assertNull(content())
+        assertEquals(31 * HOUR_MS, onAlarm()?.weekLeftMs)
+        assertEquals(at("2027-02-27T16:00"), scheduler.scheduledAtMs)
+    }
+
+    @Test
+    fun `an alarm the phone held back into the next week says nothing`() = runTest(dispatcher) {
+        rideOn("2027-02-03", "2027-02-10")
+        setNow("2027-02-21T23:00")
+        assertEquals(HOUR_MS, onAlarm()?.weekLeftMs)
+
+        setNow("2027-02-22T08:00")
+        assertNull(onAlarm())
+        assertEquals(at("2027-02-27T16:00"), scheduler.scheduledAtMs)
     }
 
     @Test
@@ -121,7 +149,8 @@ class StreakReminderUseCasesTest : BadgeTestBase() {
         rearm()
 
         assertEquals(at("2027-02-20T16:00"), scheduler.scheduledAtMs)
-        assertEquals(2, content()?.weeks)
+        setNow(SATURDAY)
+        assertEquals(2, onAlarm()?.weeks)
     }
 
     @Test
@@ -145,4 +174,9 @@ class StreakReminderUseCasesTest : BadgeTestBase() {
     }
 
     private fun setNow(time: String) = clock.advanceBy(at(time) - clock.nowMs())
+
+    private companion object {
+        const val SATURDAY = "2027-02-20T16:00"
+        const val HOUR_MS = 3_600_000L
+    }
 }

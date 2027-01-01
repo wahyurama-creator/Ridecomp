@@ -36,6 +36,9 @@ public object BadgeConfig {
     public val REMINDER_DAY: DayOfWeek = DayOfWeek.SATURDAY
     public val REMINDER_TIME: LocalTime = LocalTime.of(16, 0)
 
+    /** A reminder that comes up during a ride waits this long and looks again: the ride may not count in the end. */
+    public const val REMINDER_RETRY_MS: Long = 3_600_000
+
     /** A shorter streak is no loss yet. */
     public const val REMINDER_MIN_WEEKS: Int = 2
 

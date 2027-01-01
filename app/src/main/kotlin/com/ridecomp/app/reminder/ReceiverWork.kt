@@ -14,7 +14,10 @@ internal fun <T> T.doWork(tag: String, work: suspend () -> Unit) where T : Broad
     val logger = get<Logger>()
     val pending = goAsync()
     CoroutineScope(get<DispatcherProvider>().io).launch {
-        runCatchingCancellable { work() }.onFailure { logger.warn(tag, it) { "Reminder failed" } }
-        pending.finish()
+        try {
+            runCatchingCancellable { work() }.onFailure { logger.warn(tag, it) { "Reminder failed" } }
+        } finally {
+            pending.finish()
+        }
     }
 }

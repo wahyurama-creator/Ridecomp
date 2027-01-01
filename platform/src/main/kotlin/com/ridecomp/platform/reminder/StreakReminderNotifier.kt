@@ -7,7 +7,6 @@ import androidx.core.app.NotificationCompat
 import com.ridecomp.core.engine.badges.StreakReminder
 import com.ridecomp.platform.R
 import java.time.format.TextStyle
-import java.util.concurrent.TimeUnit
 
 /** The streak reminder (T39.12), in its own channel so it can be switched off in the phone's settings too. */
 class StreakReminderNotifier(private val context: Context) {
@@ -22,7 +21,7 @@ class StreakReminderNotifier(private val context: Context) {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
-            .setTimeoutAfter(SHOWN_FOR_MS)
+            .setTimeoutAfter(reminder.weekLeftMs)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(context.openAppIntent())
             .build()
@@ -63,8 +62,5 @@ class StreakReminderNotifier(private val context: Context) {
     private companion object {
         const val CHANNEL_ID = "streak_reminder"
         const val NOTIFICATION_ID = 2_000
-
-        /** From Saturday at four until Sunday night; on Monday it would speak of the wrong week. */
-        val SHOWN_FOR_MS = TimeUnit.HOURS.toMillis(31)
     }
 }

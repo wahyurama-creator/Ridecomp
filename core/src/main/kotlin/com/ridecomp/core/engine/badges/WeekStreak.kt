@@ -38,6 +38,8 @@ public data class StreakReminder(
     val weeks: Int,
     /** The month whose free week saves the streak once more; null when an empty week ends it. */
     val monthOff: YearMonth?,
+    /** Until Sunday midnight; after that the reminder speaks of the wrong week. */
+    val weekLeftMs: Long,
 )
 
 /** How a week went. */

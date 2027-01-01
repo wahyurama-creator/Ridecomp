@@ -70,17 +70,32 @@ public class RearmStreakReminderUseCase(
     }
 }
 
-/** What the reminder says now; null when there is nothing to remind of, also during a ride. */
-public class GetStreakReminderUseCase(
+/** The alarm went off: sets the next one and returns what to tell the rider, null when there is nothing. */
+public class HandleStreakAlarmUseCase(
     private val badges: BadgeRepository,
     private val weekStreak: GetWeekStreakUseCase,
     private val rides: RideController,
     private val calendar: TrainingCalendar,
+    private val rearm: RearmStreakReminderUseCase,
+    private val scheduler: StreakReminderScheduler,
 ) {
     public suspend operator fun invoke(): StreakReminder? {
-        val isWanted = rides.liveRide.value.status == RideStatus.IDLE && badges.observeIsReminderOn().first()
-        val streak = if (isWanted) weekStreak() else null
-        if (streak == null || streak.isRiddenThisWeek || streak.weeks < BadgeConfig.REMINDER_MIN_WEEKS) return null
-        return StreakReminder(streak.weeks, YearMonth.from(calendar.weekStart()).takeIf { streak.isWeekOffLeft })
+        if (rides.liveRide.value.status != RideStatus.IDLE) {
+            scheduler.schedule(calendar.nowMs() + BadgeConfig.REMINDER_RETRY_MS)
+            return null
+        }
+        rearm()
+        // Held back by the phone until the next week, which has only just begun.
+        val isTooLate = calendar.today().dayOfWeek < BadgeConfig.REMINDER_DAY
+        return if (isTooLate || !badges.observeIsReminderOn().first()) null else reminder(weekStreak())
+    }
+
+    private fun reminder(streak: WeekStreak): StreakReminder? {
+        val monday = calendar.weekStart()
+        return StreakReminder(
+            weeks = streak.weeks,
+            monthOff = YearMonth.from(monday).takeIf { streak.isWeekOffLeft },
+            weekLeftMs = calendar.startOfDayMs(monday.plusWeeks(1)) - calendar.nowMs(),
+        ).takeIf { !streak.isRiddenThisWeek && streak.weeks >= BadgeConfig.REMINDER_MIN_WEEKS }
     }
 }

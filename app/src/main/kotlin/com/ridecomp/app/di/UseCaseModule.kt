@@ -95,7 +95,6 @@ import com.ridecomp.core.usecase.GetRoutePointsUseCase
 import com.ridecomp.core.usecase.GetRouteProfileUseCase
 import com.ridecomp.core.usecase.GetSelectedBikeUseCase
 import com.ridecomp.core.usecase.GetStravaAccessTokenUseCase
-import com.ridecomp.core.usecase.GetStreakReminderUseCase
 import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
 import com.ridecomp.core.usecase.GetTrainingGoalUseCase
 import com.ridecomp.core.usecase.GetTrainingRainAdviceUseCase
@@ -106,6 +105,7 @@ import com.ridecomp.core.usecase.GetWeekStreakUseCase
 import com.ridecomp.core.usecase.GetWorkoutUseCase
 import com.ridecomp.core.usecase.GetYearSummaryUseCase
 import com.ridecomp.core.usecase.HandleRecoveredRideUseCase
+import com.ridecomp.core.usecase.HandleStreakAlarmUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.HasDamageNoticeUseCase
 import com.ridecomp.core.usecase.HasProfileUseCase
@@ -555,7 +555,7 @@ val useCaseModule = module {
     factory { ObserveStreakReminderUseCase(get()) }
     factory { SetStreakReminderUseCase(get(), get()) }
     factory { RearmStreakReminderUseCase(get(), get(), get(), get()) }
-    factory { GetStreakReminderUseCase(get(), get(), get(), get()) }
+    factory { HandleStreakAlarmUseCase(get(), get(), get(), get(), get(), get()) }
     factory { PreviewNewRecordsUseCase(get(), get(), get()) }
     factory { ObservePersonalRecordsUseCase(get()) }
     factory { ObserveRideResultsUseCase(get(), get()) }
