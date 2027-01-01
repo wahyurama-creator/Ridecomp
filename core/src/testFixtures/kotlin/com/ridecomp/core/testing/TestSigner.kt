@@ -5,7 +5,7 @@ import java.security.Signature
 import java.security.spec.ECGenParameterSpec
 import java.util.Base64
 
-/** Signs files as scripts/sign-events.sh does, with a key of its own. */
+/** Signs files as scripts/sign-site.sh does, with a key of its own. */
 public class TestSigner {
     private val keys = KeyPairGenerator.getInstance("EC").apply {
         initialize(ECGenParameterSpec("secp256r1"))

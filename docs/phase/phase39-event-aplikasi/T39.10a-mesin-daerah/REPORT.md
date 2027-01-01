@@ -94,5 +94,5 @@ Tidak ada crash atau laporan LeakCanary.
 - Belum dicoba di HP sungguhan dan belum ada ride asli di delapan tempat itu.
 
 ## 10. Cara menguji
-1. `./gradlew :platform:testDebugUnitTest --tests '*CitySourcesTest*'` memeriksa isi Semarang dengan pembaca app.
+1. `scripts/check-site.sh cities` memeriksa isi Semarang dengan pembaca app (sejak T39.10c; testnya sekarang `SiteCitiesTest`).
 2. Di app baru terlihat setelah T39.10b selesai dan daftar diunggah ke situs.

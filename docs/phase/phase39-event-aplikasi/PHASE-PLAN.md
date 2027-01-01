@@ -150,7 +150,7 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 - [x] T39.6b Kategori Event di kartu share: dua desain selama event berjalan, desain ketiga setelah tantangan selesai. ([Report](T39.6b-kartu-event/REPORT.md))
 - [x] T39.10a Mesin badge daerah: daftar kota bertanda tangan, pencocokan dengan ride, skema v22, dan isi Semarang. ([Report](T39.10a-mesin-daerah/REPORT.md))
 - [x] T39.10b Tampilan badge daerah: halaman kota, medali setelah ride, "Buat rute", kartu share, dan badge Semarang tuntas. ([Report](T39.10b-tampilan-daerah/REPORT.md))
-- [ ] T39.10c Template dan skrip untuk menambah kota.
+- [x] T39.10c Template, skrip, dan panduan menambah kota; garis tanjakan dicari sendiri. ([Report](T39.10c-template-kota/REPORT.md))
 - [ ] T39.7 Misi mingguan.
 - [ ] T39.11 Streak di widget, tiga ukuran.
 - [x] T39.8a Template, skrip, dan panduan membuat event. ([Report](T39.8a-template-event/REPORT.md))
