@@ -46,6 +46,6 @@ class HttpSiteSource(private val dispatchers: DispatcherProvider, private val lo
         const val READ_TIMEOUT_MS = 15_000
 
         /** One folder and a plain name; part of a path may come from a file of the site (SEC-IN-04). */
-        val PATH = Regex("[a-z0-9-]+/[a-z0-9-]+\\.(json|webp)")
+        val PATH = Regex("[a-z0-9-]+/[a-z0-9-]+\\.(signed|webp)")
     }
 }

@@ -4,7 +4,12 @@ package com.ridecomp.core.config
 public object EventConfig {
     /** Folder on the site. */
     public const val FOLDER: String = "events/"
-    public const val LIST_FILE: String = "events.json"
+
+    /** The list with its signature; made from `events.json` by scripts/sign-events.sh. */
+    public const val LIST_FILE: String = "events.signed"
+
+    /** Where the list is on the site; the signature covers this too. */
+    public const val LIST_PATH: String = FOLDER + LIST_FILE
 
     /** The only list format this app reads; one of a later version is left alone. */
     public const val FORMAT: Int = 1

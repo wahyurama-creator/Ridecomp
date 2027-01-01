@@ -3,6 +3,7 @@ package com.ridecomp.core.usecase
 import com.ridecomp.core.engine.events.AppEvent
 import com.ridecomp.core.engine.events.EventImage
 import com.ridecomp.core.engine.events.EventImageKind
+import com.ridecomp.core.engine.events.EventList
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.testing.FakeClock
@@ -42,8 +43,9 @@ class EventUseCasesTest {
     private val rides = FakeRideController()
     private val logger = RecordingLogger()
 
-    /** The list on the site is only the ids of [published], separated by a comma; "?" is a list that cannot be read. */
+    /** The list on the site is a serial and the ids of [published]; one with "?" cannot be read. */
     private val published = mutableMapOf<String, AppEvent>()
+    private var serial = 0
     private val book = newBook()
     private val check = CheckEventsUseCase(book, settings, rides, dispatchers, logger)
     private val observe = ObserveEventsUseCase(book, settings, calendar, dispatchers)
@@ -99,7 +101,7 @@ class EventUseCasesTest {
 
         setNow("2027-02-09T09:00")
         check()
-        assertEquals("events/events.json", site.asked.last())
+        assertEquals(LIST, site.asked.last())
         assertEquals(2 + EventImageKind.entries.size, site.asked.size)
     }
 
@@ -145,7 +147,7 @@ class EventUseCasesTest {
     fun `images come two weeks ahead and go a week after the event`() = runTest(dispatcher) {
         setNow("2027-01-24T12:00")
         check()
-        assertEquals(setOf("events.json"), files.content.keys)
+        assertEquals(setOf("events.signed"), files.content.keys)
 
         setNow("2027-01-25T12:00")
         check()
@@ -157,7 +159,7 @@ class EventUseCasesTest {
 
         setNow("2027-03-17T12:00")
         check()
-        assertEquals(setOf("events.json"), files.content.keys)
+        assertEquals(setOf("events.signed"), files.content.keys)
     }
 
     @Test
@@ -197,7 +199,7 @@ class EventUseCasesTest {
         site.asked.clear()
         setNow("2027-02-08T10:00")
         check()
-        assertEquals(listOf("events/events.json", "events/ramadan-2027-badge.webp"), site.asked)
+        assertEquals(listOf(LIST, "events/ramadan-2027-badge.webp"), site.asked)
         assertEquals(listOf("ramadan-2027"), running())
     }
 
@@ -210,16 +212,33 @@ class EventUseCasesTest {
         check()
 
         assertEquals(emptyList(), running())
-        assertEquals(setOf("events.json"), files.content.keys)
+        assertEquals(setOf("events.signed"), files.content.keys)
     }
 
     @Test
     fun `a list that cannot be read changes nothing until the next day`() = runTest(dispatcher) {
         check()
-        site.content["events/events.json"] = "?".toByteArray()
+        publishList("?")
         setNow("2027-02-09T09:00")
         check()
         assertEquals(listOf("ramadan-2027"), running())
+
+        site.asked.clear()
+        setNow("2027-02-09T12:00")
+        check()
+        assertEquals(emptyList(), site.asked)
+    }
+
+    @Test
+    fun `an older list put back on the site is refused`() = runTest(dispatcher) {
+        val old = checkNotNull(site.content[LIST])
+        publish()
+        check()
+        publish(ramadan)
+        site.content[LIST] = old
+        setNow("2027-02-09T09:00")
+        check()
+        assertEquals(emptyList(), running())
 
         site.asked.clear()
         setNow("2027-02-09T12:00")
@@ -286,8 +305,10 @@ class EventUseCasesTest {
 
     private fun newBook() = EventBook(site, files, ::read, settings, calendar, logger)
 
-    private fun read(json: String): List<AppEvent>? =
-        if (json == "?") null else json.split(',').mapNotNull(published::get)
+    private fun read(file: ByteArray): EventList? {
+        val (serial, ids) = file.decodeToString().split(' ')
+        return if (ids == "?") null else EventList(serial.toLong(), ids.split(',').mapNotNull(published::get))
+    }
 
     private fun publish(vararg events: AppEvent) {
         site.content.clear()
@@ -296,7 +317,12 @@ class EventUseCasesTest {
             published[event.id] = event
             event.images.forEach { (kind, image) -> site.content["events/${image.file}"] = testImage(event.id, kind) }
         }
-        site.content["events/events.json"] = events.joinToString(",") { it.id }.toByteArray()
+        publishList(events.joinToString(",") { it.id })
+    }
+
+    private fun publishList(ids: String) {
+        serial++
+        site.content[LIST] = "$serial $ids".toByteArray()
     }
 
     private suspend fun running() = observe().first().map { it.id }
@@ -304,4 +330,8 @@ class EventUseCasesTest {
     private fun at(time: String) = LocalDateTime.parse(time).atZone(zone).toInstant().toEpochMilli()
 
     private fun setNow(time: String) = clock.setWallClock(at(time))
+
+    private companion object {
+        const val LIST = "events/events.signed"
+    }
 }

@@ -57,6 +57,9 @@ public data class AppEvent(
     val images: Map<EventImageKind, EventImage>,
 )
 
+/** What the site lists; a list made later has a higher [serial]. */
+public data class EventList(val serial: Long, val events: List<AppEvent>)
+
 /** Why the app cannot use this event, null when it can. Its content comes from the network (SEC-IN). */
 public fun AppEvent.problem(): String? = when {
     !ID.matches(id) -> "id is not 3 to 40 of a-z, 0-9 and -"

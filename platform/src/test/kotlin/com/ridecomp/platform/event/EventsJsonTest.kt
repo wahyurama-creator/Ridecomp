@@ -6,7 +6,9 @@ import com.ridecomp.core.engine.events.EventImage
 import com.ridecomp.core.engine.events.EventImageKind
 import com.ridecomp.core.engine.events.EventStyle
 import com.ridecomp.core.engine.events.EventText
+import com.ridecomp.core.engine.site.SignedFiles
 import com.ridecomp.core.testing.RecordingLogger
+import com.ridecomp.core.testing.TestSigner
 import java.time.LocalDate
 import kotlin.random.Random
 import kotlin.test.Test
@@ -18,12 +20,28 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class EventsJsonTest {
+    private val signer = TestSigner()
     private val logger = RecordingLogger()
-    private val reader = EventsJson(logger)
+    private val reader = EventsJson(SignedFiles(signer.publicKey), logger)
+
+    @Test
+    fun `only a list signed by the project is read`() {
+        val signed = signer.sign("events/events.signed", list(event()), serial = 7)
+        assertEquals(7, reader.read(signed)?.serial)
+        assertEquals(emptyList(), logger.entries)
+
+        val forged = TestSigner().sign("events/events.signed", list(event()), serial = 8)
+        val changed = signed.decodeToString().replace("Finish 5 rides", "Visit my site").toByteArray()
+        val ofAnotherPlace = signer.sign("places/places.signed", list(event()))
+        listOf(forged, changed, ofAnotherPlace, list(event()).toByteArray(), ByteArray(0)).forEach {
+            assertNull(reader.read(it))
+            assertEquals("The list of events is not signed by the project", logger.entries.last().message)
+        }
+    }
 
     @Test
     fun `an event is read whole`() {
-        val event = assertNotNull(reader.read(list(event()))).single()
+        val event = assertNotNull(read(list(event()))).single()
 
         assertEquals("ramadan-2027", event.id)
         assertEquals(LocalDate.of(2027, 2, 8)..LocalDate.of(2027, 3, 9), event.days)
@@ -41,7 +59,7 @@ class EventsJsonTest {
     fun `the line under the card title is optional`() {
         val event = event().put("cardSubtitle", text("Mohon maaf lahir dan batin", "Happy Eid"))
 
-        assertEquals("Happy Eid", reader.read(list(event))?.single()?.texts?.cardSubtitle?.en)
+        assertEquals("Happy Eid", read(list(event))?.single()?.texts?.cardSubtitle?.en)
     }
 
     @Test
@@ -65,20 +83,20 @@ class EventsJsonTest {
 
         wrong.forEach { (key, value) ->
             val before = logger.entries.size
-            val events = reader.read(list(event().put("id", "wrong").put(key, value), event()))
+            val events = read(list(event().put("id", "wrong").put(key, value), event()))
             assertEquals(listOf("ramadan-2027"), events?.map { it.id }, "$key $value")
             assertEquals(before + 1, logger.entries.size, "$key $value")
         }
-        assertEquals(listOf("ramadan-2027"), reader.read(list(event().apply { remove("id") }, event()))?.map { it.id })
+        assertEquals(listOf("ramadan-2027"), read(list(event().apply { remove("id") }, event()))?.map { it.id })
     }
 
     @Test
     fun `the log says what is wrong, for who makes the files`() {
         val climb = JSONObject().put("kind", "climb").put("target", 5)
-        reader.read(list(event().put("challenge", climb)))
+        read(list(event().put("challenge", climb)))
         assertEquals("Event 1 left out: there is no challenge \"climb\"", logger.entries.last().message)
 
-        reader.read("""{"format":2,"events":[]}""")
+        read("""{"format":2,"events":[]}""")
         assertEquals("The list of events has format 2, not 1", logger.entries.last().message)
     }
 
@@ -86,36 +104,36 @@ class EventsJsonTest {
     fun `the second event with the same id and all beyond the limit are left out`() {
         val events = (1..25).map { event().put("id", "event-$it") }
 
-        assertEquals(1, reader.read(list(event(), event()))?.size)
-        assertEquals(20, reader.read(list(*events.toTypedArray()))?.size)
+        assertEquals(1, read(list(event(), event()))?.size)
+        assertEquals(20, read(list(*events.toTypedArray()))?.size)
     }
 
     @Test
     fun `a list of another format or no list at all is not read`() {
         val whole = JSONObject(list(event()))
 
-        assertNull(reader.read(whole.put("format", 2).toString()))
-        assertNull(reader.read("""{"events":[]}"""))
-        assertNull(reader.read("""{"format":1}"""))
-        assertNull(reader.read("<html>Not found</html>"))
-        assertNull(reader.read(""))
-        assertEquals(emptyList(), reader.read("""{"format":1,"events":[]}"""))
-        assertEquals(emptyList(), reader.read("""{"format":1,"events":[3,null,"x",[]]}"""))
+        assertNull(read(whole.put("format", 2).toString()))
+        assertNull(read("""{"events":[]}"""))
+        assertNull(read("""{"format":1}"""))
+        assertNull(read("<html>Not found</html>"))
+        assertNull(read(""))
+        assertEquals(emptyList(), read("""{"format":1,"events":[]}"""))
+        assertEquals(emptyList(), read("""{"format":1,"events":[3,null,"x",[]]}"""))
     }
 
     @Test
     fun `damaged lists never throw`() {
         val json = list(event(), event().put("id", "second"))
-        json.indices.step(7).forEach { reader.read(json.take(it)) }
+        json.indices.step(7).forEach { read(json.take(it)) }
         val random = Random(1)
         repeat(FUZZ_RUNS) {
             val broken = json.toCharArray()
             repeat(1 + random.nextInt(5)) { broken[random.nextInt(broken.size)] = random.nextInt(128).toChar() }
-            reader.read(broken.concatToString())
+            read(broken.concatToString())
         }
         // Deeper than any stack: org.json gives up by itself or the reader does.
-        assertNull(reader.read("[".repeat(60_000)))
-        assertNull(reader.read("""{"format":1,"events":""" + "[".repeat(60_000)))
+        assertNull(read("[".repeat(60_000)))
+        assertNull(read("""{"format":1,"events":""" + "[".repeat(60_000)))
         assertTrue(logger.entries.isNotEmpty())
     }
 
@@ -137,6 +155,8 @@ class EventsJsonTest {
         )
 
     private fun text(id: String, en: String) = JSONObject().put("id", id).put("en", en)
+
+    private fun read(json: String) = reader.read(signer.sign("events/events.signed", json))?.events
 
     private fun image(name: String, digit: Int) =
         JSONObject().put("file", "ramadan-$name.webp").put("sha256", "$digit".repeat(64))

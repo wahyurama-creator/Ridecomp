@@ -236,7 +236,15 @@ Open-Meteo (`api.open-meteo.com`, D-244), mati secara bawaan. Lokasi dibulatkan 
 
 ## F. Event musiman dari situs (Fase 39, D-374)
 
-Satu file `https://ridecomp.ai.id/events/events.json` dan gambarnya di folder yang sama. Dibuat di `site/events/`, diperiksa dengan `scripts/check-events.sh`, lalu diunggah ke `gh-pages` atas izin pemilik. Pemeriksanya memakai pembaca yang sama dengan app (`EventsJson`).
+Satu daftar `https://ridecomp.ai.id/events/events.signed` dan gambarnya di folder yang sama. Cara membuatnya:
+
+1. Tulis `site/events/events.json` dan taruh gambarnya di folder itu.
+2. `scripts/sign-events.sh` menandatanganinya jadi `events.signed`, lalu memeriksa semuanya dengan pembaca yang sama dengan app (`EventsJson`). Hanya bisa di Mac pemilik, karena kuncinya di sana (SEC-BLD-05).
+3. Unggah `events.signed` dan gambarnya ke `gh-pages`, atas izin pemilik. `events.json` tidak perlu ikut.
+
+**Tanda tangan (D-400).** Baris pertama `events.signed` berisi nomor urut (detik saat ditandatangani) dan tanda tangan ECDSA P-256 dengan SHA-256 dalam Base64, sisanya isi `events.json` apa adanya. Yang ditandatangani: `events/events.signed`, baris baru, nomor urut, baris baru, lalu isinya. App memeriksanya dengan `SiteConfig.PUBLIC_KEY` sebelum membaca isinya, juga setiap kali membaca salinan di HP. Daftar dengan nomor urut lebih kecil dari yang tersimpan ditolak. Gambar terlindungi lewat SHA-256 di dalam daftar.
+
+Isi `events.json`:
 
 ```json
 {"format": 1, "events": [{
@@ -255,7 +263,7 @@ Satu file `https://ridecomp.ai.id/events/events.json` dan gambarnya di folder ya
 
 | Bagian | Batas |
 |---|---|
-| File | Paling besar 64 KB, paling banyak 20 event, `format` harus 1 |
+| File | `events.signed` paling besar 64 KB, paling banyak 20 event, `format` harus 1 |
 | `id` | 3–40 karakter `a-z 0-9 -`, tidak ganda. Jangan diubah setelah tayang |
 | `start`, `end` | `2027-02-08`, menurut jam HP, hari terakhir ikut. Paling lama 60 hari |
 | Teks | Satu baris, Indonesia dan Inggris. `name` 20 karakter, `description` 240, yang lain 40 |

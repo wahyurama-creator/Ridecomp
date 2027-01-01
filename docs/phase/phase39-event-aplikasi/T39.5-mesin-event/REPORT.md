@@ -2,7 +2,7 @@
 Phase: phase39-event-aplikasi
 Status: in-progress
 Depends on: [T39.1](../T39.1-mockup-badge-event/REPORT.md)
-Related: D-374, D-398, D-399, [BUGS](BUGS.md)
+Related: D-374, D-398, D-399, D-400, D-401, [BUGS](BUGS.md)
 ---
 
 # Feature Report — T39.5: Mesin event
@@ -18,7 +18,8 @@ App bisa mengambil event dari `ridecomp.ai.id`, memeriksanya, menyimpannya, dan 
 - **Gambar diunduh sekali,** mulai 14 hari sebelum event, lalu dihapus 7 hari sesudahnya.
 - **Tanpa internet** event tetap mulai dan berakhir pukul 00.00 waktu HP.
 - **Event yang salah dilewati,** yang lain tetap jalan.
-- **Pemeriksa file:** `scripts/check-events.sh` membaca `site/events` dengan pembaca app sendiri dan menyebut apa yang salah. Ikut jalan di `./gradlew test` begitu foldernya ada.
+- **Tidak bisa dipalsukan dari situs atau di jalan:** daftarnya ditandatangani di Mac pemilik, dan app menolak yang lain (D-400, permintaan pemilik setelah laporan pertama).
+- **Pembuat dan pemeriksa file:** `scripts/sign-events.sh` menandatangani, `scripts/check-events.sh` membaca `site/events` dengan pembaca app sendiri dan menyebut apa yang salah. Ikut jalan di `./gradlew test` begitu foldernya ada.
 
 Format dan batasnya: [04-INTEGRATIONS §F](../../../core/04-INTEGRATIONS.md).
 
@@ -26,12 +27,15 @@ Format dan batasnya: [04-INTEGRATIONS §F](../../../core/04-INTEGRATIONS.md).
 | Lapisan | File/kelas | Keterangan |
 |---|---|---|
 | Domain (`:core`) | `AppEvent`, `problem()`, `webpSize` | Isi event, aturan yang membuatnya ditolak, ukuran gambar tanpa membukanya |
+| | `SignedFiles`, `SiteConfig` | Pemeriksa tanda tangan dan kunci publiknya, dipakai lagi untuk daftar kota di T39.10 |
 | | `EventBook` | Kapan bertanya ke situs, gambar mana yang diunduh dan dihapus |
 | | `CheckEventsUseCase`, `ObserveEventsUseCase` | Dipakai T39.6 |
 | Data (`:data`) | `EventRepositoryImpl` | Dua kunci setelan: `events.enabled`, `events.next_check_ms`. Skema tetap v21 |
 | `:platform` | `HttpSiteSource` | Pengambil file dari situs, dipakai lagi untuk daftar kota di T39.10 |
 | | `EventsJson`, `AndroidEventFiles` | Pembaca daftar, dan folder di `noBackupFilesDir` |
 | | `readLimited`, `readTextLimited` | Baca dengan batas ukuran. Sebelumnya tersalin di kelas Strava, Drive, cuaca, dan cek pembaruan; keempatnya sekarang memakai yang ini |
+
+Di luar app: `gh-pages` dikunci dengan dua ruleset, `protect-site` dan `site-admin-only`. Workflow `landing-page.yml` diganti `scripts/update-site-releases.sh` (D-401).
 
 ## 3. Dependency baru
 Tidak ada.
@@ -44,8 +48,8 @@ Tidak ada GPS, BLE, wakelock, alarm, atau service. Satu koneksi HTTPS per file d
 - Tidak ada `!!`, magic number, catch kosong, atau `RULE-EXCEPTION` baru.
 
 ## 6. Hasil testing
-- `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug`: BUILD SUCCESSFUL, 1.951 test, 0 gagal, 2 dilewati. Sebelum task ini 1.912.
-- Sembilan perubahan sengaja di `EventBook` dan use case-nya masing-masing membuat test yang tepat gagal.
+- `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug`: BUILD SUCCESSFUL, 1.958 test, 0 gagal, 2 dilewati. Sebelum task ini 1.912.
+- Dua belas perubahan sengaja di `EventBook`, use case, dan pemeriksa tanda tangan masing-masing membuat test yang tepat gagal.
 - Daftar rusak: 3.000 percobaan acak dan potongan di berbagai panjang, tidak ada yang membuat pembaca gagal.
 
 Uji emulator Android 17 memakai kait sementara di build debug, yang sudah dicabut dan tidak ikut di-commit:
@@ -64,6 +68,18 @@ Uji emulator Android 17 memakai kait sementara di build debug, yang sudah dicabu
 | Gambar terpotong (14) | Event itu tidak tampil, besoknya tampil setelah filenya diperbaiki |
 | Jenis tantangan asing (21) | Event itu dilewati |
 
+Uji serangan, juga di emulator. Baris pertama sampai kelima memakai file tiruan di HP, dua baris terakhir situs asli:
+
+| Serangan | Hasil |
+|---|---|
+| Satu kalimat di daftar diubah | Ditolak, event asli tetap tampil |
+| Daftar yang sama ditandatangani kunci lain | Ditolak |
+| Daftar tanpa tanda tangan | Ditolak |
+| Daftar lama diputar ulang setelah event ditarik | Ditolak, event tetap hilang |
+| Salinan daftar di HP diganti | Tidak dipakai |
+| Penyadap di antara app dan situs | Sambungan ditolak app (`SSLHandshakeException`), penyadap tidak mendapat isi apa pun |
+| Sama, dengan sertifikat penyadap dipasang di HP | Tetap ditolak |
+
 Lewat unit test saja: event melewati Tahun Baru (12), event ditarik dari situs (16), ride yang mulai sebelum tengah malam (19), event dimatikan dan sedang merekam (20), HP penuh, dan backup yang dipulihkan.
 
 Tidak ada crash atau pelanggaran StrictMode di log yang diperiksa.
@@ -71,6 +87,7 @@ Tidak ada crash atau pelanggaran StrictMode di log yang diperiksa.
 ## 7. Keamanan
 - **Input luar (1):** daftar dan gambar. Ukuran, kedalaman, jumlah, panjang teks, karakter kontrol, tanggal, warna, target, nama file, SHA-256, dan dimensi dicek.
 - **File (4):** hanya di internal storage, namanya dibuat app. Nama file dari situs hanya dipakai untuk alamat unduhan, setelah dicek.
+- **Tanda tangan:** ECDSA P-256 dengan SHA-256 dari pustaka Android, dicek sebelum isi dibaca. Kunci pribadinya tidak ada di repo atau APK (SEC-BLD-05).
 - **Jaringan (6):** `https://ridecomp.ai.id` saja, tanpa redirect, tanpa data pengguna. Dicatat di SEC-NET-03 dan threat model.
 - **Error (11):** hanya ke log.
 - Poin lain: tidak ada komponen, izin, PendingIntent, SQL mentah, rahasia, atau dependency baru.
@@ -81,6 +98,11 @@ Tidak ada crash atau pelanggaran StrictMode di log yang diperiksa.
 - Empat kelas jaringan lama ikut disentuh supaya baca-terbatas tidak tersalin lima kali. Perilakunya sama.
 
 ## 9. Risiko & batas yang diketahui
+- Kunci `~/.ridecomp/ridecomp-site.pem` perlu dicadangkan pemilik. Kalau hilang, event baru butuh rilis app dengan kunci baru.
+- Kunci branch `gh-pages` sudah aktif menurut GitHub, tetapi penolakannya belum dicoba dengan akun lain.
+- `scripts/update-site-releases.sh` baru dicoba sampai sebelum mengunggah. Pemakaian pertamanya di rilis berikutnya.
+- Orang yang menguasai situs masih bisa menahan event baru, dan ke HP yang baru dipasangi app ia bisa menyajikan daftar lama yang asli.
+- APK di GitHub Releases masih bisa diganti siapa pun yang punya izin tulis. Di HP yang sudah memakai RideComp, APK dengan tanda tangan lain ditolak Android. Pengguna baru tidak terlindungi.
 - Strava, Drive, cuaca, dan cek pembaruan belum dicoba ulang ke server aslinya setelah kodenya digabung. Yang jalan hanya unit test dan pengambilan dari situs dengan kode yang sama.
 - Build release belum diuji, karena belum ada bagian app yang memakai mesin ini. Masuk T39.6 dan T39.9.
 - Unduhan event sungguhan dari situs baru bisa diuji setelah filenya diunggah, atas izin pemilik.
@@ -89,6 +111,6 @@ Tidak ada crash atau pelanggaran StrictMode di log yang diperiksa.
 
 ## 10. Cara menguji
 1. Buat `site/events/events.json` dan gambarnya menurut 04-INTEGRATIONS §F.
-2. Jalankan `scripts/check-events.sh`. Hasilnya `events OK`.
-3. Ubah satu angka target menjadi 500, lalu jalankan lagi. Skrip menyebut event dan batasnya.
+2. Jalankan `scripts/sign-events.sh`. Hasilnya `events OK` dan file `events.signed`.
+3. Ubah satu huruf di `events.json`, lalu jalankan `scripts/check-events.sh`. Skrip menolaknya sampai ditandatangani lagi.
 4. Di app belum ada yang terlihat sampai T39.6.

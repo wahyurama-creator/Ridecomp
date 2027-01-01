@@ -5,6 +5,7 @@ import com.ridecomp.core.engine.backup.toHex
 import com.ridecomp.core.engine.events.AppEvent
 import com.ridecomp.core.engine.events.EventImage
 import com.ridecomp.core.engine.events.EventImageKind
+import com.ridecomp.core.engine.events.EventList
 import com.ridecomp.core.engine.events.webpSize
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.repository.EventRepository
@@ -45,7 +46,7 @@ public class EventBook(
     /** The downloaded events that have all their images, of any date. */
     public fun observe(): Flow<List<AppEvent>> = checks.map {
         val names = files.names()
-        stored().filter { event -> event.images.values.all { it.sha256 in names } }
+        stored()?.events.orEmpty().filter { event -> event.images.values.all { it.sha256 in names } }
     }
 
     /** Asks the site when it is time to; what it cannot get now stays as it is on the phone. */
@@ -67,10 +68,11 @@ public class EventBook(
 
     /** False when something did not come or could not be stored; a wrong file is no reason to ask sooner. */
     private suspend fun download(): Boolean {
-        val path = EventConfig.FOLDER + EventConfig.LIST_FILE
+        val path = EventConfig.LIST_PATH
         val list = site.read(path, EventConfig.MAX_LIST_BYTES) ?: return false
-        val events = reader.read(list.decodeToString())
-        return events == null || store(list, events)
+        val new = reader.read(list)
+        // An older list, put back by someone else, would bring back what was corrected since.
+        return new == null || new.serial < (stored()?.serial ?: 0) || store(list, new.events)
     }
 
     /** The images first, so that a changed event does not go away for a moment. */
@@ -93,12 +95,11 @@ public class EventBook(
     }
 
     private suspend fun deleteOldImages() {
-        val kept = stored().filter { it.needsImages() }.flatMap { it.images.values }.map { it.sha256 }
+        val kept = stored()?.events.orEmpty().filter { it.needsImages() }.flatMap { it.images.values }.map { it.sha256 }
         (files.names() - kept.toSet() - EventConfig.LIST_FILE).forEach { files.delete(it) }
     }
 
-    private suspend fun stored(): List<AppEvent> =
-        files.read(EventConfig.LIST_FILE)?.let { reader.read(it.decodeToString()) }.orEmpty()
+    private suspend fun stored(): EventList? = files.read(EventConfig.LIST_FILE)?.let(reader::read)
 
     private fun AppEvent.needsImages(): Boolean {
         val today = calendar.today()

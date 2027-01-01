@@ -4,6 +4,7 @@ import android.content.Context
 import com.ridecomp.app.BuildConfig
 import com.ridecomp.app.map.AndroidMapCacheSource
 import com.ridecomp.app.widget.RideCompWidget
+import com.ridecomp.core.config.SiteConfig
 import com.ridecomp.core.engine.backup.BackupManifestCodec
 import com.ridecomp.core.engine.recording.RecordingSession
 import com.ridecomp.core.engine.safety.IncidentManager
@@ -13,6 +14,7 @@ import com.ridecomp.core.engine.sensors.SensorConnector
 import com.ridecomp.core.engine.sensors.SensorProbe
 import com.ridecomp.core.engine.sensors.SensorRepository
 import com.ridecomp.core.engine.sensors.TrainerControl
+import com.ridecomp.core.engine.site.SignedFiles
 import com.ridecomp.core.model.StravaSetup
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.ElevationPackRepository
@@ -151,7 +153,7 @@ val platformModule = module {
     single<ReleaseSource> { GitHubReleaseSource(get(), get()) }
     single<SiteSource> { HttpSiteSource(get(), get()) }
     single<EventFiles> { AndroidEventFiles(androidContext(), get(), get()) }
-    single<EventListReader> { EventsJson(get()) }
+    single<EventListReader> { EventsJson(SignedFiles(SiteConfig.PUBLIC_KEY), get()) }
     single<AppInfoSource> { AndroidAppInfoSource(androidContext()) }
     single { AlertPlayer(androidContext()) }
     single { RideStateHolder() }

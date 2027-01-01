@@ -6,10 +6,12 @@ import com.ridecomp.core.engine.events.ChallengeKind
 import com.ridecomp.core.engine.events.EventChallenge
 import com.ridecomp.core.engine.events.EventImage
 import com.ridecomp.core.engine.events.EventImageKind
+import com.ridecomp.core.engine.events.EventList
 import com.ridecomp.core.engine.events.EventStyle
 import com.ridecomp.core.engine.events.EventText
 import com.ridecomp.core.engine.events.EventTexts
 import com.ridecomp.core.engine.events.problem
+import com.ridecomp.core.engine.site.SignedFiles
 import com.ridecomp.core.source.EventListReader
 import com.ridecomp.core.source.Logger
 import com.ridecomp.core.util.runCatchingCancellable
@@ -20,15 +22,21 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * The site's `events.json` (04-INTEGRATIONS §F). It is untrusted input (SEC-IN): reading never throws, and an event
- * that is not right in every part is left out while the others stay.
+ * The site's list of events (04-INTEGRATIONS §F). Nothing of it is read unless the project signed it (D-400). Even
+ * then it is untrusted input (SEC-IN): reading never throws, and an event that is not right in every part is left out
+ * while the others stay.
  */
-class EventsJson(private val logger: Logger) : EventListReader {
-    override fun read(json: String): List<AppEvent>? = read(json) { index, reason ->
-        logger.info(TAG) { "Event ${index + 1} left out: ${reason.message}" }
+class EventsJson(private val files: SignedFiles, private val logger: Logger) : EventListReader {
+    override fun read(file: ByteArray): EventList? {
+        val signed = files.open(EventConfig.LIST_PATH, file)
+        if (signed == null) logger.warn(TAG) { "The list of events is not signed by the project" }
+        val events = signed?.let {
+            read(it.text) { index, reason -> logger.info(TAG) { "Event ${index + 1} left out: ${reason.message}" } }
+        }
+        return events?.let { EventList(signed.serial, it) }
     }
 
-    /** As [read]; [onLeftOut] gets the place in the list and the reason. Also checks the files before upload. */
+    /** The text of the list; [onLeftOut] gets the place in it and the reason. Also checks the files before upload. */
     fun read(json: String, onLeftOut: (index: Int, reason: Throwable) -> Unit): List<AppEvent>? {
         val list = listIn(json) ?: return null
         val events = linkedMapOf<String, AppEvent>()
