@@ -38,7 +38,7 @@ val historyFeatureModule = module {
     viewModel { params -> WorkoutResultViewModel(params.get(), get(), get(), get(), get()) }
     viewModel { params -> RideComparisonViewModel(params.get(), get(), get(), get(), get()) }
     viewModel { RideHeatmapViewModel(get(), get(), get(), get()) }
-    viewModel { BadgesViewModel(get()) }
+    viewModel { BadgesViewModel(get(), get()) }
     viewModel { BadgeShareViewModel(get(), get()) }
     viewModel { BadgeSummaryViewModel(get(), get()) }
     viewModel { StreakReminderViewModel(get(), get()) }

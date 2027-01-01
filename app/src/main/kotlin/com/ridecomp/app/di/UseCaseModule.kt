@@ -140,7 +140,7 @@ import com.ridecomp.core.usecase.MapLimitCheck
 import com.ridecomp.core.usecase.MapPackDownloads
 import com.ridecomp.core.usecase.MarkBadgeSummaryShownUseCase
 import com.ridecomp.core.usecase.MarkComponentsNotifiedUseCase
-import com.ridecomp.core.usecase.MarkStreakShownUseCase
+import com.ridecomp.core.usecase.MarkRewardsShownUseCase
 import com.ridecomp.core.usecase.ObserveActivePlanUseCase
 import com.ridecomp.core.usecase.ObserveActivityProfileUseCase
 import com.ridecomp.core.usecase.ObserveActivityProfilesUseCase
@@ -211,6 +211,7 @@ import com.ridecomp.core.usecase.OpenBadgesUseCase
 import com.ridecomp.core.usecase.PairSensorUseCase
 import com.ridecomp.core.usecase.PerformIncidentActionUseCase
 import com.ridecomp.core.usecase.PerformRideActionUseCase
+import com.ridecomp.core.usecase.PickMissionUseCase
 import com.ridecomp.core.usecase.PlanSpotRouteUseCase
 import com.ridecomp.core.usecase.PrepareWorkoutUseCase
 import com.ridecomp.core.usecase.PreviewNewRecordsUseCase
@@ -568,7 +569,8 @@ val useCaseModule = module {
     factory { PlanSpotRouteUseCase(get(), get()) }
     factory { GetRideRewardsUseCase(get(), get(), get()) }
     factory { OpenBadgesUseCase(get(), get()) }
-    factory { MarkStreakShownUseCase(get()) }
+    factory { MarkRewardsShownUseCase(get(), get()) }
+    factory { PickMissionUseCase(get()) }
     factory { ObserveBadgeSummaryDueUseCase(get(), get()) }
     factory { MarkBadgeSummaryShownUseCase(get()) }
     factory { ProcessSavedRidesUseCase(get(), get(), get(), get(), get()) }

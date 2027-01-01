@@ -37,7 +37,7 @@ class BadgeOverviewTest {
     }
 
     private fun overview(): BadgeOverview =
-        BadgeOverview.of(rides, earned, bikes, LocalDate.parse("2026-12-10"), ::dateOf, FromSite(events))
+        BadgeOverview.of(rides, StoredBadges(earned), bikes, LocalDate.parse("2026-12-10"), ::dateOf, FromSite(events))
 
     private fun shelf(group: BadgeGroup): BadgeShelf = overview().shelves.single { it.group == group }
 
@@ -81,6 +81,7 @@ class BadgeOverviewTest {
                 BadgeGroup.RIDES,
                 BadgeGroup.STREAK,
                 BadgeGroup.MONTH,
+                BadgeGroup.MISSION,
                 BadgeGroup.MOMENT,
                 BadgeGroup.SECRET,
             ),
@@ -131,6 +132,7 @@ class BadgeOverviewTest {
         assertEquals("BBSSG", tiers(BadgeGroup.ASCENT))
         assertEquals("BBSSGG", tiers(BadgeGroup.RIDES))
         assertEquals("BSSG", tiers(BadgeGroup.STREAK))
+        assertEquals("BBSSG", tiers(BadgeGroup.MISSION))
         assertEquals(BadgeTier.GOLD, BadgeSlot(BadgeGroup.PASSPORT, "merauke").tier)
         assertNull(BadgeSlot(BadgeGroup.MOMENT, "dawn").tier)
     }

@@ -34,16 +34,17 @@ public data class BadgeSlot(
     public val ids: Set<String>
         get() = when (group) {
             BadgeGroup.MONTH -> (1..challenges).map { group.id("$month$MONTH_SEPARATOR$it") }.toSet()
-            BadgeGroup.LONGEST_RIDE, BadgeGroup.ASCENT, BadgeGroup.RIDES, BadgeGroup.STREAK, BadgeGroup.MOMENT,
-            BadgeGroup.BIKE, BadgeGroup.SECRET, BadgeGroup.STAMP, BadgeGroup.PASSPORT, BadgeGroup.EVENT,
-            BadgeGroup.SPOT, BadgeGroup.CITY,
+            BadgeGroup.LONGEST_RIDE, BadgeGroup.ASCENT, BadgeGroup.RIDES, BadgeGroup.STREAK, BadgeGroup.MISSION,
+            BadgeGroup.MOMENT, BadgeGroup.BIKE, BadgeGroup.SECRET, BadgeGroup.STAMP, BadgeGroup.PASSPORT,
+            BadgeGroup.EVENT, BadgeGroup.SPOT, BadgeGroup.CITY,
             -> setOf(group.id(key))
         }
 
     /** What [BadgeShelf.value] must reach; null where there is nothing to count. */
     public val target: Int?
         get() = when (group) {
-            BadgeGroup.LONGEST_RIDE, BadgeGroup.ASCENT, BadgeGroup.RIDES, BadgeGroup.STREAK -> key.toIntOrNull()
+            BadgeGroup.LONGEST_RIDE, BadgeGroup.ASCENT, BadgeGroup.RIDES, BadgeGroup.STREAK, BadgeGroup.MISSION,
+            -> key.toIntOrNull()
             BadgeGroup.BIKE -> BadgeConfig.BIKE_KM
             BadgeGroup.EVENT -> event?.event?.challenge?.target
             BadgeGroup.MONTH, BadgeGroup.MOMENT, BadgeGroup.SECRET, BadgeGroup.STAMP, BadgeGroup.PASSPORT,
@@ -58,6 +59,7 @@ public data class BadgeSlot(
             BadgeGroup.ASCENT -> tierFrom(BadgeConfig.TOTAL_ASCENT_TIERS)
             BadgeGroup.RIDES -> tierFrom(BadgeConfig.RIDE_COUNT_TIERS)
             BadgeGroup.STREAK -> tierFrom(BadgeConfig.STREAK_TIERS)
+            BadgeGroup.MISSION -> tierFrom(BadgeConfig.MISSION_TIERS)
             BadgeGroup.MONTH -> BadgeTier.entries.getOrNull(challenges - 1)
             BadgeGroup.PASSPORT, BadgeGroup.CITY -> BadgeTier.GOLD
             BadgeGroup.MOMENT, BadgeGroup.BIKE, BadgeGroup.SECRET, BadgeGroup.STAMP, BadgeGroup.EVENT,
@@ -110,8 +112,8 @@ public data class BadgeShelf(
     val group: BadgeGroup,
     val slots: List<BadgeSlot>,
     /**
-     * How far the rider is towards [next]: km, metres of climbing, rides, weeks, or the challenges reached this
-     * month. Null where there is nothing to count.
+     * How far the rider is towards [next]: km, metres of climbing, rides, weeks, missions, or the challenges
+     * reached this month. Null where there is nothing to count.
      */
     val value: Double? = null,
 ) {
@@ -143,6 +145,9 @@ public data class StreakOverview(
 /** What the project's site brought: the events of today, the first to end in front, and the cities. */
 public data class FromSite(val events: List<AppEvent> = emptyList(), val cities: List<City> = emptyList())
 
+/** What is stored besides the rides. */
+public data class StoredBadges(val earned: List<EarnedBadge> = emptyList(), val missions: MissionLog = MissionLog())
+
 /** The whole collection. */
 public data class BadgeOverview(
     /** Newest first. A month is one badge, with the most it reached; passport stamps are in [stamps]. */
@@ -152,6 +157,7 @@ public data class BadgeOverview(
     val stamps: Set<String>,
     val passport: PassportProgress,
     val streak: StreakOverview,
+    val mission: WeekMission,
     /** Not seen yet, oldest first, with the stamps. */
     val unopened: List<BadgeSlot>,
     /** The nearest target, from [BadgeConfig.ALMOST_THERE_SHARE] of it on. */
@@ -169,18 +175,18 @@ public data class BadgeOverview(
         /** [bikes]: the names of the rider's bikes by id. */
         public fun of(
             rides: List<BadgeRide>,
-            earned: List<EarnedBadge>,
+            stored: StoredBadges,
             bikes: Map<Long, String>,
             today: LocalDate,
             dateOf: (Long) -> LocalDate,
             site: FromSite = FromSite(),
-        ): BadgeOverview = Collection(rides, earned, bikes, today, dateOf, site).overview()
+        ): BadgeOverview = Collection(rides, stored, bikes, today, dateOf, site).overview()
     }
 }
 
 private class Collection(
     private val rides: List<BadgeRide>,
-    earned: List<EarnedBadge>,
+    private val stored: StoredBadges,
     private val bikes: Map<Long, String>,
     private val today: LocalDate,
     private val dateOf: (Long) -> LocalDate,
@@ -190,12 +196,12 @@ private class Collection(
     private val rideDates = counted.map { dateOf(it.startedAtMs) }
     private val streak = WeekStreak.of(rideDates, today)
 
-    private val cities = earned.associateBy { it.id }
+    private val cities = stored.earned.associateBy { it.id }
         .let { badges -> site.cities.map { CityShelf.of(it, badges) } }
         .sortedByDescending { it.earned }
     private val ofCities = cities.flatMap { it.spots + it.whole }.associateBy { it.group to it.key }
 
-    private val owned: Map<BadgeGroup, List<BadgeSlot>> = earned
+    private val owned: Map<BadgeGroup, List<BadgeSlot>> = stored.earned
         .mapNotNull(BadgeSlot::of)
         .map { slot -> ofCities[slot.group to slot.key] ?: slot }
         .withMonthsOnce()
@@ -214,6 +220,7 @@ private class Collection(
         shelf(BadgeGroup.RIDES, BadgeConfig.RIDE_COUNT, counted.size.toDouble()),
         shelf(BadgeGroup.STREAK, BadgeConfig.STREAK_WEEKS, streak.weeks.toDouble()),
         monthShelf(),
+        shelf(BadgeGroup.MISSION, BadgeConfig.MISSIONS, stored.missions.done.toDouble()),
         shelf(BadgeGroup.MOMENT, MomentBadge.entries.map { it.key }, value = null),
         cityShelf(),
         bikeShelf(),
@@ -228,6 +235,7 @@ private class Collection(
         stamps = owned[BadgeGroup.STAMP].orEmpty().map { it.key }.toSet(),
         passport = passport,
         streak = streakOverview(),
+        mission = WeekMission.of(stored.missions, rides, today, dateOf),
         // That of a whole city after that of its last spot, which the same ride brought.
         unopened = owned.values.flatten().filter { it.isUnopened }
             .sortedWith(compareBy({ it.earned?.earnedAtMs }, { it.group == BadgeGroup.CITY })),

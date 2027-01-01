@@ -8,6 +8,7 @@ import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.engine.badges.EarnedBadge
 import com.ridecomp.core.engine.badges.FromSite
 import com.ridecomp.core.engine.badges.NextBadge
+import com.ridecomp.core.engine.badges.StoredBadges
 import com.ridecomp.core.engine.cities.City
 import com.ridecomp.core.engine.cities.CitySpot
 import com.ridecomp.core.engine.cities.Emblem
@@ -43,7 +44,7 @@ internal fun previewBadges(): BadgeOverview {
         title = EventText("Tanjakan Gombel", "Gombel climb"),
     )
     val site = FromSite(cities = listOf(previewCity()))
-    return BadgeOverview.of(rides, earned + gombel, mapOf(1L to "Strattos"), today, ::dateOf, site)
+    return BadgeOverview.of(rides, StoredBadges(earned + gombel), mapOf(1L to "Strattos"), today, ::dateOf, site)
 }
 
 @Suppress("MagicNumber")

@@ -166,6 +166,14 @@ object MedalArts {
         },
     )
 
+    /** A flag over the number of missions done. */
+    fun missions(count: String): MedalArt = MedalArt(
+        listOf(
+            line("M50 24V46M50 25H63L59.5 30.5L63 36H50", 2.6f),
+            word(count, 68f, if (count.length > 2) 17f else 20f),
+        ),
+    )
+
     /** A new badge the rider has not opened yet: the needle of the RideComp mark. */
     val Closed = MedalArt(listOf(line("M41 61a13.5 13.5 0 1 1 18 0M50 50L57 44", 5f, MedalInk.HIGHLIGHT)))
 

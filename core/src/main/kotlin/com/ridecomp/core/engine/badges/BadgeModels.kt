@@ -12,6 +12,9 @@ public enum class BadgeGroup(private val prefix: String) {
 
     /** One per month and tier, "month:2026-12:1": one, two or all three monthly challenges reached. */
     MONTH("month"),
+
+    /** By the number of weekly missions done. */
+    MISSION("mission"),
     MOMENT("moment"),
 
     /** By the id of the bike. */

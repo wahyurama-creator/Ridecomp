@@ -38,11 +38,9 @@ abstract class BadgeTestBase {
     protected val cities = FakeCities(calendar, FakeCityRepository(activities), events.settings)
     protected val rides = FakeRideController()
     protected val book = BadgeBook(badges, events.book, cities.book, calendar, dispatchers)
-    protected val rewards = GetRideRewardsUseCase(
-        ObserveBadgesUseCase(badges, FakeBikeRepository(), observeEvents, cities.book, calendar, dispatchers),
-        book,
-        badges,
-    )
+    protected val observeBadges =
+        ObserveBadgesUseCase(badges, FakeBikeRepository(), observeEvents, cities.book, calendar, dispatchers)
+    protected val rewards = GetRideRewardsUseCase(observeBadges, book, badges)
     protected val scheduler = FakeStreakReminderScheduler()
     protected val weekStreak = GetWeekStreakUseCase(activities, calendar, dispatchers)
     protected val rearm = RearmStreakReminderUseCase(badges, weekStreak, calendar, scheduler)

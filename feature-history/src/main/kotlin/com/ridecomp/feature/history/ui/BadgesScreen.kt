@@ -34,6 +34,7 @@ import com.ridecomp.core.engine.badges.BadgeOverview
 import com.ridecomp.core.engine.badges.BadgeShelf
 import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.engine.badges.EarnedBadge
+import com.ridecomp.core.engine.badges.Mission
 import com.ridecomp.feature.history.R
 import com.ridecomp.feature.history.viewmodel.BadgesViewModel
 import com.ridecomp.ui.R as UiR
@@ -66,7 +67,15 @@ fun BadgesRoute(
     viewModel: BadgesViewModel = koinViewModel(),
 ) {
     val overview by viewModel.overview.collectAsStateWithLifecycle()
-    BadgesScreen(overview, onBack, onOpenPassport, onOpenCities, onOpenNew, modifier)
+    BadgesScreen(
+        overview,
+        onBack,
+        onOpenPassport,
+        onOpenCities,
+        onOpenNew,
+        onPickMission = { mission -> overview?.let { viewModel.pickMission(it.mission.monday, mission) } },
+        modifier,
+    )
 }
 
 /** [overview]: null while loading. */
@@ -79,6 +88,7 @@ fun BadgesScreen(
     onOpenCities: () -> Unit,
     /** To the badges the rider has not opened yet (T39.4). */
     onOpenNew: () -> Unit,
+    onPickMission: (Mission) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var isStreakOpen by rememberSaveable { mutableStateOf(false) }
@@ -90,11 +100,14 @@ fun BadgesScreen(
                     onOpenBadge = onOpenBadge,
                     onOpenNew = onOpenNew,
                     onOpenStreak = { isStreakOpen = true },
+                    onPickMission = onPickMission,
                     onOpenPassport = onOpenPassport,
                     onOpenCities = onOpenCities,
                 )
             }
-            if (isStreakOpen) StreakSheet(overview.streak, onDismiss = { isStreakOpen = false })
+            if (isStreakOpen) {
+                StreakSheet(overview.streak, overview.mission, onPickMission, onDismiss = { isStreakOpen = false })
+            }
         }
     }
 }
@@ -105,6 +118,7 @@ private fun BadgeList(
     onOpenBadge: (BadgeSlot) -> Unit,
     onOpenNew: () -> Unit,
     onOpenStreak: () -> Unit,
+    onPickMission: (Mission) -> Unit,
     onOpenPassport: () -> Unit,
     onOpenCities: () -> Unit,
 ) {
@@ -124,6 +138,7 @@ private fun BadgeList(
         }
         item { SectionHeader(stringResource(R.string.badges_now), horizontalPadding = RideCompDimens.none) }
         item { StreakCard(overview.streak, onOpenStreak) }
+        item { MissionCard(overview.mission, onPickMission) }
         item { PassportCard(overview.passport, onOpenPassport) }
         item { SectionHeader(stringResource(R.string.badges_all), horizontalPadding = RideCompDimens.none) }
         item {
@@ -346,6 +361,13 @@ private val MEDAL_INSET = RideCompDimens.spacingXs
 @Composable
 private fun BadgesScreenPreview() {
     RideCompPreview {
-        BadgesScreen(previewBadges(), onBack = {}, onOpenPassport = {}, onOpenCities = {}, onOpenNew = {})
+        BadgesScreen(
+            previewBadges(),
+            onBack = {},
+            onOpenPassport = {},
+            onOpenCities = {},
+            onOpenNew = {},
+            onPickMission = {},
+        )
     }
 }

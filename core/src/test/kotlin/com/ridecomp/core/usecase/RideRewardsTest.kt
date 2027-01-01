@@ -7,6 +7,7 @@ import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.RideStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -62,9 +63,10 @@ class RideRewardsTest : BadgeTestBase() {
 
         assertNull(rewards(1).streak)
         assertNull(rewards(3).streak)
-        val streak = requireNotNull(rewards(2).streak)
+        val brought = rewards(2)
+        assertNotNull(brought.streak)
 
-        MarkStreakShownUseCase(badges)(streak.monday)
+        MarkRewardsShownUseCase(badges, book)(brought)
         assertNull(rewards(2).streak)
         clock.advanceBy(4 * 24 * 60 * 60 * 1_000L)
         ride(4, "2027-01-05T07:00")

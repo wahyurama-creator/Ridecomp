@@ -2,6 +2,7 @@ package com.ridecomp.data.repository
 
 import com.ridecomp.core.engine.badges.BadgeRide
 import com.ridecomp.core.engine.badges.EarnedBadge
+import com.ridecomp.core.engine.badges.MissionLog
 import com.ridecomp.core.engine.events.EventText
 import com.ridecomp.core.repository.BadgeRepository
 import com.ridecomp.data.db.dao.BadgeDao
@@ -11,6 +12,8 @@ import com.ridecomp.data.db.dao.SettingsDao
 import com.ridecomp.data.db.entity.BadgeEntity
 import com.ridecomp.data.db.entity.SettingEntity
 import com.ridecomp.data.mapper.SettingsKeys
+import com.ridecomp.data.mapper.missionLogOf
+import com.ridecomp.data.mapper.toSetting
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -58,8 +61,11 @@ class BadgeRepositoryImpl(private val dao: BadgeDao, private val settings: Setti
     override fun observeIsSummaryDue(): Flow<Boolean> =
         settings.observe(SettingsKeys.BADGES_STARTED).map { it == SUMMARY_DUE }.distinctUntilChanged()
 
-    override suspend fun markSummaryShown() {
-        markStarted(isSummaryDue = false)
+    override fun observeMissions(): Flow<MissionLog> =
+        settings.observe(SettingsKeys.BADGES_MISSIONS).distinctUntilChanged().map(::missionLogOf)
+
+    override suspend fun saveMissions(log: MissionLog) {
+        settings.upsert(SettingEntity(SettingsKeys.BADGES_MISSIONS, log.toSetting()))
     }
 
     override suspend fun isStreakShown(monday: LocalDate): Boolean =

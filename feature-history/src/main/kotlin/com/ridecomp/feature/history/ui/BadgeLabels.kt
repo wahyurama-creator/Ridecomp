@@ -74,13 +74,14 @@ private fun medalCaption(slot: BadgeSlot): String = when (slot.group) {
     BadgeGroup.BIKE -> stringResource(R.string.badge_medal_bike, wholeNumber(BadgeConfig.BIKE_KM))
     BadgeGroup.PASSPORT -> stringResource(R.string.badge_medal_merauke)
     BadgeGroup.MOMENT, BadgeGroup.SECRET -> slot.special?.captionRes?.let { stringResource(it) }.orEmpty()
-    BadgeGroup.ASCENT, BadgeGroup.STAMP, BadgeGroup.EVENT, BadgeGroup.SPOT, BadgeGroup.CITY -> ""
+    BadgeGroup.ASCENT, BadgeGroup.MISSION, BadgeGroup.STAMP, BadgeGroup.EVENT, BadgeGroup.SPOT, BadgeGroup.CITY -> ""
 }
 
 private fun medalArt(slot: BadgeSlot, caption: String, locale: Locale): MedalArt = when (slot.group) {
     BadgeGroup.LONGEST_RIDE, BadgeGroup.RIDES, BadgeGroup.STREAK -> MedalArts.number(slot.key, caption)
     BadgeGroup.ASCENT -> Mountain.of(slot)?.art
     BadgeGroup.MONTH -> MedalArts.month(caption, slot.challenges)
+    BadgeGroup.MISSION -> MedalArts.missions(slot.key)
     BadgeGroup.BIKE, BadgeGroup.PASSPORT -> MedalArts.bike(caption)
     BadgeGroup.MOMENT, BadgeGroup.SECRET -> slot.special?.art(caption, locale)
     BadgeGroup.STAMP, BadgeGroup.EVENT, BadgeGroup.SPOT, BadgeGroup.CITY -> null
@@ -100,7 +101,7 @@ private fun medalPalette(slot: BadgeSlot): MedalPalette = when {
 internal fun badgeName(slot: BadgeSlot, bikeNames: Map<String, String> = emptyMap()): String = when (slot.group) {
     BadgeGroup.LONGEST_RIDE -> stringResource(R.string.badge_name_km, slot.key)
     BadgeGroup.ASCENT -> Mountain.of(slot)?.let { stringResource(it.nameRes) }.orEmpty()
-    BadgeGroup.RIDES -> rideCount(slot, R.string.badge_name_first_ride, R.string.badge_name_rides)
+    BadgeGroup.RIDES, BadgeGroup.MISSION -> countBadgeName(slot)
     BadgeGroup.STREAK -> stringResource(R.string.badge_name_weeks, slot.key)
     BadgeGroup.MONTH -> slot.month?.let { monthAndYear(it) }.orEmpty()
     BadgeGroup.BIKE -> bikeBadgeName(slot, bikeNames)
@@ -109,6 +110,14 @@ internal fun badgeName(slot: BadgeSlot, bikeNames: Map<String, String> = emptyMa
         stringResource(R.string.badge_name_stamp, slot.city?.name.orEmpty())
     BadgeGroup.PASSPORT -> stringResource(R.string.badge_name_passport)
     BadgeGroup.EVENT, BadgeGroup.SPOT, BadgeGroup.CITY -> siteBadgeName(slot)
+}
+
+/** For a number of rides or of missions. */
+@Composable
+private fun countBadgeName(slot: BadgeSlot): String = if (slot.group == BadgeGroup.RIDES) {
+    firstOrMany(slot, R.string.badge_name_first_ride, R.string.badge_name_rides)
+} else {
+    firstOrMany(slot, R.string.badge_name_first_mission, R.string.badge_name_missions)
 }
 
 /** From a list of the project's site. */
@@ -144,7 +153,7 @@ internal fun lostBadgeName(slot: BadgeSlot): String = if (slot.group == BadgeGro
 internal fun badgeText(slot: BadgeSlot): String = when (slot.group) {
     BadgeGroup.LONGEST_RIDE -> stringResource(R.string.badge_text_longest, slot.key)
     BadgeGroup.ASCENT -> stringResource(R.string.badge_text_ascent, badgeName(slot), wholeNumber(slot.target ?: 0))
-    BadgeGroup.RIDES -> rideCount(slot, R.string.badge_text_first_ride, R.string.badge_text_rides)
+    BadgeGroup.RIDES, BadgeGroup.MISSION -> countBadgeText(slot)
     BadgeGroup.STREAK -> stringResource(R.string.badge_text_streak, slot.key)
     BadgeGroup.MONTH -> stringResource(R.string.badge_text_month, slot.challenges, badgeName(slot))
     BadgeGroup.BIKE -> stringResource(R.string.badge_text_bike, wholeNumber(BadgeConfig.BIKE_KM))
@@ -152,6 +161,13 @@ internal fun badgeText(slot: BadgeSlot): String = when (slot.group) {
     BadgeGroup.PASSPORT -> stringResource(R.string.badge_text_passport, wholeNumber(PassportRoute.cities.last().km))
     BadgeGroup.STAMP -> stringResource(R.string.badge_text_stamp, wholeNumber(slot.city?.km ?: 0))
     BadgeGroup.EVENT, BadgeGroup.SPOT, BadgeGroup.CITY -> siteBadgeText(slot)
+}
+
+@Composable
+private fun countBadgeText(slot: BadgeSlot): String = if (slot.group == BadgeGroup.RIDES) {
+    firstOrMany(slot, R.string.badge_text_first_ride, R.string.badge_text_rides)
+} else {
+    firstOrMany(slot, R.string.badge_text_first_mission, R.string.badge_text_missions)
 }
 
 @Composable
@@ -177,8 +193,8 @@ internal fun badgeProgress(shelf: BadgeShelf, slot: BadgeSlot): String? {
         )
         BadgeGroup.ASCENT -> stringResource(R.string.badge_progress_m, done, wholeNumber(target))
         BadgeGroup.STREAK -> stringResource(R.string.badge_progress_weeks, done, wholeNumber(target))
-        BadgeGroup.RIDES, BadgeGroup.MONTH, BadgeGroup.MOMENT, BadgeGroup.SECRET, BadgeGroup.STAMP,
-        BadgeGroup.PASSPORT, BadgeGroup.SPOT, BadgeGroup.CITY,
+        BadgeGroup.RIDES, BadgeGroup.MONTH, BadgeGroup.MISSION, BadgeGroup.MOMENT, BadgeGroup.SECRET,
+        BadgeGroup.STAMP, BadgeGroup.PASSPORT, BadgeGroup.SPOT, BadgeGroup.CITY,
         -> stringResource(R.string.badge_progress, done, wholeNumber(target))
         BadgeGroup.EVENT -> eventBadgeProgress(slot, done, target)
     }
@@ -235,6 +251,7 @@ internal fun BadgeGroup.titleRes(): Int = when (this) {
     BadgeGroup.RIDES -> R.string.badge_group_rides
     BadgeGroup.STREAK -> R.string.badge_group_streak
     BadgeGroup.MONTH -> R.string.badge_group_month
+    BadgeGroup.MISSION -> R.string.badge_group_mission
     BadgeGroup.MOMENT -> R.string.badge_group_moment
     BadgeGroup.BIKE -> R.string.badge_group_bike
     BadgeGroup.SECRET -> R.string.badge_group_secret
@@ -258,7 +275,7 @@ internal enum class Mountain(@param:StringRes val nameRes: Int, val art: MedalAr
 }
 
 @Composable
-private fun rideCount(slot: BadgeSlot, @StringRes firstRes: Int, @StringRes manyRes: Int): String =
+private fun firstOrMany(slot: BadgeSlot, @StringRes firstRes: Int, @StringRes manyRes: Int): String =
     if (slot.target == 1) stringResource(firstRes) else stringResource(manyRes, slot.key)
 
 /** A badge with a look of its own: the moments and the secrets. */
@@ -276,7 +293,8 @@ private val BadgeSlot.special: Special?
         BadgeGroup.MOMENT -> MomentBadge.entries.find { it.key == key }?.special()
         BadgeGroup.SECRET -> SecretBadge.entries.find { it.key == key && isEarned }?.special() ?: StillSecret
         BadgeGroup.LONGEST_RIDE, BadgeGroup.ASCENT, BadgeGroup.RIDES, BadgeGroup.STREAK, BadgeGroup.MONTH,
-        BadgeGroup.BIKE, BadgeGroup.STAMP, BadgeGroup.PASSPORT, BadgeGroup.EVENT, BadgeGroup.SPOT, BadgeGroup.CITY,
+        BadgeGroup.MISSION, BadgeGroup.BIKE, BadgeGroup.STAMP, BadgeGroup.PASSPORT, BadgeGroup.EVENT,
+        BadgeGroup.SPOT, BadgeGroup.CITY,
         -> null
     }
 

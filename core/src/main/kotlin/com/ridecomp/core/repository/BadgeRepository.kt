@@ -2,6 +2,7 @@ package com.ridecomp.core.repository
 
 import com.ridecomp.core.engine.badges.BadgeRide
 import com.ridecomp.core.engine.badges.EarnedBadge
+import com.ridecomp.core.engine.badges.MissionLog
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
@@ -38,7 +39,11 @@ public interface BadgeRepository {
     /** Whether the rider is still to be told of the badges from before. */
     public fun observeIsSummaryDue(): Flow<Boolean>
 
-    public suspend fun markSummaryShown()
+    /** The weekly missions (T39.7). */
+    public fun observeMissions(): Flow<MissionLog>
+
+    /** All of it at once, so the number done and the mission never disagree. */
+    public suspend fun saveMissions(log: MissionLog)
 
     /** Whether the streak has been shown in the week of [monday]. */
     public suspend fun isStreakShown(monday: LocalDate): Boolean

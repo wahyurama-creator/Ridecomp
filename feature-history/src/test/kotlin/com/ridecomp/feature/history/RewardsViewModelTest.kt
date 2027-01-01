@@ -3,6 +3,9 @@ package com.ridecomp.feature.history
 import app.cash.turbine.test
 import com.ridecomp.core.engine.badges.BadgeGroup
 import com.ridecomp.core.engine.badges.EarnedBadge
+import com.ridecomp.core.engine.badges.Mission
+import com.ridecomp.core.engine.badges.MissionKind
+import com.ridecomp.core.engine.badges.MissionLog
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.repository.BadgeRepository
 import com.ridecomp.core.repository.NewActivity
@@ -15,7 +18,8 @@ import com.ridecomp.core.testing.FakeEvents
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.BadgeBook
 import com.ridecomp.core.usecase.GetRideRewardsUseCase
-import com.ridecomp.core.usecase.MarkStreakShownUseCase
+import com.ridecomp.core.usecase.MarkRewardsShownUseCase
+import com.ridecomp.core.usecase.MissionReward
 import com.ridecomp.core.usecase.ObserveBadgesUseCase
 import com.ridecomp.core.usecase.ObserveEventsUseCase
 import com.ridecomp.core.usecase.OpenBadgesUseCase
@@ -85,7 +89,7 @@ class RewardsViewModelTest {
             badges,
         ),
         OpenBadgesUseCase(badges, clock),
-        MarkStreakShownUseCase(streakMarks),
+        MarkRewardsShownUseCase(streakMarks, book),
     )
 
     private val RewardsViewModel.badgesOnPage: List<String>
@@ -117,6 +121,36 @@ class RewardsViewModelTest {
             expectNoEvents()
         }
         assertEquals(1, badges.stored.values.count { it.openedAtMs == null })
+    }
+
+    @Test
+    fun `a mission that is done comes after the streak, and only once`() = runTest(dispatcher) {
+        badges.saveMissions(MissionLog(done = 1))
+        book.update()
+        book.pickMission(calendar.weekStart(), Mission(MissionKind.RIDES, 1))
+        val ride = savedRide(km = 5.0)
+
+        val viewModel = viewModel(ride)
+        viewModel.onEvent(RewardsUiEvent.Next)
+
+        val page = assertIs<RewardPage.Mission>(viewModel.uiState.value.page)
+        assertEquals(MissionReward(Mission(MissionKind.RIDES, 1), 1.0, done = 2, next = 5), page.reward)
+        viewModel.onEvent(RewardsUiEvent.Next)
+        assertEquals(listOf("rides:1"), viewModel.badgesOnPage)
+        assertIs<RewardPage.Badges>(viewModel(ride).uiState.value.page)
+    }
+
+    @Test
+    fun `a mission with a badge of its own has no page beside it`() = runTest(dispatcher) {
+        book.update()
+        book.pickMission(calendar.weekStart(), Mission(MissionKind.RIDES, 1))
+
+        val viewModel = viewModel(savedRide(km = 5.0))
+
+        assertEquals(1, viewModel.uiState.value.mission?.done)
+        assertTrue(viewModel.uiState.value.pages.none { it is RewardPage.Mission })
+        val shown = viewModel.uiState.value.pages.filterIsInstance<RewardPage.Badges>().flatMap { it.slots }
+        assertEquals(1, shown.count { it.group == BadgeGroup.MISSION })
     }
 
     @Test

@@ -30,7 +30,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.ridecomp.ui.theme.LocalRideCompColors
@@ -240,6 +242,9 @@ private fun SheetButtons(closeLabel: String, onClose: () -> Unit, action: SheetA
     }
 }
 
+/** For a sheet that opens from another one, where `surface` is raised already. */
+private val LocalSheetBackground = staticCompositionLocalOf<Color?> { null }
+
 /** RideComp's surface and corners, and room for the keyboard. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -251,6 +256,7 @@ internal fun SheetShell(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = RideCompTheme.colors
+    val background = LocalSheetBackground.current ?: colors.surface
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
@@ -259,11 +265,14 @@ internal fun SheetShell(
             topStart = RideCompDimens.cornerRadiusHero,
             topEnd = RideCompDimens.cornerRadiusHero,
         ),
-        containerColor = colors.surface,
+        containerColor = background,
         dragHandle = { header?.invoke() ?: BottomSheetDefaults.DragHandle(color = colors.disabled) },
     ) {
         // Chips, fields and buttons are `surface` themselves: raised here, so they stand out on every sheet.
-        CompositionLocalProvider(LocalRideCompColors provides colors.copy(surface = colors.surfaceRaised)) {
+        CompositionLocalProvider(
+            LocalRideCompColors provides colors.copy(surface = colors.surfaceRaised),
+            LocalSheetBackground provides background,
+        ) {
             Column(
                 modifier = Modifier
                     .imePadding()

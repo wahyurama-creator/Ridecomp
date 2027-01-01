@@ -83,6 +83,9 @@ internal object SettingsKeys {
     /** Monday (epoch day) of the last week whose streak card was closed on Home (T39.6a). */
     const val BADGES_STREAK_CLOSED = "badges.streak_closed"
 
+    /** The weekly missions (T39.7), all in one value; see `MissionLog.toSetting`. */
+    const val BADGES_MISSIONS = "badges.missions"
+
     /** Seasonal events (T39.5); on without the first key. */
     const val EVENTS_ENABLED = "events.enabled"
     const val EVENTS_NEXT_CHECK_MS = "events.next_check_ms"
