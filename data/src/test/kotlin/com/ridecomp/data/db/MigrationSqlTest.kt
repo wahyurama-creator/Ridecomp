@@ -233,6 +233,13 @@ class MigrationSqlTest {
     }
 
     @Test
+    fun `migration 21 to 22 creates the exported ride spots table`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_21_22.migrate(it) }
+
+        assertEquals(exportedCreateSql(22, DbNames.TABLE_RIDE_SPOTS), executed)
+    }
+
+    @Test
     fun `every schema version has a migration path`() {
         val versions = File(SCHEMA_DIR).listFiles().orEmpty().mapNotNull { it.nameWithoutExtension.toIntOrNull() }
 

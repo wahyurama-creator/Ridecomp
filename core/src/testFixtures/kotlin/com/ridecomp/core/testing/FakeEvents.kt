@@ -11,7 +11,7 @@ import com.ridecomp.core.engine.events.EventStyle
 import com.ridecomp.core.engine.events.EventText
 import com.ridecomp.core.engine.events.EventTexts
 import com.ridecomp.core.repository.EventRepository
-import com.ridecomp.core.source.EventFiles
+import com.ridecomp.core.source.SiteFiles
 import com.ridecomp.core.source.SiteSource
 import com.ridecomp.core.usecase.EventBook
 import com.ridecomp.core.usecase.TrainingCalendar
@@ -49,7 +49,7 @@ public class FakeEventRepository : EventRepository {
 /** An [EventBook] with events already on the phone ([put]) or still on the site ([publish]). */
 public class FakeEvents(calendar: TrainingCalendar) {
     public val settings: FakeEventRepository = FakeEventRepository()
-    public val files: FakeEventFiles = FakeEventFiles()
+    public val files: FakeSiteFiles = FakeSiteFiles()
     private val site = FakeSiteSource()
     private var listed = emptyList<AppEvent>()
     public val book: EventBook =
@@ -75,8 +75,8 @@ public class FakeEvents(calendar: TrainingCalendar) {
     }
 }
 
-/** In-memory [EventFiles]; [isFull] refuses every write, and the [unreadable] are there but cannot be read. */
-public class FakeEventFiles : EventFiles {
+/** In-memory [SiteFiles]; [isFull] refuses every write, and the [unreadable] are there but cannot be read. */
+public class FakeSiteFiles : SiteFiles {
     public val content: MutableMap<String, ByteArray> = linkedMapOf()
     public var isFull: Boolean = false
     public var unreadable: Set<String> = emptySet()

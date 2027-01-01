@@ -74,11 +74,14 @@ Aturan hitungnya sama dengan **Beruntun** di atas. Tempat tampilnya (D-377):
 Tiap kota punya set badge sendiri (D-380). Emblemnya berbentuk perisai, seperti plat di kepala rangka sepeda, supaya beda dari medali gir.
 
 - **Tanjakan:** didapat kalau dinaiki dari bawah sampai puncak dalam satu ride. Boleh berhenti. Waktu tidak dinilai dan turunannya tidak dihitung, supaya tidak mendorong ngebut. Pencocokannya memakai `SegmentMatcher` yang sudah ada.
-- **Tempat:** didapat kalau ride melewatinya dalam radius tertentu.
+- **Tempat:** didapat kalau ride melewatinya dalam radius tertentu, 100 sampai 170 m di Semarang (D-418).
+- **Garis tanjakan** mulai setelah semua jalan masuk bergabung, dan jalur ride boleh meleset 40 m (D-417).
+- **Ride lama** dilihat semuanya dulu, baru badge kota dibagikan, supaya jatuh ke ride pertama di tempat itu (D-415).
 - **Kota tuntas:** badge emas kalau semua badge kota itu sudah didapat. Kalau kota itu mendapat tempat baru, badge tuntas yang sudah ada tetap.
-- **Daftar kota dan tempat** ditaruh di situs seperti event, jadi kota baru tidak butuh rilis. App mengunduh daftar lengkap dan mencocokkan di HP; lokasi pengguna tidak dikirim. Setelah daftar bertambah, ride lama dicek lagi.
+- **Daftar kota dan tempat** ditaruh di situs seperti event, jadi kota baru tidak butuh rilis. App mengunduh daftar lengkap dan mencocokkan di HP; lokasi pengguna tidak dikirim. Setelah daftar bertambah, ride lama yang lewat di dekat tempat baru dicek lagi. Daftar ditanyakan seminggu sekali, ikut sakelar event (D-416).
 - **Badge yang belum didapat** punya tombol "Buat rute" ke tempatnya.
 - **Semarang dulu:** Gombel, Sigar Bencah, Trangkil, Gedong Songo, Simpang Lima, Tugu Muda, Kota Lama, Goa Kreo. Daftarnya dibenarkan pemilik 2027-01-01. Kota lain menyusul lewat situs.
+- **Emblem** ditulis di daftar sebagai bentuk dan lima warna, tanpa file gambar (D-413).
 - Titik lokasi dan jalur tanjakan dicek ke OpenStreetMap dan data ketinggian, tidak disalin dari aplikasi lain. Tempat harus boleh dilewati sepeda: tidak di jalan tol atau lahan tertutup.
 
 ## Paspor Nusantara
@@ -134,7 +137,7 @@ Awal Ramadan dan Lebaran versi pemerintah baru pasti setelah sidang isbat. Tangg
 - Jumlah peserta tidak bisa dihitung karena tidak ada pelacakan. Gantinya tagar di kartu.
 
 ## Data
-Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bila ada, waktu dibuka, dan untuk event juga judul serta gambar badge (paling besar 100 KB). Gambar badge disimpan di database supaya ikut backup dan tetap ada setelah dihapus dari situs. Bingkai hanya file sementara dan tidak ikut backup. Skema naik ke v21 dengan migrasi biasa. Misi yang dipilih, event terunduh, dan waktu cek terakhir disimpan di tempat setelan atau file internal, diputuskan di T39.2, T39.5, dan T39.6.
+Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bila ada, waktu dibuka, dan untuk event juga judul serta gambar badge (paling besar 100 KB). Gambar badge disimpan di database supaya ikut backup dan tetap ada setelah dihapus dari situs. Bingkai hanya file sementara dan tidak ikut backup. Skema naik ke v21 dengan migrasi biasa, lalu v22 untuk tempat yang dicapai tiap ride (D-414). Misi yang dipilih, event terunduh, dan waktu cek terakhir disimpan di tempat setelan atau file internal, diputuskan di T39.2, T39.5, dan T39.6.
 
 ## Daftar task
 - [x] T39.1 Mockup: streak mingguan, halaman Badge, Paspor, misi, buka medali, "Sedikit lagi", kartu event, kategori Event, serta bingkai dan badge Ramadan dan Lebaran. ([Report](T39.1-mockup-badge-event/REPORT.md))
@@ -145,7 +148,9 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 - [x] T39.5 Event: pembaca, pengambil, penyimpan, tanda tangan, dan pemeriksa file di `scripts/`. ([Report](T39.5-mesin-event/REPORT.md))
 - [x] T39.6a Kartu pengingat streak dan kartu event di Beranda, tantangan, badge event, dan sakelar di Setelan. ([Report](T39.6a-event-beranda/REPORT.md))
 - [x] T39.6b Kategori Event di kartu share: dua desain selama event berjalan, desain ketiga setelah tantangan selesai. ([Report](T39.6b-kartu-event/REPORT.md))
-- [ ] T39.10 Badge daerah: daftar kota dan tempat di situs, pencocokan dengan ride, halaman kota, dan isi Semarang.
+- [x] T39.10a Mesin badge daerah: daftar kota bertanda tangan, pencocokan dengan ride, skema v22, dan isi Semarang. ([Report](T39.10a-mesin-daerah/REPORT.md))
+- [ ] T39.10b Tampilan badge daerah: halaman kota, medali setelah ride, "Buat rute", kartu share, dan badge Semarang tuntas. Termasuk dua temuan di [bug T39.10a](T39.10a-mesin-daerah/BUGS.md).
+- [ ] T39.10c Template dan skrip untuk menambah kota.
 - [ ] T39.7 Misi mingguan.
 - [ ] T39.11 Streak di widget, tiga ukuran.
 - [x] T39.8a Template, skrip, dan panduan membuat event. ([Report](T39.8a-template-event/REPORT.md))

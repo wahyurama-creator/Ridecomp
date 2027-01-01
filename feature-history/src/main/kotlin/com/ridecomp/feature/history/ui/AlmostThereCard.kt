@@ -112,6 +112,7 @@ private fun almostText(next: NextBadge, bikeNames: Map<String, String>): String 
         }
         // The others have nothing to count, so they are never the nearest.
         BadgeGroup.BIKE, BadgeGroup.MONTH, BadgeGroup.MOMENT, BadgeGroup.SECRET, BadgeGroup.PASSPORT,
+        BadgeGroup.SPOT, BadgeGroup.CITY,
         -> stringResource(R.string.almost_bike, toGo, name)
     }
 }

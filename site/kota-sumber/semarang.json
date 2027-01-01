@@ -1,0 +1,164 @@
+{
+  "id": "semarang",
+  "name": "Semarang",
+  "source": "Roads and places © OpenStreetMap contributors (ODbL). Heights: Copernicus GLO-30.",
+  "spots": [
+    {
+      "id": "gombel",
+      "name": "Gombel",
+      "title": {"id": "Tanjakan Gombel", "en": "Gombel climb"},
+      "area": "Banyumanik",
+      "climb": {
+        "line": [
+          [-7.03365, 110.41785], [-7.03468, 110.41755], [-7.03497, 110.41762], [-7.03521, 110.41776], [-7.03546, 110.418], [-7.0359, 110.41881], [-7.03613, 110.41915], [-7.03674, 110.41972], [-7.03736, 110.42016], [-7.03806, 110.42063], [-7.03873, 110.42099], [-7.03918, 110.4211], [-7.03976, 110.42117], [-7.0401, 110.42131], [-7.04031, 110.42142], [-7.0408, 110.42196], [-7.04101, 110.42208], [-7.04136, 110.4222], [-7.04177, 110.42222]
+        ],
+        "gainM": 115
+      },
+      "emblem": {
+        "colors": {"sky": "#F2894A", "ground": "#8A3B1C", "ink": "#3B1508", "light": "#FFE2B8", "accent": "#C95A26"},
+        "shapes": [
+          {"path": "M16 62L64 31L84 42V50C84 70 69 83 50 90.4C31 83 17 72 16 62Z", "color": "ground"},
+          {"path": "M27 78L59 34H66L55 88.5L50 90.4Q38 86 27 78Z", "color": "ink"},
+          {"path": "M42 82L48 70M51 63L55 55M57 49L60 42", "color": "light", "stroke": 2.2},
+          {"path": "M23.5 31.5L26.5 29.5V39M34 29.5a2.8 4.75 0 1 0 0 9.5a2.8 4.75 0 1 0 0 -9.5Z", "color": "light", "stroke": 2.6},
+          {"path": "M46.5 29.5L41 39M41.5 29.6a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0 -3.2ZM46 35.7a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0 -3.2Z", "color": "light", "stroke": 1.6}
+        ]
+      }
+    },
+    {
+      "id": "sigar-bencah",
+      "name": "Sigar Bencah",
+      "title": {"id": "Tanjakan Sigar Bencah", "en": "Sigar Bencah climb"},
+      "area": "Bulusan, Tembalang",
+      "climb": {
+        "line": [
+          [-7.05764, 110.46073], [-7.05772, 110.46035], [-7.05791, 110.45837], [-7.05824, 110.45748], [-7.05841, 110.45673], [-7.05844, 110.45642], [-7.05841, 110.45615], [-7.05807, 110.45498], [-7.05744, 110.45188], [-7.05755, 110.4517], [-7.05811, 110.45135], [-7.05924, 110.45101], [-7.05942, 110.45088], [-7.05957, 110.45066], [-7.05974, 110.45052], [-7.06019, 110.4503], [-7.06035, 110.45016], [-7.06047, 110.44999], [-7.06055, 110.44968], [-7.06054, 110.44946]
+        ],
+        "gainM": 145
+      },
+      "emblem": {
+        "colors": {"sky": "#7CC7E8", "ground": "#5D6B3A", "ink": "#2B3319", "light": "#F4F7E6", "accent": "#8B9C58"},
+        "shapes": [
+          {"path": "M84 30L60 25L56 46L60 60L53 89.2C72 82 84.4 69 84.4 50Z", "color": "ground"},
+          {"path": "M16 30L40 25L44 46L40 60L47 89.2C28 82 15.6 69 15.6 50Z", "color": "ground"},
+          {"path": "M47 89.2L48 40H52L53 89.2L50 90.4Z", "color": "ink"},
+          {"path": "M50 82V75M50 68V62M50 56V51M50 46V43", "color": "light", "stroke": 1.8},
+          {"path": "M22 42L34 38M22 54L33 52M78 42L66 38M78 54L67 52M28 66L37 65M72 66L63 65", "color": "accent", "stroke": 2}
+        ]
+      }
+    },
+    {
+      "id": "trangkil",
+      "name": "Trangkil",
+      "title": {"id": "Tanjakan Trangkil", "en": "Trangkil climb"},
+      "area": "Sukorejo, Gunungpati",
+      "climb": {
+        "line": [
+          [-7.02222, 110.38874], [-7.02276, 110.38881], [-7.02354, 110.38879], [-7.02374, 110.38885], [-7.02423, 110.38917], [-7.02473, 110.38928], [-7.02535, 110.38897], [-7.02552, 110.38892], [-7.02574, 110.38889], [-7.02638, 110.38895], [-7.02667, 110.38906], [-7.0272, 110.38946], [-7.02754, 110.3895], [-7.02921, 110.38944], [-7.02943, 110.38935], [-7.03007, 110.38886], [-7.03029, 110.38883], [-7.03046, 110.38889], [-7.0313, 110.38952], [-7.03213, 110.39025], [-7.03274, 110.39085], [-7.033, 110.39105], [-7.0336, 110.39121], [-7.03522, 110.39117]
+        ],
+        "gainM": 136
+      },
+      "emblem": {
+        "colors": {"sky": "#F6C453", "ground": "#3F7D4E", "ink": "#1B3A24", "light": "#FDF3D0", "accent": "#24553A"},
+        "shapes": [
+          {"path": "M16 54Q34 30 54 31T84 50C84 70 69 83 50 90.4C31 83 17 70 16 54Z", "color": "ground"},
+          {"path": "M50 86C22 77 80 68 54 57S44 44 55 34", "color": "ink", "stroke": 8},
+          {"path": "M50 84C26 77 78 68 54 57S46 44 55 35", "color": "light", "stroke": 1.4},
+          {"path": "M30 60L36 47L42 60ZM66 52L71 41L76 52ZM24 52L28 43L32 52Z", "color": "accent"}
+        ]
+      }
+    },
+    {
+      "id": "gedong-songo",
+      "name": "Gedong Songo",
+      "title": {"id": "Tanjakan Gedong Songo", "en": "Gedong Songo climb"},
+      "area": "Bandungan",
+      "climb": {
+        "line": [
+          [-7.22094, 110.34683], [-7.21975, 110.34683], [-7.21953, 110.34691], [-7.21928, 110.34715], [-7.21879, 110.34712], [-7.21865, 110.34709], [-7.21806, 110.34681], [-7.21718, 110.34665], [-7.21686, 110.34627], [-7.21526, 110.34581], [-7.21499, 110.34569], [-7.21451, 110.34561], [-7.21377, 110.34541], [-7.21333, 110.34541], [-7.2133, 110.34536], [-7.21333, 110.34489], [-7.21326, 110.34424], [-7.21319, 110.3441], [-7.21307, 110.34399], [-7.21285, 110.3439], [-7.21281, 110.34384], [-7.21265, 110.34298], [-7.21254, 110.34293], [-7.21118, 110.34263], [-7.21069, 110.3424]
+        ],
+        "gainM": 203
+      },
+      "emblem": {
+        "colors": {"sky": "#B9A5E8", "ground": "#4C3D78", "ink": "#251B42", "light": "#F0E9FF", "accent": "#7D69B8"},
+        "shapes": [
+          {"path": "M16 58L38 33L50 45L63 29L84 56V58Z", "color": "accent"},
+          {"path": "M16 57H84C81.5 74 68 83.5 50 90.4C32 83.5 18.5 74 16 57Z", "color": "ground"},
+          {"path": "M34 77H66V71H62V58H65V54H35V58H38V71H34Z", "color": "ink"},
+          {"path": "M39 54H61L58 47H42ZM43 47H57L55 41H45ZM46.5 41H53.5L50 30Z", "color": "ink"},
+          {"path": "M46 71V62a4 4 0 0 1 8 0V71Z", "color": "light"}
+        ]
+      }
+    },
+    {
+      "id": "simpang-lima",
+      "name": "Simpang Lima",
+      "title": {"id": "Simpang Lima", "en": "Simpang Lima"},
+      "area": "Semarang Selatan",
+      "place": {"lat": -6.9904, "lon": 110.4229, "radiusM": 170},
+      "emblem": {
+        "colors": {"sky": "#2F9A8F", "ground": "#62C466", "ink": "#0D3F3B", "light": "#E9FFF2", "accent": "#62C466"},
+        "shapes": [
+          {"path": "M50 50V19M50 50L77.5 41M50 50L67 73M50 50L33 73M50 50L22.5 41", "color": "ink", "stroke": 10},
+          {"path": "M50 50V19M50 50L77.5 41M50 50L67 73M50 50L33 73M50 50L22.5 41", "color": "light", "stroke": 1.3},
+          {"path": "M32 50a18 18 0 1 1 36 0a18 18 0 1 1 -36 0Z", "color": "ink"},
+          {"path": "M37 50a13 13 0 1 1 26 0a13 13 0 1 1 -26 0Z", "color": "ground"},
+          {"path": "M43 45.5H57V54.5H43ZM50 45.5V54.5", "color": "light", "stroke": 1.5}
+        ]
+      }
+    },
+    {
+      "id": "tugu-muda",
+      "name": "Tugu Muda",
+      "title": {"id": "Tugu Muda", "en": "Tugu Muda"},
+      "area": "Semarang Tengah",
+      "place": {"lat": -6.98432, "lon": 110.40933, "radiusM": 100},
+      "emblem": {
+        "colors": {"sky": "#2C4F8F", "ground": "#4B9A5A", "ink": "#DFE6F2", "light": "#FFCF4D", "accent": "#8FA3C4"},
+        "shapes": [
+          {"path": "M16 66H84C81.5 83 68 83.5 50 90.4C32 83.5 18.5 83 16 66Z", "color": "ground"},
+          {"path": "M32 79H68V74H32ZM37 74H63L58 63H42Z", "color": "ink"},
+          {"path": "M43.5 63H56.5L54 37H46Z", "color": "ink"},
+          {"path": "M48 59L48.7 41M52 59L51.3 41", "color": "accent", "stroke": 1.3},
+          {"path": "M50 18c6 6 7.5 12 0 18c-7.5-6-6-12 0-18z", "color": "light"}
+        ]
+      }
+    },
+    {
+      "id": "kota-lama",
+      "name": "Kota Lama",
+      "title": {"id": "Kota Lama", "en": "Kota Lama"},
+      "area": "Semarang Utara",
+      "place": {"lat": -6.96816, "lon": 110.42748, "radiusM": 120},
+      "emblem": {
+        "colors": {"sky": "#8FD0EA", "ground": "#C9A777", "ink": "#5B3A2A", "light": "#FFF6E6", "accent": "#B8472E"},
+        "shapes": [
+          {"path": "M16 66H84C81.5 83 68 83.5 50 90.4C32 83.5 18.5 83 16 66Z", "color": "ground"},
+          {"path": "M31 51C31 37 41 32 50 27C59 32 69 37 69 51Z", "color": "accent"},
+          {"path": "M28 51H72V77H28Z", "color": "light"},
+          {"path": "M22 77V43H32V77ZM68 77V43H78V77Z", "color": "ink"},
+          {"path": "M21 43C21 36 25 34 27 30C29 34 33 36 33 43ZM67 43C67 36 71 34 73 30C75 34 79 36 79 43Z", "color": "accent"},
+          {"path": "M45 77V65a5 5 0 0 1 10 0V77ZM36 62a3 3 0 0 1 6 0v6h-6zM58 62a3 3 0 0 1 6 0v6h-6z", "color": "ink"},
+          {"path": "M50 20V27M47 23H53", "color": "ink", "stroke": 1.8}
+        ]
+      }
+    },
+    {
+      "id": "goa-kreo",
+      "name": "Goa Kreo",
+      "title": {"id": "Goa Kreo", "en": "Goa Kreo"},
+      "area": "Kandri, Gunungpati",
+      "place": {"lat": -7.0386, "lon": 110.35, "radiusM": 150},
+      "emblem": {
+        "colors": {"sky": "#123B4F", "ground": "#2F8FB0", "ink": "#6B7F55", "light": "#DFF6FF", "accent": "#8FB06A"},
+        "shapes": [
+          {"path": "M16 60C19 38 36 26 53 28S81 42 84 60Z", "color": "ink"},
+          {"path": "M36 60C36 45 43 38 50 38S64 45 64 60Z", "color": "sky"},
+          {"path": "M53.5 45a3.5 3.5 0 1 1 7 0a3.5 3.5 0 1 1 -7 0Z", "color": "light"},
+          {"path": "M16 59H84C81.5 76 68 83.5 50 90.4C32 83.5 18.5 76 16 59Z", "color": "ground"},
+          {"path": "M26 67q4-3.5 8 0t8 0t8 0t8 0t8 0t8 0M34 76q4-3.5 8 0t8 0t8 0t8 0", "color": "light", "stroke": 2.2}
+        ]
+      }
+    }
+  ]
+}

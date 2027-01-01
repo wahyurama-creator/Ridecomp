@@ -5,7 +5,6 @@ import com.ridecomp.core.engine.events.ChallengeKind
 import com.ridecomp.core.engine.events.EventChallenge
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.model.RideStatus
-import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.testEvent
 import java.time.LocalDate
 import kotlin.test.Test
@@ -19,7 +18,6 @@ import kotlinx.coroutines.test.runTest
 /** What Home suggests to ride for. 13 and 14 February 2027 are Saturday and Sunday. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RideNudgeUseCasesTest : BadgeTestBase() {
-    private val rides = FakeRideController()
     private val observe =
         ObserveRideNudgesUseCase(badges, observeEvents, events.settings, rides, calendar, dispatchers)
     private val closeStreak = CloseStreakNudgeUseCase(badges)

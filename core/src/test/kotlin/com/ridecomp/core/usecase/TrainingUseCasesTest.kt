@@ -11,6 +11,7 @@ import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBadgeRepository
+import com.ridecomp.core.testing.FakeCities
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakeEvents
@@ -41,7 +42,14 @@ class TrainingUseCasesTest {
     private val calendar = TrainingCalendar(clock) { ZoneOffset.UTC }
     private val dispatchers = TestDispatcherProvider(dispatcher)
     private val recompute = RecomputeTrainingUseCase(training, calendar, dispatchers)
-    private val badgeBook = BadgeBook(FakeBadgeRepository(activities), FakeEvents(calendar).book, calendar, dispatchers)
+    private val badgeBook =
+        BadgeBook(
+            FakeBadgeRepository(activities),
+            FakeEvents(calendar).book,
+            FakeCities(calendar).book,
+            calendar,
+            dispatchers,
+        )
     private val generateDailyPlan = GenerateDailyPlanUseCase(
         FakeActivityProfileRepository(),
         FakeTrainingGoalRepository(),

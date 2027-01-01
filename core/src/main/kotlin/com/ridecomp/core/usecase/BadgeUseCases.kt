@@ -10,6 +10,7 @@ import com.ridecomp.core.engine.badges.NextBadge
 import com.ridecomp.core.engine.badges.StreakOverview
 import com.ridecomp.core.engine.badges.WeekStreak
 import com.ridecomp.core.engine.badges.withMonthsOnce
+import com.ridecomp.core.engine.cities.CityVisits
 import com.ridecomp.core.engine.events.EventImageKind
 import com.ridecomp.core.engine.events.progress
 import com.ridecomp.core.model.RideStatus
@@ -45,6 +46,7 @@ public data class RideLoss(val badges: List<BadgeSlot> = emptyList(), val streak
 public class BadgeBook(
     private val badges: BadgeRepository,
     private val events: EventBook,
+    private val cities: CityBook,
     private val calendar: TrainingCalendar,
     private val dispatchers: DispatcherProvider,
 ) {
@@ -67,8 +69,10 @@ public class BadgeBook(
             val isFirstLook = !badges.isStarted()
             val rides = badges.rides()
             val known = badges.earned().map { it.id }.toSet()
-            val new = earnedBy(rides).filterKeys { it !in known }.map { (id, ride) ->
-                EarnedBadge(id, ride.startedAtMs, ride.id, openedAtMs = ride.startedAtMs.takeIf { isFirstLook })
+            val visits = cities.visits()?.takeIf { it.isEveryRideLookedAt }
+            val new = earnedBy(rides, visits).filterKeys { it !in known }.map { (id, ride) ->
+                val openedAtMs = ride.startedAtMs.takeIf { isFirstLook }
+                EarnedBadge(id, ride.startedAtMs, ride.id, openedAtMs, title = visits?.titleOf(id))
             }
             if (new.isNotEmpty()) badges.add(new)
             addEventBadges(rides, known, isFirstLook)
@@ -134,11 +138,15 @@ public class BadgeBook(
         calendar.today(),
     ).weeks
 
-    private suspend fun lost(rides: List<BadgeRide>, activityId: Long): Set<String> =
-        earnedBy(rides).keys - earnedBy(rides.filter { it.id != activityId }).keys
+    private suspend fun lost(rides: List<BadgeRide>, activityId: Long): Set<String> {
+        val visits = cities.visits()
+        return earnedBy(rides, visits).keys - earnedBy(rides.filter { it.id != activityId }, visits).keys
+    }
 
-    private suspend fun earnedBy(rides: List<BadgeRide>): Map<String, BadgeRide> =
-        withContext(dispatchers.default) { BadgeRules.earned(rides, calendar::dateOf) }
+    private suspend fun earnedBy(rides: List<BadgeRide>, visits: CityVisits?): Map<String, BadgeRide> =
+        withContext(dispatchers.default) {
+            BadgeRules.earned(rides, calendar::dateOf) + visits?.earnedBy(rides).orEmpty()
+        }
 }
 
 /** Everything the Badge and Passport pages and the streak on Home show, live (T39.3). */
@@ -226,21 +234,28 @@ public class MarkBadgeSummaryShownUseCase(private val badges: BadgeRepository) {
 
 /**
  * What saved rides still need: their analysis, then the badges, which count the climb it corrects (T27.3c), and the
- * streak reminder, which waits a week longer after a ride (T39.12).
+ * streak reminder, which waits a week longer after a ride (T39.12). The spots of older rides come last (T39.10): who
+ * just saved a ride waits for its badges.
  */
 public class ProcessSavedRidesUseCase(
     private val analyze: AnalyzeActivitiesUseCase,
+    private val findSpots: FindRideSpotsUseCase,
     private val badges: BadgeBook,
     private val rearmReminder: RearmStreakReminderUseCase,
     private val logger: Logger,
 ) {
     public suspend operator fun invoke() {
         analyze()
-        // As for the analysis: a database failure must not crash the app, the next time tries again.
-        runCatchingCancellable { badges.update() }
-            .onFailure { error -> logger.error(TAG, error) { "Badges not updated; retried next time" } }
-        runCatchingCancellable { rearmReminder() }
-            .onFailure { error -> logger.error(TAG, error) { "Streak reminder not set; retried next time" } }
+        attempt("Spots of the last ride") { findSpots(max = 1) }
+        attempt("Badges") { badges.update() }
+        attempt("Streak reminder") { rearmReminder() }
+        attempt("Spots of older rides") { if (findSpots()) badges.update() }
+    }
+
+    /** As for the analysis: a database failure must not crash the app, the next time tries again. */
+    private suspend fun attempt(what: String, work: suspend () -> Unit) {
+        runCatchingCancellable { work() }
+            .onFailure { error -> logger.error(TAG, error) { "$what not done; retried next time" } }
     }
 
     private companion object {

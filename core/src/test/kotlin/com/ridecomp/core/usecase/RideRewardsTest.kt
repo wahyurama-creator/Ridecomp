@@ -5,7 +5,6 @@ import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.RideStatus
-import com.ridecomp.core.testing.FakeRideController
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -109,7 +108,6 @@ class RideRewardsTest : BadgeTestBase() {
 
     @Test
     fun `badges from before wait until the ride is over`() = runTest(dispatcher) {
-        val rides = FakeRideController()
         val isDue = ObserveBadgeSummaryDueUseCase(badges, rides)
         ride(1, "2026-12-02T07:00")
         process()

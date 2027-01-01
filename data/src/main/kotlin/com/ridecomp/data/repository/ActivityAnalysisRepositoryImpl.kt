@@ -33,6 +33,8 @@ class ActivityAnalysisRepositoryImpl(
 
     override suspend fun reopen(activityId: Long): Boolean {
         val fitPath = activityDao.getById(activityId)?.fitPath
+        // First: cut off in between, they are only looked up once more.
+        activityDao.forgetSpots(activityId)
         val isReopened = activityDao.reopen(activityId) > 0
         if (isReopened && fitPath != null) withContext(dispatchers.io) { File(fitPath).delete() }
         return isReopened

@@ -23,6 +23,7 @@ import com.ridecomp.core.repository.BadgeRepository
 import com.ridecomp.core.repository.BestEffortRepository
 import com.ridecomp.core.repository.BikeComponentRepository
 import com.ridecomp.core.repository.BikeRepository
+import com.ridecomp.core.repository.CityRepository
 import com.ridecomp.core.repository.DailyPlanRepository
 import com.ridecomp.core.repository.DamageNoticeRepository
 import com.ridecomp.core.repository.ElevationPackRepository
@@ -57,7 +58,6 @@ import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.source.DriveApi
 import com.ridecomp.core.source.DriveAuthorizer
 import com.ridecomp.core.source.DriveBackupStore
-import com.ridecomp.core.source.EventFiles
 import com.ridecomp.core.source.GpxDocumentSource
 import com.ridecomp.core.source.LocationSource
 import com.ridecomp.core.source.Logger
@@ -69,6 +69,7 @@ import com.ridecomp.core.source.PickedContactReader
 import com.ridecomp.core.source.PressureSource
 import com.ridecomp.core.source.RideController
 import com.ridecomp.core.source.SafetyMessages
+import com.ridecomp.core.source.SiteFiles
 import com.ridecomp.core.source.SiteSource
 import com.ridecomp.core.source.SmsGateway
 import com.ridecomp.core.source.StravaAccountStore
@@ -93,6 +94,7 @@ import com.ridecomp.core.testing.FakeBestEffortRepository
 import com.ridecomp.core.testing.FakeBikeComponentRepository
 import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeBleScanner
+import com.ridecomp.core.testing.FakeCityRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakeDamageNoticeRepository
@@ -101,7 +103,6 @@ import com.ridecomp.core.testing.FakeDriveApi
 import com.ridecomp.core.testing.FakeDriveAuthorizer
 import com.ridecomp.core.testing.FakeDriveBackupStore
 import com.ridecomp.core.testing.FakeElevationPackRepository
-import com.ridecomp.core.testing.FakeEventFiles
 import com.ridecomp.core.testing.FakeEventRepository
 import com.ridecomp.core.testing.FakeExportFileStore
 import com.ridecomp.core.testing.FakeExportedFileHandler
@@ -133,6 +134,7 @@ import com.ridecomp.core.testing.FakeSensorRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeShareCardFiles
 import com.ridecomp.core.testing.FakeShareStyleRepository
+import com.ridecomp.core.testing.FakeSiteFiles
 import com.ridecomp.core.testing.FakeSiteSource
 import com.ridecomp.core.testing.FakeSmsGateway
 import com.ridecomp.core.testing.FakeStravaAccountStore
@@ -303,7 +305,9 @@ class AppModulesTest {
         single<RidePositionRepository> { FakeRidePositionRepository() }
         single<BadgeRepository> { FakeBadgeRepository() }
         single<EventRepository> { FakeEventRepository() }
-        single<EventFiles> { FakeEventFiles() }
+        single<SiteFiles> { FakeSiteFiles() }
+        single<SiteFiles>(CITY_FILES) { FakeSiteFiles() }
+        single<CityRepository> { FakeCityRepository() }
         single<SiteSource> { FakeSiteSource() }
         single<BestEffortRepository> { FakeBestEffortRepository(get()) }
         single<SegmentRepository> { FakeSegmentRepository(get()) }

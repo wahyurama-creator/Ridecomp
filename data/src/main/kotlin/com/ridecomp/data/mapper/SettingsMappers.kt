@@ -90,6 +90,9 @@ internal object SettingsKeys {
     /** Ids of the events whose card was closed on Home (T39.6a), with commas. */
     const val EVENTS_CLOSED = "events.closed"
 
+    /** The list of cities (T39.10); `events.enabled` counts for it too. */
+    const val CITIES_NEXT_CHECK_MS = "cities.next_check_ms"
+
     /** In-app update check (T10.9, D-103). */
     const val UPDATE_AUTO_CHECK = "update.auto_check"
     const val UPDATE_LAST_CHECK_MS = "update.last_check_ms"

@@ -24,6 +24,7 @@ import com.ridecomp.core.testing.FakeBackupStateRepository
 import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBatteryLevelSource
 import com.ridecomp.core.testing.FakeBikeRepository
+import com.ridecomp.core.testing.FakeCities
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakeDriveBackupStore
@@ -39,8 +40,10 @@ import com.ridecomp.core.testing.FakeUpdateRepository
 import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.testing.testEvent
+import com.ridecomp.core.usecase.AnalysisRequests
 import com.ridecomp.core.usecase.BackupReminder
 import com.ridecomp.core.usecase.BadgeBook
+import com.ridecomp.core.usecase.CheckCitiesUseCase
 import com.ridecomp.core.usecase.CheckEventsUseCase
 import com.ridecomp.core.usecase.CheckForUpdateUseCase
 import com.ridecomp.core.usecase.CheckGpsAvailabilityUseCase
@@ -121,6 +124,7 @@ class HomeViewModelTest {
     private val calendar = TrainingCalendar(nudgeClock) { ZoneOffset.UTC }
     private val badges = FakeBadgeRepository(repository)
     private val events = FakeEvents(calendar)
+    private val cities = FakeCities(calendar, settings = events.settings)
 
     private val previews = object : ActivityRoutePreviewRepository {
         override suspend fun getRoutePreview(activityId: Long, maxPoints: Int): List<RoutePoint> =
@@ -190,11 +194,12 @@ class HomeViewModelTest {
             CloseEventNudgeUseCase(events.settings),
             CheckEventsUseCase(
                 events.book,
-                BadgeBook(badges, events.book, calendar, dispatchers),
+                BadgeBook(badges, events.book, cities.book, calendar, dispatchers),
                 controller,
                 dispatchers,
                 RecordingLogger(),
             ),
+            CheckCitiesUseCase(cities.book, AnalysisRequests(), controller, dispatchers, RecordingLogger()),
             SetEventsOnUseCase(events.settings),
         )
     }

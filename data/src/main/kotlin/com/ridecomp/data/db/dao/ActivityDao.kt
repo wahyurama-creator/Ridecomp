@@ -43,6 +43,10 @@ interface SavedRideEdits {
     )
     suspend fun reopen(id: Long): Int
 
+    /** Its track goes on, so its spots are looked up again once it is saved (T39.10). */
+    @Query("DELETE FROM ${DbNames.TABLE_RIDE_SPOTS} WHERE activity_id = :id")
+    suspend fun forgetSpots(id: Long)
+
     private companion object {
         /** An analysis or export still running when the ride is opened again must not write to it. */
         const val IS_SAVED = "status = '${DbNames.ActivityStatus.FINISHED}'"

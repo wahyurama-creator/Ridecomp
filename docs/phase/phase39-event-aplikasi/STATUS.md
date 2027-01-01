@@ -12,7 +12,9 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T39.5 Event: pembaca, pengambil, penyimpan, tanda tangan, dan pemeriksa file di `scripts/`. ([Report](T39.5-mesin-event/REPORT.md))
 - [x] T39.6a Kartu pengingat streak dan kartu event di Beranda, tantangan, badge event, dan sakelar di Setelan. ([Report](T39.6a-event-beranda/REPORT.md))
 - [x] T39.6b Kategori Event di kartu share: dua desain selama event berjalan, desain ketiga setelah tantangan selesai. ([Report](T39.6b-kartu-event/REPORT.md))
-- [ ] T39.10 Badge daerah: daftar kota dan tempat di situs, pencocokan dengan ride, halaman kota, dan isi Semarang.
+- [x] T39.10a Mesin badge daerah: daftar kota bertanda tangan, pencocokan dengan ride, skema v22, dan isi Semarang. ([Report](T39.10a-mesin-daerah/REPORT.md))
+- [ ] T39.10b Tampilan badge daerah: halaman kota, medali setelah ride, "Buat rute", kartu share, dan badge Semarang tuntas. Termasuk dua temuan di [bug T39.10a](T39.10a-mesin-daerah/BUGS.md).
+- [ ] T39.10c Template dan skrip untuk menambah kota.
 - [ ] T39.7 Misi mingguan.
 - [ ] T39.11 Streak di widget, tiga ukuran.
 - [x] T39.8a Template, skrip, dan panduan membuat event. ([Report](T39.8a-template-event/REPORT.md))

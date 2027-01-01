@@ -143,13 +143,20 @@ public data class SegmentMatch(
  * samples to the segment endpoints.
  */
 public object SegmentMatcher {
-    public fun match(segment: Segment, track: RideTrack): List<SegmentMatch> {
+    public fun match(segment: Segment, track: RideTrack): List<SegmentMatch> =
+        match(segment, track, SegmentConfig.ENDPOINT_RADIUS_M, SegmentConfig.PATH_RADIUS_M)
+
+    /** As above, with [radiusM] for the ends and the path alike. */
+    public fun match(segment: Segment, track: RideTrack, radiusM: Double): List<SegmentMatch> =
+        match(segment, track, radiusM, radiusM)
+
+    private fun match(segment: Segment, track: RideTrack, endsM: Double, pathM: Double): List<SegmentMatch> {
         val matches = mutableListOf<SegmentMatch>()
         var from = 0
         while (from < track.size) {
-            val start = closestNear(track, from, segment.start) ?: break
-            val end = findEnd(track, start, segment)
-            if (end != null && followsPath(track, start, end, segment)) {
+            val start = closestNear(track, from, segment.start, endsM) ?: break
+            val end = findEnd(track, start, segment, endsM)
+            if (end != null && followsPath(track, start, end, segment, pathM)) {
                 matches += effort(track, start, end, segment)
                 from = end + 1
             } else {
@@ -184,12 +191,12 @@ public object SegmentMatcher {
     }
 
     /** First run of samples within the endpoint radius from [from]; returns its closest sample. */
-    private fun closestNear(track: RideTrack, from: Int, point: SegmentPoint): Int? {
+    private fun closestNear(track: RideTrack, from: Int, point: SegmentPoint, radiusM: Double): Int? {
         var best: Int? = null
         var bestDistance = Double.MAX_VALUE
         for (i in from until track.size) {
             val distance = distanceTo(track, i, point)
-            if (distance <= SegmentConfig.ENDPOINT_RADIUS_M) {
+            if (distance <= radiusM) {
                 if (distance < bestDistance) {
                     best = i
                     bestDistance = distance
@@ -201,15 +208,15 @@ public object SegmentMatcher {
         return best
     }
 
-    private fun findEnd(track: RideTrack, start: Int, segment: Segment): Int? {
+    private fun findEnd(track: RideTrack, start: Int, segment: Segment, radiusM: Double): Int? {
         val minRidden = segment.lengthM * SegmentConfig.MIN_TRACK_LENGTH_RATIO
         val maxRidden = segment.lengthM * SegmentConfig.MAX_TRACK_LENGTH_RATIO
         val startDistance = track.distanceM(start)
         var i = start + 1
         while (i < track.size && track.distanceM(i) - startDistance <= maxRidden) {
             val isFarEnough = track.distanceM(i) - startDistance >= minRidden
-            if (isFarEnough && distanceTo(track, i, segment.end) <= SegmentConfig.ENDPOINT_RADIUS_M) {
-                return closestNear(track, i, segment.end)
+            if (isFarEnough && distanceTo(track, i, segment.end) <= radiusM) {
+                return closestNear(track, i, segment.end, radiusM)
             }
             i++
         }
@@ -217,12 +224,12 @@ public object SegmentMatcher {
     }
 
     /** The check points are met in order within the path radius, for at least the required share. */
-    private fun followsPath(track: RideTrack, start: Int, end: Int, segment: Segment): Boolean {
+    private fun followsPath(track: RideTrack, start: Int, end: Int, segment: Segment, radiusM: Double): Boolean {
         val checks = checkPoints(segment)
         var cursor = start
         var followed = 0
         checks.forEach { point ->
-            val hit = (cursor..end).firstOrNull { distanceTo(track, it, point) <= SegmentConfig.PATH_RADIUS_M }
+            val hit = (cursor..end).firstOrNull { distanceTo(track, it, point) <= radiusM }
             if (hit != null) {
                 followed++
                 cursor = hit

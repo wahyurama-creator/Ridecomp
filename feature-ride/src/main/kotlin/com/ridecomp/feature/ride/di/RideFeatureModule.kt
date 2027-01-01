@@ -36,7 +36,7 @@ val rideFeatureModule = module {
     factory { HomeDeviceUseCases(get(), get(), get()) }
     factory { HomeUpdateUseCases(get(), get(), get()) }
     factory { HomeMapUseCases(get(), get()) }
-    factory { HomeNudgeUseCases(get(), get(), get(), get(), get()) }
+    factory { HomeNudgeUseCases(get(), get(), get(), get(), get(), get()) }
     factory { HomeLastRideUseCases(get(), get()) }
     factory { HomeTrainingUseCases(get(), get(), get(), get()) }
     factory { HomeUseCases(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }

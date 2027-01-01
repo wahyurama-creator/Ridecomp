@@ -8,16 +8,17 @@ import com.ridecomp.core.engine.events.EventImage
 import com.ridecomp.core.engine.events.EventImageKind
 import com.ridecomp.core.engine.events.EventList
 import com.ridecomp.core.engine.events.EventStyle
-import com.ridecomp.core.engine.events.EventText
 import com.ridecomp.core.engine.events.EventTexts
 import com.ridecomp.core.engine.events.problem
 import com.ridecomp.core.engine.site.SignedFiles
 import com.ridecomp.core.source.EventListReader
 import com.ridecomp.core.source.Logger
 import com.ridecomp.core.util.runCatchingCancellable
+import com.ridecomp.platform.site.color
+import com.ridecomp.platform.site.listIn
+import com.ridecomp.platform.site.text
 import java.time.LocalDate
 import java.util.Locale
-import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -38,7 +39,12 @@ class EventsJson(private val files: SignedFiles, private val logger: Logger) : E
 
     /** The text of the list; [onLeftOut] gets the place in it and the reason. Also checks the files before upload. */
     fun read(json: String, onLeftOut: (index: Int, reason: Throwable) -> Unit): List<AppEvent>? {
-        val list = listIn(json) ?: return null
+        val list = try {
+            listIn(json, EVENTS, EventConfig.FORMAT)
+        } catch (error: JSONException) {
+            logger.warn(TAG, error) { "Unreadable list of events: ${error.message}" }
+            return null
+        }
         val events = linkedMapOf<String, AppEvent>()
         for (index in 0 until list.length()) {
             runCatchingCancellable {
@@ -51,30 +57,6 @@ class EventsJson(private val files: SignedFiles, private val logger: Logger) : E
             }.onFailure { onLeftOut(index, it) }
         }
         return events.values.toList()
-    }
-
-    private fun listIn(json: String): JSONArray? = try {
-        val root = if (json.isTooDeep()) JSONObject() else JSONObject(json)
-        val format = root.optInt(FORMAT)
-        if (format == EventConfig.FORMAT) {
-            root.getJSONArray(EVENTS)
-        } else {
-            logger.warn(TAG) { "The list of events has format $format, not ${EventConfig.FORMAT}" }
-            null
-        }
-    } catch (error: JSONException) {
-        logger.warn(TAG, error) { "Unreadable list of events" }
-        null
-    }
-
-    /** Android's JSON reader calls itself for every level and would run out of stack. */
-    private fun String.isTooDeep(): Boolean {
-        var depth = 0
-        return any {
-            if (it == '{' || it == '[') depth++
-            if (it == '}' || it == ']') depth--
-            depth > MAX_DEPTH
-        }
     }
 
     private fun JSONObject.toEvent() = AppEvent(
@@ -104,9 +86,6 @@ class EventsJson(private val files: SignedFiles, private val logger: Logger) : E
         },
     )
 
-    private fun JSONObject.text(key: String): EventText =
-        getJSONObject(key).let { EventText(it.getString("id"), it.getString("en")) }
-
     /** Only "2027-02-08": Java also reads years of more digits, which later sums cannot hold. */
     private fun JSONObject.date(key: String): LocalDate {
         val text = getString(key)
@@ -114,22 +93,10 @@ class EventsJson(private val files: SignedFiles, private val logger: Logger) : E
         return LocalDate.parse(text)
     }
 
-    private fun JSONObject.color(key: String): Int {
-        val text = getString(key)
-        require(COLOR.matches(text)) { "colour $key is not like #FFDF8A" }
-        return text.drop(1).toInt(radix = 16) or OPAQUE
-    }
-
     private companion object {
         const val TAG = "Events"
-        const val FORMAT = "format"
         const val EVENTS = "events"
         const val CARD_SUBTITLE = "cardSubtitle"
-        const val OPAQUE = 0xFF shl 24
-
-        /** The list itself has five levels. */
-        const val MAX_DEPTH = 8
         val DATE = Regex("""\d{4}-\d{2}-\d{2}""")
-        val COLOR = Regex("#[0-9A-Fa-f]{6}")
     }
 }

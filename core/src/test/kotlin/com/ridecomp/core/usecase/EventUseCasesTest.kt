@@ -7,10 +7,11 @@ import com.ridecomp.core.engine.events.EventList
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.testing.FakeBadgeRepository
+import com.ridecomp.core.testing.FakeCities
 import com.ridecomp.core.testing.FakeClock
-import com.ridecomp.core.testing.FakeEventFiles
 import com.ridecomp.core.testing.FakeEventRepository
 import com.ridecomp.core.testing.FakeRideController
+import com.ridecomp.core.testing.FakeSiteFiles
 import com.ridecomp.core.testing.FakeSiteSource
 import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
@@ -39,7 +40,7 @@ class EventUseCasesTest {
     private val clock = FakeClock(at("2027-02-08T09:00"))
     private val calendar = TrainingCalendar(clock) { zone }
     private val site = FakeSiteSource()
-    private val files = FakeEventFiles()
+    private val files = FakeSiteFiles()
     private val settings = FakeEventRepository()
     private val rides = FakeRideController()
     private val logger = RecordingLogger()
@@ -50,7 +51,7 @@ class EventUseCasesTest {
     private val book = newBook()
     private val check = CheckEventsUseCase(
         book,
-        BadgeBook(FakeBadgeRepository(), book, calendar, dispatchers),
+        BadgeBook(FakeBadgeRepository(), book, FakeCities(calendar).book, calendar, dispatchers),
         rides,
         dispatchers,
         logger,

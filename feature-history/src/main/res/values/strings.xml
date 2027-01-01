@@ -290,6 +290,7 @@
     <string name="badge_group_bike">Bikes</string>
     <string name="badge_group_secret">Secret</string>
     <string name="badge_group_event">Events</string>
+    <string name="badge_group_city">City badges</string>
     <plurals name="badge_event_count">
         <item quantity="one">%1$d badge</item>
         <item quantity="other">%1$d badges</item>

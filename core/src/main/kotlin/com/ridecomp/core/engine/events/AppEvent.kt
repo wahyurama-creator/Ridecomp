@@ -88,7 +88,7 @@ private fun EventTexts.problem(): String? = listOfNotNull(
     ?.let { (what, _, max) -> "$what is empty, longer than $max or holds a control character" }
 
 /** One line of text: no line breaks and nothing that turns the reading direction. */
-private fun String.isPlain(maxChars: Int): Boolean = isNotBlank() &&
+internal fun String.isPlain(maxChars: Int): Boolean = isNotBlank() &&
     length <= maxChars &&
     none { it.isISOControl() || it.category == CharCategory.FORMAT }
 

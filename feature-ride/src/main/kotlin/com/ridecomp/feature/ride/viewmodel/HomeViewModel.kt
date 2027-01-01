@@ -10,6 +10,7 @@ import com.ridecomp.core.model.TrainingGoal
 import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.source.Clock
 import com.ridecomp.core.usecase.BackupReminder
+import com.ridecomp.core.usecase.CheckCitiesUseCase
 import com.ridecomp.core.usecase.CheckEventsUseCase
 import com.ridecomp.core.usecase.CheckForUpdateUseCase
 import com.ridecomp.core.usecase.CheckGpsAvailabilityUseCase
@@ -190,6 +191,7 @@ data class HomeNudgeUseCases(
     val closeStreak: CloseStreakNudgeUseCase,
     val closeEvent: CloseEventNudgeUseCase,
     val checkEvents: CheckEventsUseCase,
+    val checkCities: CheckCitiesUseCase,
     val setEventsOn: SetEventsOnUseCase,
 )
 
@@ -298,7 +300,11 @@ class HomeViewModel(private val useCases: HomeUseCases, private val clock: Clock
             HomeUiEvent.Refresh -> {
                 refreshDevice()
                 refreshes.update { it + 1 }
-                viewModelScope.launch { useCases.nudges.checkEvents() }
+                // One after the other, so that the phone goes online once.
+                viewModelScope.launch {
+                    useCases.nudges.checkEvents()
+                    useCases.nudges.checkCities()
+                }
             }
             HomeUiEvent.OpenUpdate -> currentState.update?.let { sendEffect(HomeEffect.OpenUrl(it.pageUrl)) }
             HomeUiEvent.DismissUpdate -> currentState.update?.let { release ->

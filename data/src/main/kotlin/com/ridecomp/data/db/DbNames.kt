@@ -30,6 +30,7 @@ object DbNames {
     const val TABLE_DAILY_PLANS = "daily_plans"
     const val TABLE_WORKOUTS = "workouts"
     const val TABLE_BADGES = "badges"
+    const val TABLE_RIDE_SPOTS = "ride_spots"
 
     /** The profile table always holds exactly one row with this id. */
     const val SINGLE_PROFILE_ID = 1
