@@ -39,7 +39,7 @@ abstract class BadgeTestBase {
     protected val rides = FakeRideController()
     protected val book = BadgeBook(badges, events.book, cities.book, calendar, dispatchers)
     protected val rewards = GetRideRewardsUseCase(
-        ObserveBadgesUseCase(badges, FakeBikeRepository(), observeEvents, calendar, dispatchers),
+        ObserveBadgesUseCase(badges, FakeBikeRepository(), observeEvents, cities.book, calendar, dispatchers),
         book,
         badges,
     )

@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ridecomp.core.engine.badges.BadgeGroup
 import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.engine.badges.NextBadge
 import com.ridecomp.core.engine.badges.StreakOverview
@@ -168,7 +169,12 @@ private fun ColumnScope.BadgePage(
     }
     Foot {
         if (state.isOpen) {
-            state.almostThere?.let { AlmostThereCard(it, state.bikeNames) }
+            val city = single?.takeIf { it.group == BadgeGroup.SPOT }?.place
+            if (city != null) {
+                CityProgressCard(city)
+            } else {
+                state.almostThere?.let { AlmostThereCard(it, state.bikeNames) }
+            }
             OpenedButtons(single, state.bikeNames) { onEvent(RewardsUiEvent.Next) }
         } else {
             BigButton(
@@ -224,19 +230,29 @@ private fun newBadges(count: Int): String = if (count == 1) {
     pluralStringResource(R.plurals.reward_new_many, count, count)
 }
 
-/** "Semeru", "Perak" and what it took; the passport's name over a stamp. */
+/** "Semeru", "Perak" and what it took; the passport's name over a stamp, that of the city over a place. */
 @Composable
 private fun BadgeWords(slot: BadgeSlot, bikeNames: Map<String, String>) {
-    val passport = stringResource(R.string.passport_title)
+    val city = slot.place?.takeIf { it.spot != null }?.city
     Words(
         title = badgeName(slot, bikeNames),
-        kind = if (slot.city != null) passport else tierName(slot),
+        kind = when {
+            slot.city != null -> stringResource(R.string.passport_title)
+            city != null -> city.name
+            else -> tierName(slot)
+        },
         text = badgeText(slot),
+        kindColor = if (city != null) RideCompTheme.colors.accent else RideCompTheme.colors.textSecondary,
     )
 }
 
 @Composable
-private fun Words(title: String, text: String? = null, kind: String? = null) {
+private fun Words(
+    title: String,
+    text: String? = null,
+    kind: String? = null,
+    kindColor: Color = RideCompTheme.colors.textSecondary,
+) {
     val colors = RideCompTheme.colors
     val typography = RideCompTheme.typography
     Column(
@@ -251,7 +267,7 @@ private fun Words(title: String, text: String? = null, kind: String? = null) {
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
-        kind?.let { Text(it, style = typography.bodyStrong, color = colors.textSecondary) }
+        kind?.let { Text(it, style = typography.bodyStrong, color = kindColor) }
         text?.let {
             Text(
                 text = it,

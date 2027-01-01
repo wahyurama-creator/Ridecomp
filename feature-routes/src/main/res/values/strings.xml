@@ -50,6 +50,7 @@
     <string name="planner_show_points">Show all points</string>
     <string name="planner_map">Map to draw the route on</string>
     <string name="planner_tip_add">Tap the map to add a point</string>
+    <string name="planner_tip_start">Tap the map where you start</string>
     <string name="planner_tip_move">Drag to move point %1$d</string>
     <string name="planner_tip_drop">Lift your finger to place it</string>
     <string name="planner_tip_line">You tapped the line</string>

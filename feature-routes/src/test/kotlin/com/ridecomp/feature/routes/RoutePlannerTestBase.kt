@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.ridecomp.core.engine.planner.LegFinder
 import com.ridecomp.core.engine.planner.RoutePlanner
 import com.ridecomp.core.testing.FakeActivityRepository
+import com.ridecomp.core.testing.FakeCities
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeElevationPackRepository
 import com.ridecomp.core.testing.FakeExportFileStore
@@ -27,8 +28,10 @@ import com.ridecomp.core.usecase.ObserveLiveRideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
+import com.ridecomp.core.usecase.PlanSpotRouteUseCase
 import com.ridecomp.core.usecase.SaveDrawnRouteUseCase
 import com.ridecomp.core.usecase.ShareDrawnRouteUseCase
+import com.ridecomp.core.usecase.TrainingCalendar
 import com.ridecomp.feature.routes.viewmodel.RoutePlannerUiEvent
 import com.ridecomp.feature.routes.viewmodel.RoutePlannerUseCases
 import com.ridecomp.feature.routes.viewmodel.RoutePlannerViewModel
@@ -56,6 +59,8 @@ abstract class RoutePlannerTestBase {
     protected val routes = FakeRouteRepository()
     protected val files = FakeExportFileStore()
     protected val sharing = FakeExportedFileHandler()
+    protected val cities = FakeCities(TrainingCalendar(FakeClock()))
+    private val getStart = GetPlannerStartUseCase(FakeActivityRepository(), routes, maps)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -63,24 +68,27 @@ abstract class RoutePlannerTestBase {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    protected fun viewModel(savedState: SavedStateHandle = saved, routeId: Long? = null) = RoutePlannerViewModel(
-        routeId = routeId,
-        planner = RoutePlanner(LegFinder(roads, terrain, TestDispatcherProvider(dispatcher))),
-        useCases = RoutePlannerUseCases(
-            GetPlannerStartUseCase(FakeActivityRepository(), routes, maps),
-            FindPositionUseCase(location),
-            ObserveOfflineMapsUseCase(maps),
-            ObserveMapTilesUseCase(FakeNetworkStatusSource(), settings, maps),
-            ObserveRideSettingsUseCase(settings),
-            ObserveLiveRideUseCase(rides),
-            GetRouteProfileUseCase(terrain, packs, RecordingLogger()),
-            GetUsualSpeedUseCase(FakeActivityRepository()),
-            GetEditableRouteUseCase(routes),
-            SaveDrawnRouteUseCase(routes, FakeClock(), TestDispatcherProvider(dispatcher), RecordingLogger()),
-            ShareDrawnRouteUseCase(files, sharing, RecordingLogger()),
-        ),
-        savedState = savedState,
-    )
+    protected fun viewModel(savedState: SavedStateHandle = saved, routeId: Long? = null, spotId: String? = null) =
+        RoutePlannerViewModel(
+            routeId = routeId,
+            spotId = spotId,
+            planner = RoutePlanner(LegFinder(roads, terrain, TestDispatcherProvider(dispatcher))),
+            useCases = RoutePlannerUseCases(
+                getStart,
+                FindPositionUseCase(location),
+                ObserveOfflineMapsUseCase(maps),
+                ObserveMapTilesUseCase(FakeNetworkStatusSource(), settings, maps),
+                ObserveRideSettingsUseCase(settings),
+                ObserveLiveRideUseCase(rides),
+                GetRouteProfileUseCase(terrain, packs, RecordingLogger()),
+                GetUsualSpeedUseCase(FakeActivityRepository()),
+                GetEditableRouteUseCase(routes),
+                SaveDrawnRouteUseCase(routes, FakeClock(), TestDispatcherProvider(dispatcher), RecordingLogger()),
+                ShareDrawnRouteUseCase(files, sharing, RecordingLogger()),
+                PlanSpotRouteUseCase(cities.book, getStart),
+            ),
+            savedState = savedState,
+        )
 
     protected fun at(index: Int) = MapPoint(0.5, 0.5 + index * STEP_DEG)
 

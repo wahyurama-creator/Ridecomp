@@ -495,7 +495,7 @@
     <string name="update_auto">Cek pembaruan otomatis</string>
     <string name="update_auto_hint">Saat aplikasi dibuka, paling sering sekali sehari. Hanya bertanya ke GitHub; tidak ada datamu yang dikirim.</string>
     <string name="events_on">Event musiman</string>
-    <string name="events_on_hint">Ramadan, Lebaran, dan lainnya. Dicek ke ridecomp.ai.id, paling sering sekali sehari; tidak ada datamu yang dikirim.</string>
+    <string name="events_on_hint">Ramadan, Lebaran, dan lainnya, serta kota baru untuk badge daerah. Dicek ke ridecomp.ai.id, paling sering sekali sehari; tidak ada datamu yang dikirim.</string>
     <string name="update_checking_title">Mengecek versi baru…</string>
     <string name="update_checking">Mengecek…</string>
     <string name="update_failed_title">Belum bisa mengecek</string>

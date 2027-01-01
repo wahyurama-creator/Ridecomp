@@ -290,7 +290,7 @@
     <string name="badge_group_bike">Bikes</string>
     <string name="badge_group_secret">Secret</string>
     <string name="badge_group_event">Events</string>
-    <string name="badge_group_city">City badges</string>
+    <string name="badge_group_city">Cities</string>
     <plurals name="badge_event_count">
         <item quantity="one">%1$d badge</item>
         <item quantity="other">%1$d badges</item>
@@ -322,6 +322,7 @@
     <string name="badge_medal_one_day">ONE DAY</string>
     <string name="badge_medal_twin">TWINS</string>
     <string name="badge_medal_merauke">MERAUKE</string>
+    <string name="badge_medal_city">%1$d OF %1$d</string>
 
     <string name="badge_name_km">%1$s km</string>
     <string name="badge_name_monas">Monas</string>
@@ -423,6 +424,40 @@
         <item quantity="one">Your %1$d-week streak goes too.</item>
         <item quantity="other">Your %1$d-week streak goes too.</item>
     </plurals>
+
+    <!-- Cities (T39.10b) -->
+    <string name="cities_title">City badges</string>
+    <string name="cities_first">City</string>
+    <string name="cities_most">Most badges</string>
+    <string name="cities_others">Other cities</string>
+    <string name="cities_unlisted">Others</string>
+    <string name="cities_more_come">New cities come without an app update.</string>
+    <string name="city_climbs">Climbs</string>
+    <string name="city_places">Places</string>
+    <string name="city_spot_open">Not yet</string>
+    <string name="city_spot_climb">%1$s · %2$s km</string>
+    <string name="city_spots_more">%1$s, and more</string>
+    <string name="city_progress">%1$s %2$s of %3$s</string>
+    <plurals name="city_count">
+        <item quantity="one">%1$s of %2$s badge</item>
+        <item quantity="other">%1$s of %2$s badges</item>
+    </plurals>
+    <plurals name="city_to_go">
+        <item quantity="one">Collect %1$d more badge</item>
+        <item quantity="other">Collect %1$d more badges</item>
+    </plurals>
+    <string name="badge_name_city">%1$s complete</string>
+    <string name="badge_text_city">You have collected every badge of %1$s.</string>
+    <string name="badge_text_climb">You rode up %1$s km at an average grade of %2$s%%.</string>
+    <string name="badge_text_place">You have been here by bike.</string>
+    <string name="badge_how">How to earn it</string>
+    <string name="badge_how_climb">Ride from the foot to the top in one ride. You may stop, and your time does not count. Riding down does not count.</string>
+    <string name="badge_how_place">Pass by or stop here during a ride. Your time does not count.</string>
+    <string name="badges_route">Create route</string>
+    <string name="badge_card_length">length</string>
+    <string name="badge_card_grade">grade</string>
+    <string name="badge_card_length_km">%1$s km</string>
+    <string name="badge_card_grade_percent">%1$s%%</string>
 
     <!-- After a ride (T39.4) -->
     <string name="badges_share">Share</string>

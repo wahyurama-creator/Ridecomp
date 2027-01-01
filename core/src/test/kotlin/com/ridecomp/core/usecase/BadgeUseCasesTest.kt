@@ -235,6 +235,7 @@ class BadgeUseCasesTest : BadgeTestBase() {
             badges,
             FakeBikeRepository(listOf(Bike(id = 1, name = "Strattos", profileId = 1))),
             observeEvents,
+            cities.book,
             TrainingCalendar(FakeClock(at("2026-12-02T12:00"))) { ZoneOffset.UTC },
             dispatchers,
         )

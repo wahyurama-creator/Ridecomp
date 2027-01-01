@@ -16,10 +16,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import com.ridecomp.core.config.Units.METERS_PER_KM
 import com.ridecomp.core.engine.badges.BadgeOverview
 import com.ridecomp.core.engine.badges.BadgeShelf
 import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.engine.badges.EarnedBadge
+import com.ridecomp.core.engine.cities.CitySpot
 import com.ridecomp.feature.history.R
 import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.component.RideCompBottomSheet
@@ -39,20 +41,31 @@ internal fun BadgeDetailSheet(
     id: String,
     onShare: (BadgeSlot) -> Unit,
     onDismiss: () -> Unit,
+    /** Null where no route can be made. */
+    onMakeRoute: ((spotId: String) -> Unit)? = null,
 ) {
     val shelf = overview.shelves.firstOrNull { shelf -> shelf.slots.any { it.id == id } }
-    val slot = shelf?.slots?.first { it.id == id } ?: overview.earned.firstOrNull { it.id == id } ?: return
-    val share = SheetAction(
-        label = stringResource(R.string.badges_share),
-        onClick = { onShare(slot) },
-        iconRes = UiR.drawable.ic_share,
-    )
+    val slot = shelf?.slots?.first { it.id == id }
+        ?: overview.earned.firstOrNull { it.id == id }
+        ?: overview.cities.firstNotNullOfOrNull { city -> (city.spots + city.whole).find { it.id == id } }
+        ?: return
+    val spot = slot.place?.spot
+    val action = when {
+        slot.isEarned -> SheetAction(
+            label = stringResource(R.string.badges_share),
+            onClick = { onShare(slot) },
+            iconRes = UiR.drawable.ic_share,
+        )
+        spot != null && onMakeRoute != null ->
+            SheetAction(label = stringResource(R.string.badges_route), onClick = { onMakeRoute(spot.id) })
+        else -> null
+    }
     RideCompBottomSheet(
         onDismissRequest = onDismiss,
         closeLabel = stringResource(R.string.badges_close),
-        action = share.takeIf { slot.isEarned },
+        action = action,
     ) {
-        BadgeDetail(slot, shelf, overview.bikeNames)
+        if (spot != null && !slot.isEarned) OpenSpot(slot, spot) else BadgeDetail(slot, shelf, overview.bikeNames)
     }
 }
 
@@ -106,6 +119,37 @@ private fun ColumnScope.BadgeDetail(slot: BadgeSlot, shelf: BadgeShelf?, bikeNam
                 Text(text = progress, style = typography.caption, color = colors.textSecondary)
                 ShareBar(((shelf?.valueFor(wanted) ?: 0.0) / (wanted.target ?: 1)).toFloat())
             }
+        }
+    }
+}
+
+/** A spot still to reach: where it is, and what to do there. */
+@Composable
+private fun ColumnScope.OpenSpot(slot: BadgeSlot, spot: CitySpot) {
+    val colors = RideCompTheme.colors
+    val typography = RideCompTheme.typography
+    val center = Modifier.align(Alignment.CenterHorizontally)
+    BadgeMedal(slot, center.size(RideCompDimens.medalDetail))
+    Text(
+        text = badgeName(slot),
+        style = typography.title,
+        color = colors.textPrimary,
+        textAlign = TextAlign.Center,
+        modifier = center.padding(top = RideCompDimens.spacingSm).semantics { heading() },
+    )
+    Text(
+        text = slot.climb?.let {
+            stringResource(R.string.city_spot_climb, spot.area, oneDecimal(it.lengthM / METERS_PER_KM))
+        } ?: spot.area,
+        style = typography.caption,
+        color = colors.textSecondary,
+        textAlign = TextAlign.Center,
+        modifier = center.padding(top = RideCompDimens.spacingXs),
+    )
+    RideCompCard(modifier = Modifier.padding(top = RideCompDimens.spacingM)) {
+        Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs)) {
+            Text(stringResource(R.string.badge_how), style = typography.bodyStrong, color = colors.textPrimary)
+            Text(badgeText(slot), style = typography.body, color = colors.textTertiary)
         }
     }
 }

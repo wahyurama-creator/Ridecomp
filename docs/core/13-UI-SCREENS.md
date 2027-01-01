@@ -107,6 +107,7 @@ Tur 3 layar → #1 Izin → #2 Tentang kamu → Sepeda → Tujuan → #22 Siap g
      ├─ Riwayat → #11 (Aktivitas) / #28 (kosong) ─ item → #23 Detail aktivitas
      │            tab Rekor → #20 ; tab Segmen → daftar segmen
      │            baris Badge → halaman Badge → detail badge / lembar streak / Paspor
+     │                              └─ rak Daerah → Badge daerah → kota → detail badge → Buat rute
      ├─ Latihan → #20 + target hari ini, tujuan, rencana, workout
      ├─ Rute → daftar rute → #12 → Ubah rute
      │        └─ Buat rute → Simpan rute
@@ -309,6 +310,7 @@ Desain canvas awal tidak memuat layar ini. Acuannya mockup dan laporan task masi
 | Halaman Badge, detail badge, lembar streak, Paspor Nusantara | T39.3 | [Report](../phase/phase39-event-aplikasi/T39.3-halaman-badge/REPORT.md) |
 | Sakelar pengingat di lembar streak dan notifikasi Sabtu | T39.12 | [Report](../phase/phase39-event-aplikasi/T39.12-notifikasi-streak/REPORT.md) |
 | Kartu streak dan event di Beranda, lembar event, rak Event di halaman Badge, sakelar "Event musiman" di Pembaruan aplikasi | T39.6a | [Report](../phase/phase39-event-aplikasi/T39.6a-event-beranda/REPORT.md) |
+| Badge daerah, halaman kota, "Buat rute" dari badge, kartu share tempat | T39.10b | [Report](../phase/phase39-event-aplikasi/T39.10b-tampilan-daerah/REPORT.md) |
 | Layar streak, buka medali, ringkasan badge, kartu share badge dan stempel | T39.4 | [Report](../phase/phase39-event-aplikasi/T39.4-setelah-ride/REPORT.md) |
 | Buat rute: tab "Pilih rute" dan label rute lain di peta | T41.4 | [Report](../phase/phase41-mesin-rute/T41.4-pilihan-rute/REPORT.md) |
 

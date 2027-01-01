@@ -26,6 +26,8 @@ import com.ridecomp.feature.history.ui.AlmostThereEntry
 import com.ridecomp.feature.history.ui.BadgeSummaryPrompt
 import com.ridecomp.feature.history.ui.BadgeSummaryRoute
 import com.ridecomp.feature.history.ui.BadgesRoute
+import com.ridecomp.feature.history.ui.CitiesRoute
+import com.ridecomp.feature.history.ui.CityRoute
 import com.ridecomp.feature.history.ui.HistoryRoute
 import com.ridecomp.feature.history.ui.PassportPageRoute
 import com.ridecomp.feature.history.ui.RewardsRoute
@@ -140,10 +142,14 @@ object AppRoutes {
 
     /** The rider draws a route (T31.3). */
     private const val ROUTE_PLANNER_PATH = "route_planner"
-    const val ROUTE_PLANNER = "$ROUTE_PLANNER_PATH?$ARG_ROUTE_ID={$ARG_ROUTE_ID}"
+    const val ARG_SPOT_ID = "spotId"
+    const val ROUTE_PLANNER = "$ROUTE_PLANNER_PATH?$ARG_ROUTE_ID={$ARG_ROUTE_ID}&$ARG_SPOT_ID={$ARG_SPOT_ID}"
 
     /** [routeId]: a drawn route to edit (T31.5). */
     fun routePlanner(routeId: Long? = null): String = "$ROUTE_PLANNER_PATH?$ARG_ROUTE_ID=${routeId ?: NO_ID}"
+
+    /** With the way to a spot of a city (T39.10b). */
+    fun routeToSpot(spotId: String): String = "$ROUTE_PLANNER_PATH?$ARG_SPOT_ID=$spotId"
     const val ROUTE_MAP = "route_map/{$ARG_ROUTE_ID}"
 
     fun routeMap(routeId: Long): String = "route_map/$routeId"
@@ -158,6 +164,11 @@ object AppRoutes {
     const val RIDE_HEATMAP = "ride_heatmap"
     const val BADGES = "badges"
     const val PASSPORT = "passport"
+    const val CITIES = "cities"
+    const val ARG_CITY_ID = "cityId"
+    const val CITY = "city/{$ARG_CITY_ID}"
+
+    fun city(cityId: String): String = "city/$cityId"
     const val BADGE_SUMMARY = "badge_summary"
     const val DEVELOPER = "developer"
     const val ARG_ACTIVITY_ID = "activityId"
@@ -260,10 +271,14 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
         }
         composable(
             AppRoutes.ROUTE_PLANNER,
-            arguments = listOf(optionalIdArgument(AppRoutes.ARG_ROUTE_ID)),
+            arguments = listOf(
+                optionalIdArgument(AppRoutes.ARG_ROUTE_ID),
+                navArgument(AppRoutes.ARG_SPOT_ID) { nullable = true },
+            ),
         ) { entry ->
             RoutePlannerRoute(
                 routeId = entry.optionalId(AppRoutes.ARG_ROUTE_ID),
+                spotId = entry.arguments?.getString(AppRoutes.ARG_SPOT_ID),
                 onSaved = { routeId, isEdited ->
                     navController.navigate(AppRoutes.routeDetail(routeId)) {
                         // The page of the edited route shows its old line: a new one takes its place.
@@ -468,9 +483,11 @@ private fun NavGraphBuilder.allRidesGraph(navController: NavHostController) {
         BadgesRoute(
             onBack = { navController.popBackStack() },
             onOpenPassport = { navController.navigate(AppRoutes.PASSPORT) },
+            onOpenCities = { navController.navigate(AppRoutes.CITIES) },
             onOpenNew = { navController.navigate(AppRoutes.rewards()) },
         )
     }
+    cityBadges(navController)
     composable(AppRoutes.PASSPORT) { PassportPageRoute(onBack = { navController.popBackStack() }) }
     composable(AppRoutes.REWARDS, arguments = listOf(optionalIdArgument(AppRoutes.ARG_ACTIVITY_ID))) { entry ->
         RewardsRoute(
@@ -484,6 +501,25 @@ private fun NavGraphBuilder.allRidesGraph(navController: NavHostController) {
                 navController.navigate(AppRoutes.BADGES) { popUpTo(AppRoutes.BADGE_SUMMARY) { inclusive = true } }
             },
             onClose = { navController.popBackStack() },
+        )
+    }
+}
+
+/** The badges of cities (T39.10b). */
+private fun NavGraphBuilder.cityBadges(navController: NavHostController) {
+    composable(AppRoutes.CITIES) {
+        CitiesRoute(
+            onBack = { navController.popBackStack() },
+            onOpenCity = { navController.navigate(AppRoutes.city(it)) },
+            onOpenNew = { navController.navigate(AppRoutes.rewards()) },
+        )
+    }
+    composable(AppRoutes.CITY) { entry ->
+        CityRoute(
+            cityId = entry.arguments?.getString(AppRoutes.ARG_CITY_ID).orEmpty(),
+            onBack = { navController.popBackStack() },
+            onOpenNew = { navController.navigate(AppRoutes.rewards()) },
+            onMakeRoute = { navController.navigate(AppRoutes.routeToSpot(it)) { launchSingleTop = true } },
         )
     }
 }

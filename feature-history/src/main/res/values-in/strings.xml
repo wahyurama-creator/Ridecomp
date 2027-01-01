@@ -287,7 +287,7 @@
     <string name="badge_group_bike">Sepeda</string>
     <string name="badge_group_secret">Rahasia</string>
     <string name="badge_group_event">Event</string>
-    <string name="badge_group_city">Badge daerah</string>
+    <string name="badge_group_city">Daerah</string>
     <plurals name="badge_event_count">
         <item quantity="other">%1$d badge</item>
     </plurals>
@@ -316,6 +316,7 @@
     <string name="badge_medal_one_day">SEHARI</string>
     <string name="badge_medal_twin">KEMBAR</string>
     <string name="badge_medal_merauke">MERAUKE</string>
+    <string name="badge_medal_city">%1$d DARI %1$d</string>
 
     <string name="badge_name_km">%1$s km</string>
     <string name="badge_name_monas">Monas</string>
@@ -410,6 +411,38 @@
     <plurals name="detail_delete_streak_gone">
         <item quantity="other">Streak %1$d minggu ikut hilang.</item>
     </plurals>
+
+    <!-- Cities (T39.10b) -->
+    <string name="cities_title">Badge daerah</string>
+    <string name="cities_first">Kota</string>
+    <string name="cities_most">Paling banyak</string>
+    <string name="cities_others">Kota lain</string>
+    <string name="cities_unlisted">Lainnya</string>
+    <string name="cities_more_come">Kota baru bertambah tanpa update aplikasi.</string>
+    <string name="city_climbs">Tanjakan</string>
+    <string name="city_places">Tempat</string>
+    <string name="city_spot_open">Belum</string>
+    <string name="city_spot_climb">%1$s · %2$s km</string>
+    <string name="city_spots_more">%1$s, dan lainnya</string>
+    <string name="city_progress">%1$s %2$s dari %3$s</string>
+    <plurals name="city_count">
+        <item quantity="other">%1$s dari %2$s badge</item>
+    </plurals>
+    <plurals name="city_to_go">
+        <item quantity="other">Kumpulkan %1$d badge lagi</item>
+    </plurals>
+    <string name="badge_name_city">%1$s tuntas</string>
+    <string name="badge_text_city">Semua badge di %1$s sudah kamu kumpulkan.</string>
+    <string name="badge_text_climb">Kamu naik %1$s km dengan kemiringan rata-rata %2$s%%.</string>
+    <string name="badge_text_place">Kamu sudah sampai di sini naik sepeda.</string>
+    <string name="badge_how">Cara mendapatkannya</string>
+    <string name="badge_how_climb">Naik dari bawah sampai puncak dalam satu ride. Boleh berhenti, waktunya tidak dinilai. Turunannya tidak dihitung.</string>
+    <string name="badge_how_place">Lewat atau mampir di sini saat ride. Waktunya tidak dinilai.</string>
+    <string name="badges_route">Buat rute</string>
+    <string name="badge_card_length">panjang</string>
+    <string name="badge_card_grade">kemiringan</string>
+    <string name="badge_card_length_km">%1$s km</string>
+    <string name="badge_card_grade_percent">%1$s%%</string>
 
     <!-- After a ride (T39.4) -->
     <string name="badges_share">Bagikan</string>
