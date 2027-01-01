@@ -20,6 +20,9 @@ public object BadgeConfig {
     public val RIDE_COUNT_TIERS: Pair<Int, Int> = 50 to 250
     public val STREAK_TIERS: Pair<Int, Int> = 12 to 52
 
+    /** From this much of a target on it is shown as nearly there. */
+    public const val ALMOST_THERE_SHARE: Double = 0.7
+
     /** Weeks on the Badge page, the running one last. */
     public const val RECENT_WEEKS: Int = 7
 

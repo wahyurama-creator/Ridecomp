@@ -233,6 +233,84 @@ class BadgeOverviewTest {
     }
 
     @Test
+    fun `the nearest target shows once most of it is done`() {
+        // 42 of 50 km in one ride, 84 %; the passport is only 4 km into its second leg.
+        ride("2026-12-01", km = 42.0)
+        badge("longest:10", "2026-12-01")
+        badge("longest:25", "2026-12-01")
+        badge("rides:1", "2026-12-01")
+
+        val near = overview().almostThere
+
+        assertEquals(BadgeGroup.LONGEST_RIDE to "50", near?.slot?.let { it.group to it.key })
+        assertEquals(0.84, near?.share ?: 0.0, 0.001)
+        assertEquals(8, near?.toGo)
+    }
+
+    @Test
+    fun `a stamp can be the nearest target`() {
+        badge("longest:10", "2026-12-01")
+        badge("longest:25", "2026-12-01")
+        // 31 km of 38 in two rides, 81 %; the longest ride is at 28 of 50 km.
+        ride("2026-12-01", km = 28.0)
+        ride("2026-12-02", km = 3.0)
+
+        val near = overview().almostThere
+
+        assertEquals(BadgeGroup.STAMP to "banda_aceh", near?.slot?.let { it.group to it.key })
+        assertEquals(7, near?.toGo)
+    }
+
+    @Test
+    fun `nothing is near below the limit or while its badge is on the way`() {
+        ride("2026-12-01", km = 2.0)
+        badge("rides:1", "2026-12-01")
+        assertNull(overview().almostThere)
+
+        // 10.5 km is enough for the badge of 10 km, which comes a moment later.
+        ride("2026-12-02", km = 10.5)
+        assertNull(overview().almostThere)
+    }
+
+    @Test
+    fun `badges not seen yet are in one list with the stamps, oldest first`() {
+        fun new(id: String, day: String) {
+            earned += EarnedBadge(id, at("${day}T07:00"), 1, null)
+        }
+        badge("rides:1", "2026-12-01")
+        new("stamp:sigli", "2026-12-05")
+        new("longest:25", "2026-12-03")
+        new("month:2026-12:1", "2026-12-04")
+        new("month:2026-12:2", "2026-12-06")
+
+        assertEquals(
+            listOf("longest:25", "stamp:sigli", "month:2026-12:2"),
+            overview().unopened.map { it.group.id(it.key) },
+        )
+    }
+
+    @Test
+    fun `opening a month opens the levels below it`() {
+        assertEquals(setOf("month:2026-12:1", "month:2026-12:2"), BadgeSlot(BadgeGroup.MONTH, "2026-12:2").ids)
+        assertEquals(setOf("longest:25"), BadgeSlot(BadgeGroup.LONGEST_RIDE, "25").ids)
+    }
+
+    @Test
+    fun `the first ride of the week and the last one are known`() {
+        assertNull(overview().lastRideId)
+        assertNull(overview().streak.firstRideId)
+        ride("2026-12-02")
+        // Too short to count for the week, but the last one all the same.
+        ride("2026-12-07", km = 0.4)
+        ride("2026-12-09")
+        ride("2026-12-08")
+        ride("2026-12-10", km = 0.4)
+
+        assertEquals(4, overview().streak.firstRideId)
+        assertEquals(5, overview().lastRideId)
+    }
+
+    @Test
     fun `no streak badge is left after the last one`() {
         listOf(4, 12, 26, 52).forEach { badge("streak:$it", "2026-06-01") }
 

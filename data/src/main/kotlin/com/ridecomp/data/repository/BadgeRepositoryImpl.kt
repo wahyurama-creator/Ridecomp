@@ -10,6 +10,7 @@ import com.ridecomp.data.db.dao.SettingsDao
 import com.ridecomp.data.db.entity.BadgeEntity
 import com.ridecomp.data.db.entity.SettingEntity
 import com.ridecomp.data.mapper.SettingsKeys
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -34,10 +35,30 @@ class BadgeRepositoryImpl(private val dao: BadgeDao, private val settings: Setti
         dao.delete(ids)
     }
 
+    override suspend fun markOpened(ids: Set<String>, atMs: Long) {
+        dao.markOpened(ids, atMs)
+    }
+
     override suspend fun isStarted(): Boolean = settings.get(SettingsKeys.BADGES_STARTED) != null
 
-    override suspend fun markStarted() {
-        settings.upsert(SettingEntity(SettingsKeys.BADGES_STARTED, true.toString()))
+    override suspend fun markStarted(isSummaryDue: Boolean) {
+        settings.upsert(
+            SettingEntity(SettingsKeys.BADGES_STARTED, if (isSummaryDue) SUMMARY_DUE else true.toString()),
+        )
+    }
+
+    override fun observeIsSummaryDue(): Flow<Boolean> =
+        settings.observe(SettingsKeys.BADGES_STARTED).map { it == SUMMARY_DUE }.distinctUntilChanged()
+
+    override suspend fun markSummaryShown() {
+        markStarted(isSummaryDue = false)
+    }
+
+    override suspend fun isStreakShown(monday: LocalDate): Boolean =
+        settings.get(SettingsKeys.BADGES_STREAK_SHOWN) == monday.toString()
+
+    override suspend fun markStreakShown(monday: LocalDate) {
+        settings.upsert(SettingEntity(SettingsKeys.BADGES_STREAK_SHOWN, monday.toString()))
     }
 
     private fun BadgeRideRow.toRide() = BadgeRide(
@@ -52,4 +73,9 @@ class BadgeRepositoryImpl(private val dao: BadgeDao, private val settings: Setti
     )
 
     private fun BadgeRow.toBadge() = EarnedBadge(id, earnedAt, activityId, openedAt, rideName)
+
+    private companion object {
+        /** Value of [SettingsKeys.BADGES_STARTED] until the rider is told of the badges from before. */
+        const val SUMMARY_DUE = "summary_due"
+    }
 }

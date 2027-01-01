@@ -2,6 +2,7 @@ package com.ridecomp.core.repository
 
 import com.ridecomp.core.engine.badges.BadgeRide
 import com.ridecomp.core.engine.badges.EarnedBadge
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
 /** The badges the rider has and the rides behind them (Phase 39). Implemented in :data (ARCH-03). */
@@ -22,8 +23,22 @@ public interface BadgeRepository {
 
     public suspend fun remove(ids: Set<String>)
 
+    /** One opened before keeps its time. */
+    public suspend fun markOpened(ids: Set<String>, atMs: Long)
+
     /** Whether the rides from before there were badges have been looked at. */
     public suspend fun isStarted(): Boolean
 
-    public suspend fun markStarted()
+    /** [isSummaryDue]: those rides brought badges, which the rider is to be told of. */
+    public suspend fun markStarted(isSummaryDue: Boolean)
+
+    /** Whether the rider is still to be told of the badges from before. */
+    public fun observeIsSummaryDue(): Flow<Boolean>
+
+    public suspend fun markSummaryShown()
+
+    /** Whether the streak has been shown in the week of [monday]. */
+    public suspend fun isStreakShown(monday: LocalDate): Boolean
+
+    public suspend fun markStreakShown(monday: LocalDate)
 }

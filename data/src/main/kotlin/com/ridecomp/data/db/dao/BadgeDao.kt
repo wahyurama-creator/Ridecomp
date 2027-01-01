@@ -64,6 +64,9 @@ interface BadgeDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(badges: List<BadgeEntity>)
 
+    @Query("UPDATE ${DbNames.TABLE_BADGES} SET opened_at = :at WHERE id IN (:ids) AND opened_at IS NULL")
+    suspend fun markOpened(ids: Set<String>, at: Long)
+
     @Query("DELETE FROM ${DbNames.TABLE_BADGES} WHERE id IN (:ids)")
     suspend fun delete(ids: Set<String>)
 }
