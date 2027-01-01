@@ -3,6 +3,7 @@ package com.ridecomp.core.testing
 import com.ridecomp.core.engine.badges.BadgeRide
 import com.ridecomp.core.engine.badges.EarnedBadge
 import com.ridecomp.core.repository.BadgeRepository
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -13,6 +14,8 @@ public class FakeBadgeRepository(private val activities: FakeActivityRepository 
     public val stored: MutableMap<String, EarnedBadge> = linkedMapOf()
     private val changes = MutableStateFlow(0)
     public var isMarked: Boolean = false
+    private val isSummaryDue = MutableStateFlow(false)
+    public var streakShown: LocalDate? = null
 
     /** Runs before badges are stored, e.g. to fail or to wait there. */
     public var beforeAdd: suspend () -> Unit = {}
@@ -60,10 +63,28 @@ public class FakeBadgeRepository(private val activities: FakeActivityRepository 
         changes.value++
     }
 
+    override suspend fun markOpened(ids: Set<String>, atMs: Long) {
+        ids.forEach { id -> stored.computeIfPresent(id) { _, it -> it.copy(openedAtMs = it.openedAtMs ?: atMs) } }
+        changes.value++
+    }
+
     override suspend fun isStarted(): Boolean = isMarked
 
-    override suspend fun markStarted() {
+    override suspend fun markStarted(isSummaryDue: Boolean) {
         beforeMark()
         isMarked = true
+        this.isSummaryDue.value = isSummaryDue
+    }
+
+    override fun observeIsSummaryDue(): Flow<Boolean> = isSummaryDue
+
+    override suspend fun markSummaryShown() {
+        isSummaryDue.value = false
+    }
+
+    override suspend fun isStreakShown(monday: LocalDate): Boolean = streakShown == monday
+
+    override suspend fun markStreakShown(monday: LocalDate) {
+        streakShown = monday
     }
 }

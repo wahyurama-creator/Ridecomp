@@ -3,20 +3,9 @@ package com.ridecomp.core.usecase
 import com.ridecomp.core.engine.badges.BadgeGroup
 import com.ridecomp.core.engine.badges.EarnedBadge
 import com.ridecomp.core.engine.elevation.TerrainClimb
-import com.ridecomp.core.model.Activity
-import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.Bike
-import com.ridecomp.core.model.RideTotals
-import com.ridecomp.core.testing.FakeActivityAnalysisRepository
-import com.ridecomp.core.testing.FakeActivityRepository
-import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeClock
-import com.ridecomp.core.testing.FakePressureSource
-import com.ridecomp.core.testing.FakeTerrainSource
-import com.ridecomp.core.testing.RecordingLogger
-import com.ridecomp.core.testing.TestDispatcherProvider
-import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,42 +15,11 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-
 /** What happens to the badges when rides are saved, recalculated, continued and deleted. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class BadgeUseCasesTest {
-    private val dispatcher = StandardTestDispatcher()
-    private val dispatchers = TestDispatcherProvider(dispatcher)
-    private val activities = FakeActivityRepository()
-    private val analysis = FakeActivityAnalysisRepository(activities)
-    private val badges = FakeBadgeRepository(activities)
-    private val logger = RecordingLogger()
-    private val book = BadgeBook(badges, TrainingCalendar(FakeClock()) { ZoneOffset.UTC }, dispatchers)
-    private val process = ProcessSavedRidesUseCase(
-        AnalyzeActivitiesUseCase(
-            analysis,
-            ReadRideTrackUseCase(activities, dispatchers),
-            emptyList(),
-            AnalysisRequests(),
-            logger,
-            CorrectRideClimbUseCase(FakeTerrainSource(), analysis, FakePressureSource()),
-        ),
-        book,
-        logger,
-    )
-
-    private fun at(time: String): Long = LocalDateTime.parse(time).toInstant(ZoneOffset.UTC).toEpochMilli()
-
-    private fun ride(id: Long, time: String, km: Double = 12.0, ascentM: Double = 0.0) {
-        val totals = RideTotals(distanceM = km * 1_000, ascentM = ascentM)
-        activities.put(Activity(id, "u$id", "Ride", ActivityStatus.FINISHED, at(time), at(time) + 1, totals, at(time)))
-    }
-
-    private fun opened(): Map<String, Long?> = badges.stored.mapValues { it.value.openedAtMs }
-
+class BadgeUseCasesTest : BadgeTestBase() {
     @Test
     fun `badges of rides from before the update are opened on the day they were earned`() = runTest(dispatcher) {
         ride(1, "2026-12-02T07:00", km = 5.0)
@@ -216,9 +174,14 @@ class BadgeUseCasesTest {
         process()
 
         // The others still earn the distances and the first ride.
-        assertEquals(emptyList(), book.lostWith(1))
+        assertEquals(emptyList(), book.lostWith(1).badges)
         // 72 km is not enough for the stamp at 111 km.
-        assertEquals(setOf("stamp:sigli", "moment:new_year"), book.lostWith(3).mapNotNull { it.earned?.id }.toSet())
+        assertEquals(
+            setOf("stamp:sigli", "moment:new_year"),
+            book.lostWith(3).badges.mapNotNull {
+                it.earned?.id
+            }.toSet(),
+        )
         assertEquals(true, "moment:new_year" in badges.stored)
     }
 
@@ -229,7 +192,12 @@ class BadgeUseCasesTest {
         process()
         assertEquals(setOf("month:2026-12:1", "month:2026-12:2"), badges.stored.keys.filter { "month" in it }.toSet())
 
-        assertEquals(listOf("2026-12:2"), book.lostWith(1).filter { it.group == BadgeGroup.MONTH }.map { it.key })
+        assertEquals(
+            listOf("2026-12:2"),
+            book.lostWith(1).badges.filter {
+                it.group == BadgeGroup.MONTH
+            }.map { it.key },
+        )
     }
 
     @Test
@@ -237,7 +205,28 @@ class BadgeUseCasesTest {
         ride(1, "2027-01-01T07:00")
         activities.analyzedVersions[1] = 1
 
-        assertEquals(emptyList(), book.lostWith(1))
+        assertEquals(emptyList(), book.lostWith(1).badges)
+    }
+
+    @Test
+    fun `a deleted ride says what is left of the streak`() = runTest(dispatcher) {
+        ride(1, "2026-12-10T07:00")
+        ride(2, "2026-12-17T07:00")
+        ride(3, "2026-12-24T07:00")
+        ride(4, "2026-12-31T07:00")
+        ride(5, "2026-12-31T17:00")
+        process()
+
+        // Another ride of the same week keeps it.
+        assertNull(book.lostWith(4).streak)
+        // The week off of December is free, so the streak only loses the week.
+        assertEquals(StreakLoss(from = 4, to = 3), book.lostWith(3).streak)
+        activities.delete(5)
+        activities.delete(3)
+        assertEquals(StreakLoss(from = 3, to = 2), book.lostWith(4).streak)
+        activities.delete(2)
+        activities.delete(1)
+        assertEquals(StreakLoss(from = 1, to = 0), book.lostWith(4).streak)
     }
 
     @Test

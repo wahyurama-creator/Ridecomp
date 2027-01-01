@@ -10,6 +10,7 @@ import com.ridecomp.data.db.DbNames
 import com.ridecomp.data.db.RideCompDatabase
 import com.ridecomp.data.db.entity.ActivityEntity
 import com.ridecomp.data.db.entity.TrackPointEntity
+import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -116,8 +117,36 @@ class BadgeRepositoryTest {
     @Test
     fun the_first_look_is_remembered() = runTest {
         assertFalse(badges.isStarted())
-        badges.markStarted()
+        assertFalse(badges.observeIsSummaryDue().first())
+
+        badges.markStarted(isSummaryDue = true)
         assertTrue(badges.isStarted())
+        assertTrue(badges.observeIsSummaryDue().first())
+
+        badges.markSummaryShown()
+        assertTrue(badges.isStarted())
+        assertFalse(badges.observeIsSummaryDue().first())
+    }
+
+    @Test
+    fun a_badge_is_opened_once() = runTest {
+        badges.add(listOf(EarnedBadge("rides:1", 10, 1, null), EarnedBadge("longest:10", 30, 2, 40)))
+
+        badges.markOpened(setOf("rides:1", "longest:10", "ascent:132"), 50)
+        badges.markOpened(setOf("rides:1"), 60)
+
+        assertEquals(mapOf("rides:1" to 50L, "longest:10" to 40L), badges.earned().associate { it.id to it.openedAtMs })
+    }
+
+    @Test
+    fun the_streak_is_shown_once_a_week() = runTest {
+        val monday = LocalDate.of(2026, 12, 28)
+        assertFalse(badges.isStreakShown(monday))
+
+        badges.markStreakShown(monday)
+
+        assertTrue(badges.isStreakShown(monday))
+        assertFalse(badges.isStreakShown(monday.plusWeeks(1)))
     }
 
     /** 500 rides of ten minutes, half of them indoors, where the search for a position reads every point. */

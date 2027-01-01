@@ -3,7 +3,6 @@ package com.ridecomp.feature.history.viewmodel
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.config.Units
-import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.GuideTip
 import com.ridecomp.core.model.Lap
@@ -30,6 +29,7 @@ import com.ridecomp.core.usecase.ExportFormat
 import com.ridecomp.core.usecase.FtpEstimate
 import com.ridecomp.core.usecase.GetComparableRidesUseCase
 import com.ridecomp.core.usecase.GetLapsUseCase
+import com.ridecomp.core.usecase.GetRideRewardsUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.HrMaxSource
 import com.ridecomp.core.usecase.LoadActivityAnalysisUseCase
@@ -45,6 +45,7 @@ import com.ridecomp.core.usecase.ObserveStravaStatusUseCase
 import com.ridecomp.core.usecase.ObserveStravaUploadUseCase
 import com.ridecomp.core.usecase.QueueStravaUploadUseCase
 import com.ridecomp.core.usecase.RecalculateRideClimbUseCase
+import com.ridecomp.core.usecase.RideLoss
 import com.ridecomp.core.usecase.SaveActivityFileUseCase
 import com.ridecomp.core.usecase.SaveRideAsRouteUseCase
 import com.ridecomp.core.usecase.ShareActivityFileUseCase
@@ -120,8 +121,8 @@ data class ActivityDetailUiState(
     val climbResult: ClimbRecalculation? = null,
     /** The ride ended just now and can still go on (T37.3). */
     val canContinue: Boolean = false,
-    /** The badges a deleted ride takes with it (T39.3); null until [ActivityDetailUiEvent.DeleteAsked] found them. */
-    val lostBadges: ImmutableList<BadgeSlot>? = null,
+    /** What goes with the ride when it is deleted; null until [ActivityDetailUiEvent.DeleteAsked] found it. */
+    val loss: RideLoss? = null,
 ) {
     val hasHeartRate: Boolean get() = sections.any { it.kind == AnalysisSectionKind.HEART_RATE }
 
@@ -177,8 +178,11 @@ sealed interface ActivityDetailUiEvent {
     /** "Save to Downloads": the document was picked via SAF. */
     data class SaveTo(val format: ExportFormat, val destinationUri: String) : ActivityDetailUiEvent
 
-    /** "Delete" was tapped; the sheet that asks for sure opens once [ActivityDetailUiState.lostBadges] are known. */
+    /** "Delete" was tapped; the sheet that asks for sure opens once [ActivityDetailUiState.loss] is known. */
     data object DeleteAsked : ActivityDetailUiEvent
+
+    /** The page opened by saving the ride (T39.4): [ActivityDetailEffect.Rewarded] follows if it brought something. */
+    data object SavedJustNow : ActivityDetailUiEvent
 
     data object Delete : ActivityDetailUiEvent
 
@@ -205,6 +209,9 @@ sealed interface ActivityDetailEffect {
 
     /** The ride records again: to the ride page. */
     data object Continued : ActivityDetailEffect
+
+    /** The ride saved just now brought a streak or badges to show. */
+    data object Rewarded : ActivityDetailEffect
 
     /** Opened again but not recording: to the home page, where it can be continued or saved. */
     data object ContinueFailed : ActivityDetailEffect
@@ -233,6 +240,7 @@ data class ActivityDetailUseCases(
     val observeCanContinue: ObserveCanContinueRideUseCase,
     val continueSaved: ContinueSavedRideUseCase,
     val badges: BadgeBook,
+    val getRewards: GetRideRewardsUseCase,
 )
 
 /** Activity detail (T1.13): totals, charts, laps; export/share FIT & GPX (T1.14); delete. */
@@ -267,12 +275,14 @@ class ActivityDetailViewModel(
     private val suggestName = useCases.suggestName
     private val delete = useCases.delete
     private val lostWith = useCases.badges::lostWith
+    private val getRewards = useCases.getRewards
     private val dismissTip = useCases.dismissTip
     private val saveAsRoute = useCases.saveAsRoute
     private val getComparable = useCases.getComparable
     private val recalculateClimb = useCases.recalculateClimb
     private val continueSaved = useCases.continueSaved
     private var comparableJob: Job? = null
+    private var rewardsJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -331,11 +341,12 @@ class ActivityDetailViewModel(
                 save(activityId, event.format, event.destinationUri)
             }
             ActivityDetailUiEvent.DeleteAsked -> viewModelScope.launch {
-                updateState { copy(lostBadges = null) }
+                updateState { copy(loss = null) }
                 // A damaged database must not stand in the way of the question.
-                val lost = runCatchingCancellable { lostWith(activityId) }.getOrDefault(emptyList()).toImmutableList()
-                updateState { copy(lostBadges = lost) }
+                val loss = runCatchingCancellable { lostWith(activityId) }.getOrDefault(RideLoss())
+                updateState { copy(loss = loss) }
             }
+            ActivityDetailUiEvent.SavedJustNow -> awaitRewards()
             ActivityDetailUiEvent.Delete -> unlessWorking {
                 delete(activityId)
                 sendEffect(ActivityDetailEffect.Deleted)
@@ -348,6 +359,15 @@ class ActivityDetailViewModel(
             ActivityDetailUiEvent.SaveAsRoute -> runFileAction(FileMessage.ROUTE_SAVED, FileMessage.ROUTE_FAILED) {
                 if (saveAsRoute(activityId) != null) Outcome.Success(Unit) else Outcome.Failure(Unit)
             }
+        }
+    }
+
+    /** Once: the page comes back after what it opened. */
+    private fun awaitRewards() {
+        if (rewardsJob != null) return
+        rewardsJob = viewModelScope.launch {
+            val isRewarded = runCatchingCancellable { !getRewards(activityId).isEmpty }.getOrDefault(false)
+            if (isRewarded) sendEffect(ActivityDetailEffect.Rewarded)
         }
     }
 

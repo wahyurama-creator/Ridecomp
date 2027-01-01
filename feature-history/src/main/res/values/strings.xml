@@ -402,4 +402,69 @@
         <item quantity="one">and %1$d more</item>
         <item quantity="other">and %1$d more</item>
     </plurals>
+    <plurals name="detail_delete_streak">
+        <item quantity="one">Your streak drops from %1$d weeks to %2$d.</item>
+        <item quantity="other">Your streak drops from %1$d weeks to %2$d.</item>
+    </plurals>
+    <plurals name="detail_delete_streak_gone">
+        <item quantity="one">Your %1$d-week streak goes too.</item>
+        <item quantity="other">Your %1$d-week streak goes too.</item>
+    </plurals>
+
+    <!-- After a ride (T39.4) -->
+    <string name="badges_share">Share</string>
+    <string name="badges_medal_closed">New badge, not opened yet</string>
+    <plurals name="badges_unopened">
+        <item quantity="one">%1$d badge not opened yet</item>
+        <item quantity="other">%1$d badges not opened yet</item>
+    </plurals>
+    <string name="badge_tier_bronze">Bronze</string>
+    <string name="badge_tier_silver">Silver</string>
+    <string name="badge_tier_gold">Gold</string>
+    <string name="badge_text_stamp">%1$s km ridden from Sabang</string>
+
+    <string name="reward_new">New badge</string>
+    <plurals name="reward_new_many">
+        <item quantity="one">%1$d new badge</item>
+        <item quantity="other">%1$d new badges</item>
+    </plurals>
+    <string name="reward_open">Open the badge</string>
+    <string name="reward_tap">Tap to open</string>
+    <string name="reward_later">Not now</string>
+    <string name="reward_next">Continue</string>
+    <string name="reward_streak_safe">Your first ride of the week is in, so your streak is safe.</string>
+    <string name="reward_streak_started">Your streak starts this week. One ride a week keeps it going.</string>
+
+    <string name="almost_title">Almost there</string>
+    <string name="almost_longest">%1$s of %2$s km in one ride</string>
+    <string name="almost_ascent">%1$s m of climbing left to %2$s</string>
+    <plurals name="almost_rides">
+        <item quantity="one">%1$s ride left to the %2$s badge</item>
+        <item quantity="other">%1$s rides left to the %2$s badge</item>
+    </plurals>
+    <plurals name="almost_weeks">
+        <item quantity="one">%1$s week left to the %2$s badge</item>
+        <item quantity="other">%1$s weeks left to the %2$s badge</item>
+    </plurals>
+    <string name="almost_bike">%1$s km left to the %2$s badge</string>
+
+    <plurals name="summary_title">
+        <item quantity="one">You already have %1$d badge</item>
+        <item quantity="other">You already have %1$d badges</item>
+    </plurals>
+    <plurals name="summary_from_rides">
+        <item quantity="one">Counted from the %1$s ride you have saved.</item>
+        <item quantity="other">Counted from the %1$s rides you have saved.</item>
+    </plurals>
+    <plurals name="summary_and_stamps">
+        <item quantity="one">%1$s Plus %2$s Indonesia Passport stamp.</item>
+        <item quantity="other">%1$s Plus %2$s Indonesia Passport stamps.</item>
+    </plurals>
+    <string name="summary_all">See all badges</string>
+
+    <string name="badge_card_story">Story</string>
+    <string name="badge_card_square">Square</string>
+    <string name="badge_card_stamp">Made it to %1$s</string>
+    <string name="badge_card_failed">The card could not be shared. Try again.</string>
+    <string name="badge_card_app" translatable="false">RideComp</string>
 </resources>

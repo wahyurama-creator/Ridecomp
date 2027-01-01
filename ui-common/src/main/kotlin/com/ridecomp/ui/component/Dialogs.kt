@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -154,6 +155,8 @@ fun RideCompBottomSheet(
     title: String? = null,
     /** A button that stays on screen under [content], which then scrolls by itself. */
     closeLabel: String? = null,
+    /** The main button, beside the one that closes. */
+    action: SheetAction? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -167,13 +170,54 @@ fun RideCompBottomSheet(
                 modifier = Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 content = content,
             )
+            SheetButtons(closeLabel, onClose = { close(onDismissRequest) }, action)
+        }
+    }
+}
+
+/** The main button of a [RideCompBottomSheet] that closes with its own button. */
+@Immutable
+class SheetAction(
+    val label: String,
+    val onClick: () -> Unit,
+    @param:DrawableRes val iconRes: Int? = null,
+    val isEnabled: Boolean = true,
+)
+
+/** Beside each other, or the main one on top where there is no room for both. */
+@Composable
+private fun SheetButtons(closeLabel: String, onClose: () -> Unit, action: SheetAction?) {
+    val close: @Composable (Modifier) -> Unit = { modifier ->
+        BigButton(
+            closeLabel,
+            onClose,
+            modifier,
+            style = BigButtonStyle.SECONDARY,
+            size = BigButtonSize.TERTIARY,
+        )
+    }
+    val act: @Composable (Modifier) -> Unit = { modifier ->
+        action?.let {
             BigButton(
-                text = closeLabel,
-                onClick = { close(onDismissRequest) },
-                modifier = Modifier.padding(top = RideCompDimens.spacingM),
-                style = BigButtonStyle.SECONDARY,
+                it.label,
+                it.onClick,
+                modifier,
+                isEnabled = it.isEnabled,
                 size = BigButtonSize.TERTIARY,
+                iconRes = it.iconRes,
             )
+        }
+    }
+    val top = Modifier.padding(top = RideCompDimens.spacingM)
+    when {
+        action == null -> close(top)
+        isNarrow() -> Column(modifier = top, verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
+            act(Modifier)
+            close(Modifier)
+        }
+        else -> Row(modifier = top, horizontalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap)) {
+            close(Modifier.weight(1f))
+            act(Modifier.weight(1f))
         }
     }
 }

@@ -28,16 +28,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import com.ridecomp.ui.R
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.MedalColors
 import com.ridecomp.ui.theme.MedalPalette
+import com.ridecomp.ui.theme.OutfitFont
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import com.ridecomp.ui.util.thenIf
@@ -75,18 +71,9 @@ fun Medal(art: MedalArt, palette: MedalPalette, modifier: Modifier = Modifier, d
 /** Outfit, as on the share cards. */
 @Composable
 internal fun badgeTypeface(): Typeface {
-    val typeface by LocalFontFamilyResolver.current.resolve(BadgeFont, FontWeight.ExtraBold)
+    val typeface by LocalFontFamilyResolver.current.resolve(OutfitFont, FontWeight.ExtraBold)
     return typeface as? Typeface ?: Typeface.DEFAULT_BOLD
 }
-
-@OptIn(ExperimentalTextApi::class)
-private val BadgeFont = FontFamily(
-    Font(
-        R.font.outfit,
-        FontWeight.ExtraBold,
-        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.ExtraBold.weight)),
-    ),
-)
 
 internal fun badgePaint(typeface: Typeface): Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
     this.typeface = typeface
@@ -204,6 +191,7 @@ private fun MedalPreview() {
             Medal(MedalArts.number("50", "KM"), MedalColors.Bronze, size)
             Medal(MedalArts.bike("1.000 KM"), MedalColors.Bike, size)
             Medal(MedalArts.Everest, MedalColors.locked(RideCompTheme.colors.isDark), size)
+            Medal(MedalArts.Closed, MedalColors.closed(RideCompTheme.colors.isDark), size)
         }
     }
 }

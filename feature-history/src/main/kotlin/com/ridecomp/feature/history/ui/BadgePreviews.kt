@@ -1,12 +1,18 @@
 package com.ridecomp.feature.history.ui
 
+import com.ridecomp.core.engine.badges.BadgeGroup
 import com.ridecomp.core.engine.badges.BadgeOverview
 import com.ridecomp.core.engine.badges.BadgeRide
 import com.ridecomp.core.engine.badges.BadgeRules
+import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.engine.badges.EarnedBadge
+import com.ridecomp.core.engine.badges.NextBadge
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+
+@Suppress("MagicNumber")
+internal fun previewNext(): NextBadge = NextBadge(BadgeSlot(BadgeGroup.STAMP, "pematangsiantar"), 0.71, 24)
 
 /** A rider with some badges, for the previews. */
 @Suppress("MagicNumber")

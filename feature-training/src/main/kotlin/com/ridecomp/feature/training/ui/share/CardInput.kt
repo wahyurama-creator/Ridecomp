@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.efforts.BestEffortKey
@@ -27,8 +26,8 @@ import com.ridecomp.feature.training.R
 import com.ridecomp.feature.training.model.label
 import com.ridecomp.feature.training.model.valueText
 import com.ridecomp.feature.training.viewmodel.shareStats
-import com.ridecomp.ui.R as UiR
 import com.ridecomp.ui.map.RouteSnapshot
+import com.ridecomp.ui.theme.OutfitFont
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -204,20 +203,13 @@ internal fun ShareStat.titleRes(): Int = when (this) {
 }
 
 internal fun ShareFont.family(): FontFamily = when (this) {
-    ShareFont.OUTFIT -> OUTFIT
+    ShareFont.OUTFIT -> OutfitFont
     ShareFont.CONDENSED -> CONDENSED
     ShareFont.SERIF -> FontFamily.Serif
     ShareFont.MONO -> FontFamily.Monospace
 }
 
 private val CARD_WEIGHTS = listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold)
-
-/** One variable font file, one entry per weight the cards use. */
-private val OUTFIT = FontFamily(
-    CARD_WEIGHTS.map { weight ->
-        Font(UiR.font.outfit, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
-    },
-)
 private val CONDENSED = FontFamily(
     CARD_WEIGHTS.map { Font(DeviceFontFamilyName("sans-serif-condensed"), it) },
 )

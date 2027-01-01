@@ -36,7 +36,7 @@ Rincian: [D-374 sampai D-384](../../reports/decisions/phase39-badge-event.md).
 - **Saat ride dihapus,** syarat dihitung sebelum dan sesudahnya. Hanya badge yang tadinya terpenuhi lalu tidak lagi yang hilang, termasuk stempel paspor. Posisi sepeda di paspor ikut mundur. Misi dan event yang sudah selesai dicatat tersendiri dan tidak dihitung ulang.
 - **Saat ride dilanjutkan (Fase 37),** badge yang sudah ada tetap. Hitungan berikutnya menunggu ride disimpan lagi.
 - **Tidak ada di layar ride.** Tidak ada badge, misi, atau event yang muncul saat merekam.
-- **Tidak ada notifikasi**, papan peringkat, XP, level, dan badge kecepatan.
+- **Satu-satunya notifikasi** adalah pengingat streak (D-390). Tidak ada papan peringkat, XP, level, dan badge kecepatan.
 - Semua dihitung di HP dan ikut backup, karena tersimpan di database.
 
 ## Badge
@@ -68,7 +68,7 @@ Aturan hitungnya sama dengan **Beruntun** di atas. Tempat tampilnya (D-377):
 - **Setelah ride:** ride pertama yang dihitung tiap minggu memunculkan layar streak. Ride berikutnya di minggu yang sama tidak. Kalau ada badge baru juga, streak tampil dulu, lalu medali.
 - **Sabtu dan Minggu:** kalau streak masih ada dan minggu ini belum ada ride, Beranda menampilkan kartu "Jaga 6 minggu beruntunmu". Prioritasnya satu tingkat di atas kartu event, di bawah pemulihan ride, backup, pembaruan, dan peta. Bisa ditutup sampai minggu berikutnya.
 - **Widget:** tanpa rencana latihan, widget menampilkan streak dan hari yang sudah ride. Sabtu dan Minggu tanpa ride: "Jaga 6 minggu" dengan tombol Mulai. Kalau ada rencana latihan, isinya tetap dan streak hanya angka kecil di pojok. Saat merekam atau streak 0, widget tidak berubah (D-379).
-- Tidak ada notifikasi HP.
+- **Notifikasi HP (T39.12, D-390):** paling banyak satu per minggu, Sabtu sore, hanya kalau streak masih berjalan dan minggu ini belum ada ride. Isinya mengikuti keadaan: kalau jatah libur bulan itu masih ada, streak tidak putus dan notifikasinya bilang begitu. Kalau sudah terpakai, notifikasinya bilang streak akan hilang dan mulai dari nol. Bisa dimatikan. Rinciannya disetujui pemilik di rencana T39.12.
 
 ## Badge daerah
 Tiap kota punya set badge sendiri (D-380). Emblemnya berbentuk perisai, seperti plat di kepala rangka sepeda, supaya beda dari medali gir.
@@ -140,7 +140,8 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 - [x] T39.1 Mockup: streak mingguan, halaman Badge, Paspor, misi, buka medali, "Sedikit lagi", kartu event, kategori Event, serta bingkai dan badge Ramadan dan Lebaran. ([Report](T39.1-mockup-badge-event/REPORT.md))
 - [x] T39.2 Mesin badge: aturan, beruntun, paspor, tabel v21, dan ride lama. ([Report](T39.2-mesin-badge/REPORT.md))
 - [x] T39.3 Halaman Badge dan Paspor, serta angka streak di Beranda dan lembarnya. ([Report](T39.3-halaman-badge/REPORT.md))
-- [ ] T39.4 Layar streak setelah ride, buka medali, "Sedikit lagi", dan kartu share badge.
+- [x] T39.4 Layar streak setelah ride, buka medali, "Sedikit lagi", dan kartu share badge. ([Report](T39.4-setelah-ride/REPORT.md))
+- [ ] T39.12 Notifikasi HP kalau minggu ini belum ride dan streak masih berjalan (D-390).
 - [ ] T39.5 Event: pembaca, pengambil, penyimpan, dan pemeriksa file di `scripts/`.
 - [ ] T39.6 Kartu pengingat streak dan kartu event di Beranda, tantangan event, kategori Event di kartu share, dan Setelan.
 - [ ] T39.10 Badge daerah: daftar kota dan tempat di situs, pencocokan dengan ride, halaman kota, dan isi Semarang.
@@ -189,7 +190,7 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 - **Ukuran APK:** gambar badge digambar dengan kode atau vektor, bukan foto.
 
 ## Di luar lingkup
-Peta Kabut, maskot, badge provinsi, hadiah badge emas, rekap Senin (semuanya masuk bank ide di roadmap). Hadiah fisik, papan peringkat, notifikasi, event buatan pengguna, dan dashboard event.
+Peta Kabut, maskot, badge provinsi, hadiah badge emas, rekap Senin (semuanya masuk bank ide di roadmap). Hadiah fisik, papan peringkat, notifikasi selain pengingat streak, event buatan pengguna, dan dashboard event.
 
 ## DoD
 - Semua kasus di atas punya unit test atau bukti uji, dicatat per nomor di laporan task.

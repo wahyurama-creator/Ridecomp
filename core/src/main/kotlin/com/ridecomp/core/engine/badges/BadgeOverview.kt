@@ -5,12 +5,25 @@ import com.ridecomp.core.config.Units.METERS_PER_KM
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.math.ceil
 
 public enum class BadgeTier { BRONZE, SILVER, GOLD }
 
 /** A place in the collection: a badge the rider has, or one still to get. */
 public data class BadgeSlot(val group: BadgeGroup, val key: String, val earned: EarnedBadge? = null) {
     public val isEarned: Boolean get() = earned != null
+
+    /** The rider has it but has not seen it yet. */
+    public val isUnopened: Boolean get() = earned != null && earned.openedAtMs == null
+
+    /** The stored ids that are seen with this badge: a month stands for the levels below it too. */
+    public val ids: Set<String>
+        get() = when (group) {
+            BadgeGroup.MONTH -> (1..challenges).map { group.id("$month$MONTH_SEPARATOR$it") }.toSet()
+            BadgeGroup.LONGEST_RIDE, BadgeGroup.ASCENT, BadgeGroup.RIDES, BadgeGroup.STREAK, BadgeGroup.MOMENT,
+            BadgeGroup.BIKE, BadgeGroup.SECRET, BadgeGroup.STAMP, BadgeGroup.PASSPORT,
+            -> setOf(group.id(key))
+        }
 
     /** What [BadgeShelf.value] must reach; null where there is nothing to count. */
     public val target: Int?
@@ -78,6 +91,9 @@ public data class BadgeShelf(
     val next: BadgeSlot? get() = slots.firstOrNull { !it.isEarned }
 }
 
+/** A badge or stamp still to get: [share] of it is done, and [toGo] is left in its own unit, at least 1. */
+public data class NextBadge(val slot: BadgeSlot, val share: Double, val toGo: Int)
+
 /** The weekly streak with what its page shows around it. */
 public data class StreakOverview(
     val streak: WeekStreak,
@@ -87,7 +103,12 @@ public data class StreakOverview(
     val recentWeeks: List<MarkedWeek>,
     /** Weeks of the next streak badge; null when the rider has them all. */
     val nextTarget: Int?,
-)
+    /** The first ride that counts of the running week. */
+    val firstRideId: Long?,
+) {
+    /** Of the running week. */
+    public val monday: LocalDate get() = mondayOf(today)
+}
 
 /** The whole collection. */
 public data class BadgeOverview(
@@ -98,6 +119,12 @@ public data class BadgeOverview(
     val stamps: Set<String>,
     val passport: PassportProgress,
     val streak: StreakOverview,
+    /** Not seen yet, oldest first, with the stamps. */
+    val unopened: List<BadgeSlot>,
+    /** The nearest target, from [BadgeConfig.ALMOST_THERE_SHARE] of it on. */
+    val almostThere: NextBadge?,
+    /** The newest ride. */
+    val lastRideId: Long?,
     /** By the key of a bike badge; blank for the bike without a name, missing for a deleted one. */
     val bikeNames: Map<String, String>,
 ) {
@@ -132,29 +159,56 @@ private class Collection(
     /** Oldest first. */
     private val months: List<BadgeSlot> = owned[BadgeGroup.MONTH].orEmpty().sortedBy { it.key }
 
+    private val shelves = listOfNotNull(
+        shelf(BadgeGroup.LONGEST_RIDE, BadgeConfig.LONGEST_RIDE_KM, longestKm()),
+        shelf(BadgeGroup.ASCENT, BadgeConfig.TOTAL_ASCENT_M, rides.sumOf { it.ascentM }),
+        shelf(BadgeGroup.RIDES, BadgeConfig.RIDE_COUNT, counted.size.toDouble()),
+        shelf(BadgeGroup.STREAK, BadgeConfig.STREAK_WEEKS, streak.weeks.toDouble()),
+        monthShelf(),
+        shelf(BadgeGroup.MOMENT, MomentBadge.entries.map { it.key }, value = null),
+        bikeShelf(),
+        shelf(BadgeGroup.SECRET, SecretBadge.entries.map { it.key }, value = null),
+    )
+    private val passport = PassportRoute.progress(rides.sumOf { it.distanceM })
+
     fun overview(): BadgeOverview = BadgeOverview(
         earned = (owned - BadgeGroup.STAMP).values.flatten().sortedByDescending { it.earned?.earnedAtMs },
-        shelves = listOfNotNull(
-            shelf(BadgeGroup.LONGEST_RIDE, BadgeConfig.LONGEST_RIDE_KM, longestKm()),
-            shelf(BadgeGroup.ASCENT, BadgeConfig.TOTAL_ASCENT_M, rides.sumOf { it.ascentM }),
-            shelf(BadgeGroup.RIDES, BadgeConfig.RIDE_COUNT, counted.size.toDouble()),
-            shelf(BadgeGroup.STREAK, BadgeConfig.STREAK_WEEKS, streak.weeks.toDouble()),
-            monthShelf(),
-            shelf(BadgeGroup.MOMENT, MomentBadge.entries.map { it.key }, value = null),
-            bikeShelf(),
-            shelf(BadgeGroup.SECRET, SecretBadge.entries.map { it.key }, value = null),
-        ),
+        shelves = shelves,
         stamps = owned[BadgeGroup.STAMP].orEmpty().map { it.key }.toSet(),
-        passport = PassportRoute.progress(rides.sumOf { it.distanceM }),
-        streak = StreakOverview(
-            streak = streak,
-            today = today,
-            rideDays = rideDates.filter { mondayOf(it) == mondayOf(today) }.map { it.dayOfWeek }.toSet(),
-            recentWeeks = markedWeeks(rideDates, today, BadgeConfig.RECENT_WEEKS),
-            nextTarget = BadgeConfig.STREAK_WEEKS.firstOrNull { it > streak.weeks && !isOwned(BadgeGroup.STREAK, it) },
-        ),
+        passport = passport,
+        streak = streakOverview(),
+        unopened = owned.values.flatten().filter { it.isUnopened }.sortedBy { it.earned?.earnedAtMs },
+        almostThere = almostThere(),
+        lastRideId = rides.maxByOrNull { it.startedAtMs }?.id,
         bikeNames = bikes.mapKeys { it.key.toString() },
     )
+
+    private fun streakOverview(): StreakOverview {
+        val thisWeek = counted.filter { mondayOf(dateOf(it.startedAtMs)) == mondayOf(today) }
+        return StreakOverview(
+            streak = streak,
+            today = today,
+            rideDays = thisWeek.map { dateOf(it.startedAtMs).dayOfWeek }.toSet(),
+            recentWeeks = markedWeeks(rideDates, today, BadgeConfig.RECENT_WEEKS),
+            nextTarget = BadgeConfig.STREAK_WEEKS.firstOrNull { it > streak.weeks && !isOwned(BadgeGroup.STREAK, it) },
+            firstRideId = thisWeek.minByOrNull { it.startedAtMs }?.id,
+        )
+    }
+
+    /** A target already reached is left out: its badge comes in a moment. */
+    private fun almostThere(): NextBadge? {
+        val badges = shelves.mapNotNull { shelf ->
+            val slot = shelf.next
+            val target = slot?.target ?: return@mapNotNull null
+            shelf.value?.let { NextBadge(slot, it / target, ceil(target - it).toInt()) }
+        }
+        val stamp = passport.next?.let {
+            NextBadge(BadgeSlot(BadgeGroup.STAMP, it.id), passport.legShare, passport.toGoKm)
+        }
+        return (badges + listOfNotNull(stamp))
+            .filter { it.share >= BadgeConfig.ALMOST_THERE_SHARE && it.share < 1 }
+            .maxByOrNull { it.share }
+    }
 
     private fun isOwned(group: BadgeGroup, key: Any): Boolean = owned[group].orEmpty().any { it.key == key.toString() }
 

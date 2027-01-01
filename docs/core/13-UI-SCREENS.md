@@ -245,7 +245,9 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 - **Redesign (D-77):** sketsa rute (tanpa tile; titik start hijau, finish oranye) → StatGrid 3 kolom (jarak, waktu bergerak, rata/maks kecepatan, tanjakan, total waktu; HR/power/kadens/kalori bila ada; satuan kecil di samping angka) → kartu **Bagikan sebagai gambar** (border oranye) → tab grafik + kartu grafik: judul, ringkasan RATA/MAKS (dari total ride; elevasi MIN/MAKS), angka sumbu kiri (maks/tengah/min) dan bawah (jarak awal/tengah/akhir), area isi, **sentuh/geser untuk membaca nilai** → tabel lap → tips → **EKSPOR & STRAVA** (ListCard ber-ikon: Kirim FIT · Simpan FIT (status "Sudah diekspor") · Kirim GPX · Cara upload ke Strava) → **LAINNYA** (Buat segmen · Hapus aktivitas merah).
 - **Titik tiga (T37.3, D-343):** hanya untuk ride terakhir, paling lama 12 jam setelah disimpan, saat tidak ada ride lain yang berjalan atau belum disimpan. Isinya **Lanjutkan ride ini**, dengan satu konfirmasi, lalu langsung ke layar ride. Tanpa izin lokasi muncul pesan dan ride tidak berubah. Kalau rekaman gagal jalan, app pindah ke Beranda. Kalau ride sudah di Strava, konfirmasinya berisi dua langkah: hapus aktivitas lama di Strava, lalu upload lagi (T37.4). Titik tiga hilang sementara selama versi baru sedang dikirim.
 - **Kartu "Strava masih versi lama" (T37.4, D-345):** paling atas, hanya kalau ride dilanjutkan setelah terkirim. Isinya jarak dan waktu di Strava → di RideComp, lalu **View on Strava** (aktivitas lama di strava.com) dan **Upload lagi**. Keterangannya mengikuti keadaan kiriman; merah kalau aktivitas lama masih ada atau kiriman gagal. Selama kartu ini tampil, baris Strava di Ekspor & Strava disembunyikan.
-- **Hapus ride (T39.3, D-387):** lembar konfirmasi menyebut badge yang ikut hilang, paling banyak tiga nama.
+- **Hapus ride (T39.3, D-387):** lembar konfirmasi menyebut badge yang ikut hilang, paling banyak tiga nama, dan streak yang turun (T39.4).
+- **Setelah disimpan (T39.4, D-393):** kalau pengguna masih di halaman ini saat badge selesai dihitung, muncul layar streak (ride pertama minggu itu) lalu medali tertutup yang diketuk untuk dibuka. Lebih dari tiga badge dibuka sekaligus.
+- **Sedikit lagi (T39.4, D-392):** satu target terdekat, di bawah angka utama, hanya di ride terbaru.
 
 #### #24 Editor halaman data (`DataPageEditor.dc.html`)
 - **Isi:** TopBarBack "Halaman data" + "Profil Road" → chip halaman: **Utama** (aktif, putih) · Peta · Tanjakan · Lap · **+** (tambah) → **JUMLAH KOTAK**: 1 · 2 · 3 · 4 · **6** · 8 → "Tap kotak untuk mengganti metriknya" → pratinjau grid layout (kotak pertama lebar penuh; kotak terpilih ber-border oranye) → **bottom sheet** "Ganti metrik kotak 6": chip kategori (Kecepatan · **Cadence** · Power · Heart rate · Navigasi) + daftar metrik kategori (Cadence ✓ · Avg cadence · Lap avg cadence).
@@ -301,6 +303,7 @@ Desain canvas awal tidak memuat layar ini. Acuannya mockup dan laporan task masi
 | Buat rute, simpan rute, daftar rute ringkas | T31.3–T31.5 | [PHASE-PLAN](../phase/phase31-route-builder/PHASE-PLAN.md) |
 | Buat rute: panel yang bisa dikecilkan, tombol 2D/3D dan zoom | T41.8 | [Report](../phase/phase41-mesin-rute/T41.8-panel-geser/REPORT.md) |
 | Halaman Badge, detail badge, lembar streak, Paspor Nusantara | T39.3 | [Report](../phase/phase39-event-aplikasi/T39.3-halaman-badge/REPORT.md) |
+| Layar streak, buka medali, ringkasan badge, kartu share badge dan stempel | T39.4 | [Report](../phase/phase39-event-aplikasi/T39.4-setelah-ride/REPORT.md) |
 | Buat rute: tab "Pilih rute" dan label rute lain di peta | T41.4 | [Report](../phase/phase41-mesin-rute/T41.4-pilihan-rute/REPORT.md) |
 
 ## 5. Catatan ketidaksesuaian & hal yang belum digambar
