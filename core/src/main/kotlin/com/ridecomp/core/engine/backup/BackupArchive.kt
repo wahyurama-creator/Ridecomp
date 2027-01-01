@@ -194,7 +194,7 @@ private const val HEX_DIGITS = "0123456789abcdef"
 private const val NIBBLE_BITS = 4
 private const val NIBBLE_MASK = 0x0F
 
-private fun ByteArray.toHex(): String = buildString(size * 2) {
+internal fun ByteArray.toHex(): String = buildString(size * 2) {
     this@toHex.forEach { byte ->
         val value = byte.toInt()
         append(HEX_DIGITS[(value shr NIBBLE_BITS) and NIBBLE_MASK])

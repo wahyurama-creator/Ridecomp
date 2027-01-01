@@ -49,7 +49,7 @@ REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
 VIBRATE
 SEND_SMS                               (hanya bila deteksi insiden diaktifkan; diminta saat itu)
 READ_PHONE_STATE (maxSdkVersion 26)    (hanya Android 8.0, bersama SEND_SMS; D-294)
-INTERNET, ACCESS_NETWORK_STATE         (peta, unduhan paket peta/ketinggian, Strava, cuaca, cek pembaruan)
+INTERNET, ACCESS_NETWORK_STATE         (peta, unduhan paket peta/ketinggian, Strava, cuaca, cek pembaruan, event musiman)
 ```
 Catatan: lokasi cukup "saat app digunakan" karena foreground service dimulai saat app terbuka. Tidak perlu `ACCESS_BACKGROUND_LOCATION`. Verifikasi ini saat implementasi. Service rekaman selalu bertipe `location`, jadi ride Indoor pun tidak bisa mulai tanpa izin lokasi (D-350). Android 8–11: perhatikan BLE scan memerlukan izin lokasi aktif.
 

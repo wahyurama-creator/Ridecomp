@@ -80,6 +80,10 @@ internal object SettingsKeys {
     /** The streak reminder of T39.12; on without this key. */
     const val BADGES_REMINDER_ENABLED = "badges.reminder_enabled"
 
+    /** Seasonal events (T39.5); on without the first key. */
+    const val EVENTS_ENABLED = "events.enabled"
+    const val EVENTS_NEXT_CHECK_MS = "events.next_check_ms"
+
     /** In-app update check (T10.9, D-103). */
     const val UPDATE_AUTO_CHECK = "update.auto_check"
     const val UPDATE_LAST_CHECK_MS = "update.last_check_ms"

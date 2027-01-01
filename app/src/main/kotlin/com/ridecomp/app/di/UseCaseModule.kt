@@ -16,6 +16,7 @@ import com.ridecomp.core.usecase.BadgeBook
 import com.ridecomp.core.usecase.BestEffortsStep
 import com.ridecomp.core.usecase.CalibratePowerMeterUseCase
 import com.ridecomp.core.usecase.CheckDrivePasswordUseCase
+import com.ridecomp.core.usecase.CheckEventsUseCase
 import com.ridecomp.core.usecase.CheckForUpdateUseCase
 import com.ridecomp.core.usecase.CheckGpsAvailabilityUseCase
 import com.ridecomp.core.usecase.CheckSensorUseCase
@@ -59,6 +60,7 @@ import com.ridecomp.core.usecase.DuplicateActivityProfileUseCase
 import com.ridecomp.core.usecase.EstimateFtpUseCase
 import com.ridecomp.core.usecase.EstimateHrMaxUseCase
 import com.ridecomp.core.usecase.EvaluateBestEffortsUseCase
+import com.ridecomp.core.usecase.EventBook
 import com.ridecomp.core.usecase.ExportActivityUseCase
 import com.ridecomp.core.usecase.ExportFileStore
 import com.ridecomp.core.usecase.ExportFitUseCase
@@ -150,6 +152,7 @@ import com.ridecomp.core.usecase.ObserveComponentWearUseCase
 import com.ridecomp.core.usecase.ObserveDataPagesUseCase
 import com.ridecomp.core.usecase.ObserveDriveBackupUseCase
 import com.ridecomp.core.usecase.ObserveElevationRegionsUseCase
+import com.ridecomp.core.usecase.ObserveEventsUseCase
 import com.ridecomp.core.usecase.ObserveGpsStatusUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
 import com.ridecomp.core.usecase.ObserveHasProfileUseCase
@@ -595,6 +598,9 @@ val useCaseModule = module {
     factory { ObserveUpdateSettingsUseCase(get(), get()) }
     factory { SetAutoUpdateCheckUseCase(get()) }
     factory { DismissUpdateUseCase(get()) }
+    single { EventBook(get(), get(), get(), get(), get(), get()) }
+    factory { CheckEventsUseCase(get(), get(), get(), get(), get()) }
+    factory { ObserveEventsUseCase(get(), get(), get(), get()) }
     factory { ClearShareCardsUseCase(get()) }
     factory { ObserveGuideUseCase(get()) }
     factory { SetRiderLevelUseCase(get()) }

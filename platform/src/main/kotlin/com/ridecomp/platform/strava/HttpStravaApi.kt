@@ -14,11 +14,10 @@ import com.ridecomp.core.util.Outcome
 import com.ridecomp.core.util.asFailure
 import com.ridecomp.core.util.asSuccess
 import com.ridecomp.platform.system.TrafficTags
+import com.ridecomp.platform.system.readTextLimited
 import com.ridecomp.platform.system.withTrafficTag
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -164,7 +163,8 @@ class HttpStravaApi(
             }
             val status = connection.responseCode
             if (status in HTTP_OK_RANGE) {
-                connection.inputStream.readLimited()?.asSuccess() ?: StravaError.BAD_RESPONSE.asFailure()
+                connection.inputStream.readTextLimited(StravaConfig.MAX_RESPONSE_BYTES)?.asSuccess()
+                    ?: StravaError.BAD_RESPONSE.asFailure()
             } else {
                 logger.info(TAG) { "Strava replied $status" }
                 status.toError().asFailure()
@@ -175,18 +175,6 @@ class HttpStravaApi(
         } finally {
             connection.disconnect()
         }
-    }
-
-    private fun InputStream.readLimited(): String? = use { input ->
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(BUFFER_BYTES)
-        while (true) {
-            val read = input.read(buffer)
-            if (read < 0) break
-            out.write(buffer, 0, read)
-            if (out.size() > StravaConfig.MAX_RESPONSE_BYTES) return null
-        }
-        out.toString(StandardCharsets.UTF_8.name())
     }
 
     private fun Int.toError(): StravaError = when (this) {

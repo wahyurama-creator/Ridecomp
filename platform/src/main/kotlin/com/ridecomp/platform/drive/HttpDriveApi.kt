@@ -14,11 +14,10 @@ import com.ridecomp.core.util.asSuccess
 import com.ridecomp.core.util.flatMap
 import com.ridecomp.core.util.map
 import com.ridecomp.platform.system.TrafficTags
+import com.ridecomp.platform.system.readTextLimited
 import com.ridecomp.platform.system.withTrafficTag
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 import java.io.RandomAccessFile
 import java.net.HttpURLConnection
 import java.net.URL
@@ -179,7 +178,13 @@ class HttpDriveApi(private val dispatchers: DispatcherProvider, private val logg
         val status = connection.responseCode
         if (status in HTTP_OK_RANGE || (request.isUpload && status == HTTP_RESUME)) {
             // 308 has no body worth reading.
-            val text = if (status == HTTP_RESUME) "" else connection.inputStream.readLimited()
+            val text = if (status ==
+                HTTP_RESUME
+            ) {
+                ""
+            } else {
+                connection.inputStream.readTextLimited(DriveConfig.MAX_RESPONSE_BYTES)
+            }
             text?.let {
                 Reply(status, it, connection.getHeaderField("Location"), connection.getHeaderField("Range")).asSuccess()
             } ?: DriveError.BAD_RESPONSE.asFailure()
@@ -190,7 +195,8 @@ class HttpDriveApi(private val dispatchers: DispatcherProvider, private val logg
 
     private fun refused(status: Int, connection: HttpsURLConnection): Outcome.Failure<DriveError> {
         logger.info(TAG) { "Drive replied $status" }
-        return Outcome.Failure(DriveJson.error(status, connection.errorStream?.readLimited().orEmpty()))
+        val text = connection.errorStream?.readTextLimited(DriveConfig.MAX_RESPONSE_BYTES).orEmpty()
+        return Outcome.Failure(DriveJson.error(status, text))
     }
 
     private suspend fun <T> onConnection(
@@ -235,18 +241,6 @@ class HttpDriveApi(private val dispatchers: DispatcherProvider, private val logg
                 outputStream.use { output -> request.part?.let { output.write(it.read()) } }
             }
         }
-    }
-
-    private fun InputStream.readLimited(): String? = use { input ->
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(BUFFER_BYTES)
-        while (true) {
-            val read = input.read(buffer)
-            if (read < 0) break
-            out.write(buffer, 0, read)
-            if (out.size() > DriveConfig.MAX_RESPONSE_BYTES) return null
-        }
-        out.toString(StandardCharsets.UTF_8.name())
     }
 
     private class Part(private val file: File, private val from: Long, val length: Int) {

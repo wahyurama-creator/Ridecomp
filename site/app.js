@@ -27,7 +27,7 @@ function tip(){
 tip();
 
 /* Releases: the buttons, the figures and the changelog all come from here.
-   releases.js is rewritten on every release (.github/workflows/landing-page.yml); GitHub itself is asked as well, for the minutes in between. */
+   releases.js is rewritten after every release (scripts/update-site-releases.sh); GitHub itself is asked as well, for the minutes in between. */
 let logSig='';
 const REPO='https://github.com/wahyurama-creator/Ridecomp/';
 function notes(md){
