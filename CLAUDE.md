@@ -71,6 +71,7 @@ Plus verifikasi manual sesuai `docs/core/10-FEATURE-CHECKLIST.md` tahap ③. Set
 - **`main`** — khusus rilis stabil. Diperbarui dari `development` hanya saat merilis versi baru (lihat `docs/releases/`), bukan per task.
 - `main` diproteksi ruleset GitHub `protect-main` (D-313): push langsung, force push, dan hapus branch ditolak, termasuk untuk admin. Jangan mematikan ruleset tanpa perintah pemilik.
 - Rilis lewat PR `development` → `main`, hanya atas perintah pemilik: `gh pr create --base main --head development --title "release: x.y.z"`, lalu `gh pr merge --merge`. Jangan squash/rebase (histori kedua branch terputus) dan jangan `--delete-branch` (`development` ikut terhapus). Jangan hapus `development`.
+- Setiap rilis memperbarui semua yang terkait sekaligus (D-402): langkahnya di `docs/MEMORY.md` §"Membuat rilis". `scripts/release.py cek` harus lulus sebelum rilis dan `scripts/release.py tayang` sesudahnya.
 
 ## Yang TIDAK boleh dilakukan
 
