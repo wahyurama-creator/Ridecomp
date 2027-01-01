@@ -5,16 +5,17 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 **Judul di roadmap:** Fase 39 — Badge dan event (sebelumnya "Event aplikasi", diperluas pemilik 2027-01-01)
 
 **Hasil/tujuan:** Pengendara punya alasan untuk gowes lagi dan membuka RideComp: badge yang dikoleksi, perjalanan virtual Sabang–Merauke, misi mingguan, dan event musiman. Event baru muncul tanpa rilis.
-**Status saat dokumen ini dibuat:** ⬜ Belum mulai. Disetujui pemilik 2027-01-01.
+**Status saat dokumen ini dibuat:** ⬜ Belum mulai. Disetujui pemilik 2027-01-01. Mockup disetujui 2027-01-01: [canvas](https://claude.ai/artifact/5Z6KQsMVqDBhEcWxFrATqi) · [T39.1](T39.1-mockup-badge-event/REPORT.md).
 
 **Terkait:** [kartu share Fase 34](../phase34-redesign-kartu-share/PHASE-PLAN.md), [tantangan bulanan T22.4](../phase22-post-ride/PHASE-PLAN.md), cek pembaruan (D-103), urutan pemberitahuan Beranda (D-307), urutan fase (D-314).
 
 ## Yang diputuskan pemilik
-Rincian: [D-374 sampai D-376](../../reports/decisions/phase39-badge-event.md).
+Rincian: [D-374 sampai D-378](../../reports/decisions/phase39-badge-event.md).
 
 1. Event baru tidak boleh butuh rilis. Daftarnya diunggah ke `ridecomp.ai.id`.
 2. Badge yang bisa dikoleksi seperti Duolingo, dengan enam ide tambahan: nama khas Indonesia, "Sedikit lagi", jatah libur, badge momen, badge sepeda, badge rahasia.
 3. Paspor Nusantara, misi mingguan, dan buka medali masuk fase ini. Peta Kabut dan maskot dikerjakan di fase sendiri sesudahnya.
+4. Streak mingguan dibuat menonjol, dengan tempat sendiri di Beranda dan setelah ride.
 
 ## Pilihan cara
 | Bagian | Dipilih | Yang lain | Alasan |
@@ -54,6 +55,15 @@ Rincian: [D-374 sampai D-376](../../reports/decisions/phase39-badge-event.md).
 - **Beruntun** dihitung per minggu, Senin sampai Minggu, minimal satu ride. Satu minggu kosong per bulan dimaafkan tanpa menambah hitungan; bulannya mengikuti hari Senin minggu itu. Dua minggu kosong berturut-turut selalu memutus. Minggu yang sedang berjalan belum bisa memutus.
 - **Sedikit lagi:** setelah ride disimpan, tampil satu target terdekat menurut persentase, paling sedikit 70 % tercapai. Kalau tidak ada, tidak tampil apa-apa.
 
+## Streak mingguan
+Aturan hitungnya sama dengan **Beruntun** di atas. Tempat tampilnya (D-377):
+
+- **Beranda:** api dan angka di pojok kanan atas. Oranye kalau minggu ini sudah ada ride, abu-abu kalau belum. Kalau streak 0, tidak tampil.
+- **Lembar streak,** dibuka dari angka itu atau dari kartu di halaman Badge: hari yang sudah ride minggu ini, jarak ke badge beruntun berikutnya, streak terpanjang, dan sisa libur bulan ini.
+- **Setelah ride:** ride pertama yang dihitung tiap minggu memunculkan layar streak. Ride berikutnya di minggu yang sama tidak. Kalau ada badge baru juga, streak tampil dulu, lalu medali.
+- **Sabtu dan Minggu:** kalau streak masih ada dan minggu ini belum ada ride, Beranda menampilkan kartu "Jaga 6 minggu beruntunmu". Prioritasnya satu tingkat di atas kartu event, di bawah pemulihan ride, backup, pembaruan, dan peta. Bisa ditutup sampai minggu berikutnya.
+- Tidak ada notifikasi HP.
+
 ## Paspor Nusantara
 - Total jarak semua ride menjalankan sepeda virtual di rute tetap dari Sabang ke Merauke. Ini menggantikan badge total jarak.
 - Jarak antarkota memakai garis lurus. Hitungan awal dengan 38 kota: sekitar 11.000 km. Medan di km 490 dan Jakarta di km 2.121.
@@ -81,7 +91,7 @@ Satu event berisi id, tanggal mulai dan selesai, judul dan teks (Indonesia dan I
 - **Beranda:** satu kartu event dengan sisa hari. Prioritasnya paling rendah (D-307) dan bisa ditutup.
 - **Kartu share:** kategori **Event** di urutan pertama selama event berjalan. Isinya dua tata letak khusus, dengan rute dan tanpa rute. Bingkai tidak dipasang di 36 desain lama.
 - **Tantangan:** total jarak, jumlah ride, atau satu ride sejauh X km. Kalau selesai, badge event didapat dan bingkai "Selesai" terbuka.
-- **Setelan:** tombol untuk mematikan event. Kalau mati, tidak ada permintaan jaringan.
+- **Setelan → Pembaruan aplikasi:** tombol untuk mematikan event. Kalau mati, tidak ada permintaan jaringan.
 - App mengecek saat Beranda dibuka, paling sering sekali sehari, dan tidak saat merekam (BAT-05, BAT-07). Setelah terunduh, event jalan tanpa internet dan tetap berakhir sesuai tanggal. Kalau file event tidak ada di HP, misalnya setelah memulihkan backup, app mengecek lagi tanpa menunggu sehari.
 - Event yang sudah lewat disimpan tujuh hari tanpa ditampilkan. Dengan begitu ride yang disimpan terlambat tetap dihitung.
 
@@ -110,12 +120,12 @@ Awal Ramadan dan Lebaran versi pemerintah baru pasti setelah sidang isbat. Tangg
 Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bila ada, waktu dibuka, dan untuk event juga judul serta gambar badge (paling besar 100 KB). Gambar badge disimpan di database supaya ikut backup dan tetap ada setelah dihapus dari situs. Bingkai hanya file sementara dan tidak ikut backup. Skema naik ke v21 dengan migrasi biasa. Misi yang dipilih, event terunduh, dan waktu cek terakhir disimpan di tempat setelan atau file internal, diputuskan di T39.2, T39.5, dan T39.6.
 
 ## Daftar task
-- [ ] T39.1 Mockup: halaman Badge, Paspor, misi, buka medali, "Sedikit lagi", kartu event, kategori Event, serta bingkai dan badge Ramadan dan Lebaran.
+- [x] T39.1 Mockup: streak mingguan, halaman Badge, Paspor, misi, buka medali, "Sedikit lagi", kartu event, kategori Event, serta bingkai dan badge Ramadan dan Lebaran. ([Report](T39.1-mockup-badge-event/REPORT.md))
 - [ ] T39.2 Mesin badge: aturan, beruntun, paspor, tabel v21, dan ride lama.
-- [ ] T39.3 Halaman Badge dan Paspor.
-- [ ] T39.4 Buka medali, "Sedikit lagi", dan kartu share badge.
+- [ ] T39.3 Halaman Badge dan Paspor, serta angka streak di Beranda dan lembarnya.
+- [ ] T39.4 Layar streak setelah ride, buka medali, "Sedikit lagi", dan kartu share badge.
 - [ ] T39.5 Event: pembaca, pengambil, penyimpan, dan pemeriksa file di `scripts/`.
-- [ ] T39.6 Kartu event di Beranda, tantangan event, kategori Event di kartu share, dan Setelan.
+- [ ] T39.6 Kartu pengingat streak dan kartu event di Beranda, tantangan event, kategori Event di kartu share, dan Setelan.
 - [ ] T39.7 Misi mingguan.
 - [ ] T39.8 Isi event Ramadan dan Lebaran, serta panduan membuat event.
 - [ ] T39.9 Uji menyeluruh, laporan, dan panduan pengguna.
@@ -146,6 +156,9 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 | 19 | Ride mulai sebelum tengah malam hari terakhir | Dihitung, berdasarkan jam mulai. |
 | 20 | Event dimatikan di Setelan, atau sedang merekam | Tidak ada permintaan jaringan. |
 | 21 | Jenis tantangan yang belum dikenal app | Event itu dilewati. |
+| 22 | Dua ride dalam satu minggu, atau ride dilanjutkan lalu disimpan lagi | Layar streak hanya sekali, di ride pertama yang dihitung. |
+| 23 | Sabtu tanpa ride, streak 0 | Tidak ada kartu pengingat dan tidak ada angka di Beranda. |
+| 24 | Ride pertama minggu ini kurang dari 1 km dan 10 menit | Tidak dihitung: api tetap abu-abu, layar streak tidak muncul. |
 
 ## Risiko
 - **Jam HP bisa diubah** untuk membuka event. Dibiarkan, karena hadiahnya hanya gambar.
