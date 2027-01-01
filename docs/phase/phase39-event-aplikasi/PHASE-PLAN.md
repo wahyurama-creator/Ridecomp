@@ -139,7 +139,7 @@ Satu tabel baru untuk badge yang didapat: id, waktu didapat, ride penyebabnya bi
 ## Daftar task
 - [x] T39.1 Mockup: streak mingguan, halaman Badge, Paspor, misi, buka medali, "Sedikit lagi", kartu event, kategori Event, serta bingkai dan badge Ramadan dan Lebaran. ([Report](T39.1-mockup-badge-event/REPORT.md))
 - [x] T39.2 Mesin badge: aturan, beruntun, paspor, tabel v21, dan ride lama. ([Report](T39.2-mesin-badge/REPORT.md))
-- [x] T39.3 Halaman Badge dan Paspor, serta angka streak di Beranda dan lembarnya. Menunggu diterima pemilik. ([Report](T39.3-halaman-badge/REPORT.md))
+- [x] T39.3 Halaman Badge dan Paspor, serta angka streak di Beranda dan lembarnya. ([Report](T39.3-halaman-badge/REPORT.md))
 - [ ] T39.4 Layar streak setelah ride, buka medali, "Sedikit lagi", dan kartu share badge.
 - [ ] T39.5 Event: pembaca, pengambil, penyimpan, dan pemeriksa file di `scripts/`.
 - [ ] T39.6 Kartu pengingat streak dan kartu event di Beranda, tantangan event, kategori Event di kartu share, dan Setelan.
@@ -197,4 +197,5 @@ Peta Kabut, maskot, badge provinsi, hadiah badge emas, rekap Senin (semuanya mas
 - Update dari 0.14.0 dengan ride lama diuji: badge lama muncul dan tidak ada data hilang.
 - Satu event uji muncul dan hilang di build release dengan jam HP diubah.
 - Halaman Badge tetap lancar di build release dengan 500 ride.
+- Selama merekam, badge dan event tidak membaca database, jaringan, atau sensor tambahan (D-389).
 - Mengunggah ke `gh-pages` hanya atas izin pemilik.

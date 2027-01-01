@@ -1,15 +1,15 @@
 ---
 Phase: phase39-event-aplikasi
-Status: in-progress
+Status: done
 Depends on: [T39.2](../T39.2-mesin-badge/REPORT.md)
-Related: D-377, D-378, D-385, D-386, D-387, D-388, [BUGS](BUGS.md)
+Related: D-377, D-378, D-385, D-386, D-387, D-388, D-389, [BUGS](BUGS.md)
 ---
 
 # Feature Report — T39.3: Halaman Badge dan Paspor
 
 **Tanggal:** 2027-01-01
 **Branch:** `feature/T39.3-halaman-badge`
-**Status:** Menunggu review pemilik
+**Status:** Diterima pemilik 2027-01-01
 
 ## 1. Ringkasan
 Badge dan streak sekarang terlihat di app.
@@ -47,7 +47,7 @@ Tidak ada GPS, BLE, wakelock, atau service baru. Pemantauan database berhenti 5 
 - `BadgesViewModel` adalah `ViewModel` biasa, ditandai `RULE-EXCEPTION`. Lihat bagian 8.
 
 ## 6. Hasil testing
-- `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug`: BUILD SUCCESSFUL, 1.869 test, 0 gagal, 2 dilewati. Sebelum task ini 1.837.
+- `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug`: BUILD SUCCESSFUL, 1.870 test, 0 gagal, 2 dilewati. Sebelum task ini 1.837.
 - Code review: 11 temuan, 7 diperbaiki dan 4 tidak diubah. Tiga masalah lain ditemukan saat membaca ulang dan diperbaiki ([BUGS](BUGS.md) R1 sampai R12).
 - Test perangkat `:data` di emulator Android 17: 58 lulus, termasuk satu test baru. Satu test lama sempat gagal dan diperbaiki ([BUGS](BUGS.md) nomor 1).
 - Test perangkat `:ui-common` dan `:feature-training`: 5 dari 14 gagal di Android 17 karena Espresso, di test yang tidak disentuh task ini ([BUGS](BUGS.md) nomor 2).
@@ -65,6 +65,7 @@ Uji emulator, build debug dengan 62 ride buatan kecuali disebut lain:
 | Layar mendatar | Medali tidak lagi membesar |
 | Hapus ride ketiga di hari yang sama | Lembar menyebut "Tiga kali sehari", dan hanya badge itu yang hilang |
 | Rekam ride 1,56 km dengan GPS simulasi, build release | Streak 1, badge Ride pertama dan Tahun Baru muncul di halaman |
+| Rekam 66 detik dengan 62 ride tersimpan, query database dicatat | Query badge 0. Ada 12 penulisan ride selama itu, jadi tanpa D-388 badge dihitung ulang 12 kali |
 | Gulir di build release, satu ride | Frame tersendat: Badge 4,9 %, Paspor 6,1 %, pembanding Setelan 4,3 % |
 | Buka-tutup semua layar tiga kali | Tidak ada laporan LeakCanary, pelanggaran StrictMode, atau crash. Tidak ada service yang tertinggal |
 
@@ -78,7 +79,7 @@ APK release arm64 17,3 MB, naik 0,1 MB.
 ## 8. Penyimpangan dari spesifikasi
 - Lembar hapus ride yang menyebut badge tidak ada di mockup. Disetujui di rencana task (D-387).
 - Jarak di badge dan Paspor selalu km dan meter, juga untuk pengguna mil (D-385).
-- `BadgesViewModel` tidak memakai `UdfViewModel` (D-388). Dengan itu database terus dibaca di belakang layar ride. Perlu persetujuan pemilik.
+- `BadgesViewModel` tidak memakai `UdfViewModel` (D-388). Dengan itu database terus dibaca di belakang layar ride. Disetujui pemilik 2027-01-01.
 
 `13-UI-SCREENS.md` dan rencana fase diperbarui.
 
