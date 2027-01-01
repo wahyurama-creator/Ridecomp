@@ -9,7 +9,7 @@ Related: D-423 sampai D-425, [bugs](BUGS.md), [panduan](../../../../site/kota-su
 
 **Tanggal:** 2027-01-01
 **Branch:** `feature/T39.10c-template-kota`
-**Status:** Menunggu persetujuan pemilik
+**Status:** Diterima pemilik 2027-01-01
 
 ## 1. Ringkasan
 Pemilik bisa menambah kota sendiri: isi satu file teks, jalankan satu perintah. Kode app tidak berubah.
