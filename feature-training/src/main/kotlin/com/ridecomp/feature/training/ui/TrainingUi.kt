@@ -79,6 +79,7 @@ import com.ridecomp.ui.theme.RideCompColors
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import com.ridecomp.ui.util.clockTime
+import com.ridecomp.ui.util.rememberNotificationAccess
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
@@ -389,25 +390,33 @@ private fun NoLoadRow() {
     )
 }
 
-/** The daily reminder (§7, T16.8); its time shows once it is on (T36.2). */
+/**
+ * The daily reminder (§7, T16.8); its time shows once it is on (T36.2). Off while Android keeps the app from showing
+ * notifications.
+ */
 @Composable
 private fun ReminderRows(
     reminder: TrainingReminderSettings,
     hasDivider: Boolean,
     onSetReminder: (Boolean, Int, Int) -> Unit,
 ) {
+    val access = rememberNotificationAccess()
+    val isOn = reminder.isEnabled && access.isAllowed
     var isTimePickerOpen by rememberSaveable { mutableStateOf(false) }
     SwitchRow(
         label = stringResource(R.string.training_reminder_title),
         description = stringResource(R.string.training_reminder_description),
-        isChecked = reminder.isEnabled,
-        onCheckedChange = { isEnabled -> onSetReminder(isEnabled, reminder.hour, reminder.minute) },
+        isChecked = isOn,
+        onCheckedChange = { isEnabled ->
+            onSetReminder(isEnabled, reminder.hour, reminder.minute)
+            if (isEnabled && !access.isAllowed) access.ask()
+        },
         leading = { RowIcon(UiR.drawable.ic_bell) },
     )
-    if (reminder.isEnabled || hasDivider) {
+    if (isOn || hasDivider) {
         HorizontalDivider(thickness = RideCompDimens.dividerThickness, color = RideCompTheme.colors.divider)
     }
-    if (reminder.isEnabled) {
+    if (isOn) {
         ListCardRow(
             title = stringResource(R.string.training_reminder_time, reminder.hour, reminder.minute),
             onClick = { isTimePickerOpen = true },

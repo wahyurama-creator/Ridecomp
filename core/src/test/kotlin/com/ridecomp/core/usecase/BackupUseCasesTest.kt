@@ -29,10 +29,14 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class BackupUseCasesTest {
     private val root: File = Files.createTempDirectory("backup-uc").toFile()
     private val clock = FakeClock()
@@ -144,7 +148,7 @@ class BackupUseCasesTest {
 
     @Test
     fun `reminder after 30 days and 5 new rides, snoozed for 7 days`() = runTest {
-        val observe = ObserveBackupReminderUseCase(state, activities, clock, FakeDriveBackupStore())
+        val observe = ObserveBackupReminderUseCase(state, activities, clock, FakeDriveBackupStore(), controller)
         finishedRides(4)
         assertNull(observe().first())
 
@@ -164,6 +168,25 @@ class BackupUseCasesTest {
     }
 
     @Test
+    fun `during a ride the saved rides are read once, and closing the card still works`() =
+        runTest(UnconfinedTestDispatcher()) {
+            finishedRides(5)
+            val seen = mutableListOf<BackupReminder?>()
+            val observe = ObserveBackupReminderUseCase(state, activities, clock, FakeDriveBackupStore(), controller)
+            backgroundScope.launch { observe().collect { seen += it } }
+
+            controller.live.value = LiveRide(status = RideStatus.RECORDING)
+            finishedRides(3)
+            assertEquals(BackupReminder.File(daysSinceBackup = null, newActivities = 5), seen.last())
+            controller.live.value = LiveRide()
+            assertEquals(BackupReminder.File(daysSinceBackup = null, newActivities = 8), seen.last())
+
+            controller.live.value = LiveRide(status = RideStatus.PAUSED)
+            SnoozeBackupReminderUseCase(state, clock)()
+            assertNull(seen.last())
+        }
+
+    @Test
     fun `with Drive the card is about rides that are not there for a week, and the password once`() = runTest {
         val store =
             FakeDriveBackupStore(
@@ -174,7 +197,7 @@ class BackupUseCasesTest {
                     passwordSetAtMs = clock.nowMs(),
                 ),
             )
-        val observe = ObserveBackupReminderUseCase(state, activities, clock, store)
+        val observe = ObserveBackupReminderUseCase(state, activities, clock, store, controller)
         finishedRides(6)
         assertNull(observe().first())
 

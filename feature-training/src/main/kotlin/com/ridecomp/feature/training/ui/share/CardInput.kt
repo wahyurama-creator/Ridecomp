@@ -26,6 +26,7 @@ import com.ridecomp.feature.training.R
 import com.ridecomp.feature.training.model.label
 import com.ridecomp.feature.training.model.valueText
 import com.ridecomp.feature.training.viewmodel.shareStats
+import com.ridecomp.ui.component.fullDate
 import com.ridecomp.ui.map.RouteSnapshot
 import com.ridecomp.ui.theme.OutfitFont
 import java.text.NumberFormat
@@ -87,7 +88,7 @@ internal class CardFacts(private val data: ShareCardData, unitSystem: UnitSystem
         Instant.ofEpochMilli(data.activity.startedAtMs).atZone(ZoneId.systemDefault()).toLocalDate()
 
     val name: String = data.activity.name
-    val dateFull: String = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+    val dateFull: String = fullDate(date, locale)
     val dateShort: String = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
     val weekday: String =
         date.dayOfWeek.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { it.titlecase(locale) }

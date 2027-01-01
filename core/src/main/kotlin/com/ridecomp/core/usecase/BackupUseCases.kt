@@ -339,12 +339,13 @@ public class ObserveBackupReminderUseCase(
     private val activities: ActivityRepository,
     private val clock: Clock,
     private val drive: DriveBackupStore,
+    private val rides: RideController,
 ) {
     public operator fun invoke(): Flow<BackupReminder?> = combine(
         file(),
         drive.observe(),
         state.observeReminderSnoozedUntilMs(),
-        activities.observeFinishedCount(),
+        rides.followedAtRest(activities.observeFinishedCount()),
     ) { file, drive, snoozedUntil, count ->
         when {
             snoozedUntil != null && clock.nowMs() < snoozedUntil -> null
@@ -364,7 +365,7 @@ public class ObserveBackupReminderUseCase(
     private fun file(): Flow<BackupReminder?> = combine(
         state.observeLastBackupAtMs(),
         state.observeActivityCountAtBackup(),
-        activities.observeFinishedCount(),
+        rides.followedAtRest(activities.observeFinishedCount()),
     ) { lastAt, countAtBackup, count ->
         val now = clock.nowMs()
         val days = lastAt?.let { (now - it) / BackupReminderConfig.MS_PER_DAY }

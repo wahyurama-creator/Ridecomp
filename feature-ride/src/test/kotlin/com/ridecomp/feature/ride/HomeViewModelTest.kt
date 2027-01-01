@@ -166,7 +166,7 @@ class HomeViewModelTest {
             HomeLastRideUseCases(ObserveHistoryPageUseCase(repository), LoadRoutePreviewUseCase(previews)),
             ObserveLiveRideUseCase(controller),
             ObserveRideSettingsUseCase(settings),
-            ObserveBackupReminderUseCase(backupState, repository, FakeClock(), FakeDriveBackupStore()),
+            ObserveBackupReminderUseCase(backupState, repository, FakeClock(), FakeDriveBackupStore(), controller),
             SnoozeBackupReminderUseCase(backupState, FakeClock()),
             HomeDeviceUseCases(
                 ReadBatteryUseCase(FakeBatteryLevelSource()),
