@@ -5,6 +5,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,8 +51,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.engine.badges.BadgeGroup
 import com.ridecomp.core.engine.badges.BadgeSlot
+import com.ridecomp.core.engine.badges.Mission
+import com.ridecomp.core.engine.badges.MissionKind
 import com.ridecomp.core.engine.badges.NextBadge
 import com.ridecomp.core.engine.badges.StreakOverview
+import com.ridecomp.core.usecase.MissionReward
 import com.ridecomp.feature.history.R
 import com.ridecomp.feature.history.viewmodel.RewardPage
 import com.ridecomp.feature.history.viewmodel.RewardsEffect
@@ -104,6 +109,7 @@ fun RewardsScreen(state: RewardsUiState, onEvent: (RewardsUiEvent) -> Unit, modi
             when (val page = state.page) {
                 null -> Unit
                 is RewardPage.Streak -> StreakPage(page.overview, state.almostThere, state.bikeNames, onNext)
+                is RewardPage.Mission -> MissionPage(page.reward, state.almostThere, state.bikeNames, onNext)
                 is RewardPage.Badges -> BadgePage(page.slots, state, onEvent)
             }
         }
@@ -132,6 +138,27 @@ private fun ColumnScope.StreakPage(
     }
 }
 
+@Composable
+private fun ColumnScope.MissionPage(
+    reward: MissionReward,
+    almostThere: NextBadge?,
+    bikeNames: Map<String, String>,
+    onNext: () -> Unit,
+) {
+    Centered { side ->
+        Image(
+            painter = painterResource(UiR.drawable.ic_mission_done),
+            contentDescription = null,
+            modifier = Modifier.size(side * FLAME_SHARE),
+        )
+        Words(title = stringResource(R.string.mission_done), text = missionRewardText(reward))
+    }
+    Foot {
+        if (reward.next != null) NextMissionBadge(reward) else almostThere?.let { AlmostThereCard(it, bikeNames) }
+        BigButton(stringResource(R.string.reward_next), onNext, size = BigButtonSize.SECONDARY)
+    }
+}
+
 /** Closed until the tap; then the medal turns over, or all of them where there are many. */
 @Composable
 private fun ColumnScope.BadgePage(
@@ -149,6 +176,7 @@ private fun ColumnScope.BadgePage(
     LaunchedEffect(state.isOpen) { if (state.isOpen) opening.animateTo(1f, tween(OPENING_MS, easing = LinearEasing)) }
     val turning = Modifier.graphicsLayer { if (state.isOpen) turnOver(opening.value) }
     val single = slots.singleOrNull()
+    val mission = state.mission.takeIf { single?.group == BadgeGroup.MISSION }
     val openLabel = stringResource(R.string.reward_open)
     val tap = Modifier.thenIf(!state.isOpen) {
         clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
@@ -160,7 +188,7 @@ private fun ColumnScope.BadgePage(
                 modifier = Modifier.size(side).drawBehind { if (state.isOpen) drawRays(rays, opening.value) },
                 contentAlignment = Alignment.Center,
             ) { BadgePicture(single, Modifier.size(side * MEDAL_SHARE).then(turning), isClosed = !state.isOpen) }
-            if (state.isOpen) BadgeWords(single, state.bikeNames) else ClosedWords(count = 1)
+            if (state.isOpen) BadgeWords(single, state.bikeNames, mission) else ClosedWords(count = 1)
         }
     } else {
         BadgeGrid(slots, state.bikeNames, tap.weight(1f), isClosed = !state.isOpen, picture = turning) {
@@ -170,10 +198,10 @@ private fun ColumnScope.BadgePage(
     Foot {
         if (state.isOpen) {
             val city = single?.takeIf { it.group == BadgeGroup.SPOT }?.place
-            if (city != null) {
-                CityProgressCard(city)
-            } else {
-                state.almostThere?.let { AlmostThereCard(it, state.bikeNames) }
+            when {
+                city != null -> CityProgressCard(city)
+                mission?.next != null -> NextMissionBadge(mission)
+                else -> state.almostThere?.let { AlmostThereCard(it, state.bikeNames) }
             }
             OpenedButtons(single, state.bikeNames) { onEvent(RewardsUiEvent.Next) }
         } else {
@@ -230,9 +258,12 @@ private fun newBadges(count: Int): String = if (count == 1) {
     pluralStringResource(R.plurals.reward_new_many, count, count)
 }
 
-/** "Semeru", "Perak" and what it took; the passport's name over a stamp, that of the city over a place. */
+/**
+ * "Semeru", "Perak" and what it took; the passport's name over a stamp, that of the city over a place. Under the badge
+ * of a [mission] the mission itself.
+ */
 @Composable
-private fun BadgeWords(slot: BadgeSlot, bikeNames: Map<String, String>) {
+private fun BadgeWords(slot: BadgeSlot, bikeNames: Map<String, String>, mission: MissionReward?) {
     val city = slot.place?.takeIf { it.spot != null }?.city
     Words(
         title = badgeName(slot, bikeNames),
@@ -241,7 +272,7 @@ private fun BadgeWords(slot: BadgeSlot, bikeNames: Map<String, String>) {
             city != null -> city.name
             else -> tierName(slot)
         },
-        text = badgeText(slot),
+        text = mission?.let { missionRewardText(it) } ?: badgeText(slot),
         kindColor = if (city != null) RideCompTheme.colors.accent else RideCompTheme.colors.textSecondary,
     )
 }
@@ -389,4 +420,11 @@ private fun BadgePagePreview() {
 private fun ManyBadgesPreview() {
     val badges = RewardPage.Badges(previewBadges().earned.take(5).toImmutableList())
     RideCompPreview { RewardsScreen(RewardsUiState(persistentListOf(badges)), onEvent = {}) }
+}
+
+@ThemePreviews
+@Composable
+private fun MissionPagePreview() {
+    val reward = MissionReward(Mission(MissionKind.WEEK_KM, 45), 47.2, done = 2, next = 5)
+    RideCompPreview { RewardsScreen(RewardsUiState(persistentListOf(RewardPage.Mission(reward))), onEvent = {}) }
 }

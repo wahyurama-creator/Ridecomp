@@ -286,6 +286,7 @@
     <string name="badge_group_rides">Number of rides</string>
     <string name="badge_group_streak">Streak</string>
     <string name="badge_group_month">Monthly</string>
+    <string name="badge_group_mission">Missions done</string>
     <string name="badge_group_moment">Moments</string>
     <string name="badge_group_bike">Bikes</string>
     <string name="badge_group_secret">Secret</string>
@@ -333,6 +334,8 @@
     <string name="badge_name_first_ride">First ride</string>
     <string name="badge_name_rides">%1$s rides</string>
     <string name="badge_name_weeks">%1$s weeks</string>
+    <string name="badge_name_first_mission">First mission</string>
+    <string name="badge_name_missions">%1$s missions</string>
     <string name="badge_name_dawn">Dawn ride</string>
     <string name="badge_name_night">Night ride</string>
     <string name="badge_name_new_year">New Year</string>
@@ -352,6 +355,8 @@
     <string name="badge_text_rides">%1$s rides saved in RideComp.</string>
     <string name="badge_text_streak">%1$s weeks in a row, with at least one ride each week.</string>
     <string name="badge_text_month">%1$d of the 3 challenges of %2$s reached.</string>
+    <string name="badge_text_first_mission">One weekly mission done.</string>
+    <string name="badge_text_missions">%1$s weekly missions done.</string>
     <string name="badge_text_dawn">Start before sunrise, at least 5 km.</string>
     <string name="badge_text_night">Start after sunset, at least 5 km.</string>
     <string name="badge_text_new_year">A ride on 1 January.</string>
@@ -494,6 +499,10 @@
         <item quantity="one">%1$s week left to the %2$s badge</item>
         <item quantity="other">%1$s weeks left to the %2$s badge</item>
     </plurals>
+    <plurals name="almost_missions">
+        <item quantity="one">%1$s mission left to the %2$s badge</item>
+        <item quantity="other">%1$s missions left to the %2$s badge</item>
+    </plurals>
     <string name="almost_bike">%1$s km left to the %2$s badge</string>
 
     <plurals name="summary_title">
@@ -515,4 +524,50 @@
     <string name="badge_card_stamp">Made it to %1$s</string>
     <string name="badge_card_failed">The card could not be shared. Try again.</string>
     <string name="badge_card_app" translatable="false">RideComp</string>
+
+    <!-- Weekly missions (T39.7) -->
+    <string name="mission_pick_title">Pick this week\'s mission</string>
+    <string name="mission_pick_hint">Three to choose from, until Sunday</string>
+    <string name="mission_pick_until">Until %1$s. You cannot change it later.</string>
+    <string name="mission_pick">Pick mission</string>
+    <string name="mission_later">Later</string>
+    <string name="mission_title">Mission: %1$s</string>
+    <plurals name="mission_days_to_go">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <string name="mission_last_day">Last day</string>
+    <string name="mission_done">Mission done</string>
+    <string name="mission_done_text">%1$s. New mission on Monday.</string>
+    <string name="mission_name_week_km">%1$s km this week</string>
+    <string name="mission_name_longest">one ride of %1$s km</string>
+    <plurals name="mission_name_rides">
+        <item quantity="one">%1$s ride this week</item>
+        <item quantity="other">%1$s rides this week</item>
+    </plurals>
+    <string name="mission_name_ascent">%1$s m of climbing this week</string>
+    <string name="mission_offer_week_km">%1$s km in total</string>
+    <string name="mission_offer_longest">One ride of %1$s km</string>
+    <plurals name="mission_offer_rides">
+        <item quantity="one">%1$s ride</item>
+        <item quantity="other">%1$s rides</item>
+    </plurals>
+    <string name="mission_offer_ascent">%1$s m of climbing in total</string>
+    <string name="mission_hint_sum">In as many rides as you like</string>
+    <string name="mission_hint_longest">In one go</string>
+    <string name="mission_hint_rides">Each at least 1 km or 10 minutes</string>
+    <string name="mission_hint_dawn">Start before sunrise, at least 5 km</string>
+    <string name="mission_reward">The target was %1$s, and you are at %2$s.</string>
+    <plurals name="mission_reward_rides">
+        <item quantity="one">The %1$s ride of this week is in.</item>
+        <item quantity="other">All %1$s rides of this week are in.</item>
+    </plurals>
+    <string name="mission_reward_dawn">You started before sunrise and rode at least 5 km.</string>
+    <string name="mission_amount_km">%1$s km</string>
+    <string name="mission_amount_m">%1$s m</string>
+    <string name="mission_next_badge">%1$s missions badge</string>
+    <plurals name="missions_to_go">
+        <item quantity="one">%1$d mission left</item>
+        <item quantity="other">%1$d missions left</item>
+    </plurals>
 </resources>

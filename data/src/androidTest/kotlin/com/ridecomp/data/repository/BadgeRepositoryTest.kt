@@ -6,6 +6,11 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ridecomp.core.engine.badges.BadgeRide
 import com.ridecomp.core.engine.badges.EarnedBadge
+import com.ridecomp.core.engine.badges.Mission
+import com.ridecomp.core.engine.badges.MissionDone
+import com.ridecomp.core.engine.badges.MissionKind
+import com.ridecomp.core.engine.badges.MissionLog
+import com.ridecomp.core.engine.badges.PickedMission
 import com.ridecomp.core.engine.events.EventText
 import com.ridecomp.data.db.DbNames
 import com.ridecomp.data.db.RideCompDatabase
@@ -126,7 +131,7 @@ class BadgeRepositoryTest {
         assertTrue(badges.isStarted())
         assertTrue(badges.observeIsSummaryDue().first())
 
-        badges.markSummaryShown()
+        badges.markStarted(isSummaryDue = false)
         assertTrue(badges.isStarted())
         assertFalse(badges.observeIsSummaryDue().first())
     }
@@ -185,6 +190,16 @@ class BadgeRepositoryTest {
         badges.closeStreakWeek(LocalDate.of(2027, 2, 8))
 
         assertEquals(LocalDate.of(2027, 2, 8), badges.observeClosedStreakWeek().first())
+    }
+
+    @Test
+    fun the_missions_are_kept_together() = runTest {
+        assertEquals(MissionLog(), badges.observeMissions().first())
+        val mission = PickedMission(LocalDate.of(2027, 2, 8), Mission(MissionKind.WEEK_KM, 45), MissionDone(12, 47.25))
+
+        badges.saveMissions(MissionLog(3, mission))
+
+        assertEquals(MissionLog(3, mission), badges.observeMissions().first())
     }
 
     /** 500 rides of ten minutes, half of them indoors, where the search for a position reads every point. */

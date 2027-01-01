@@ -104,6 +104,7 @@ private fun almostText(next: NextBadge, bikeNames: Map<String, String>): String 
         BadgeGroup.ASCENT -> stringResource(R.string.almost_ascent, toGo, name)
         BadgeGroup.RIDES -> pluralStringResource(R.plurals.almost_rides, next.toGo, toGo, name)
         BadgeGroup.STREAK -> pluralStringResource(R.plurals.almost_weeks, next.toGo, toGo, name)
+        BadgeGroup.MISSION -> pluralStringResource(R.plurals.almost_missions, next.toGo, toGo, name)
         BadgeGroup.STAMP -> stringResource(R.string.passport_to_go, toGo, next.slot.city?.name.orEmpty())
         BadgeGroup.EVENT -> when (next.slot.event?.event?.challenge?.kind) {
             ChallengeKind.TOTAL_KM -> stringResource(R.string.almost_bike, toGo, name)

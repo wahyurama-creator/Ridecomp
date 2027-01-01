@@ -63,8 +63,8 @@ private class RideHistory(private val all: List<BadgeRide>, private val dateOf: 
         val first = counted.firstOrNull() ?: return emptyList()
         val anniversary = first.date.plusYears(1)
         return listOfNotNull(
-            counted.firstOrNull { it.isAtDawn() }.earns(BadgeGroup.MOMENT.id(MomentBadge.DAWN.key)),
-            counted.firstOrNull { it.isAtNight() }.earns(BadgeGroup.MOMENT.id(MomentBadge.NIGHT.key)),
+            counted.firstOrNull { it.isAtDawn(it.date) }.earns(BadgeGroup.MOMENT.id(MomentBadge.DAWN.key)),
+            counted.firstOrNull { it.isAtNight(it.date) }.earns(BadgeGroup.MOMENT.id(MomentBadge.NIGHT.key)),
             counted.firstOrNull { it.date.dayOfYear == 1 }.earns(BadgeGroup.MOMENT.id(MomentBadge.NEW_YEAR.key)),
             counted.firstOrNull { it.date >= anniversary }.earns(BadgeGroup.MOMENT.id(MomentBadge.ONE_YEAR.key)),
         )
@@ -84,28 +84,45 @@ private class RideHistory(private val all: List<BadgeRide>, private val dateOf: 
             .earns(BadgeGroup.SECRET.id(SecretBadge.TWIN.key)),
     )
 
-    private fun BadgeRide.isAtDawn(): Boolean {
-        val sunrise = sun(SunCalculator::sunriseUtc) ?: return false
-        val start = Instant.ofEpochMilli(startedAtMs)
-        return start < sunrise && start >= sunrise - Duration.ofHours(BadgeConfig.DAWN_HOURS_BEFORE_SUNRISE)
-    }
-
-    /** From sunset to midnight: the sunset is that of the day the ride started on. */
-    private fun BadgeRide.isAtNight(): Boolean =
-        sun(SunCalculator::sunsetUtc)?.let { Instant.ofEpochMilli(startedAtMs) >= it } ?: false
-
-    /** Null for a ride too short for a moment, without GPS, or where the sun does not rise or set that day. */
-    private fun BadgeRide.sun(event: (Double, Double, LocalDate) -> ZonedDateTime?): Instant? {
-        if (distanceM < BadgeConfig.MOMENT_MIN_RIDE_M || startLatDeg == null || startLonDeg == null) return null
-        return event(startLatDeg, startLonDeg, date)?.toInstant()
-    }
-
     private fun BadgeRide?.earns(id: String): Found? = this?.let { id to it }
 
     private companion object {
         const val HUNDREDTHS_PER_TENTH = 10
     }
 }
+
+/** [date]: the local day the ride started on, whose sunrise and sunset count. */
+internal fun BadgeRide.isAtDawn(date: LocalDate): Boolean {
+    val sunrise = sun(date, SunCalculator::sunriseUtc) ?: return false
+    val start = Instant.ofEpochMilli(startedAtMs)
+    return start < sunrise && start >= sunrise - Duration.ofHours(BadgeConfig.DAWN_HOURS_BEFORE_SUNRISE)
+}
+
+/** From sunset to midnight. */
+private fun BadgeRide.isAtNight(date: LocalDate): Boolean =
+    sun(date, SunCalculator::sunsetUtc)?.let { Instant.ofEpochMilli(startedAtMs) >= it } ?: false
+
+/** Null for a ride too short for a moment, without GPS, or where the sun does not rise or set that day. */
+private fun BadgeRide.sun(date: LocalDate, event: (Double, Double, LocalDate) -> ZonedDateTime?): Instant? {
+    if (distanceM < BadgeConfig.MOMENT_MIN_RIDE_M || startLatDeg == null || startLonDeg == null) return null
+    return event(startLatDeg, startLonDeg, date)?.toInstant()
+}
+
+/** How far rides are towards a target, and the ride that reached it. */
+internal data class Reached(val value: Double, val by: BadgeRide?)
+
+/** The rides that count, as for the other badges (D-382). */
+internal fun List<BadgeRide>.ridesTowards(target: Int): Reached =
+    filter { it.isCounted }.let { Reached(it.size.toDouble(), it.getOrNull(target - 1)) }
+
+internal fun List<BadgeRide>.totalKmTowards(target: Int): Reached =
+    Reached(sumOf { it.distanceM } / Units.METERS_PER_KM, reaching(target * Units.METERS_PER_KM) { it.distanceM })
+
+/** In one ride. */
+internal fun List<BadgeRide>.longestKmTowards(target: Int): Reached = Reached(
+    (maxOfOrNull { it.hundredthsKm } ?: 0).toDouble() / HUNDREDTHS_PER_KM,
+    firstOrNull { it.hundredthsKm >= target * HUNDREDTHS_PER_KM },
+)
 
 /** The ride that reached each monthly challenge, among the [rides] of one month, oldest first. */
 internal fun challengesReached(rides: List<BadgeRide>): List<BadgeRide> = listOfNotNull(

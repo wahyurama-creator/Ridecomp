@@ -283,6 +283,7 @@
     <string name="badge_group_rides">Jumlah ride</string>
     <string name="badge_group_streak">Beruntun</string>
     <string name="badge_group_month">Bulanan</string>
+    <string name="badge_group_mission">Misi selesai</string>
     <string name="badge_group_moment">Momen</string>
     <string name="badge_group_bike">Sepeda</string>
     <string name="badge_group_secret">Rahasia</string>
@@ -327,6 +328,8 @@
     <string name="badge_name_first_ride">Ride pertama</string>
     <string name="badge_name_rides">%1$s ride</string>
     <string name="badge_name_weeks">%1$s minggu</string>
+    <string name="badge_name_first_mission">Misi pertama</string>
+    <string name="badge_name_missions">%1$s misi</string>
     <string name="badge_name_dawn">Ride Subuh</string>
     <string name="badge_name_night">Ride Malam</string>
     <string name="badge_name_new_year">Tahun Baru</string>
@@ -346,6 +349,8 @@
     <string name="badge_text_rides">%1$s ride tersimpan di RideComp.</string>
     <string name="badge_text_streak">%1$s minggu beruntun, minimal satu ride tiap minggu.</string>
     <string name="badge_text_month">%1$d dari 3 tantangan %2$s tercapai.</string>
+    <string name="badge_text_first_mission">Satu misi mingguan selesai.</string>
+    <string name="badge_text_missions">%1$s misi mingguan selesai.</string>
     <string name="badge_text_dawn">Mulai sebelum matahari terbit, minimal 5 km.</string>
     <string name="badge_text_night">Mulai setelah matahari terbenam, minimal 5 km.</string>
     <string name="badge_text_new_year">Ride di tanggal 1 Januari.</string>
@@ -475,6 +480,9 @@
     <plurals name="almost_weeks">
         <item quantity="other">%1$s minggu lagi ke badge %2$s</item>
     </plurals>
+    <plurals name="almost_missions">
+        <item quantity="other">%1$s misi lagi ke badge %2$s</item>
+    </plurals>
     <string name="almost_bike">%1$s km lagi ke badge %2$s</string>
 
     <plurals name="summary_title">
@@ -492,4 +500,45 @@
     <string name="badge_card_square">Kotak</string>
     <string name="badge_card_stamp">Sampai %1$s</string>
     <string name="badge_card_failed">Kartu gagal dibagikan. Coba lagi.</string>
+
+    <!-- Weekly missions (T39.7) -->
+    <string name="mission_pick_title">Pilih misi minggu ini</string>
+    <string name="mission_pick_hint">Ada tiga pilihan, sampai Minggu</string>
+    <string name="mission_pick_until">Sampai %1$s. Tidak bisa diganti.</string>
+    <string name="mission_pick">Pilih misi</string>
+    <string name="mission_later">Nanti</string>
+    <string name="mission_title">Misi: %1$s</string>
+    <plurals name="mission_days_to_go">
+        <item quantity="other">%1$d hari lagi</item>
+    </plurals>
+    <string name="mission_last_day">Hari terakhir</string>
+    <string name="mission_done">Misi selesai</string>
+    <string name="mission_done_text">%1$s. Misi baru hari Senin.</string>
+    <string name="mission_name_week_km">%1$s km minggu ini</string>
+    <string name="mission_name_longest">satu ride %1$s km</string>
+    <plurals name="mission_name_rides">
+        <item quantity="other">%1$s ride minggu ini</item>
+    </plurals>
+    <string name="mission_name_ascent">%1$s m tanjakan minggu ini</string>
+    <string name="mission_offer_week_km">Total %1$s km</string>
+    <string name="mission_offer_longest">Satu ride %1$s km</string>
+    <plurals name="mission_offer_rides">
+        <item quantity="other">%1$s ride</item>
+    </plurals>
+    <string name="mission_offer_ascent">Total tanjakan %1$s m</string>
+    <string name="mission_hint_sum">Boleh dicicil beberapa ride</string>
+    <string name="mission_hint_longest">Sekali jalan</string>
+    <string name="mission_hint_rides">Masing-masing minimal 1 km atau 10 menit</string>
+    <string name="mission_hint_dawn">Mulai sebelum matahari terbit, minimal 5 km</string>
+    <string name="mission_reward">Targetnya %1$s, dan kamu sudah %2$s.</string>
+    <plurals name="mission_reward_rides">
+        <item quantity="other">%1$s ride minggu ini sudah lengkap.</item>
+    </plurals>
+    <string name="mission_reward_dawn">Kamu mulai sebelum matahari terbit dan menempuh minimal 5 km.</string>
+    <string name="mission_amount_km">%1$s km</string>
+    <string name="mission_amount_m">%1$s m</string>
+    <string name="mission_next_badge">Badge %1$s misi</string>
+    <plurals name="missions_to_go">
+        <item quantity="other">%1$d misi lagi</item>
+    </plurals>
 </resources>

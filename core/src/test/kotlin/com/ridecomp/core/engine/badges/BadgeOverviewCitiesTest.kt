@@ -24,7 +24,7 @@ class BadgeOverviewCitiesTest {
 
     private fun overview(): BadgeOverview = BadgeOverview.of(
         emptyList(),
-        earned,
+        StoredBadges(earned),
         emptyMap(),
         LocalDate.parse("2026-12-10"),
         ::dateOf,

@@ -2,6 +2,7 @@ package com.ridecomp.core.testing
 
 import com.ridecomp.core.engine.badges.BadgeRide
 import com.ridecomp.core.engine.badges.EarnedBadge
+import com.ridecomp.core.engine.badges.MissionLog
 import com.ridecomp.core.repository.BadgeRepository
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -84,8 +85,12 @@ public class FakeBadgeRepository(private val activities: FakeActivityRepository 
 
     override fun observeIsSummaryDue(): Flow<Boolean> = isSummaryDue
 
-    override suspend fun markSummaryShown() {
-        isSummaryDue.value = false
+    private val missions = MutableStateFlow(MissionLog())
+
+    override fun observeMissions(): Flow<MissionLog> = missions
+
+    override suspend fun saveMissions(log: MissionLog) {
+        missions.value = log
     }
 
     override suspend fun isStreakShown(monday: LocalDate): Boolean = streakShown == monday

@@ -15,6 +15,7 @@ public object BadgeConfig {
     public val TOTAL_ASCENT_M: List<Int> = listOf(132, 2_329, 3_676, 4_884, 8_849)
     public val RIDE_COUNT: List<Int> = listOf(1, 10, 50, 100, 250, 500)
     public val STREAK_WEEKS: List<Int> = listOf(4, 12, 26, 52)
+    public val MISSIONS: List<Int> = listOf(1, 5, 10, 25, 50)
     public const val BIKE_KM: Int = 1_000
 
     /** From which target a badge is silver, then gold; below the first it is bronze. */
@@ -22,6 +23,7 @@ public object BadgeConfig {
     public val TOTAL_ASCENT_TIERS: Pair<Int, Int> = 3_676 to 8_849
     public val RIDE_COUNT_TIERS: Pair<Int, Int> = 50 to 250
     public val STREAK_TIERS: Pair<Int, Int> = 12 to 52
+    public val MISSION_TIERS: Pair<Int, Int> = 10 to 50
 
     /** From this much of a target on it is shown as nearly there. */
     public const val ALMOST_THERE_SHARE: Double = 0.7

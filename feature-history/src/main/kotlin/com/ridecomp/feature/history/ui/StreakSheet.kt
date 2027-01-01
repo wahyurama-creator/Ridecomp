@@ -44,8 +44,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.engine.badges.BadgeGroup
 import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.engine.badges.MarkedWeek
+import com.ridecomp.core.engine.badges.Mission
 import com.ridecomp.core.engine.badges.StreakOverview
 import com.ridecomp.core.engine.badges.WeekMark
+import com.ridecomp.core.engine.badges.WeekMission
 import com.ridecomp.feature.history.R
 import com.ridecomp.feature.history.viewmodel.BadgesViewModel
 import com.ridecomp.ui.R as UiR
@@ -68,10 +70,18 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun StreakButton(modifier: Modifier = Modifier, viewModel: BadgesViewModel = koinViewModel()) {
     val overview by viewModel.overview.collectAsStateWithLifecycle()
-    val streak = overview?.streak ?: return
+    val badges = overview ?: return
+    val streak = badges.streak
     var isOpen by rememberSaveable { mutableStateOf(false) }
     if (streak.streak.weeks > 0) StreakPill(streak, onClick = { isOpen = true }, modifier)
-    if (isOpen) StreakSheet(streak, onDismiss = { isOpen = false })
+    if (isOpen) {
+        StreakSheet(
+            streak,
+            badges.mission,
+            onPickMission = { viewModel.pickMission(badges.mission.monday, it) },
+            onDismiss = { isOpen = false },
+        )
+    }
 }
 
 /** Lit once this week has a ride. */
@@ -162,14 +172,20 @@ private fun RowScope.WeekBox(week: MarkedWeek, label: String) {
     )
 }
 
-/** The week in days, the next badge, the longest streak, the reminder and the rule (mockup 01 and 11). */
+/** The week in days, the mission, the next badge, the longest streak, the reminder and the rule (mockup 01, 11, 12). */
 @Composable
-internal fun StreakSheet(overview: StreakOverview, onDismiss: () -> Unit) {
+internal fun StreakSheet(
+    overview: StreakOverview,
+    mission: WeekMission,
+    onPickMission: (Mission) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val streak = overview.streak
     RideCompBottomSheet(onDismissRequest = onDismiss, closeLabel = stringResource(R.string.badges_close)) {
         Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap)) {
             StreakHeading(overview)
             ThisWeek(overview)
+            MissionCard(mission, onPickMission)
             overview.nextTarget?.let { NextStreakBadge(streak.weeks, it) }
             Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap)) {
                 StatCard(
@@ -323,25 +339,36 @@ private fun RowScope.Mark(
 
 @Composable
 private fun NextStreakBadge(weeks: Int, target: Int) {
+    NextBadgeCard(
+        slot = BadgeSlot(BadgeGroup.STREAK, target.toString()),
+        title = stringResource(R.string.streak_next_badge, wholeNumber(target)),
+        toGo = pluralStringResource(R.plurals.streak_weeks_to_go, target - weeks, target - weeks),
+        share = weeks.toFloat() / target,
+    )
+}
+
+/** A badge still to get, with what is left and how much is done. */
+@Composable
+internal fun NextBadgeCard(slot: BadgeSlot, title: String, toGo: String, share: Float) {
     val colors = RideCompTheme.colors
     RideCompCard {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
         ) {
-            BadgeMedal(BadgeSlot(BadgeGroup.STREAK, target.toString()), Modifier.size(RideCompDimens.medalBesideText))
+            BadgeMedal(slot, Modifier.size(RideCompDimens.medalBesideText))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.streak_next_badge, wholeNumber(target)),
+                    text = title,
                     style = RideCompTheme.typography.bodyStrong,
                     color = colors.textPrimary,
                 )
                 Text(
-                    text = pluralStringResource(R.plurals.streak_weeks_to_go, target - weeks, target - weeks),
+                    text = toGo,
                     style = RideCompTheme.typography.caption,
                     color = colors.textSecondary,
                 )
-                ShareBar(weeks.toFloat() / target, Modifier.padding(top = RideCompDimens.spacingS))
+                ShareBar(share, Modifier.padding(top = RideCompDimens.spacingS))
             }
         }
     }

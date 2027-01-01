@@ -1,5 +1,6 @@
 package com.ridecomp.core.usecase
 
+import com.ridecomp.core.config.BadgeConfig
 import com.ridecomp.core.engine.badges.BadgeGroup
 import com.ridecomp.core.engine.badges.BadgeOverview
 import com.ridecomp.core.engine.badges.BadgeRide
@@ -7,9 +8,15 @@ import com.ridecomp.core.engine.badges.BadgeRules
 import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.engine.badges.EarnedBadge
 import com.ridecomp.core.engine.badges.FromSite
+import com.ridecomp.core.engine.badges.Mission
+import com.ridecomp.core.engine.badges.MissionDone
+import com.ridecomp.core.engine.badges.MissionLog
 import com.ridecomp.core.engine.badges.NextBadge
+import com.ridecomp.core.engine.badges.PickedMission
+import com.ridecomp.core.engine.badges.StoredBadges
 import com.ridecomp.core.engine.badges.StreakOverview
 import com.ridecomp.core.engine.badges.WeekStreak
+import com.ridecomp.core.engine.badges.progress
 import com.ridecomp.core.engine.badges.withMonthsOnce
 import com.ridecomp.core.engine.cities.CityVisits
 import com.ridecomp.core.engine.events.EventImageKind
@@ -77,6 +84,7 @@ public class BadgeBook(
             }
             if (new.isNotEmpty()) badges.add(new)
             addEventBadges(rides, known, isFirstLook)
+            finishMission(rides, isShown = false)
             if (isFirstLook) badges.markStarted(isSummaryDue = known.isNotEmpty() || new.isNotEmpty())
             lookedAt.value = rides.map { it.id }.toSet()
         }
@@ -107,6 +115,45 @@ public class BadgeBook(
             badge to picture
         }.toMap()
         if (new.isNotEmpty()) badges.add(new.keys.toList(), new.mapKeys { it.key.id })
+    }
+
+    /**
+     * The rider's mission for the week of [monday]; the first pick stands. The rides of that week from before count
+     * too, so it may be done at once: the rider sees that where they picked it.
+     */
+    public suspend fun pickMission(monday: LocalDate, mission: Mission) {
+        mutex.withLock {
+            val log = badges.observeMissions().first()
+            if (log.picked?.monday == monday) return
+            badges.saveMissions(log.copy(picked = PickedMission(monday, mission)))
+            val rides = badges.rides()
+            withContext(dispatchers.default) { finishMission(rides, isShown = true) }
+        }
+    }
+
+    /**
+     * Once done, a mission stays done: no rule looks at it again. Its badge goes first: cut off in between, the next
+     * look does both again.
+     */
+    private suspend fun finishMission(rides: List<BadgeRide>, isShown: Boolean) {
+        val log = badges.observeMissions().first()
+        val picked = log.picked?.takeIf { it.done == null } ?: return
+        val progress = picked.mission.progress(picked.monday, rides, calendar::dateOf)
+        val ride = progress.doneBy ?: return
+        val count = log.done + 1
+        if (count in BadgeConfig.MISSIONS) {
+            badges.add(listOf(EarnedBadge(BadgeGroup.MISSION.id(count), ride.startedAtMs, ride.id, openedAtMs = null)))
+        }
+        badges.saveMissions(MissionLog(count, picked.copy(done = MissionDone(ride.id, progress.value, isShown))))
+    }
+
+    /** The rider has been told of the mission that is done. */
+    public suspend fun markMissionShown() {
+        mutex.withLock {
+            val log = badges.observeMissions().first()
+            val picked = log.picked ?: return
+            badges.saveMissions(log.copy(picked = picked.copy(done = picked.done?.copy(isShown = true))))
+        }
     }
 
     /**
@@ -161,27 +208,24 @@ public class ObserveBadgesUseCase(
 ) {
     public operator fun invoke(): Flow<BadgeOverview> {
         val site = combine(events(), cities.observe(), ::FromSite)
-        return combine(badges.observeRides(), badges.observeEarned(), bikes.observeAll(), site) {
-                rides,
-                earned,
-                bikes,
-                site,
-            ->
+        val stored = combine(badges.observeEarned(), badges.observeMissions(), ::StoredBadges)
+        return combine(badges.observeRides(), stored, bikes.observeAll(), site) { rides, stored, bikes, site ->
             val names = bikes.associate { it.id to it.name }
-            BadgeOverview.of(rides, earned, names, calendar.today(), calendar::dateOf, site)
+            BadgeOverview.of(rides, stored, names, calendar.today(), calendar::dateOf, site)
         }.distinctUntilChanged().flowOn(dispatchers.default)
     }
 }
 
-/** What to show after a ride: the streak first, then the badges not opened yet, oldest first. */
+/** What to show after a ride: the streak first, the mission, then the badges not opened yet, oldest first. */
 public data class RideRewards(
     val streak: StreakOverview?,
+    val mission: MissionReward?,
     val badges: List<BadgeSlot>,
     val almostThere: NextBadge?,
     /** As in the overview. */
     val bikeNames: Map<String, String>,
 ) {
-    public val isEmpty: Boolean get() = streak == null && badges.isEmpty()
+    public val isEmpty: Boolean get() = streak == null && mission == null && badges.isEmpty()
 }
 
 /** What a saved ride brought (T39.4). */
@@ -192,7 +236,8 @@ public class GetRideRewardsUseCase(
 ) {
     /**
      * Waits until the badges of [rideId] are known. The streak is there for the first ride that counts of the
-     * running week, until [BadgeRepository.markStreakShown]. Without a ride: every badge not opened yet.
+     * running week and the mission for the ride that completed it, until [MarkRewardsShownUseCase]. Without a ride:
+     * every badge not opened yet.
      */
     public suspend operator fun invoke(rideId: Long?): RideRewards {
         if (rideId != null) book.awaitLookedAt(rideId)
@@ -202,10 +247,18 @@ public class GetRideRewardsUseCase(
             !badges.isStreakShown(overview.streak.monday)
         return RideRewards(
             streak = overview.streak.takeIf { isStreakDue },
+            mission = missionOf(rideId),
             badges = overview.unopened.filter { rideId == null || it.earned?.rideId == rideId },
             almostThere = overview.almostThere,
             bikeNames = overview.bikeNames,
         )
+    }
+
+    /** From what is stored: a ride of Sunday night may be saved in the week after. */
+    private suspend fun missionOf(rideId: Long?): MissionReward? {
+        val log = badges.observeMissions().first()
+        val done = log.picked?.done?.takeIf { it.rideId == rideId && !it.isShown } ?: return null
+        return MissionReward(log.picked.mission, done.value, log.done, BadgeConfig.MISSIONS.find { it > log.done })
     }
 }
 
@@ -216,10 +269,11 @@ public class OpenBadgesUseCase(private val badges: BadgeRepository, private val 
     }
 }
 
-/** The streak has been on screen after a ride; once a week is enough. */
-public class MarkStreakShownUseCase(private val badges: BadgeRepository) {
-    public suspend operator fun invoke(monday: LocalDate) {
-        badges.markStreakShown(monday)
+/** The streak and the mission of these rewards have been on screen; once is enough. */
+public class MarkRewardsShownUseCase(private val badges: BadgeRepository, private val book: BadgeBook) {
+    public suspend operator fun invoke(rewards: RideRewards) {
+        rewards.streak?.let { badges.markStreakShown(it.monday) }
+        rewards.mission?.let { book.markMissionShown() }
     }
 }
 
@@ -232,7 +286,7 @@ public class ObserveBadgeSummaryDueUseCase(private val badges: BadgeRepository, 
 
 public class MarkBadgeSummaryShownUseCase(private val badges: BadgeRepository) {
     public suspend operator fun invoke() {
-        badges.markSummaryShown()
+        badges.markStarted(isSummaryDue = false)
     }
 }
 
