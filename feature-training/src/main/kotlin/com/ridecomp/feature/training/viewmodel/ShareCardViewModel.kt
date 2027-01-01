@@ -66,7 +66,7 @@ data class ShareLine(
     val trail: ImmutableList<MapPoint> = persistentListOf(),
 )
 
-/** One card of the gallery; the event designs are there once for every running event, by its id. */
+/** One card of the gallery; the event designs are there once for every event of the ride, by its id. */
 @Immutable
 data class GalleryCard(val design: ShareDesign, val eventId: String? = null)
 
@@ -80,7 +80,7 @@ data class ShareCardUiState(
     /** Online tiles when allowed, else offline regions. */
     val isMapOnline: Boolean = false,
     val mapRegions: ImmutableList<String> = persistentListOf(),
-    /** The running events this ride belongs to (T39.6b). */
+    /** The events this ride belongs to (T39.6b). */
     val events: ImmutableList<ShareEvent> = persistentListOf(),
     /** The gallery's filter; null = all. */
     val category: ShareCategory? = null,
@@ -113,7 +113,9 @@ data class ShareCardUiState(
         get() {
             val has = data?.let(::needs) ?: return persistentListOf()
             val ofAnEvent = ShareDesign.available(has + ShareNeed.EVENT).filter { ShareNeed.EVENT in it.needs }
-            val ofEvents = events.flatMap { event -> ofAnEvent.map { GalleryCard(it, event.event.id) } }
+            val ofEvents = events.flatMap { event ->
+                ofAnEvent.map { GalleryCard(it, event.event.id) }.filterNot { event.isOver && isLocked(it) }
+            }
             return (ofEvents + ShareDesign.available(has).map(::GalleryCard)).toImmutableList()
         }
 

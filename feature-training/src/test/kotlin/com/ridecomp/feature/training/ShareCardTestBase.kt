@@ -26,7 +26,6 @@ import com.ridecomp.core.usecase.DeleteShareStyleUseCase
 import com.ridecomp.core.usecase.GetActivityKindUseCase
 import com.ridecomp.core.usecase.GetLoadInputsUseCase
 import com.ridecomp.core.usecase.LoadShareCardUseCase
-import com.ridecomp.core.usecase.ObserveEventsUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveShareEventsUseCase
@@ -60,7 +59,8 @@ abstract class ShareCardTestBase {
     protected val files = FakeShareCardFiles()
     protected val styles = FakeShareStyleRepository()
     protected val badges = FakeBadgeRepository(activities)
-    protected val calendar = TrainingCalendar(FakeClock(0)) { ZoneOffset.UTC }
+    protected val clock = FakeClock(0)
+    protected val calendar = TrainingCalendar(clock) { ZoneOffset.UTC }
     protected val events = FakeEvents(calendar)
     protected var slowPhoto = CompletableDeferred(Unit)
 
@@ -115,7 +115,7 @@ abstract class ShareCardTestBase {
             DeleteShareStyleUseCase(styles),
             ObserveShareEventsUseCase(
                 activities,
-                ObserveEventsUseCase(events.book, calendar, dispatchers),
+                events.book,
                 badges,
                 calendar,
                 dispatchers,

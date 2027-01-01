@@ -56,7 +56,7 @@ public enum class ShareDesign(
     public val movable: Set<ShareElement> = elements,
     public val maxStats: Int = ShareCardConfig.ROW_STATS,
 ) {
-    // One set for every running event, over its own picture (T39.6b).
+    // One set for every event of the ride, over its own picture (T39.6b).
     EVENT_ROUTE(
         ShareCategory.EVENT,
         setOf(ShareNeed.EVENT, ShareNeed.ROUTE),

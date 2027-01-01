@@ -5,7 +5,7 @@ import com.ridecomp.core.model.RideTotals
 import java.time.LocalDate
 import kotlin.math.ceil
 
-/** A running event for the share cards of a ride that belongs to it (T39.6b). */
+/** An event for the share cards of a ride that belongs to it (T39.6b). */
 public data class ShareEvent(
     val event: AppEvent,
     /** When the ride started that completed the challenge; null until then. */
@@ -14,10 +14,17 @@ public data class ShareEvent(
     val left: Int,
     /** Time, distance and climb of the event's rides, up to the one that completed it. */
     val totals: RideTotals,
+    /** Its challenge can no longer be completed. */
+    val isOver: Boolean,
 )
 
 /** [earnedAtMs] of the event's badge, which stays when its rides are deleted. */
-public fun AppEvent.forSharing(rides: List<BadgeRide>, earnedAtMs: Long?, dateOf: (Long) -> LocalDate): ShareEvent {
+public fun AppEvent.forSharing(
+    rides: List<BadgeRide>,
+    earnedAtMs: Long?,
+    today: LocalDate,
+    dateOf: (Long) -> LocalDate,
+): ShareEvent {
     val progress = progress(rides, dateOf)
     val doneAtMs = earnedAtMs ?: progress.doneBy?.startedAtMs
     val own = rides.filter { dateOf(it.startedAtMs) in days && (doneAtMs == null || it.startedAtMs <= doneAtMs) }
@@ -30,5 +37,6 @@ public fun AppEvent.forSharing(rides: List<BadgeRide>, earnedAtMs: Long?, dateOf
             distanceM = own.sumOf { it.distanceM },
             ascentM = own.sumOf { it.ascentM },
         ),
+        isOver = today > days.endInclusive,
     )
 }

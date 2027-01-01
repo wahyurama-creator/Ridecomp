@@ -9,12 +9,13 @@ import com.ridecomp.core.engine.share.ShareElement
 import com.ridecomp.core.testing.testEvent
 import com.ridecomp.feature.training.viewmodel.GalleryCard
 import com.ridecomp.feature.training.viewmodel.ShareCardUiEvent
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The cards of the running events (T39.6b). */
+/** The cards of the events of a ride (T39.6b). */
 class ShareCardEventsTest : ShareCardTestBase() {
     private fun twoEvents() {
         val oneRide = EventChallenge(ChallengeKind.RIDES, target = 1)
@@ -50,6 +51,19 @@ class ShareCardEventsTest : ShareCardTestBase() {
         viewModel.onEvent(ShareCardUiEvent.Open(GalleryCard(ShareDesign.EVENT_RESULT, "second")))
 
         assertNull(viewModel.state.card)
+    }
+
+    @Test
+    fun `a result that was not reached goes away with its event`() {
+        twoEvents()
+        activities.analyzedVersions[1] = 1
+        clock.setWallClock(Duration.ofDays(5).toMillis())
+
+        val cards = viewModel().state.available
+
+        assertTrue(GalleryCard(ShareDesign.EVENT_RESULT, "first") in cards)
+        assertTrue(GalleryCard(ShareDesign.EVENT_NUMBERS, "second") in cards)
+        assertTrue(GalleryCard(ShareDesign.EVENT_RESULT, "second") !in cards)
     }
 
     @Test

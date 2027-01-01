@@ -23,7 +23,7 @@ public object EventConfig {
     /** Images come this long before the event, so that it also starts offline. */
     public const val DOWNLOAD_AHEAD_DAYS: Long = 14
 
-    /** Images stay this long after the event, for a ride that is saved late. */
+    /** Images stay this long after the event, for its share cards and a ride that is saved late. */
     public const val KEEP_DAYS: Long = 7
 
     public const val MAX_LIST_BYTES: Int = 64 * 1_024

@@ -150,6 +150,9 @@ public class CheckEventsUseCase(
     }
 }
 
+private val ENDING_FIRST: Comparator<AppEvent> =
+    compareBy({ it.days.endInclusive }, { it.days.start }, { it.id })
+
 /** The events of today that can be shown, the one that ends first in front; none when switched off. */
 public class ObserveEventsUseCase(
     private val book: EventBook,
@@ -158,30 +161,32 @@ public class ObserveEventsUseCase(
 ) {
     public operator fun invoke(): Flow<List<AppEvent>> = book.observe().map { events ->
         val today = calendar.today()
-        events.filter { today in it.days }
-            .sortedWith(compareBy({ it.days.endInclusive }, { it.days.start }, { it.id }))
+        events.filter { today in it.days }.sortedWith(ENDING_FIRST)
     }.flowOn(dispatchers.default)
 }
 
 /**
- * The running events a ride started in, for its share cards, the one that ends first in front. Which those are is
- * looked up once: the page may still be open when an event ends.
+ * The events a ride started in, for its share cards, the one that ends first in front; as long as their images are
+ * kept. Which those are is looked up once: the page may still be open when they go.
  */
 public class ObserveShareEventsUseCase(
     private val activities: ActivityRepository,
-    private val observeEvents: ObserveEventsUseCase,
+    private val book: EventBook,
     private val badges: BadgeRepository,
     private val calendar: TrainingCalendar,
     private val dispatchers: DispatcherProvider,
 ) {
     public operator fun invoke(activityId: Long): Flow<List<ShareEvent>> = flow {
         val date = activities.get(activityId)?.let { calendar.dateOf(it.startedAtMs) }
-        val running = observeEvents().first().filter { date != null && date in it.days }
+        val today = calendar.today()
+        val events = book.observe().first()
+            .filter { date != null && date in it.days && today <= it.days.endInclusive.plusDays(EventConfig.KEEP_DAYS) }
+            .sortedWith(ENDING_FIRST)
         val shared = combine(badges.observeRides(), badges.observeEarned()) { rides, earned ->
             val earnedAtMs = earned.associate { it.id to it.earnedAtMs }
-            running.map { it.forSharing(rides, earnedAtMs[BadgeGroup.EVENT.id(it.id)], calendar::dateOf) }
+            events.map { it.forSharing(rides, earnedAtMs[BadgeGroup.EVENT.id(it.id)], today, calendar::dateOf) }
         }
-        emitAll(if (running.isEmpty()) flowOf(emptyList()) else shared)
+        emitAll(if (events.isEmpty()) flowOf(emptyList()) else shared)
     }.distinctUntilChanged().flowOn(dispatchers.default)
 }
 

@@ -134,7 +134,7 @@ class CardRenderTest {
             emptyMap(),
         )
         val totals = RideTotals(movingS = 15_125, distanceM = 1_086_300.0, ascentM = 12_412.0)
-        val shared = ShareEvent(event, doneAtMs = 1_798_326_000_000, left = 0, totals)
+        val shared = ShareEvent(event, doneAtMs = 1_798_326_000_000, left = 0, totals, isOver = false)
         return CardEvent(shared, "in", picture.asImageBitmap(), medal.asImageBitmap())
     }
 

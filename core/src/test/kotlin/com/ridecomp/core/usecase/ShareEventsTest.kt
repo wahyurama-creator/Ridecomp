@@ -15,23 +15,23 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
-/** The events whose cards a ride can have (T39.6b): Ramadan to 9 March, Lebaran from that day on. */
+/** The events whose cards a ride can have (T39.6b): Ramadan to 9 March, Lebaran from that day to the 16th. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ShareEventsTest : BadgeTestBase() {
     private val ramadan = testEvent("ramadan", "2027-02-08", "2027-03-09", EventChallenge(ChallengeKind.RIDES, 2))
     private val lebaran = testEvent("lebaran", "2027-03-09", "2027-03-16", EventChallenge(ChallengeKind.TOTAL_KM, 50))
-    private val observe = ObserveShareEventsUseCase(activities, observeEvents, badges, calendar, dispatchers)
+    private val observe = ObserveShareEventsUseCase(activities, events.book, badges, calendar, dispatchers)
 
     private suspend fun of(rideId: Long): List<ShareEvent> = observe(rideId).first()
 
     @BeforeTest
     fun setUp() {
         badges.isMarked = true
-        events.put(ramadan, lebaran)
+        events.put(lebaran, ramadan)
     }
 
     @Test
-    fun `a ride has the cards of the running events it started in`() = runTest(dispatcher) {
+    fun `a ride has the cards of the events it started in until seven days after them`() = runTest(dispatcher) {
         ride(1, "2027-02-07T23:59")
         ride(2, "2027-02-08T00:00")
         ride(3, "2027-03-09T23:59")
@@ -45,7 +45,11 @@ class ShareEventsTest : BadgeTestBase() {
         assertEquals(listOf("ramadan", "lebaran"), of(3).map { it.event.id })
         assertEquals(listOf("ramadan"), of(2).map { it.event.id })
 
-        clock.setWallClock(at("2027-03-10T00:00"))
+        clock.setWallClock(at("2027-03-16T23:59"))
+        assertEquals(listOf("ramadan", "lebaran"), of(3).map { it.event.id })
+        assertEquals(listOf(true, false), of(3).map { it.isOver })
+
+        clock.setWallClock(at("2027-03-17T00:00"))
         assertEquals(listOf("lebaran"), of(3).map { it.event.id })
         assertEquals(emptyList(), of(2))
         assertEquals(emptyList(), of(99))

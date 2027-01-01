@@ -78,7 +78,7 @@ Tiap kota punya set badge sendiri (D-380). Emblemnya berbentuk perisai, seperti 
 - **Kota tuntas:** badge emas kalau semua badge kota itu sudah didapat. Kalau kota itu mendapat tempat baru, badge tuntas yang sudah ada tetap.
 - **Daftar kota dan tempat** ditaruh di situs seperti event, jadi kota baru tidak butuh rilis. App mengunduh daftar lengkap dan mencocokkan di HP; lokasi pengguna tidak dikirim. Setelah daftar bertambah, ride lama dicek lagi.
 - **Badge yang belum didapat** punya tombol "Buat rute" ke tempatnya.
-- **Semarang dulu:** Gombel, Sigar Bencah, Trangkil, Gedong Songo, Simpang Lima, Tugu Muda, Kota Lama, Goa Kreo. Daftarnya masih bisa dikoreksi pemilik. Kota lain menyusul lewat situs.
+- **Semarang dulu:** Gombel, Sigar Bencah, Trangkil, Gedong Songo, Simpang Lima, Tugu Muda, Kota Lama, Goa Kreo. Daftarnya dibenarkan pemilik 2027-01-01. Kota lain menyusul lewat situs.
 - Titik lokasi dan jalur tanjakan dicek ke OpenStreetMap dan data ketinggian, tidak disalin dari aplikasi lain. Tempat harus boleh dilewati sepeda: tidak di jalan tol atau lahan tertutup.
 
 ## Paspor Nusantara
@@ -106,7 +106,7 @@ Satu event berisi id, tanggal mulai dan selesai, judul dan teks (Indonesia dan I
 - **Ride yang dihitung** hanya yang mulai di dalam tanggal event.
 
 - **Beranda:** satu kartu event dengan sisa hari. Prioritasnya paling rendah (D-307) dan bisa ditutup. Ketuk untuk membuka penjelasannya. Setelah tantangannya selesai, kartunya hilang dan memberi tempat ke event berikutnya (D-403).
-- **Kartu share:** kategori **Event** di urutan pertama selama event berjalan, untuk ride yang dimulai di hari event (D-409). Isinya dua tata letak khusus, dengan rute dan tanpa rute, dan satu yang terbuka setelah tantangan selesai (D-411). Bingkai tidak dipasang di 36 desain lama.
+- **Kartu share:** kategori **Event** di urutan pertama selama event berjalan dan tujuh hari sesudahnya (D-412), untuk ride yang dimulai di hari event (D-409). Isinya dua tata letak khusus, dengan rute dan tanpa rute, dan satu yang terbuka setelah tantangan selesai (D-411). Bingkai tidak dipasang di 36 desain lama.
 - **Tantangan:** total jarak, jumlah ride, atau satu ride sejauh X km. Kalau selesai, badge event didapat dan bingkai "Selesai" terbuka.
 - **Setelan → Pembaruan aplikasi:** tombol untuk mematikan event. Kalau mati, tidak ada permintaan jaringan.
 - App mengecek saat Beranda dibuka, paling sering sekali sehari, dan tidak saat merekam (BAT-05, BAT-07). Setelah terunduh, event jalan tanpa internet dan tetap berakhir sesuai tanggal. Kalau file event tidak ada di HP, misalnya setelah memulihkan backup, app mengecek lagi tanpa menunggu sehari.
