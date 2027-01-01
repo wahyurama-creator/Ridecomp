@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -105,7 +103,7 @@ fun PassportScreen(overview: BadgeOverview?, onBack: () -> Unit, modifier: Modif
                             city,
                             isEarned,
                             Modifier.weight(1f).thenIf(isEarned) {
-                                clip(CircleShape).clickable(role = Role.Button, onClickLabel = share) {
+                                clickable(role = Role.Button, onClickLabel = share) {
                                     sharedId = city.id
                                 }
                             },

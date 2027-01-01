@@ -13,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -48,6 +49,22 @@ class BadgeSummaryViewModelTest {
         val next = viewModel()
         backgroundScope.launch { next.isDue.collect {} }
         assertEquals(false, next.isDue.value)
+    }
+
+    @Test
+    fun `back on Home it does not open again`() = runTest(dispatcher) {
+        badges.markStarted(isSummaryDue = true)
+        val viewModel = viewModel()
+        val home = launch { viewModel.isDue.collect {} }
+        assertEquals(true, viewModel.isDue.value)
+        // Home is gone before the database has answered.
+        home.cancel()
+        viewModel.onShown()
+
+        val seen = mutableListOf<Boolean>()
+        backgroundScope.launch { viewModel.isDue.toList(seen) }
+
+        assertEquals(listOf(false), seen)
     }
 
     @Test

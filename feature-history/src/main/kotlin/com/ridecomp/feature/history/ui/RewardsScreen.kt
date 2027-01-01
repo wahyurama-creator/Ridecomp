@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -251,7 +252,15 @@ private fun Words(title: String, text: String? = null, kind: String? = null) {
             modifier = Modifier.semantics { heading() },
         )
         kind?.let { Text(it, style = typography.bodyStrong, color = colors.textSecondary) }
-        text?.let { Text(it, style = typography.body, color = colors.textTertiary, textAlign = TextAlign.Center) }
+        text?.let {
+            Text(
+                text = it,
+                // No single word left on the last line.
+                style = typography.body.copy(lineBreak = LineBreak.Heading),
+                color = colors.textTertiary,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

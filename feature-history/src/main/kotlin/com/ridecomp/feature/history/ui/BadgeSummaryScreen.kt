@@ -131,7 +131,8 @@ internal fun BadgeGrid(
         else -> COLUMNS
     }
     LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
+        // No empty columns beside a few badges.
+        columns = GridCells.Fixed(columns.coerceAtMost(slots.size.coerceAtLeast(1))),
         modifier = modifier,
         contentPadding = PaddingValues(horizontal = RideCompDimens.screenPaddingHorizontal),
         horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
