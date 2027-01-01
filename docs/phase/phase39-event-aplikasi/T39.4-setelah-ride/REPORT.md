@@ -48,7 +48,8 @@ Tidak ada GPS, BLE, wakelock, alarm, atau service baru. Gambar kartu dibuat hany
 - `BadgeSummaryViewModel` adalah `ViewModel` biasa dengan alasan yang sama seperti D-388, ditandai `RULE-EXCEPTION`.
 
 ## 6. Hasil testing
-- `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug`: BUILD SUCCESSFUL, 1.895 test, 0 gagal, 2 dilewati. Sebelum task ini 1.870.
+- `./gradlew ktlintCheck detekt lint test koverVerify assembleDebug`: BUILD SUCCESSFUL, 1.898 test, 0 gagal, 2 dilewati. Sebelum task ini 1.870.
+- Code review: 10 temuan, dicek satu per satu ke kode. Dua benar dan diperbaiki, delapan tidak diubah dengan alasan ([BUGS](BUGS.md) R1 sampai R10).
 - Test perangkat `:data` di emulator Android 17: 60 lulus, dua di antaranya baru.
 - Lima perubahan sengaja di kode `:core` masing-masing membuat test yang tepat gagal.
 
@@ -64,6 +65,7 @@ Uji emulator dengan ride simulasi:
 | Ringkasan setelah update, Indonesia dan Inggris | Muncul sekali. Sempat terbuka dua kali, sudah diperbaiki ([BUGS](BUGS.md) nomor 1) |
 | Hapus ride | Lembar menyebut "Tahun Baru" dan "Streak turun dari 12 ke 11 minggu." |
 | Tema terang, layar mendatar, 320 dp dengan teks 200 %, bahasa Inggris | Semua isi terjangkau, sebagian dengan menggulir |
+| Bagikan, tutup lembarnya, lalu buka lagi | Tidak membagikan sendiri, dan tombolnya jalan lagi |
 | HP diputar dan ukuran layar diubah saat layar streak terbuka | Layarnya tetap di tempat |
 | Animasi HP dimatikan | Medali langsung terbuka |
 | Rekam 59 detik dengan 58 ride tersimpan, query dicatat | Query badge 0 |
@@ -83,6 +85,7 @@ Tidak ada di luar rencana yang disetujui. Keputusan kecil yang diambil saat meng
 - Getaran belum pernah dirasakan di HP. Emulator tidak bergetar.
 - Kelancaran di HP low-end dan dengan 500 ride belum diukur. Masuk T39.9.
 - Layar streak tidak muncul untuk ride hari Minggu yang baru disimpan setelah tengah malam. Streaknya tetap dihitung.
+- Mengetuk satu medali tertutup di halaman Badge membuka semua badge yang belum dibuka, mulai dari yang paling lama.
 - Ketuk dua kali sangat cepat bisa melewati satu medali. Medali itu menunggu di halaman Badge.
 - Di layar mendatar, baris hari di layar streak perlu digulir.
 
