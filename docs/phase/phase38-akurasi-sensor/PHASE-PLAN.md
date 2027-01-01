@@ -44,7 +44,7 @@ Pemilik tidak punya power meter, jadi ukurannya memakai data publik GoldenCheeta
 
 **Ban dan posisi (5).** Pilihan jenis ban per sepeda, dan nilai CdA yang bisa diisi sendiri oleh pengguna mahir. Angka bawaan tidak berubah untuk pengguna lama.
 
-**Kalibrasi nol (6).** Tombol di halaman Sensor memakai perintah standar Bluetooth (Cycling Power Control Point, `0x2A66`). Hanya tampil kalau alat mendukung, dan tidak bisa dipakai saat merekam.
+**Kalibrasi nol (6).** Tombol di halaman Sensor memakai perintah standar Bluetooth (Cycling Power Control Point, `0x2A66`). Tampil di setiap power meter tersimpan, karena dukungannya baru diketahui setelah alat disambungkan (D-372). Tidak bisa dipakai saat merekam.
 
 **Audit sensor lain.** Detak jantung, cadence, kecepatan roda, trainer, dan barometer diperiksa satu per satu: batas nilai, angka yang meluap, sambung ulang, dan nilai basi. Keliling roda dibandingkan dengan GPS di jalan lurus. Kalau selisihnya besar, app menyarankan angka baru dan tidak menggantinya sendiri.
 

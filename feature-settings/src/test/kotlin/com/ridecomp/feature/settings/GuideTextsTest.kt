@@ -64,6 +64,19 @@ class GuideTextsTest {
         }
     }
 
+    @Test
+    fun `the topic about sensors uses the names on the buttons, in both languages`() {
+        LANGUAGES.forEach { folder ->
+            val body = text(SETTINGS, folder, "guide_sensors_body")
+
+            listOf("sensors_scan_action", "sensors_check", "sensors_check_save", "sensors_zero").forEach {
+                assertTrue(body.contains(text(SENSORS, folder, it)), "$folder $it")
+            }
+            assertTrue(body.contains(text(SETTINGS, folder, "settings_bikes")), "$folder settings_bikes")
+            assertTrue(body.contains(text(RIDE, folder, "bike_tyre"), ignoreCase = true), "$folder bike_tyre")
+        }
+    }
+
     private fun text(module: String, folder: String, name: String): String {
         val file = File("../$module/src/main/res/$folder/strings.xml").readText()
         return checkNotNull(Regex("""<string name="$name"[^>]*>(.*?)</string>""").find(file), { "$folder $name" })
@@ -75,6 +88,7 @@ class GuideTextsTest {
         const val ROUTES = "feature-routes"
         const val RIDE = "feature-ride"
         const val HISTORY = "feature-history"
+        const val SENSORS = "feature-sensors"
         val LANGUAGES = listOf("values", "values-in")
     }
 }
