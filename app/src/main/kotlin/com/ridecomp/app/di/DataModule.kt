@@ -14,6 +14,7 @@ import com.ridecomp.core.repository.BikeComponentRepository
 import com.ridecomp.core.repository.BikeRepository
 import com.ridecomp.core.repository.DailyPlanRepository
 import com.ridecomp.core.repository.DamageNoticeRepository
+import com.ridecomp.core.repository.EventRepository
 import com.ridecomp.core.repository.GuideRepository
 import com.ridecomp.core.repository.HeatmapRepository
 import com.ridecomp.core.repository.IncidentRepository
@@ -50,6 +51,7 @@ import com.ridecomp.data.repository.BikeComponentRepositoryImpl
 import com.ridecomp.data.repository.BikeRepositoryImpl
 import com.ridecomp.data.repository.DailyPlanRepositoryImpl
 import com.ridecomp.data.repository.DamageNoticeRepositoryImpl
+import com.ridecomp.data.repository.EventRepositoryImpl
 import com.ridecomp.data.repository.GuideRepositoryImpl
 import com.ridecomp.data.repository.HeatmapRepositoryImpl
 import com.ridecomp.data.repository.IncidentRepositoryImpl
@@ -127,6 +129,7 @@ val dataModule = module {
     single<DailyPlanRepository> { DailyPlanRepositoryImpl(get()) }
     single<GuideRepository> { GuideRepositoryImpl(get()) }
     single<UpdateRepository> { UpdateRepositoryImpl(get()) }
+    single<EventRepository> { EventRepositoryImpl(get()) }
     single<StravaUploadRepository> { StravaUploadRepositoryImpl(get()) }
     single<BackupDatabase> { RoomBackupDatabase(androidContext(), get(), get(), get()) }
     single<BackupStateRepository> { BackupStateRepositoryImpl(get()) }

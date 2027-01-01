@@ -1,0 +1,125 @@
+package com.ridecomp.platform.event
+
+import com.ridecomp.core.config.EventConfig
+import com.ridecomp.core.engine.events.AppEvent
+import com.ridecomp.core.engine.events.ChallengeKind
+import com.ridecomp.core.engine.events.EventChallenge
+import com.ridecomp.core.engine.events.EventImage
+import com.ridecomp.core.engine.events.EventImageKind
+import com.ridecomp.core.engine.events.EventStyle
+import com.ridecomp.core.engine.events.EventText
+import com.ridecomp.core.engine.events.EventTexts
+import com.ridecomp.core.engine.events.problem
+import com.ridecomp.core.source.EventListReader
+import com.ridecomp.core.source.Logger
+import com.ridecomp.core.util.runCatchingCancellable
+import java.time.LocalDate
+import java.util.Locale
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+
+/**
+ * The site's `events.json` (04-INTEGRATIONS §F). It is untrusted input (SEC-IN): reading never throws, and an event
+ * that is not right in every part is left out while the others stay.
+ */
+class EventsJson(private val logger: Logger) : EventListReader {
+    override fun read(json: String): List<AppEvent>? = read(json) { index, reason ->
+        logger.info(TAG) { "Event ${index + 1} left out: ${reason.message}" }
+    }
+
+    /** As [read]; [onLeftOut] gets the place in the list and the reason. Also checks the files before upload. */
+    fun read(json: String, onLeftOut: (index: Int, reason: Throwable) -> Unit): List<AppEvent>? {
+        val list = listIn(json) ?: return null
+        val events = linkedMapOf<String, AppEvent>()
+        for (index in 0 until list.length()) {
+            runCatchingCancellable {
+                require(index < EventConfig.MAX_EVENTS) { "more than ${EventConfig.MAX_EVENTS} events" }
+                val event = list.getJSONObject(index).toEvent()
+                val problem = event.problem()
+                require(problem == null) { "$problem" }
+                require(event.id !in events) { "its id is used twice" }
+                events[event.id] = event
+            }.onFailure { onLeftOut(index, it) }
+        }
+        return events.values.toList()
+    }
+
+    private fun listIn(json: String): JSONArray? = try {
+        val root = if (json.isTooDeep()) JSONObject() else JSONObject(json)
+        if (root.optInt(FORMAT) == EventConfig.FORMAT) root.getJSONArray(EVENTS) else null
+    } catch (error: JSONException) {
+        logger.warn(TAG, error) { "Unreadable list of events" }
+        null
+    }
+
+    /** Android's JSON reader calls itself for every level and would run out of stack. */
+    private fun String.isTooDeep(): Boolean {
+        var depth = 0
+        return any {
+            if (it == '{' || it == '[') depth++
+            if (it == '}' || it == ']') depth--
+            depth > MAX_DEPTH
+        }
+    }
+
+    private fun JSONObject.toEvent() = AppEvent(
+        id = getString("id"),
+        days = date("start")..date("end"),
+        texts = EventTexts(
+            name = text("name"),
+            title = text("title"),
+            description = text("description"),
+            cardTitle = text("cardTitle"),
+            cardSubtitle = if (has(CARD_SUBTITLE)) text(CARD_SUBTITLE) else null,
+            badge = text("badge"),
+        ),
+        style = getJSONObject("colors").let {
+            EventStyle(it.color("title"), it.color("accent"), it.color("muted"), getString("hashtag"))
+        },
+        challenge = getJSONObject("challenge").let { challenge ->
+            val kind = challenge.getString("kind")
+            EventChallenge(
+                ChallengeKind.entries.first {
+                    it.name.lowercase(Locale.ROOT) == kind
+                },
+                challenge.getInt("target"),
+            )
+        },
+        images = getJSONObject("images").let { images ->
+            EventImageKind.entries.associateWith { kind ->
+                val image = images.getJSONObject(kind.name.lowercase(Locale.ROOT))
+                EventImage(image.getString("file"), image.getString("sha256"))
+            }
+        },
+    )
+
+    private fun JSONObject.text(key: String): EventText =
+        getJSONObject(key).let { EventText(it.getString("id"), it.getString("en")) }
+
+    /** Only "2027-02-08": Java also reads years of more digits, which later sums cannot hold. */
+    private fun JSONObject.date(key: String): LocalDate {
+        val text = getString(key)
+        require(DATE.matches(text)) { "$key is not a date like 2027-02-08" }
+        return LocalDate.parse(text)
+    }
+
+    private fun JSONObject.color(key: String): Int {
+        val text = getString(key)
+        require(COLOR.matches(text)) { "colour $key is not like #FFDF8A" }
+        return text.drop(1).toInt(radix = 16) or OPAQUE
+    }
+
+    private companion object {
+        const val TAG = "Events"
+        const val FORMAT = "format"
+        const val EVENTS = "events"
+        const val CARD_SUBTITLE = "cardSubtitle"
+        const val OPAQUE = 0xFF shl 24
+
+        /** The list itself has five levels. */
+        const val MAX_DEPTH = 8
+        val DATE = Regex("""\d{4}-\d{2}-\d{2}""")
+        val COLOR = Regex("#[0-9A-Fa-f]{6}")
+    }
+}

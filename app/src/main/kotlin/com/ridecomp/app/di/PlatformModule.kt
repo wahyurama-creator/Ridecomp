@@ -31,6 +31,8 @@ import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.source.DriveApi
 import com.ridecomp.core.source.DriveAuthorizer
 import com.ridecomp.core.source.DriveBackupStore
+import com.ridecomp.core.source.EventFiles
+import com.ridecomp.core.source.EventListReader
 import com.ridecomp.core.source.GpxDocumentSource
 import com.ridecomp.core.source.IdGenerator
 import com.ridecomp.core.source.LocationSource
@@ -45,6 +47,7 @@ import com.ridecomp.core.source.RideController
 import com.ridecomp.core.source.RideNameProvider
 import com.ridecomp.core.source.RoadTileSource
 import com.ridecomp.core.source.SafetyMessages
+import com.ridecomp.core.source.SiteSource
 import com.ridecomp.core.source.SmsGateway
 import com.ridecomp.core.source.StravaAccountStore
 import com.ridecomp.core.source.StravaApi
@@ -86,6 +89,8 @@ import com.ridecomp.platform.device.UuidIdGenerator
 import com.ridecomp.platform.drive.AndroidDriveBackupStore
 import com.ridecomp.platform.drive.GoogleDriveAuthorizer
 import com.ridecomp.platform.drive.HttpDriveApi
+import com.ridecomp.platform.event.AndroidEventFiles
+import com.ridecomp.platform.event.EventsJson
 import com.ridecomp.platform.locale.AndroidAppLanguageStore
 import com.ridecomp.platform.location.AndroidLocationSource
 import com.ridecomp.platform.location.AndroidPressureSource
@@ -112,6 +117,7 @@ import com.ridecomp.platform.strava.AndroidStravaAccountStore
 import com.ridecomp.platform.strava.HttpStravaApi
 import com.ridecomp.platform.system.AndroidClock
 import com.ridecomp.platform.system.AndroidLogger
+import com.ridecomp.platform.system.HttpSiteSource
 import com.ridecomp.platform.system.StandardDispatcherProvider
 import com.ridecomp.platform.update.AndroidAppInfoSource
 import com.ridecomp.platform.update.GitHubReleaseSource
@@ -143,6 +149,9 @@ val platformModule = module {
     single<RideNameProvider> { AndroidRideNameProvider(androidContext()) }
     single<WeatherSource> { OpenMeteoSource(get(), get(), get()) }
     single<ReleaseSource> { GitHubReleaseSource(get(), get()) }
+    single<SiteSource> { HttpSiteSource(get(), get()) }
+    single<EventFiles> { AndroidEventFiles(androidContext(), get(), get()) }
+    single<EventListReader> { EventsJson(get()) }
     single<AppInfoSource> { AndroidAppInfoSource(androidContext()) }
     single { AlertPlayer(androidContext()) }
     single { RideStateHolder() }

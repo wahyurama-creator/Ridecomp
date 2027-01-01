@@ -1,0 +1,149 @@
+package com.ridecomp.core.usecase
+
+import com.ridecomp.core.config.EventConfig
+import com.ridecomp.core.engine.backup.toHex
+import com.ridecomp.core.engine.events.AppEvent
+import com.ridecomp.core.engine.events.EventImage
+import com.ridecomp.core.engine.events.EventImageKind
+import com.ridecomp.core.engine.events.webpSize
+import com.ridecomp.core.model.RideStatus
+import com.ridecomp.core.repository.EventRepository
+import com.ridecomp.core.source.DispatcherProvider
+import com.ridecomp.core.source.EventFiles
+import com.ridecomp.core.source.EventListReader
+import com.ridecomp.core.source.Logger
+import com.ridecomp.core.source.RideController
+import com.ridecomp.core.source.SiteSource
+import com.ridecomp.core.util.runCatchingCancellable
+import java.security.MessageDigest
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/**
+ * The seasonal events on this phone (T39.5): the site's list as it came, and the images under their SHA-256. Single
+ * instance, so two checks never overlap.
+ */
+public class EventBook(
+    private val site: SiteSource,
+    private val files: EventFiles,
+    private val reader: EventListReader,
+    private val settings: EventRepository,
+    private val calendar: TrainingCalendar,
+    private val logger: Logger,
+) {
+    private val mutex = Mutex()
+    private val checks = MutableStateFlow(0)
+
+    /** The downloaded events that have all their images, of any date. */
+    public fun observe(): Flow<List<AppEvent>> = checks.map {
+        val names = files.names()
+        stored().filter { event -> event.images.values.all { it.sha256 in names } }
+    }
+
+    /** Asks the site when it is time to; what it cannot get now stays as it is on the phone. */
+    public suspend fun refresh(): Unit = mutex.withLock {
+        val now = calendar.nowMs()
+        // Without a list, as after a restored backup, only the wait after a failure counts.
+        val longestWait = if (EventConfig.LIST_FILE in files.names()) {
+            EventConfig.CHECK_INTERVAL_MS
+        } else {
+            EventConfig.RETRY_MS
+        }
+        // A longer wait comes from a clock that was ahead.
+        if ((settings.nextCheckMs() ?: 0) - now in 1..longestWait) return
+        val isDone = download()
+        deleteOldImages()
+        settings.setNextCheckMs(now + if (isDone) EventConfig.CHECK_INTERVAL_MS else EventConfig.RETRY_MS)
+        checks.update { it + 1 }
+    }
+
+    /** False when something did not come or could not be stored; a wrong file is no reason to ask sooner. */
+    private suspend fun download(): Boolean {
+        val path = EventConfig.FOLDER + EventConfig.LIST_FILE
+        val list = site.read(path, EventConfig.MAX_LIST_BYTES) ?: return false
+        val events = reader.read(list.decodeToString())
+        return events == null || store(list, events)
+    }
+
+    /** The images first, so that a changed event does not go away for a moment. */
+    private suspend fun store(list: ByteArray, events: List<AppEvent>): Boolean {
+        val names = files.names()
+        val areImagesHere = events.filter { it.needsImages() }
+            .flatMap { it.images.entries }
+            .filter { (_, image) -> image.sha256 !in names }
+            .map { (kind, image) -> downloadImage(kind, image) }
+            .all { it }
+        return files.write(EventConfig.LIST_FILE, list) && areImagesHere
+    }
+
+    private suspend fun downloadImage(kind: EventImageKind, image: EventImage): Boolean {
+        val bytes = site.read(EventConfig.FOLDER + image.file, kind.maxBytes) ?: return false
+        val sha256 = MessageDigest.getInstance(SHA_256).digest(bytes).toHex()
+        val isRight = sha256 == image.sha256 && webpSize(bytes) == kind.widthPx to kind.heightPx
+        if (!isRight) logger.warn(TAG) { "${image.file} is not the image of the list" }
+        return !isRight || files.write(image.sha256, bytes)
+    }
+
+    private suspend fun deleteOldImages() {
+        val kept = stored().filter { it.needsImages() }.flatMap { it.images.values }.map { it.sha256 }
+        (files.names() - kept.toSet() - EventConfig.LIST_FILE).forEach { files.delete(it) }
+    }
+
+    private suspend fun stored(): List<AppEvent> =
+        files.read(EventConfig.LIST_FILE)?.let { reader.read(it.decodeToString()) }.orEmpty()
+
+    private fun AppEvent.needsImages(): Boolean {
+        val today = calendar.today()
+        return today >= days.start.minusDays(EventConfig.DOWNLOAD_AHEAD_DAYS) &&
+            today <= days.endInclusive.plusDays(EventConfig.KEEP_DAYS)
+    }
+
+    private companion object {
+        const val TAG = "Events"
+        const val SHA_256 = "SHA-256"
+    }
+}
+
+/** Looks for events while the home screen is open (BAT-05): not when switched off, and never during a ride. */
+public class CheckEventsUseCase(
+    private val book: EventBook,
+    private val settings: EventRepository,
+    private val rides: RideController,
+    private val dispatchers: DispatcherProvider,
+    private val logger: Logger,
+) {
+    public suspend operator fun invoke() {
+        if (rides.liveRide.value.status != RideStatus.IDLE || !settings.observeIsOn().first()) return
+        runCatchingCancellable { withContext(dispatchers.default) { book.refresh() } }
+            .onFailure { logger.warn(TAG, it) { "Events not checked" } }
+    }
+
+    private companion object {
+        const val TAG = "Events"
+    }
+}
+
+/** The events of today that can be shown, the one that ends first in front; none when switched off. */
+public class ObserveEventsUseCase(
+    private val book: EventBook,
+    private val settings: EventRepository,
+    private val calendar: TrainingCalendar,
+    private val dispatchers: DispatcherProvider,
+) {
+    public operator fun invoke(): Flow<List<AppEvent>> = combine(settings.observeIsOn(), book.observe()) {
+            isOn,
+            events,
+        ->
+        val today = calendar.today()
+        events.filter { isOn && today in it.days }
+            .sortedWith(compareBy({ it.days.endInclusive }, { it.days.start }, { it.id }))
+    }.flowOn(dispatchers.default)
+}

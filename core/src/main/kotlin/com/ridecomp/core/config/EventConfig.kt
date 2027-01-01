@@ -1,0 +1,30 @@
+package com.ridecomp.core.config
+
+/** Seasonal events read from the project's site (T39.5, D-374). The same limits check the files before upload. */
+public object EventConfig {
+    /** Folder on the site. */
+    public const val FOLDER: String = "events/"
+    public const val LIST_FILE: String = "events.json"
+
+    /** The only list format this app reads; one of a later version is left alone. */
+    public const val FORMAT: Int = 1
+
+    /** At most one look a day, while the home screen is open (BAT-05). */
+    public const val CHECK_INTERVAL_MS: Long = 24L * 60 * 60 * 1_000
+
+    /** Wait after the site could not be reached. */
+    public const val RETRY_MS: Long = 60L * 60 * 1_000
+
+    /** Images come this long before the event, so that it also starts offline. */
+    public const val DOWNLOAD_AHEAD_DAYS: Long = 14
+
+    /** Images stay this long after the event, for a ride that is saved late. */
+    public const val KEEP_DAYS: Long = 7
+
+    public const val MAX_LIST_BYTES: Int = 64 * 1_024
+    public const val MAX_EVENTS: Int = 20
+    public const val MAX_DAYS: Int = 60
+    public const val MAX_NAME_CHARS: Int = 20
+    public const val MAX_TITLE_CHARS: Int = 40
+    public const val MAX_TEXT_CHARS: Int = 240
+}

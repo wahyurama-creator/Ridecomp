@@ -8,13 +8,11 @@ import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.source.Logger
 import com.ridecomp.core.source.WeatherSource
 import com.ridecomp.platform.system.TrafficTags
+import com.ridecomp.platform.system.readTextLimited
 import com.ridecomp.platform.system.withTrafficTag
-import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.nio.charset.StandardCharsets
 import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.withContext
 
@@ -40,7 +38,9 @@ class OpenMeteoSource(
                 instanceFollowRedirects = false
             }
             if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-                connection.inputStream.readLimited()?.let { OpenMeteoJson.forecast(it, area, clock.nowMs()) }
+                connection.inputStream.readTextLimited(WeatherConfig.MAX_RESPONSE_BYTES)?.let {
+                    OpenMeteoJson.forecast(it, area, clock.nowMs())
+                }
             } else {
                 logger.info(TAG) { "Forecast replied ${connection.responseCode}" }
                 null
@@ -54,20 +54,7 @@ class OpenMeteoSource(
         }
     }
 
-    private fun InputStream.readLimited(): String? = use { input ->
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(BUFFER_BYTES)
-        while (true) {
-            val read = input.read(buffer)
-            if (read < 0) break
-            out.write(buffer, 0, read)
-            if (out.size() > WeatherConfig.MAX_RESPONSE_BYTES) return null
-        }
-        out.toString(StandardCharsets.UTF_8.name())
-    }
-
     private companion object {
         const val TAG = "Weather"
-        const val BUFFER_BYTES = 8 * 1024
     }
 }

@@ -9,13 +9,11 @@ import com.ridecomp.core.source.Logger
 import com.ridecomp.core.usecase.AppInfoSource
 import com.ridecomp.core.usecase.ReleaseSource
 import com.ridecomp.platform.system.TrafficTags
+import com.ridecomp.platform.system.readTextLimited
 import com.ridecomp.platform.system.withTrafficTag
-import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.nio.charset.StandardCharsets
 import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -41,7 +39,7 @@ class GitHubReleaseSource(private val dispatchers: DispatcherProvider, private v
                 setRequestProperty(ACCEPT, GITHUB_JSON)
             }
             if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-                connection.inputStream.readLimited()?.let(::newest)
+                connection.inputStream.readTextLimited(UpdateConfig.MAX_RESPONSE_BYTES)?.let(::newest)
             } else {
                 logger.info(TAG) { "Releases replied ${connection.responseCode}" }
                 null
@@ -77,18 +75,6 @@ class GitHubReleaseSource(private val dispatchers: DispatcherProvider, private v
         null
     }
 
-    private fun InputStream.readLimited(): String? = use { input ->
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(BUFFER_BYTES)
-        while (true) {
-            val read = input.read(buffer)
-            if (read < 0) break
-            out.write(buffer, 0, read)
-            if (out.size() > UpdateConfig.MAX_RESPONSE_BYTES) return null
-        }
-        out.toString(StandardCharsets.UTF_8.name())
-    }
-
     private companion object {
         const val TAG = "Update"
         const val ACCEPT = "Accept"
@@ -98,7 +84,6 @@ class GitHubReleaseSource(private val dispatchers: DispatcherProvider, private v
         const val HTML_URL = "html_url"
         const val BODY = "body"
         const val V = "v"
-        const val BUFFER_BYTES = 8 * 1024
     }
 }
 
