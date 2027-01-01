@@ -100,7 +100,7 @@ Tiap kota punya set badge sendiri (D-380). Emblemnya berbentuk perisai, seperti 
 - Tiap badge dan stempel bisa dijadikan kartu share, satu desain untuk Story dan Kotak.
 
 ## Event
-Satu event berisi id, tanggal mulai dan selesai, judul dan teks (Indonesia dan Inggris), warna aksen, tagar, bingkai Story dan Kotak, gambar badge, dan tantangan. Bingkai adalah gambar transparan di atas kartu.
+Satu event berisi id, tanggal mulai dan selesai, judul dan teks (Indonesia dan Inggris), warna, tagar, gambar Story, Kotak, banner, dan badge, serta tantangan. Gambar kartunya latar penuh (D-399). Format dan batasnya: [04-INTEGRATIONS §F](../../core/04-INTEGRATIONS.md).
 
 - **File:** satu `events.json` dengan nomor versi format, gambar di folder yang sama. Tanggal ditulis tanpa zona waktu, misalnya `2027-02-08`, dan dibaca menurut waktu HP. Batas pastinya ditetapkan di T39.5, dipakai bersama oleh app dan skrip pemeriksa.
 - **Ride yang dihitung** hanya yang mulai di dalam tanggal event.

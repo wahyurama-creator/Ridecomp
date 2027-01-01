@@ -231,3 +231,38 @@ Open-Meteo (`api.open-meteo.com`, D-244), mati secara bawaan. Lokasi dibulatkan 
 **Perubahan D-82 (2026-11-17, permintaan pemilik):** pengguna tidak lagi membuat app API sendiri. RideComp memakai satu app Strava milik pemilik; Client Secret disimpan di **server token** kecil (`server/strava-token-server`, Cloudflare Worker) yang meneruskan tukar code, refresh, dan revoke ke Strava. App hanya memuat Client ID dan alamat server (konfigurasi build `ridecomp.strava.clientId` / `ridecomp.strava.tokenServerUrl`); tanpa keduanya Strava disembunyikan. Agar akun selain pemilik bisa terhubung, pemilik mengajukan kenaikan kapasitas atlet ke Strava.
 
 **Domain yang dihubungi (SEC-NET-03):** `www.strava.com` (OAuth), alamat server token RideComp (`*.workers.dev`), `www.strava.com/api/v3` hingga 3 Jan 2027 lalu `api-v3.strava.com`. Tidak ada domain lain; izin `INTERNET` diaktifkan kembali hanya untuk modul ini.
+
+---
+
+## F. Event musiman dari situs (Fase 39, D-374)
+
+Satu file `https://ridecomp.ai.id/events/events.json` dan gambarnya di folder yang sama. Dibuat di `site/events/`, diperiksa dengan `scripts/check-events.sh`, lalu diunggah ke `gh-pages` atas izin pemilik. Pemeriksanya memakai pembaca yang sama dengan app (`EventsJson`).
+
+```json
+{"format": 1, "events": [{
+  "id": "ramadan-2027", "start": "2027-02-08", "end": "2027-03-09",
+  "name": {"id": "Ramadan", "en": "Ramadan"},
+  "title": {"id": "Ramadan 1448 H", "en": "Ramadan 1448 H"},
+  "description": {"id": "Selesaikan 5 ride selama Ramadan.", "en": "Finish 5 rides during Ramadan."},
+  "cardTitle": {"id": "Gowes Ramadan", "en": "Ramadan ride"},
+  "badge": {"id": "5 ride Ramadan", "en": "5 Ramadan rides"},
+  "colors": {"title": "#FFF1C9", "accent": "#FFDF8A", "muted": "#C9BDEB"},
+  "hashtag": "#RideCompRamadan",
+  "challenge": {"kind": "rides", "target": 5},
+  "images": {"story": {"file": "ramadan-2027-story.webp", "sha256": "…"}, "square": {}, "banner": {}, "badge": {}}
+}]}
+```
+
+| Bagian | Batas |
+|---|---|
+| File | Paling besar 64 KB, paling banyak 20 event, `format` harus 1 |
+| `id` | 3–40 karakter `a-z 0-9 -`, tidak ganda. Jangan diubah setelah tayang |
+| `start`, `end` | `2027-02-08`, menurut jam HP, hari terakhir ikut. Paling lama 60 hari |
+| Teks | Satu baris, Indonesia dan Inggris. `name` 20 karakter, `description` 240, yang lain 40 |
+| `cardSubtitle` | Boleh tidak ada. Tanpa ini kartu menampilkan tanggal ride |
+| `challenge.kind` | `rides` 1–60, `total_km` 1–2.000, `longest_km` 1–300 (satu ride sejauh itu) |
+| Gambar | WebP, latar penuh. `story` 1080×1920 dan `square` 1080×1080 (300 KB), `banner` 1080×450 (150 KB), `badge` 512×512 (100 KB) |
+
+Event yang tidak lolos dilewati, yang lain tetap jalan. Jenis tantangan baru atau `format` baru tidak merusak app lama: event atau seluruh daftarnya diabaikan. Menghapus event dari daftar menghilangkannya dari HP di pengecekan berikutnya.
+
+App mengecek paling sering sekali sehari, atau satu jam setelah gagal. Gambar diunduh mulai 14 hari sebelum event dan dihapus 7 hari sesudahnya, disimpan di `noBackupFilesDir/events` dengan nama SHA-256-nya.
