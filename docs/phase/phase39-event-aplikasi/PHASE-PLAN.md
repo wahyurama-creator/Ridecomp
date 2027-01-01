@@ -5,7 +5,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 **Judul di roadmap:** Fase 39 — Badge dan event (sebelumnya "Event aplikasi", diperluas pemilik 2027-01-01)
 
 **Hasil/tujuan:** Pengendara punya alasan untuk gowes lagi dan membuka RideComp: badge yang dikoleksi, perjalanan virtual Sabang–Merauke, misi mingguan, dan event musiman. Event baru muncul tanpa rilis.
-**Status saat dokumen ini dibuat:** ⬜ Belum mulai. Rencana ini menunggu persetujuan pemilik.
+**Status saat dokumen ini dibuat:** ⬜ Belum mulai. Disetujui pemilik 2027-01-01.
 
 **Terkait:** [kartu share Fase 34](../phase34-redesign-kartu-share/PHASE-PLAN.md), [tantangan bulanan T22.4](../phase22-post-ride/PHASE-PLAN.md), cek pembaruan (D-103), urutan pemberitahuan Beranda (D-307), urutan fase (D-314).
 
