@@ -8,6 +8,9 @@
     <dimen name="widget_art_gap">14dp</dimen>
     <dimen name="widget_corner_radius">24dp</dimen>
     <dimen name="widget_button_height">48dp</dimen>
+    <!-- The whole card opens what its button opens, so the button may be lower than a touch target. -->
+    <dimen name="widget_square_button_height">40dp</dimen>
     <dimen name="widget_button_padding">20dp</dimen>
     <dimen name="widget_bar_height">6dp</dimen>
+    <dimen name="widget_corner_flame">18dp</dimen>
 </resources>

@@ -7,7 +7,7 @@
     <string name="nav_settings">Setelan</string>
 
     <!-- Widget layar utama (T9.2) -->
-    <string name="widget_description">Latihan hari ini, atau ride saat sedang direkam</string>
+    <string name="widget_description">Latihan hari ini, streak, atau ride saat sedang direkam</string>
     <string name="widget_no_plan">Siap gowes?</string>
     <string name="widget_last_ride">Terakhir %1$s</string>
     <string name="widget_first_ride">Rekam ride pertamamu</string>
@@ -33,6 +33,18 @@
     <string name="widget_open_ride">Buka ride</string>
     <string name="widget_week">Sudah ride minggu ini: %1$s</string>
     <string name="widget_week_none">Belum ada ride minggu ini</string>
+    <plurals name="widget_streak_weeks">
+        <item quantity="other">%1$d minggu</item>
+    </plurals>
+    <string name="widget_streak_safe">Streak aman</string>
+    <string name="widget_streak_empty">Belum ada ride</string>
+    <plurals name="widget_streak_keep">
+        <item quantity="other">Jaga %1$d minggu</item>
+    </plurals>
+    <string name="widget_streak_keep_short">Jaga streak</string>
+    <plurals name="widget_days_left">
+        <item quantity="other">Sisa %1$d hari</item>
+    </plurals>
 
     <!-- Tile Quick Settings (T21.4) -->
     <string name="tile_start_ride_label">Mulai ride</string>

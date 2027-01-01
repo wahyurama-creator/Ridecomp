@@ -9,6 +9,7 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import com.ridecomp.app.R
 import com.ridecomp.core.model.BuiltInPlan
@@ -16,6 +17,7 @@ import com.ridecomp.core.model.PlanRef
 import com.ridecomp.core.model.TrainingPlan
 import com.ridecomp.core.usecase.WidgetRide
 import com.ridecomp.core.usecase.WidgetState
+import com.ridecomp.core.usecase.WidgetStreak
 import com.ridecomp.core.usecase.WidgetWeek
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.ride.R as RideR
@@ -72,6 +74,7 @@ internal class WidgetCards(
         is WidgetState.Reached -> reached(state)
         WidgetState.RestDay -> restDay()
         is WidgetState.NoPlan -> noPlan(state)
+        is WidgetState.Streak -> streak(state.streak)
         is WidgetState.PlanDone -> planDone(state.plan)
         is WidgetState.RouteRide -> routeRide(state)
         is WidgetState.FreeRide -> freeRide(state)
@@ -143,6 +146,34 @@ internal class WidgetCards(
             line = line,
             startArt = play.takeIf { isSquare },
             endArt = play.takeUnless { isSquare },
+            button = R.string.widget_start.takeIf { hasButton },
+            hasPlayIcon = true,
+        )
+    }
+
+    private fun streak(streak: WidgetStreak): Card {
+        val daysLeft = streak.daysLeft
+        val hasButton = daysLeft != null && size != WidgetSize.FLAT
+        return Card(
+            tap = Tap.START,
+            startArt = art.flame(streak.isRiddenThisWeek, if (isSquare) size.artDp else size.iconDp),
+            title = Line(
+                when {
+                    daysLeft == null -> count(R.plurals.widget_streak_weeks, streak.weeks)
+                    isSquare -> text(R.string.widget_streak_keep_short)
+                    else -> count(R.plurals.widget_streak_keep, streak.weeks)
+                },
+            ),
+            note = secondary(
+                when {
+                    streak.isRiddenThisWeek -> text(R.string.widget_streak_safe)
+                    daysLeft == null -> text(R.string.widget_streak_empty)
+                    isWide -> count(RideR.plurals.home_streak_body, daysLeft)
+                    else -> count(R.plurals.widget_days_left, daysLeft)
+                },
+            ),
+            week = streak.week.takeIf { daysLeft == null },
+            endArt = art.disc(PLAY, STREAK_PLAY_DP).takeUnless { isSquare || hasButton },
             button = R.string.widget_start.takeIf { hasButton },
             hasPlayIcon = true,
         )
@@ -270,6 +301,8 @@ internal class WidgetCards(
 
     private fun text(@StringRes res: Int, vararg values: Any): String = context.getString(res, *values)
 
+    private fun count(@PluralsRes res: Int, count: Int): String = context.resources.getQuantityString(res, count, count)
+
     private fun planName(plan: TrainingPlan): String = when (val ref = plan.ref) {
         is PlanRef.BuiltIn -> context.getString(
             when (ref.plan) {
@@ -292,6 +325,9 @@ internal class WidgetCards(
         private val TROPHY = WidgetArt.Disc(UiR.drawable.ic_trophy, R.color.widget_warn, R.color.widget_warn_tint)
 
         private const val SMALL_BUTTON_DP = 48
+
+        /** Leaves room for the seven days beside it. */
+        private const val STREAK_PLAY_DP = 56
         private const val SMALL_LINE_DP = 64
         private const val UNIT_SCALE = 0.6f
         private const val DOT = "● "

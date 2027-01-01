@@ -1,6 +1,8 @@
 package com.ridecomp.core.usecase
 
+import com.ridecomp.core.config.BadgeConfig
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.badges.WeekStreak
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.share.LinePoint
 import com.ridecomp.core.engine.share.ShareCardLine
@@ -15,6 +17,7 @@ import com.ridecomp.core.repository.ActivityYearRepository
 import com.ridecomp.core.repository.RouteRepository
 import com.ridecomp.core.util.downsample
 import java.time.DayOfWeek
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 
 /** Stored data behind one widget update (T9.2, T33.4). */
@@ -24,6 +27,8 @@ public data class WidgetSummary(
     /** Whole minutes ridden today, over all rides. */
     val riddenMin: Int,
     val week: WidgetWeek,
+    /** Null without one, and during a ride. */
+    val streak: WidgetStreak?,
     val lastRideM: Double?,
     /** The line the situation needs: the followed route, the unsaved ride or the last ride; empty for the others. */
     val line: List<SharePoint>,
@@ -32,10 +37,20 @@ public data class WidgetSummary(
 /** The days of this week (from Monday) with a saved ride. */
 public data class WidgetWeek(val today: DayOfWeek, val ridden: Set<DayOfWeek>)
 
+/** The weekly streak (T39.11); [week] has only the days with a ride that counts for it. */
+public data class WidgetStreak(
+    val weeks: Int,
+    val week: WidgetWeek,
+    /** On Saturday and Sunday while this week is empty, today included. */
+    val daysLeft: Int?,
+) {
+    val isRiddenThisWeek: Boolean get() = week.ridden.isNotEmpty()
+}
+
 /** Numbers of the running or unsaved ride. */
 public data class WidgetRide(val distanceM: Double, val movingMs: Long)
 
-/** The twelve situations of the widget (T33.4, D-290); :app only draws them. */
+/** The situations of the widget (T33.4, D-290); :app only draws them. */
 public sealed interface WidgetState {
     public data class NotStarted(val session: PlanSession, val week: WidgetWeek) : WidgetState
 
@@ -47,6 +62,9 @@ public sealed interface WidgetState {
 
     /** [lastRideM] is null before the first ride. */
     public data class NoPlan(val lastRideM: Double?, val line: List<SharePoint>) : WidgetState
+
+    /** Without a plan; beside one the streak is a small number in the corner (D-379). */
+    public data class Streak(val streak: WidgetStreak) : WidgetState
 
     public data class PlanDone(val plan: TrainingPlan) : WidgetState
 
@@ -92,7 +110,8 @@ private fun restingState(summary: WidgetSummary): WidgetState {
     val session = today?.session
     val ridden = summary.riddenMin
     return when {
-        plan == null -> WidgetState.NoPlan(summary.lastRideM, summary.line)
+        plan == null ->
+            summary.streak?.let(WidgetState::Streak) ?: WidgetState.NoPlan(summary.lastRideM, summary.line)
         today == null -> WidgetState.PlanDone(plan.plan)
         session == null -> WidgetState.RestDay
         ridden == 0 -> WidgetState.NotStarted(session, summary.week)
@@ -146,11 +165,16 @@ public class LoadWidgetSummaryUseCase(
         val plan = observeActivePlan().first()
         val settings = observeSettings().first()
         val today = calendar.today()
-        val week = ridesByDate.finishedBetween(
-            calendar.startOfDayMs(calendar.weekStart()),
+        val isIdle = live.status == RideStatus.IDLE
+        val weekStartMs = calendar.startOfDayMs(calendar.weekStart())
+        // A streak goes back as far as the rides do. During a ride the widget updates every minute and has no streak.
+        val rides = ridesByDate.finishedBetween(
+            if (isIdle) 0 else weekStartMs,
             calendar.startOfDayMs(today.plusDays(1)),
         )
-        val lastRide = if (live.status == RideStatus.IDLE && plan == null) {
+        val week = rides.filter { it.startedAtMs >= weekStartMs }
+        val streak = if (isIdle) streakOf(rides.streakDates(calendar), today) else null
+        val lastRide = if (isIdle && plan == null && streak == null) {
             activities.observeFinished(limit = 1, offset = 0).first().firstOrNull()
         } else {
             null
@@ -163,6 +187,7 @@ public class LoadWidgetSummaryUseCase(
             riddenMin = week.filter { calendar.dateOf(it.startedAtMs) == today }
                 .sumOf { it.totals.movingS }.div(Units.SECONDS_PER_MINUTE).toInt(),
             week = WidgetWeek(today.dayOfWeek, week.map { calendar.dateOf(it.startedAtMs).dayOfWeek }.toSet()),
+            streak = streak,
             lastRideM = lastRide?.totals?.distanceM,
             line = when {
                 !settings.isWidgetLineEnabled -> emptyList()
@@ -170,6 +195,18 @@ public class LoadWidgetSummaryUseCase(
                 lineRideId != null -> lines.ofRide(lineRideId)
                 else -> emptyList()
             },
+        )
+    }
+
+    private fun streakOf(dates: List<LocalDate>, today: LocalDate): WidgetStreak? {
+        val weeks = WeekStreak.of(dates, today).weeks
+        if (weeks == 0) return null
+        val ridden = dates.filter { it >= calendar.weekStart() }.map { it.dayOfWeek }.toSet()
+        val isAsking = ridden.isEmpty() && today.dayOfWeek >= BadgeConfig.REMINDER_DAY
+        return WidgetStreak(
+            weeks = weeks,
+            week = WidgetWeek(today.dayOfWeek, ridden),
+            daysLeft = (DayOfWeek.SUNDAY.value - today.dayOfWeek.value + 1).takeIf { isAsking },
         )
     }
 }

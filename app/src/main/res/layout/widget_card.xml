@@ -1,125 +1,138 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Home screen widget (T33.6): one card with an optional picture on each side. WidgetRenderer hides what is empty. WidgetRenderer describes the pictures. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
-    android:baselineAligned="false"
-    android:gravity="center_vertical"
-    android:paddingHorizontal="@dimen/widget_padding"
-    android:paddingVertical="@dimen/widget_padding_vertical">
-
-    <ImageView
-        android:id="@+id/widget_start_art"
-        android:layout_width="wrap_content"
-        android:layout_height="match_parent"
-        android:layout_marginEnd="@dimen/widget_art_gap"
-        android:scaleType="centerInside"
-        tools:ignore="ContentDescription" />
+    android:background="@drawable/widget_background">
 
     <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="@dimen/widget_padding"
+        android:paddingVertical="@dimen/widget_padding_vertical">
 
-        <TextView
-            android:id="@+id/widget_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textStyle="bold"
-            android:ellipsize="end"
-            android:includeFontPadding="false"
-            android:maxLines="1" />
-        <TextView
-            android:id="@+id/widget_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-black"
-            android:ellipsize="end"
-            android:includeFontPadding="false"
-            android:maxLines="2" />
-        <Chronometer
-            android:id="@+id/widget_clock"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textStyle="bold"
-            android:ellipsize="end"
-            android:includeFontPadding="false"
-            android:maxLines="1" />
-        <TextView
-            android:id="@+id/widget_time"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textStyle="bold"
-            android:ellipsize="end"
-            android:includeFontPadding="false"
-            android:maxLines="1" />
-        <TextView
-            android:id="@+id/widget_note"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:includeFontPadding="false"
-            android:maxLines="1" />
         <ImageView
-            android:id="@+id/widget_week"
+            android:id="@+id/widget_start_art"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/widget_gap"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="@dimen/widget_art_gap"
+            android:scaleType="centerInside"
             tools:ignore="ContentDescription" />
-        <TextView
-            android:id="@+id/widget_button"
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/widget_button_height"
-            android:layout_marginTop="@dimen/widget_gap"
-            android:background="@drawable/widget_orange"
-            android:drawablePadding="@dimen/widget_square_gap"
-            android:gravity="center"
-            android:paddingHorizontal="@dimen/widget_button_padding"
-            android:textColor="@color/widget_on_color"
-            android:textStyle="bold"
-            android:ellipsize="end"
-            android:includeFontPadding="false"
-            android:maxLines="1" />
-    </LinearLayout>
 
-    <!-- The picture and the button are shown apart or together, so they stay two views. -->
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        tools:ignore="UseCompoundDrawables">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-        <ImageView
-            android:id="@+id/widget_line"
+            <TextView
+                android:id="@+id/widget_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textStyle="bold"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+            <TextView
+                android:id="@+id/widget_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-black"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="2" />
+            <Chronometer
+                android:id="@+id/widget_clock"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textStyle="bold"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+            <TextView
+                android:id="@+id/widget_time"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textStyle="bold"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+            <TextView
+                android:id="@+id/widget_note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="2" />
+            <ImageView
+                android:id="@+id/widget_week"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/widget_gap"
+                tools:ignore="ContentDescription" />
+            <TextView
+                android:id="@+id/widget_button"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/widget_button_height"
+                android:layout_marginTop="@dimen/widget_gap"
+                android:background="@drawable/widget_orange"
+                android:drawablePadding="@dimen/widget_square_gap"
+                android:gravity="center"
+                android:paddingHorizontal="@dimen/widget_button_padding"
+                android:textColor="@color/widget_on_color"
+                android:textStyle="bold"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+        </LinearLayout>
+
+        <!-- The picture and the button are shown apart or together, so they stay two views. -->
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:contentDescription="@null" />
-        <TextView
-            android:id="@+id/widget_end_button"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            tools:ignore="UseCompoundDrawables">
+
+            <ImageView
+                android:id="@+id/widget_line"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@null" />
+            <TextView
+                android:id="@+id/widget_end_button"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/widget_button_height"
+                android:layout_marginTop="@dimen/widget_gap"
+                android:background="@drawable/widget_orange"
+                android:drawablePadding="@dimen/widget_square_gap"
+                android:gravity="center"
+                android:paddingHorizontal="@dimen/widget_button_padding"
+                android:textColor="@color/widget_on_color"
+                android:textStyle="bold"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/widget_end_art"
             android:layout_width="wrap_content"
-            android:layout_height="@dimen/widget_button_height"
-            android:layout_marginTop="@dimen/widget_gap"
-            android:background="@drawable/widget_orange"
-            android:drawablePadding="@dimen/widget_square_gap"
-            android:gravity="center"
-            android:paddingHorizontal="@dimen/widget_button_padding"
-            android:textColor="@color/widget_on_color"
-            android:textStyle="bold"
-            android:ellipsize="end"
-            android:includeFontPadding="false"
-            android:maxLines="1" />
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/widget_art_gap"
+            android:scaleType="centerInside"
+            tools:ignore="ContentDescription" />
     </LinearLayout>
 
-    <ImageView
-        android:id="@+id/widget_end_art"
+    <include
+        layout="@layout/widget_corner"
         android:layout_width="wrap_content"
-        android:layout_height="match_parent"
-        android:layout_marginStart="@dimen/widget_art_gap"
-        android:scaleType="centerInside"
-        tools:ignore="ContentDescription" />
-</LinearLayout>
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="@dimen/widget_padding_vertical"
+        android:layout_marginEnd="@dimen/widget_padding" />
+</FrameLayout>

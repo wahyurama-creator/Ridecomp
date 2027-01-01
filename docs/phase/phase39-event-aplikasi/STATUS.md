@@ -16,7 +16,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda.
 - [x] T39.10b Tampilan badge daerah: halaman kota, medali setelah ride, "Buat rute", kartu share, dan badge Semarang tuntas. ([Report](T39.10b-tampilan-daerah/REPORT.md))
 - [x] T39.10c Template, skrip, dan panduan menambah kota; garis tanjakan dicari sendiri. ([Report](T39.10c-template-kota/REPORT.md))
 - [x] T39.7 Misi mingguan: satu misi dari tiga pilihan, dengan target dari kebiasaan pengguna. ([Report](T39.7-misi-mingguan/REPORT.md))
-- [ ] T39.11 Streak di widget, tiga ukuran.
+- [x] T39.11 Streak di widget, tiga ukuran. ([Report](T39.11-streak-widget/REPORT.md))
 - [x] T39.8a Template, skrip, dan panduan membuat event. ([Report](T39.8a-template-event/REPORT.md))
 - [ ] T39.8b Isi event Ramadan dan Lebaran. Latar Ramadan tanpa hiasan di area polos ([bug](T39.6b-kartu-event/BUGS.md) nomor 1).
 - [ ] T39.9 Uji menyeluruh, laporan, dan panduan pengguna.
