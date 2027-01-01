@@ -7,6 +7,8 @@ import com.ridecomp.core.engine.elevation.TerrainClimb
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.Bike
+import com.ridecomp.core.engine.recording.LiveRide
+import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityRepository
@@ -14,6 +16,7 @@ import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakePressureSource
+import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeTerrainSource
 import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
@@ -299,7 +302,7 @@ class BadgeUseCasesTest {
         assertNull(rewards(3).streak)
         val streak = requireNotNull(rewards(2).streak)
 
-        badges.markStreakShown(streak.monday)
+        MarkStreakShownUseCase(badges)(streak.monday)
         assertNull(rewards(2).streak)
         clock.advanceBy(4 * 24 * 60 * 60 * 1_000L)
         ride(4, "2027-01-05T07:00")
@@ -334,11 +337,24 @@ class BadgeUseCasesTest {
         process()
         assertEquals(true, badges.observeIsSummaryDue().first())
 
-        badges.markSummaryShown()
+        MarkBadgeSummaryShownUseCase(badges)()
         ride(2, "2026-12-03T07:00", km = 30.0)
         process()
 
         assertEquals(false, badges.observeIsSummaryDue().first())
+    }
+
+    @Test
+    fun `badges from before wait until the ride is over`() = runTest(dispatcher) {
+        val rides = FakeRideController()
+        val isDue = ObserveBadgeSummaryDueUseCase(badges, rides)
+        ride(1, "2026-12-02T07:00")
+        process()
+        assertEquals(true, isDue().first())
+
+        rides.live.value = LiveRide(status = RideStatus.RECORDING)
+
+        assertEquals(false, isDue().first())
     }
 
     @Test

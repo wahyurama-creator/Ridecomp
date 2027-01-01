@@ -7,6 +7,7 @@ import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBestEffortRepository
+import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakeElevationPackRepository
@@ -44,12 +45,14 @@ import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
 import com.ridecomp.core.usecase.GetComparableRidesUseCase
 import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
 import com.ridecomp.core.usecase.GetLapsUseCase
+import com.ridecomp.core.usecase.GetRideRewardsUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.LoadActivityAnalysisUseCase
 import com.ridecomp.core.usecase.LoadRideChartUseCase
 import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
 import com.ridecomp.core.usecase.LoadWorkoutResultUseCase
 import com.ridecomp.core.usecase.ObserveActivityUseCase
+import com.ridecomp.core.usecase.ObserveBadgesUseCase
 import com.ridecomp.core.usecase.ObserveCanContinueRideUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
@@ -134,7 +137,8 @@ abstract class ActivityDetailTestBase {
     }
 
     protected val badges = FakeBadgeRepository(repository)
-    private val badgeBook = BadgeBook(badges, TrainingCalendar(FakeClock()), TestDispatcherProvider(dispatcher))
+    private val calendar = TrainingCalendar(FakeClock())
+    protected val badgeBook = BadgeBook(badges, calendar, TestDispatcherProvider(dispatcher))
 
     protected fun deleteActivityUseCase(): DeleteActivityUseCase = DeleteActivityUseCase(
         repository,
@@ -194,6 +198,11 @@ abstract class ActivityDetailTestBase {
             observeCanContinue = canContinue,
             continueSaved = continueSaved,
             badges = badgeBook,
+            getRewards = GetRideRewardsUseCase(
+                ObserveBadgesUseCase(badges, FakeBikeRepository(), calendar, TestDispatcherProvider(dispatcher)),
+                badgeBook,
+                badges,
+            ),
         )
         return ActivityDetailViewModel(id, useCases, strava, TestDispatcherProvider(dispatcher))
     }

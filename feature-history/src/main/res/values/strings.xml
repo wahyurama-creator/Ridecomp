@@ -402,4 +402,12 @@
         <item quantity="one">and %1$d more</item>
         <item quantity="other">and %1$d more</item>
     </plurals>
+    <plurals name="detail_delete_streak">
+        <item quantity="one">Your streak drops from %1$d weeks to %2$d.</item>
+        <item quantity="other">Your streak drops from %1$d weeks to %2$d.</item>
+    </plurals>
+    <plurals name="detail_delete_streak_gone">
+        <item quantity="one">Your %1$d-week streak goes too.</item>
+        <item quantity="other">Your %1$d-week streak goes too.</item>
+    </plurals>
 </resources>

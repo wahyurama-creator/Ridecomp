@@ -41,12 +41,12 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.config.StravaConfig
 import com.ridecomp.core.config.Units
-import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.model.Lap
 import com.ridecomp.core.model.StravaStatus
 import com.ridecomp.core.model.StravaUploadError
 import com.ridecomp.core.model.StravaUploadState
 import com.ridecomp.core.usecase.ExportFormat
+import com.ridecomp.core.usecase.RideLoss
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.history.R
 import com.ridecomp.feature.history.viewmodel.ActivityDetailEffect
@@ -121,6 +121,9 @@ fun ActivityDetailRoute(
     onContinued: () -> Unit = {},
     /** Opened again but not recording: to the home page. */
     onContinueFailed: () -> Unit = {},
+    /** The ride was saved just now: [onRewarded] follows if it brought a streak or badges (T39.4). */
+    isSavedJustNow: Boolean = false,
+    onRewarded: () -> Unit = {},
     viewModel: ActivityDetailViewModel = koinViewModel { parametersOf(activityId) },
 ) {
     val context = LocalContext.current
@@ -128,6 +131,7 @@ fun ActivityDetailRoute(
     val mapSource by viewModel.mapSource.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         viewModel.onEvent(ActivityDetailUiEvent.Shown)
+        if (isSavedJustNow) viewModel.onEvent(ActivityDetailUiEvent.SavedJustNow)
         onPauseOrDispose {}
     }
     ObserveEffects(viewModel.effects) { effect ->
@@ -135,6 +139,7 @@ fun ActivityDetailRoute(
             ActivityDetailEffect.Deleted -> onDeleted()
             ActivityDetailEffect.Continued -> onContinued()
             ActivityDetailEffect.ContinueFailed -> onContinueFailed()
+            ActivityDetailEffect.Rewarded -> onRewarded()
         }
     }
     val scope = rememberCoroutineScope()
@@ -281,7 +286,7 @@ fun ActivityDetailScreen(
                             StravaRow(state, onEvent, onOpenStravaSettings, onOpenStravaActivity)
                         }
                     }
-                    item(key = ITEM_MORE) { MoreSection(state.lostBadges, onEvent, onCreateSegment) }
+                    item(key = ITEM_MORE) { MoreSection(state.loss, onEvent, onCreateSegment) }
                 }
             }
         }
@@ -677,7 +682,7 @@ private fun FormatInfo(name: String, text: String) {
 
 @Composable
 private fun MoreSection(
-    lostBadges: List<BadgeSlot>?,
+    loss: RideLoss?,
     onEvent: (ActivityDetailUiEvent) -> Unit,
     onCreateSegment: (() -> Unit)?,
 ) {
@@ -712,10 +717,10 @@ private fun MoreSection(
             )
         }
     }
-    if (isDeleteDialogShown && lostBadges != null) {
+    if (isDeleteDialogShown && loss != null) {
         ConfirmDialog(
             title = stringResource(R.string.detail_delete_title),
-            message = stringResource(R.string.detail_delete_message) + lostBadgesText(lostBadges),
+            message = stringResource(R.string.detail_delete_message) + lossText(loss),
             confirmLabel = stringResource(R.string.detail_delete),
             dismissLabel = stringResource(R.string.detail_cancel),
             onConfirm = {
@@ -727,14 +732,27 @@ private fun MoreSection(
     }
 }
 
-/** " Badge yang ikut hilang: Maraton, 50 km, Stempel Medan, dan 2 lainnya."; empty without any. */
+/**
+ * " Badge yang ikut hilang: Maraton, 50 km, Stempel Medan, dan 2 lainnya. Streak turun dari 6 ke 3 minggu.";
+ * empty when nothing goes.
+ */
 @Composable
-private fun lostBadgesText(badges: List<BadgeSlot>): String {
-    if (badges.isEmpty()) return ""
+private fun lossText(loss: RideLoss): String {
+    val badges = loss.badges
     val more = badges.size - LOST_BADGES_NAMED
     val names = badges.take(LOST_BADGES_NAMED).map { lostBadgeName(it) } +
         listOfNotNull(if (more > 0) pluralStringResource(R.plurals.detail_delete_badges_more, more, more) else null)
-    return " " + stringResource(R.string.detail_delete_badges, names.joinToString())
+    val sentences = listOfNotNull(
+        if (badges.isEmpty()) null else stringResource(R.string.detail_delete_badges, names.joinToString()),
+        loss.streak?.let { (from, to) ->
+            if (to == 0) {
+                pluralStringResource(R.plurals.detail_delete_streak_gone, from, from)
+            } else {
+                pluralStringResource(R.plurals.detail_delete_streak, to, from, to)
+            }
+        },
+    )
+    return sentences.joinToString("") { " $it" }
 }
 
 private const val LOST_BADGES_NAMED = 3

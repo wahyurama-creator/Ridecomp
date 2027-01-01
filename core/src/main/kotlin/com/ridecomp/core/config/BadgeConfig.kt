@@ -23,6 +23,9 @@ public object BadgeConfig {
     /** From this much of a target on it is shown as nearly there. */
     public const val ALMOST_THERE_SHARE: Double = 0.7
 
+    /** New badges up to this many are opened one by one, more of them together. */
+    public const val OPENED_ONE_BY_ONE: Int = 3
+
     /** Weeks on the Badge page, the running one last. */
     public const val RECENT_WEEKS: Int = 7
 

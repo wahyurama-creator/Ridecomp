@@ -2,7 +2,6 @@ package com.ridecomp.feature.history
 
 import app.cash.turbine.test
 import com.ridecomp.core.engine.badges.BadgeGroup
-import com.ridecomp.core.engine.badges.BadgeSlot
 import com.ridecomp.core.engine.badges.EarnedBadge
 import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideTotals
@@ -13,9 +12,11 @@ import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeStravaApi
 import com.ridecomp.core.usecase.ExportFormat
+import com.ridecomp.core.usecase.RideLoss
 import com.ridecomp.feature.history.viewmodel.ActivityDetailEffect
 import com.ridecomp.feature.history.viewmodel.ActivityDetailUiEvent
 import com.ridecomp.feature.history.viewmodel.FileMessage
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -84,11 +85,11 @@ class ActivityDetailActionsTest : ActivityDetailTestBase() {
         repository.analyzedVersions[id] = 1
         badges.add(listOf(EarnedBadge("rides:1", FakeClock.DEFAULT_START_MS, id, openedAtMs = null)))
         val viewModel = detailViewModel(id)
-        assertNull(viewModel.uiState.value.lostBadges)
+        assertNull(viewModel.uiState.value.loss)
 
         viewModel.onEvent(ActivityDetailUiEvent.DeleteAsked)
 
-        assertEquals(listOf(BadgeGroup.RIDES to "1"), viewModel.uiState.value.lostBadges?.map { it.group to it.key })
+        assertEquals(listOf(BadgeGroup.RIDES to "1"), viewModel.uiState.value.loss?.badges?.map { it.group to it.key })
         assertNotNull(repository.get(id))
     }
 
@@ -100,10 +101,10 @@ class ActivityDetailActionsTest : ActivityDetailTestBase() {
         badges.beforeRead = { read.await() }
 
         viewModel.onEvent(ActivityDetailUiEvent.DeleteAsked)
-        assertNull(viewModel.uiState.value.lostBadges)
+        assertNull(viewModel.uiState.value.loss)
 
         read.complete(Unit)
-        assertEquals<List<BadgeSlot>?>(emptyList(), viewModel.uiState.value.lostBadges)
+        assertEquals(RideLoss(), viewModel.uiState.value.loss)
     }
 
     @Test
@@ -113,7 +114,42 @@ class ActivityDetailActionsTest : ActivityDetailTestBase() {
 
         viewModel.onEvent(ActivityDetailUiEvent.DeleteAsked)
 
-        assertEquals<List<BadgeSlot>?>(emptyList(), viewModel.uiState.value.lostBadges)
+        assertEquals(RideLoss(), viewModel.uiState.value.loss)
+    }
+
+    @Test
+    fun `a ride saved just now opens what it brought once that is known`() = runTest {
+        badgeBook.update()
+        val id = savedRide(FakeClock.DEFAULT_START_MS)
+        val viewModel = detailViewModel(id)
+
+        viewModel.effects.test {
+            viewModel.onEvent(ActivityDetailUiEvent.SavedJustNow)
+            expectNoEvents()
+
+            repository.analyzedVersions[id] = 1
+            badgeBook.update()
+            assertEquals(ActivityDetailEffect.Rewarded, awaitItem())
+
+            // Back on the page: once is enough.
+            viewModel.onEvent(ActivityDetailUiEvent.SavedJustNow)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `a ride that brought nothing opens nothing`() = runTest {
+        badges.streakShown = LocalDate.ofEpochDay(0)
+        val first = savedRide(FakeClock.DEFAULT_START_MS)
+        val id = savedRide(FakeClock.DEFAULT_START_MS + 10_000)
+        repository.analyzedVersions += mapOf(first to 1, id to 1)
+        badgeBook.update()
+        val viewModel = detailViewModel(id)
+
+        viewModel.effects.test {
+            viewModel.onEvent(ActivityDetailUiEvent.SavedJustNow)
+            expectNoEvents()
+        }
     }
 
     @Test

@@ -9,12 +9,15 @@ import com.ridecomp.core.engine.badges.NextBadge
 import com.ridecomp.core.engine.badges.StreakOverview
 import com.ridecomp.core.engine.badges.WeekStreak
 import com.ridecomp.core.engine.badges.withMonthsOnce
+import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.repository.BadgeRepository
 import com.ridecomp.core.repository.BikeRepository
 import com.ridecomp.core.source.Clock
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.source.Logger
+import com.ridecomp.core.source.RideController
 import com.ridecomp.core.util.runCatchingCancellable
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -154,10 +157,30 @@ public class GetRideRewardsUseCase(
     }
 }
 
-/** The rider has seen [invoke]'s badges; one opened before keeps its time. */
+/** The rider has seen these badges; one opened before keeps its time. */
 public class OpenBadgesUseCase(private val badges: BadgeRepository, private val clock: Clock) {
     public suspend operator fun invoke(slots: List<BadgeSlot>) {
         badges.markOpened(slots.flatMap { it.ids }.toSet(), clock.nowMs())
+    }
+}
+
+/** The streak has been on screen after a ride; once a week is enough. */
+public class MarkStreakShownUseCase(private val badges: BadgeRepository) {
+    public suspend operator fun invoke(monday: LocalDate) {
+        badges.markStreakShown(monday)
+    }
+}
+
+/** Whether to tell the rider now of the badges from before the update: once, and not during a ride. */
+public class ObserveBadgeSummaryDueUseCase(private val badges: BadgeRepository, private val rides: RideController) {
+    public operator fun invoke(): Flow<Boolean> =
+        combine(badges.observeIsSummaryDue(), rides.liveRide) { isDue, ride -> isDue && ride.status == RideStatus.IDLE }
+            .distinctUntilChanged()
+}
+
+public class MarkBadgeSummaryShownUseCase(private val badges: BadgeRepository) {
+    public suspend operator fun invoke() {
+        badges.markSummaryShown()
     }
 }
 

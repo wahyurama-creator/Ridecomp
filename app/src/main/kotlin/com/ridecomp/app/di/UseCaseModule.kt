@@ -89,6 +89,7 @@ import com.ridecomp.core.usecase.GetPlannerStartUseCase
 import com.ridecomp.core.usecase.GetRecoverableRideUseCase
 import com.ridecomp.core.usecase.GetRideForecastUseCase
 import com.ridecomp.core.usecase.GetRideProfileUseCase
+import com.ridecomp.core.usecase.GetRideRewardsUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
 import com.ridecomp.core.usecase.GetRouteProfileUseCase
@@ -127,7 +128,9 @@ import com.ridecomp.core.usecase.LoadWidgetSummaryUseCase
 import com.ridecomp.core.usecase.LoadWorkoutResultUseCase
 import com.ridecomp.core.usecase.MapLimitCheck
 import com.ridecomp.core.usecase.MapPackDownloads
+import com.ridecomp.core.usecase.MarkBadgeSummaryShownUseCase
 import com.ridecomp.core.usecase.MarkComponentsNotifiedUseCase
+import com.ridecomp.core.usecase.MarkStreakShownUseCase
 import com.ridecomp.core.usecase.ObserveActivePlanUseCase
 import com.ridecomp.core.usecase.ObserveActivityProfileUseCase
 import com.ridecomp.core.usecase.ObserveActivityProfilesUseCase
@@ -135,6 +138,7 @@ import com.ridecomp.core.usecase.ObserveActivityUseCase
 import com.ridecomp.core.usecase.ObserveAppThemeUseCase
 import com.ridecomp.core.usecase.ObserveAvailableUpdateUseCase
 import com.ridecomp.core.usecase.ObserveBackupReminderUseCase
+import com.ridecomp.core.usecase.ObserveBadgeSummaryDueUseCase
 import com.ridecomp.core.usecase.ObserveBadgesUseCase
 import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
 import com.ridecomp.core.usecase.ObserveBikeDistanceUseCase
@@ -188,6 +192,7 @@ import com.ridecomp.core.usecase.ObserveUpdateSettingsUseCase
 import com.ridecomp.core.usecase.ObserveWayBackUseCase
 import com.ridecomp.core.usecase.ObserveWorkoutsUseCase
 import com.ridecomp.core.usecase.OfferedOnce
+import com.ridecomp.core.usecase.OpenBadgesUseCase
 import com.ridecomp.core.usecase.PairSensorUseCase
 import com.ridecomp.core.usecase.PerformIncidentActionUseCase
 import com.ridecomp.core.usecase.PerformRideActionUseCase
@@ -535,6 +540,11 @@ val useCaseModule = module {
     // Single: one mutex keeps looking at the badges and deleting a ride apart.
     single { BadgeBook(get(), get(), get()) }
     factory { ObserveBadgesUseCase(get(), get(), get(), get()) }
+    factory { GetRideRewardsUseCase(get(), get(), get()) }
+    factory { OpenBadgesUseCase(get(), get()) }
+    factory { MarkStreakShownUseCase(get()) }
+    factory { ObserveBadgeSummaryDueUseCase(get(), get()) }
+    factory { MarkBadgeSummaryShownUseCase(get()) }
     factory { ProcessSavedRidesUseCase(get(), get(), get()) }
     factory { PreviewNewRecordsUseCase(get(), get(), get()) }
     factory { ObservePersonalRecordsUseCase(get()) }
