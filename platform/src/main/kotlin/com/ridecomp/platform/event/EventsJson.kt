@@ -47,7 +47,13 @@ class EventsJson(private val logger: Logger) : EventListReader {
 
     private fun listIn(json: String): JSONArray? = try {
         val root = if (json.isTooDeep()) JSONObject() else JSONObject(json)
-        if (root.optInt(FORMAT) == EventConfig.FORMAT) root.getJSONArray(EVENTS) else null
+        val format = root.optInt(FORMAT)
+        if (format == EventConfig.FORMAT) {
+            root.getJSONArray(EVENTS)
+        } else {
+            logger.warn(TAG) { "The list of events has format $format, not ${EventConfig.FORMAT}" }
+            null
+        }
     } catch (error: JSONException) {
         logger.warn(TAG, error) { "Unreadable list of events" }
         null
@@ -78,13 +84,9 @@ class EventsJson(private val logger: Logger) : EventListReader {
             EventStyle(it.color("title"), it.color("accent"), it.color("muted"), getString("hashtag"))
         },
         challenge = getJSONObject("challenge").let { challenge ->
-            val kind = challenge.getString("kind")
-            EventChallenge(
-                ChallengeKind.entries.first {
-                    it.name.lowercase(Locale.ROOT) == kind
-                },
-                challenge.getInt("target"),
-            )
+            val name = challenge.getString("kind")
+            val kind = ChallengeKind.entries.firstOrNull { it.name.lowercase(Locale.ROOT) == name }
+            EventChallenge(requireNotNull(kind) { "there is no challenge \"$name\"" }, challenge.getInt("target"))
         },
         images = getJSONObject("images").let { images ->
             EventImageKind.entries.associateWith { kind ->

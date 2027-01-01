@@ -73,6 +73,16 @@ class EventsJsonTest {
     }
 
     @Test
+    fun `the log says what is wrong, for who makes the files`() {
+        val climb = JSONObject().put("kind", "climb").put("target", 5)
+        reader.read(list(event().put("challenge", climb)))
+        assertEquals("Event 1 left out: there is no challenge \"climb\"", logger.entries.last().message)
+
+        reader.read("""{"format":2,"events":[]}""")
+        assertEquals("The list of events has format 2, not 1", logger.entries.last().message)
+    }
+
+    @Test
     fun `the second event with the same id and all beyond the limit are left out`() {
         val events = (1..25).map { event().put("id", "event-$it") }
 
