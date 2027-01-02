@@ -9,7 +9,7 @@ Related: D-451, [BUGS](BUGS.md)
 
 **Tanggal:** 2027-01-02
 **Branch:** `feature/T10.30-kunci-layar`
-**Status:** Menunggu persetujuan pemilik
+**Status:** Diterima pemilik 2027-01-02
 
 ## 1. Ringkasan
 Keluhan pengguna: layar ride tergeser sendiri dan pindah halaman. Sekarang ada gembok di ujung kanan baris status. Sekali ketuk, layar terkunci. Tombol PAUSE dan LAP berganti jadi "Tahan 1 detik untuk buka".
