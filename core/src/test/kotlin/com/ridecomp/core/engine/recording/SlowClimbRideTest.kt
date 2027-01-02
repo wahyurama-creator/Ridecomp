@@ -20,6 +20,7 @@ class SlowClimbRideTest {
     private var northM = 0.0
     private var altitudeM = 100.0
     private var wanderM = 0.0
+    private var isBarometerSilent = false
     private val nowMs get() = RIDE_SIM_START_MS + second * 1_000L
     private val totals get() = recorder.totals(nowMs)
 
@@ -30,7 +31,7 @@ class SlowClimbRideTest {
 
     /** One second of the phone: [reportedMps] is its GPS speed, [offsetM] how far the position is off. */
     private fun tick(reportedMps: Double, offsetM: Double = 0.0): LiveRide {
-        recorder.onAltitude(altitudeM + random.nextGaussian() * 0.15, nowMs)
+        if (!isBarometerSilent) recorder.onAltitude(altitudeM + random.nextGaussian() * 0.15, nowMs)
         recorder.onLocation(
             LocationFix(
                 nowMs,
@@ -61,6 +62,13 @@ class SlowClimbRideTest {
         second++
         tick(0.0)
     }.last()
+
+    /** Like [rest], while the position wanders on. */
+    private fun restWandering(seconds: Int): List<RideStatus> = (1..seconds).map {
+        second++
+        wanderM = wanderM * 0.95 + random.nextGaussian() * 0.8
+        tick(0.0, wanderM).status
+    }
 
     private fun climb(kmh: Double, silentBelowMps: Double = 0.0) =
         ride((CLIMB_M / (kmh / 3.6 * GRADE / 100)).toInt(), kmh, GRADE, silentBelowMps)
@@ -149,6 +157,75 @@ class SlowClimbRideTest {
         assertEquals(before.ascentM, totals.ascentM, 2.0)
     }
 
+    @Test
+    fun `a stop halfway up a climb pauses as fast as on the flat`() {
+        listOf(12.0 to 0.0, 12.0 to 8.0, 8.0 to 12.0).forEach { (kmh, gradePercent) ->
+            (1..5).forEach { seed ->
+                val ride = SlowClimbRideTest().also { it.random = Random(seed).asJavaRandom() }
+                ride.ride(120, kmh = kmh, gradePercent = gradePercent)
+                val before = ride.totals
+
+                val states = ride.restWandering(30)
+
+                val pausedAfterS = states.indexOf(RideStatus.AUTO_PAUSED) + 1
+                assertTrue(pausedAfterS in 1..12, "paused after $pausedAfterS s at $gradePercent %, seed $seed")
+                val movingS = ride.totals.movingS
+                assertEquals(before.movingS.toDouble(), movingS.toDouble(), 5.0, "at $gradePercent %, seed $seed")
+            }
+        }
+    }
+
+    @Test
+    fun `a barometer that falls silent on a climb says nothing about the rest after it`() {
+        ride(120, kmh = 18.0)
+        climb(kmh = 4.0)
+        isBarometerSilent = true
+        rest(60)
+        val before = totals
+
+        val states = (1..120).map {
+            second++
+            tick(0.0, offsetM = it * 0.8).status
+        }
+
+        assertTrue(states.all { it == RideStatus.AUTO_PAUSED }, "$states")
+        assertEquals(before.distanceM, totals.distanceM, 0.5)
+    }
+
+    @Test
+    fun `the barometer confirms a climb at which the phone reports a third of the speed`() {
+        val kmh = 2.5
+        ride(120, kmh = 18.0)
+        val before = totals
+        repeat((CLIMB_M / (kmh / 3.6 * GRADE / 100)).toInt()) {
+            second++
+            northM += kmh / 3.6
+            altitudeM += kmh / 3.6 * GRADE / 100
+            wanderM = wanderM * 0.95 + random.nextGaussian() * 0.8
+            tick((kmh / 3.6 / 3 + random.nextGaussian() * 0.05).coerceAtLeast(0.0), wanderM)
+        }
+
+        val wayM = CLIMB_M / GRADE * 100
+        assertEquals(CLIMB_M, totals.ascentM - before.ascentM, 8.0)
+        assertEquals(wayM, totals.distanceM - before.distanceM, wayM * 0.15)
+    }
+
+    /** The seconds of standing decide at which second the receiver is found out. */
+    @Test
+    fun `a phone that always reports 0 loses nothing of the start`() {
+        (0..11).forEach { standingS ->
+            val ride = SlowClimbRideTest().also { it.recorder = it.newRecorder(isAutoPauseEnabled = false) }
+            if (standingS > 0) ride.rest(standingS)
+            repeat(60) {
+                ride.second++
+                ride.northM += 5.0
+                ride.tick(0.0)
+            }
+
+            assertEquals(60 * 5.0, ride.totals.distanceM, 10.0, "after $standingS s of standing")
+        }
+    }
+
     /** 0.14.0 added 161 m here: now and then the phone reports a speed though it stands. */
     @Test
     fun `without auto pause half an hour of rest adds little with a strongly wandering GPS`() {
@@ -167,7 +244,7 @@ class SlowClimbRideTest {
             ride.totals.distanceM - before.distanceM
         }
 
-        assertTrue(addedM.average() < 100.0, "$addedM")
+        assertTrue(addedM.all { it < 100.0 }, "$addedM")
     }
 
     @Test

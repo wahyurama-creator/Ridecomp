@@ -169,7 +169,7 @@ Haversine, R = 6.371.000 m. Tambahkan jarak hanya bila titik valid (akurasi ≤ 
 - **Saran keliling roda** (T38.5): di jalan lurus (potongan 250 m, melenceng ≤ 8 m, akurasi GPS ≤ 10 m) jarak GPS dibandingkan dengan jarak roda. Setelah 5 km dan kalau bedanya ≥ 1 %, ringkasan ride menawarkan keliling yang terukur. Nilainya baru diganti kalau pesepeda menekan tombolnya, dan berlaku mulai ride berikutnya.
 
 - **Detik yang sangat pelan** (T10.28, D-444): kecepatan GPS di bawah batas diam tidak langsung membuang jaraknya. Titik acuan ditahan sampai 15 detik, lalu jaraknya dihitung dari situ begitu kecepatannya naik lagi. Jarak itu dibuang kalau kecepatan yang dilaporkan menjelaskan kurang dari separuhnya dan posisinya tidak maju terus 30 detik (D-446): itu goyangan GPS. Hanya saat GPS 1 detik sekali.
-- **Angka 0 di tanjakan** (D-446): kalau barometer naik ≥ 0,7 m di tiap paruh dari 30 detik terakhir dan posisinya maju terus (≥ 10 m dan ≥ 1,5 × akurasi), kecepatan 0 dari GPS diabaikan dan jarak dihitung dari posisi.
+- **Kecepatan yang salah di tanjakan** (D-446): kalau barometer naik ≥ 0,7 m di tiap paruh dari 30 detik terakhir dan posisinya maju terus (≥ 10 m dan ≥ 1,5 × akurasi), kecepatan GPS di bawah batas diam diabaikan dan jarak dihitung dari posisi. Syaratnya, kecepatan yang dilaporkan dalam 30 detik itu menjelaskan kurang dari separuh jaraknya. Kalau lebih, HP-nya benar dan pengendara memang berhenti.
 
 - **Celah GPS saat mengikuti rute (D-150):** fix yang kembali setelah ≥ 5 detik tanpa fix disambung **sepanjang rute** bila kedua titik ≤ 50 m dari rute, titik baru tidak di belakang, jarak rute ≥ garis lurus dan ≤ 3× garis lurus, serta ≤ 120 km/j; selain itu garis lurus.
 

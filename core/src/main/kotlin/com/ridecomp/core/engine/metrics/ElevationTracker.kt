@@ -101,6 +101,7 @@ public class ElevationTracker(private val source: AltitudeSource) {
     ): ElevationSnapshot {
         pausedS = if (isMoving) 0 else pausedS + 1
         val raw = rawAltitudeM?.takeIf { it.isFinite() }
+        if (raw == null) recentM.clear()
         if (raw != null) {
             calibrate(raw, gpsAltitudeM?.takeIf { it.isFinite() }, latDeg)
             // Climbs and grade from the barometer alone: a better height is not a climb.
