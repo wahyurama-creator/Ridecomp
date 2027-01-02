@@ -21,6 +21,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda. "done (no 
 - [x] T10.23 Persiapan rilis 0.14.0. · Status: selesai 2026-12-30 · [Report](T10.23-persiapan-rilis/REPORT.md)
 - [x] T10.24 Backup ke file tidak rusak saat halamannya ditinggal, dan jauh lebih cepat (temuan T39.9). · Status: done · [Report](T10.24-backup-ditinggal/REPORT.md) · [Bugs](T10.24-backup-ditinggal/BUGS.md)
 - [x] T10.25 Empat bug yang paling terlihat sebelum rilis 0.15.0: peta ride di Samudra Atlantik, tanjakan rute lama, halaman Rekor di layar kecil, dan peta layar penuh di layar mendatar. · Status: done · [Report](T10.25-bug-sebelum-rilis/REPORT.md) · [Bugs](T10.25-bug-sebelum-rilis/BUGS.md)
+- [x] T10.27 Rekaman ride asli untuk testing, disimpan lokal ([07-TEST-PLAN](../../core/07-TEST-PLAN.md) §2b). · Status: selesai 2027-01-02
 
 **Tambahan dari Feature Report (tidak tercantum di checklist roadmap)**
 - [x] TL.1 Bahasa aplikasi + TB.1 sepeda tersimpan (TL.1 + TB.1) · Status: done · [Report](TL.1-TB.1-bikes-and-language/REPORT.md)
