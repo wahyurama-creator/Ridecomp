@@ -131,6 +131,13 @@ public object RecordingConfig {
     public const val GAP_THRESHOLD_MS: Long = 5_000L
 }
 
+/** The ride screen dims after this long without a touch or an alert (02-DESIGN §6, T10.29). */
+public object AutoDimConfig {
+    /** Also the only choice while the battery is low. */
+    public const val DELAY_DEFAULT_S: Int = 15
+    public val DELAY_CHOICES_S: List<Int> = listOf(DELAY_DEFAULT_S, 30, 45)
+}
+
 /** Auto pause/resume defaults (12-FEATURE-SPECS §1). */
 public object AutoPauseConfig {
     public const val IS_ENABLED_DEFAULT: Boolean = true

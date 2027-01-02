@@ -56,6 +56,8 @@
     <string name="ride_settings_screen">Layar saat ride</string>
     <string name="ride_settings_screen_always_on">Selalu nyala</string>
     <string name="ride_settings_screen_auto_dim">Redup otomatis</string>
+    <string name="ride_settings_dim_delay">Redup setelah</string>
+    <string name="ride_settings_dim_delay_description">Layar meredup kalau tidak disentuh. Makin lama menyala, makin boros baterai. Di mode hemat selalu 15 detik.</string>
     <string name="ride_settings_screen_off">Mati (data di notifikasi)</string>
     <string name="ride_settings_battery_saver">Mode hemat di 20 %</string>
     <string name="ride_settings_battery_saver_description">Mode kritis (10 %) dan darurat (5 %) selalu aktif.</string>

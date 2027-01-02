@@ -30,6 +30,8 @@ sealed interface RideSettingsUiEvent {
 
     data class Screen(val mode: ScreenMode) : RideSettingsUiEvent
 
+    data class AutoDimDelay(val seconds: Int) : RideSettingsUiEvent
+
     data class BatterySaver(val isEnabled: Boolean) : RideSettingsUiEvent
 
     data class VolumeButtons(val isEnabled: Boolean) : RideSettingsUiEvent
@@ -78,6 +80,7 @@ class RideSettingsViewModel(
             is RideSettingsUiEvent.EatIntervalKm ->
                 currentState.copy(eatIntervalKm = event.km, eatIntervalMin = null)
             is RideSettingsUiEvent.Screen -> currentState.copy(screenMode = event.mode)
+            is RideSettingsUiEvent.AutoDimDelay -> currentState.copy(autoDimDelayS = event.seconds)
             is RideSettingsUiEvent.BatterySaver -> currentState.copy(isBatterySaverEnabled = event.isEnabled)
             is RideSettingsUiEvent.VolumeButtons -> currentState.copy(isVolumeButtonsEnabled = event.isEnabled)
             is RideSettingsUiEvent.WidgetLine -> currentState.copy(isWidgetLineEnabled = event.isEnabled)

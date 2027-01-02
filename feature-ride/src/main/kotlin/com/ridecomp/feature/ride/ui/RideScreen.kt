@@ -154,6 +154,7 @@ fun RideRoute(
     val current = live.value
     RideScreenModeEffect(
         mode = BatteryModePolicy.effectiveScreenMode(settings.screenMode, current.batteryMode),
+        dimDelayS = BatteryModePolicy.effectiveAutoDimDelayS(settings.autoDimDelayS, current.batteryMode),
         wakeKey = listOf(
             interaction,
             current.status,

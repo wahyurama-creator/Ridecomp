@@ -57,6 +57,8 @@
     <string name="ride_settings_screen">Screen during the ride</string>
     <string name="ride_settings_screen_always_on">Always on</string>
     <string name="ride_settings_screen_auto_dim">Auto dim</string>
+    <string name="ride_settings_dim_delay">Dim after</string>
+    <string name="ride_settings_dim_delay_description">The screen dims when it is not touched. The longer it stays bright, the more battery it uses. In battery saver always 15 seconds.</string>
     <string name="ride_settings_screen_off">Off (data in notification)</string>
     <string name="ride_settings_battery_saver">Battery saver at 20 %</string>
     <string name="ride_settings_battery_saver_description">Critical (10 %) and emergency (5 %) modes always stay on.</string>
