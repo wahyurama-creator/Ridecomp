@@ -65,8 +65,10 @@ function releases(list){
    apk=(r,s)=>(r.assets||[]).find(a=>a.name.endsWith(s)&&a.browser_download_url.startsWith(REPO)),
    ok=(Array.isArray(list)?list:[]).filter(r=>!r.draft&&key(r.tag_name)&&apk(r,'arm64-v8a.apk')&&apk(r,'armeabi-v7a.apk')).sort((a,b)=>key(b.tag_name)-key(a.tag_name)), r=ok[0];
   if(!r)return;
-  const a=apk(r,'arm64-v8a.apk'), total=Math.floor(ok.reduce((n,r)=>n+r.assets.reduce((m,x)=>m+(x.name.endsWith('.apk')?x.download_count||0:0),0),0)/100)*100;
-  all('[data-apk]').forEach(x=>x.href=a.browser_download_url); all('[data-apk32]').forEach(x=>x.href=apk(r,'armeabi-v7a.apk').browser_download_url);
+  const set=(mark,a)=>all(mark).forEach(x=>x.href=a.browser_download_url), b=apk(r,'arm64-v8a.apk'),
+   a=apk(r,`RideComp-${r.tag_name.slice(1)}.apk`)||b, /* 0.14.0 and older have no file for all phones */
+   total=Math.floor(ok.reduce((n,r)=>n+r.assets.reduce((m,x)=>m+(x.name.endsWith('.apk')?x.download_count||0:0),0),0)/100)*100;
+  set('[data-apk]',a); set('[data-apk64]',b); set('[data-apk32]',apk(r,'armeabi-v7a.apk'));
   all('[data-ver]').forEach(x=>x.textContent=r.tag_name.slice(1)); all('[data-size]').forEach(x=>x.textContent=Math.round(a.size/1e6));
   if(total>=1000)all('[data-dl]').forEach(x=>x.textContent=total.toLocaleString(x.lang)+'+');
   date=r.published_at.slice(0,10); showDate();

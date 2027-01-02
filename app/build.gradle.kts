@@ -65,13 +65,19 @@ android {
     }
 
     // MapLibre (Phase 3) ships native libraries; many low-end phones are still 32-bit (03-ARCHITECTURE §2).
+    // The universal APK holds both, for people who do not know which phone they have (T10.31).
     splits {
         abi {
             isEnable = true
             reset()
             include("arm64-v8a", "armeabi-v7a")
-            isUniversalApk = false
+            isUniversalApk = true
         }
+    }
+
+    // No phone has these processors; they would double the universal APK.
+    packaging {
+        jniLibs.excludes += setOf("lib/x86/**", "lib/x86_64/**")
     }
 
     buildFeatures {

@@ -67,11 +67,11 @@ def filled(releases):
     """isi README, halaman situs, dan MEMORY yang seharusnya, per file"""
     apks = [a for r in releases for a in r["assets"] if a["name"].endswith(".apk")]
     total = sum(a["download_count"] for a in apks) // 100 * 100
-    sizes = [a["size"] for a in apks if a["name"] == f"RideComp-{version}-arm64-v8a.apk"]
+    sizes = [a["size"] for a in apks if a["name"] == f"RideComp-{version}.apk"]
     built = ROOT / "app/build/outputs/apk/release"
     about = built / "output-metadata.json"
     is_built = about.exists() and f'"versionName": "{version}"' in about.read_text()
-    size = sizes[0] if sizes else (built / "app-arm64-v8a-release.apk").stat().st_size if is_built else None
+    size = sizes[0] if sizes else (built / "app-universal-release.apk").stat().st_size if is_built else None
     need(size, f"APK rilis {version} belum dibuat, ukurannya belum diketahui")
     dot = f"{total:,}".replace(",", ".")
     edits = {
@@ -82,7 +82,7 @@ def filled(releases):
         ],
         "site/page.html": [
             (r"(<[^>]* data-ver>)[\d.]+", rf"\g<1>{version}"),
-            (r"download/v[\d.]+/RideComp-[\d.]+-", f"download/v{version}/RideComp-{version}-"),
+            (r"download/v[\d.]+/RideComp-\d+\.\d+\.\d+", f"download/v{version}/RideComp-{version}"),
             (r'(<span lang="id" data-dl>)[\d.]+', rf"\g<1>{dot}"),
             (r'(<span lang="en" data-dl>)[\d,]+', rf"\g<1>{total:,}"),
             (r'data-date="[\d-]+">[^<]+', f'data-date="{date}">{dayno} {ID[month - 1]} {year}'),
@@ -138,7 +138,7 @@ def check_live(releases):
     need(release and not release["draft"], f"GitHub Releases belum punya v{version}")
     if release:
         names = {a["name"]: a for a in release["assets"]}
-        apks = [f"RideComp-{version}-{abi}.apk" for abi in ("arm64-v8a", "armeabi-v7a")]
+        apks = [f"RideComp-{version}{abi}.apk" for abi in ("", "-arm64-v8a", "-armeabi-v7a")]
         for name in [*apks, "SHA256SUMS.txt", "PRIVACY.md"]:
             need(name in names, f"rilis v{version} tidak punya {name}")
         sums = run("gh", "release", "download", f"v{version}", "-R", REPO, "-p", "SHA256SUMS.txt", "-O", "-").stdout

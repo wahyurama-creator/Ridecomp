@@ -96,7 +96,7 @@ Hanya atas perintah pemilik. Semua yang menyebut versi harus ikut berubah di ril
 2. Tulis yang butuh kalimat: versi dan fase baru di `site/roadmap.json`, kebijakan privasi `releases/PRIVACY.md` kalau ada domain atau data baru, README dan gambarnya kalau fitur atau tampilan berubah.
 3. `./gradlew … assembleRelease`, cek sertifikatnya sama (`apksigner`, SHA-256 `F4:E9:68:90…:09:41`), buat `SHA256SUMS.txt`.
 4. `scripts/release.py isi`: versi, tanggal, ukuran APK, dan jumlah unduhan di README, situs, dan file ini. Hasilnya harus "semua sama".
-5. PR `development` → `main`, tag `vX.Y.Z`, lalu `gh release create` dengan APK per ABI, `SHA256SUMS.txt`, dan `releases/PRIVACY.md`. Tanpa `--prerelease`, supaya jadi Latest.
+5. PR `development` → `main`, tag `vX.Y.Z`, lalu `gh release create` dengan tiga APK (`RideComp-x.y.z.apk` universal, `-arm64-v8a`, `-armeabi-v7a`), `SHA256SUMS.txt`, dan `releases/PRIVACY.md`. Tanpa `--prerelease`, supaya jadi Latest.
 6. Situs: `python3 site/build.py <checkout gh-pages>`, `privacy.html` disamakan dengan `PRIVACY.md`, unggah, lalu `scripts/update-site-releases.sh`.
 7. `scripts/release.py tayang`: GitHub Releases, `main`, dan situs harus sama dengan repo.
 
