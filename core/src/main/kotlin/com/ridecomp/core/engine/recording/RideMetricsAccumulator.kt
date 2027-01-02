@@ -9,6 +9,7 @@ import com.ridecomp.core.engine.geo.GeoMath
 import com.ridecomp.core.engine.geo.GpsFilter
 import com.ridecomp.core.engine.geo.GpsRejection
 import com.ridecomp.core.engine.geo.ZeroSpeedCheck
+import com.ridecomp.core.engine.geo.distanceToM
 import com.ridecomp.core.engine.metrics.ExponentialSmoother
 import com.ridecomp.core.engine.sensors.WheelCount
 import com.ridecomp.core.model.LocationFix
@@ -113,12 +114,17 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
 
     /**
      * Handles a raw fix, counted by the [modeFor] its reported speed (null = none, or a wrong 0); returns the rejection
-     * reason when it was dropped (to log, ERR-04).
+     * reason when it was dropped (to log, ERR-04). [isRising]: the barometer says the rider climbs.
      */
-    public fun onFix(rawFix: LocationFix, modeFor: (Double?) -> CountingMode): GpsRejection? {
+    public fun onFix(
+        rawFix: LocationFix,
+        isRising: Boolean = false,
+        modeFor: (Double?) -> CountingMode,
+    ): GpsRejection? {
         val rejection = filter.check(rawFix)
         if (rejection == null) {
-            val fix = zeroSpeed.check(rawFix.withPlausibleSpeed())
+            val fix = zeroSpeed.check(rawFix.withPlausibleSpeed(), isRising)
+            distance.isGoingOn = zeroSpeed.isGoingOn
             val mode = modeFor(fix.speedMps)
             zeroSpeed.movingSince?.let(distance::moveAnchorBack)
             // With a wheel sensor GPS only moves its anchor; distance comes from the wheel.
@@ -217,6 +223,13 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
         wheelDistanceM += tentativeWheelM
         tentativeMovingMs = 0
         tentativeWheelM = 0.0
+    }
+
+    /** The way from [start] up to now was ridden, so slowly that it did not count until now (T10.28). */
+    public fun addCrept(start: LocationFix, nowMs: Long) {
+        discardTentative()
+        latestFix?.let { distance.addRidden(start.distanceToM(it)) }
+        movingMs += nowMs - start.timeMs
     }
 
     /** Removes moving time counted while the rider had in fact already stopped (auto-pause delay). */
