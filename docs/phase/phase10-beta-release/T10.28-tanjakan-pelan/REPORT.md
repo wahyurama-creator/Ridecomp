@@ -67,7 +67,7 @@ Tidak ada resource baru. Posisi yang disimpan di memori paling banyak 30 detik. 
 ## 5. Hasil testing
 - `./gradlew ktlintCheck detekt lint test koverVerify`: BUILD SUCCESSFUL, 2.127 test, 0 gagal, 2 dilewati.
 - `SlowClimbRideTest` (8 test) dan tiga test baru di `AutoPauseDetectorTest`. Empat test ride dan tiga test detektor terlihat gagal dulu. Empat lainnya menjaga perilaku yang sudah benar.
-- `/code-review`: 8 temuan. Dua bug dan dua kerapian diperbaiki, empat tidak diubah dengan alasan ([BUGS](BUGS.md)). Ride asli diputar ulang sesudahnya, hasilnya sama.
+- `/code-review`: 8 temuan. Dua bug dan tiga kerapian diperbaiki, tiga tidak diubah dengan alasan ([BUGS](BUGS.md)). Ride asli diputar ulang sesudahnya, hasilnya sama.
 - **Belum diuji:** di HP, di tanjakan sungguhan, dan dengan sensor roda asli. Simulasinya buatan sendiri.
 
 ## 6. Keamanan
