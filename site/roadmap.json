@@ -36,7 +36,7 @@
   {"n": 41, "id": ["Rute lebih pintar", "Rute mendahulukan jalan yang wajar untuk sepeda dan menawarkan pilihan, misalnya Landai atau Terpendek."], "en": ["Smarter routes", "Routes prefer roads that suit a bike and offer a choice, such as Flatter or Shortest."]},
   {"n": 28, "id": ["Baterai ride panjang", "GPS dibaca lebih jarang kalau baterai diperkirakan tidak cukup sampai selesai. Sudah ada di aplikasi, tinggal diuji di ride panjang sungguhan."], "en": ["Long ride battery", "GPS is read less often when the battery may not last. It is in the app already and still needs a test on a real long ride."]},
   {"n": 37, "id": ["Lanjutkan ride", "Ride yang tidak sengaja diakhiri bisa dilanjutkan tanpa kehilangan data."], "en": ["Resume a ride", "Pick up a ride you ended by mistake, without losing data."]},
-  {"n": 38, "id": ["Akurasi sensor", "Pembacaan sensor diperiksa ulang, dan perkiraan power dibuat lebih dekat ke power meter."], "en": ["Sensor accuracy", "Sensor readings get checked again, and estimated power moves closer to a power meter."]},
+  {"n": 38, "id": ["Akurasi sensor", "Semua hitungan sensor diperiksa ulang, dan perkiraan power lebih dekat ke power meter."], "en": ["Sensor accuracy", "Every sensor figure was checked again, and estimated power is closer to a power meter."]},
   {"n": 39, "id": ["Badge dan event", "Badge yang dikoleksi dari gowesmu, streak mingguan, misi, badge daerah, dan event musiman."], "en": ["Badges and events", "Badges to collect from your rides, a weekly streak, missions, city badges and seasonal events."]},
   {"n": 40, "when": ["Masih dikaji", "Under study"], "id": ["Bagikan posisi", "Bagikan posisimu saat ride lewat tautan sementara, dengan data terenkripsi."], "en": ["Share position", "Share where you are during a ride through a temporary link, with encrypted data."], "hide": true},
   {"n": 25, "when": ["Masih dikaji", "Under study"], "id": ["Gowes bareng", "Lihat posisi teman di dekatmu lewat Bluetooth tanpa internet, dan radar kendaraan dari belakang."], "en": ["Ride together", "See friends nearby over Bluetooth without internet, and a radar for cars behind you."]},
@@ -54,6 +54,7 @@
   {"v": "0.12.0", "phases": [21, 22, 23, 26, 27, 29, 31], "id": "Buat rute, peta 38 provinsi, latihan interval, garasi sepeda, dan peringatan hujan.", "en": "Create a route, maps of 38 provinces, interval workouts, a bike garage, and rain alerts."},
   {"v": "0.13.0", "phases": [30], "id": "Backup otomatis ke Google Drive, dan nama tempat di peta.", "en": "Automatic backup to Google Drive, and place names on the map."},
   {"v": "0.13.1", "phases": [32], "id": "Arah jalan yang terbalik di data peta diperbaiki.", "en": "Roads that ran the wrong way in the map data were fixed."},
-  {"v": "0.14.0", "phases": [33, 34, 35, 36, 41], "id": "Pilihan rute, kartu share baru, serta widget dan notifikasi baru.", "en": "Route options, new share cards, and a new widget and notification."}
+  {"v": "0.14.0", "phases": [33, 34, 35, 36, 41], "id": "Pilihan rute, kartu share baru, serta widget dan notifikasi baru.", "en": "Route options, new share cards, and a new widget and notification."},
+  {"v": "0.15.0", "phases": [37, 38, 39], "id": "Badge, streak, dan event, lanjutkan ride, serta perkiraan power yang lebih tepat.", "en": "Badges, a streak and events, resuming a ride, and better estimated power."}
  ]
 }

@@ -56,12 +56,13 @@
 
 | | |
 |---|---|
-| 🔴 **Ride recording** | GPS keeps recording with the screen off. Auto-pause, laps, and recovery after the phone kills the app. |
-| 📡 **Bluetooth sensors** | Heart rate, speed/cadence, power meter and **smart trainer (FTMS, ERG mode)**. |
+| 🔴 **Ride recording** | GPS keeps recording with the screen off. Auto-pause, laps, and recovery after the phone kills the app. Finished too soon? **Resume the ride** up to 12 hours later. |
+| 📡 **Bluetooth sensors** | Heart rate, speed/cadence, power meter with zero offset, and **smart trainer (FTMS, ERG mode)**. See the live value before you pair. |
 | 📊 **Data pages** | Customisable data fields, activity profiles, **saved bikes** with component wear reminders. |
 | 🧭 **Navigation** | **Draw your own route** on the map and pick from up to three ways to get there, or import a GPX file. Save any route as GPX. Turn and climb guidance, a way back when you leave the route, and **back to start**. |
 | 🗺️ **Maps** | Online map (OpenFreeMap), **offline maps and climb data for all 38 Indonesian provinces**, names of streets and places such as bike shops and tyre repair, and a map of every ride you made. |
 | 🎯 **Training** | A daily target from your goal and form, **training plans**, **interval workouts** with live guidance, records, segments and training load. |
+| 🏅 **Badges** | Badges from your rides, a **weekly streak** with an optional reminder, missions, city badges for well-known climbs (Semarang first), and seasonal events such as Ramadan. |
 | 👻 **Compare** | Ride against an earlier ride on the same route, or put two rides side by side. |
 | 🛟 **Safety** | **Voice announcements**, drink/eat and light reminders, optional rain warnings, crash detection with an optional emergency SMS. |
 | 📤 **Sharing** | FIT/GPX export, **share cards** you can restyle with your own photo and colours, and optional **Strava upload**. |
