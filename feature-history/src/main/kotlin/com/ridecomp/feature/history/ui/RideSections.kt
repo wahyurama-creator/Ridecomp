@@ -5,13 +5,19 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.usecase.AnalysisSectionKind
 import com.ridecomp.core.usecase.AnalysisStatKind
@@ -34,6 +40,7 @@ import com.ridecomp.ui.component.ColumnChart
 import com.ridecomp.ui.component.LinkText
 import com.ridecomp.ui.component.RideChart
 import com.ridecomp.ui.component.RideChartLabels
+import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.SplitChart
 import com.ridecomp.ui.component.SplitChartLabels
 import com.ridecomp.ui.theme.RideCompDimens
@@ -42,6 +49,42 @@ import java.util.Locale
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+
+/** The bike and what the rider wrote about the ride (T10.32); both are changed from the pencil above. */
+@Composable
+internal fun RideNoteCard(bike: Bike?, note: String) {
+    if (bike == null && note.isEmpty()) return
+    RideCompCard {
+        Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
+            bike?.let {
+                val style = RideCompTheme.typography.bodyStrong
+                IconLine(UiR.drawable.ic_bike, stringResource(R.string.edit_ride_bike), it.displayName(), style)
+            }
+            if (bike != null && note.isNotEmpty()) {
+                HorizontalDivider(color = RideCompTheme.colors.divider, thickness = RideCompDimens.dividerThickness)
+            }
+            if (note.isNotEmpty()) {
+                val style = RideCompTheme.typography.body
+                IconLine(UiR.drawable.ic_note, stringResource(R.string.edit_ride_note), note, style)
+            }
+        }
+    }
+}
+
+@Composable
+private fun IconLine(@DrawableRes iconRes: Int, label: String, text: String, style: TextStyle) {
+    val colors = RideCompTheme.colors
+    Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = label,
+            tint = colors.textSecondary,
+            // As high as one line, so it stays beside the first one at every text size.
+            modifier = Modifier.size(with(LocalDensity.current) { RideCompDimens.bodyLineHeight.toDp() }),
+        )
+        Text(text = text, style = style, color = colors.textPrimary)
+    }
+}
 
 /** The ride at a glance (T27.5): distance large, then moving time, average speed and climb. */
 @Composable

@@ -1,6 +1,7 @@
 package com.ridecomp.core.usecase
 
 import com.ridecomp.core.engine.elevation.RouteProfile
+import com.ridecomp.core.engine.elevation.TerrainHeights
 import com.ridecomp.core.engine.map.TrailPoint
 import com.ridecomp.core.engine.planner.DrawnRoute
 import com.ridecomp.core.engine.planner.LegChoice
@@ -16,9 +17,11 @@ import com.ridecomp.core.engine.route.GpxParser
 import com.ridecomp.core.engine.route.ParsedGpx
 import com.ridecomp.core.engine.route.RouteBuilder
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeElevationPackRepository
 import com.ridecomp.core.testing.FakeExportFileStore
 import com.ridecomp.core.testing.FakeExportedFileHandler
 import com.ridecomp.core.testing.FakeRouteRepository
+import com.ridecomp.core.testing.FakeTerrainSource
 import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.util.Outcome
@@ -118,6 +121,40 @@ class DrawnRouteUseCasesTest {
         assertTrue(saved.zipWithNext().all { (a, b) -> b.cumDistanceM - a.cumDistanceM in 0.5..25.0 })
         assertEquals(1, routes.getClimbs(id).size)
         assertEquals(drawn.ascentM, routes.observe(id).first()?.ascentM)
+    }
+
+    @Test
+    fun `T10_25 - a route drawn without climb data gets its heights once the data is there`() = runTest {
+        val id = assertNotNull(save()(DrawnRoute.of(plan, planned, profile = null), "Bukit", replacedId = null))
+        val terrain = FakeTerrainSource()
+        val fill = FillRouteHeightsUseCase(
+            routes,
+            GetRouteProfileUseCase(terrain, FakeElevationPackRepository(), RecordingLogger()),
+            TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
+            RecordingLogger(),
+        )
+        assertFalse(fill(id))
+        assertTrue(routes.getPoints(id).all { it.elevationM == null })
+
+        // Renamed while the heights are read: the new name stays, the heights come the next time.
+        terrain.heights = TerrainHeights { lat, lon ->
+            routes.renameNow(id, "Tanjakan")
+            (lat + lon) * M_PER_DEG / 20
+        }
+        assertFalse(fill(id))
+        assertEquals("Tanjakan", routes.observe(id).first()?.name)
+
+        assertTrue(fill(id))
+        assertEquals(drawn.points, routes.getPoints(id))
+        assertEquals(drawn.ascentM, routes.observe(id).first()?.ascentM)
+        assertEquals("Tanjakan", routes.observe(id).first()?.name)
+        assertEquals(1, routes.getClimbs(id).size)
+        assertEquals(drawn.saved.legs, routes.getPlan(id)?.legs)
+        assertEquals(listOf(id), routes.sameLineIds)
+
+        // Known now: not read again. A route from a file has no plan and stays as it is.
+        assertFalse(fill(id))
+        assertFalse(fill(routes.save(RouteBuilder.build(emptyList(), "GPX", "a.gpx", 0))))
     }
 
     @Test

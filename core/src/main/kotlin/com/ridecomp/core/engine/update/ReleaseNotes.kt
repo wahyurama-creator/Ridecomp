@@ -1,5 +1,7 @@
 package com.ridecomp.core.engine.update
 
+import com.ridecomp.core.model.AppLanguage
+
 /** One change of a release: a short [title] and what it means ([detail], may be empty). Plain text. */
 public data class ReleaseChange(val title: String, val detail: String)
 
@@ -38,15 +40,13 @@ public data class ReleaseNotes(val news: List<ReleaseChange>, val fixes: List<Re
         private const val BULLET = "- "
         private const val ELLIPSIS = "…"
 
-        /** Android still reports Indonesian as "in" on some versions. */
-        private val INDONESIAN = setOf("in", "id")
         private val BOLD_TITLE = Regex("""^\*\*(.+?)\*\*(.*)$""")
         private val LINK = Regex("""!?\[([^\]]*)]\([^)]*\)""")
 
         /** Marks and invisible characters, except the joiner inside an emoji. */
         private val MARKS = Regex("""[*`\p{C}&&[^\u200D]]""")
 
-        public fun parse(text: String, language: String): ReleaseNotes = if (language in INDONESIAN) {
+        public fun parse(text: String, language: String): ReleaseNotes = if (AppLanguage.isIndonesian(language)) {
             ReleaseNotes(changes(text, NEWS_ID), changes(text, FIXES_ID))
         } else {
             ReleaseNotes(changes(text, NEWS_EN), changes(text, FIXES_EN))

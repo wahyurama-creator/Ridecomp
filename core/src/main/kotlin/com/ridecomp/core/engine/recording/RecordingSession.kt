@@ -10,6 +10,7 @@ import com.ridecomp.core.engine.route.RouteClimb
 import com.ridecomp.core.engine.route.RoutePoint
 import com.ridecomp.core.engine.route.RouteTurn
 import com.ridecomp.core.engine.segments.LiveSegment
+import com.ridecomp.core.engine.sensors.SavedSensor
 import com.ridecomp.core.engine.sensors.SensorReading
 import com.ridecomp.core.engine.weather.WeatherForecast
 import com.ridecomp.core.model.Activity
@@ -113,7 +114,7 @@ public class RecordingSession(
 
     /** Continues a ride interrupted by a crash/kill, from its last checkpoint (03-ARCHITECTURE §4.5). */
     public suspend fun resume(activity: Activity, setup: RideSetup, resumeAs: RideStatus, nowMs: Long) {
-        val restored = setup.newRecorder()
+        val restored = setup.newRecorder(activity.isReopened)
         val totals = activity.totals
         val events = repository.getEvents(activity.id)
         // The lap FINISH closed goes on with the ride: its row is replaced when it closes again, and a workout
@@ -172,6 +173,11 @@ public class RecordingSession(
         recorder?.onSensor(reading)
     }
 
+    /** The saved sensors the BLE layer looks for from now on (T38.3f). */
+    public fun expectSensors(sensors: List<SavedSensor>, nowMs: Long) {
+        recorder?.expectSensors(sensors, nowMs)
+    }
+
     public fun onAltitude(altitudeM: Double, timeMs: Long) {
         recorder?.onAltitude(altitudeM, timeMs)
     }
@@ -216,7 +222,7 @@ public class RecordingSession(
                 RideAction.SAVE -> save(nowMs)
                 RideAction.DISCARD -> discard()
                 RideAction.START, RideAction.PAUSE, RideAction.RESUME, RideAction.LAP, RideAction.ACK_REMINDER,
-                RideAction.SNOOZE_REMINDER, RideAction.KEEP_RIDING,
+                RideAction.SNOOZE_REMINDER, RideAction.KEEP_RIDING, RideAction.DISMISS_MISSING_SENSORS,
                 -> Unit
             }
         }
@@ -231,9 +237,15 @@ public class RecordingSession(
         flush(nowMs)
     }
 
+    /**
+     * Whether a new session can continue this ride from the database with [resume] (T37.2): it is finished and its
+     * last seconds are written, which is tried again here.
+     */
+    public suspend fun storeFinished(nowMs: Long): Boolean = status == RideStatus.FINISHED && flush(nowMs)
+
     private suspend fun persist(output: RecorderOutput, nowMs: Long) {
         val id = activityId ?: return
-        output.sample?.let { spreader.add(it, output.isSampleHeld).forEach(buffer::add) }
+        output.seconds.forEach { spreader.add(it.sample, it.isHeld).forEach(buffer::add) }
         if (output.live.status != RideStatus.RECORDING) spreader.release().forEach(buffer::add)
         if (output.events.isNotEmpty()) safely("events") { repository.appendEvents(id, output.events) }
         val laps = listOfNotNull(output.correctedLap) + output.laps
@@ -242,12 +254,13 @@ public class RecordingSession(
         if (laps.isNotEmpty() || buffer.isFlushDue(nowMs)) flush(nowMs)
     }
 
-    /** Writes pending points then the checkpoint. On failure points stay buffered for the next try. */
-    private suspend fun flush(nowMs: Long) {
-        val id = activityId ?: return
-        val active = recorder ?: return
+    /** Writes pending points then the checkpoint. False on failure: points stay buffered for the next try. */
+    private suspend fun flush(nowMs: Long): Boolean {
+        val id = activityId
+        val active = recorder
+        if (id == null || active == null) return false
         val points = buffer.peekAll()
-        safely("flush") {
+        return safely("flush") {
             if (points.isNotEmpty()) repository.appendSamples(id, points)
             buffer.onFlushed(points.size, nowMs)
             repository.checkpoint(id, active.currentStatus.toActivityStatus(), active.totals(nowMs), nowMs)
@@ -275,18 +288,27 @@ public class RecordingSession(
         buffer.onFlushed(buffer.size, 0L)
     }
 
-    private suspend fun safely(what: String, block: suspend () -> Unit) {
+    private suspend fun safely(what: String, block: suspend () -> Unit): Boolean =
         runCatchingCancellable { block() }.onFailure { error ->
             logger.error(TAG, error) { "Database write failed ($what); will retry" }
-        }
-    }
+        }.isSuccess
 
-    private fun RideSetup.newRecorder() = RideRecorder(
+    private fun RideSetup.newRecorder(isReopened: Boolean = false) = RideRecorder(
         settings,
         altitudeSource,
         profile,
         ageYears,
-        RideContext(profileId, isGpsEnabled, routeId, routePoints, routeClimbs, routeTurns, segments, workout),
+        RideContext(
+            profileId,
+            isGpsEnabled,
+            routeId,
+            routePoints,
+            routeClimbs,
+            routeTurns,
+            segments,
+            workout,
+            isReopened,
+        ),
     )
 
     private fun RideStatus.toActivityStatus(): ActivityStatus = when (this) {

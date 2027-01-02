@@ -3,6 +3,7 @@ package com.ridecomp.app.navigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class TopLevelDestinationTest {
     @Test
@@ -29,5 +30,11 @@ class TopLevelDestinationTest {
     @Test
     fun `app starts on home`() {
         assertEquals(TopLevelDestination.HOME, TopLevelDestination.START)
+    }
+
+    /** A tab tapped there would throw away unsaved text without asking (T10.32). */
+    @Test
+    fun `editing a ride has no bottom menu`() {
+        assertTrue(AppRoutes.isFullScreen(AppRoutes.EDIT_RIDE, isLandscape = false))
     }
 }

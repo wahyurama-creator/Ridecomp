@@ -1,6 +1,7 @@
 package com.ridecomp.feature.routes
 
 import app.cash.turbine.test
+import com.ridecomp.core.engine.elevation.TerrainHeights
 import com.ridecomp.core.engine.map.TrailPoint
 import com.ridecomp.core.engine.planner.LegKind
 import com.ridecomp.core.engine.planner.PlanPoint
@@ -14,6 +15,7 @@ import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeElevationPackRepository
 import com.ridecomp.core.testing.FakeExportFileStore
 import com.ridecomp.core.testing.FakeExportedFileHandler
 import com.ridecomp.core.testing.FakeGpxDocumentSource
@@ -23,14 +25,17 @@ import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeRouteRepository
 import com.ridecomp.core.testing.FakeSegmentRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
+import com.ridecomp.core.testing.FakeTerrainSource
 import com.ridecomp.core.testing.RecordingLogger
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.AnalysisRequests
 import com.ridecomp.core.usecase.CreateSegmentFromClimbUseCase
 import com.ridecomp.core.usecase.DeleteRouteUseCase
+import com.ridecomp.core.usecase.FillRouteHeightsUseCase
 import com.ridecomp.core.usecase.GetEditableRouteUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
+import com.ridecomp.core.usecase.GetRouteProfileUseCase
 import com.ridecomp.core.usecase.ImportGpxUseCase
 import com.ridecomp.core.usecase.ObserveLiveRideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
@@ -75,6 +80,7 @@ class RoutesViewModelsTest {
     private val clock = FakeClock()
     private val rides = FakeRideController()
     private val files = FakeExportedFileHandler()
+    private val terrain = FakeTerrainSource()
     private val gpx = """<gpx><rte><name>Loop</name><rtept lat="0" lon="0"><ele>10</ele></rtept>
         <rtept lat="0.01" lon="0"><ele>40</ele></rtept></rte></gpx>"""
 
@@ -111,6 +117,12 @@ class RoutesViewModelsTest {
             ObserveMapTilesUseCase(FakeNetworkStatusSource(), settings, FakeOfflineMapRepository()),
             GetEditableRouteUseCase(routes),
             SaveRouteGpxUseCase(routes, FakeExportFileStore(), files, RecordingLogger()),
+            FillRouteHeightsUseCase(
+                routes,
+                GetRouteProfileUseCase(terrain, FakeElevationPackRepository(), RecordingLogger()),
+                TestDispatcherProvider(dispatcher),
+                RecordingLogger(),
+            ),
         ),
         TestDispatcherProvider(dispatcher),
     )
@@ -178,6 +190,22 @@ class RoutesViewModelsTest {
         }
         assertTrue(canEdit(endIndex = 1))
         assertFalse(canEdit(endIndex = 9))
+    }
+
+    @Test
+    fun `T10_25 - a route drawn before its climb data shows its climb now`() = runTest {
+        val points = listOf(RoutePoint(0.0, 0.0, null, 0.0), RoutePoint(0.01, 0.0, null, 1_112.0))
+        val plan = RoutePlan(points.map { PlanPoint(TrailPoint(it.latDeg, it.lonDeg)) })
+        val saved = SavedPlan(plan, listOf(SavedLeg(LegKind.ROAD, 1)))
+        val id = routes.save(NewRoute("Bukit", null, points, 1_112.0, 0.0, 0, plan = saved))
+        assertTrue(detailViewModel(id).uiState.value.elevation.isEmpty())
+
+        terrain.heights = TerrainHeights { lat, _ -> lat * 6_000 }
+        val state = detailViewModel(id).uiState.value
+        assertTrue(state.elevation.isNotEmpty())
+        assertEquals(1, state.climbs.size)
+        // 60 m up, less the two ends that averaging the heights takes off.
+        assertEquals(60.0, state.route?.ascentM ?: 0.0, 6.0)
     }
 
     @Test

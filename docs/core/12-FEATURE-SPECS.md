@@ -39,11 +39,14 @@ Fitur-fitur ini dipilih pemilik proyek dengan referensi Garmin Edge, Wahoo, dan 
 - Setting (per profil aktivitas, §4): **Aktif/Nonaktif** (default aktif), **ambang kecepatan** (default 2 km/h), **jeda setelah diam selama** (pilihan 3 / 5 / 10 / 30 detik; default 5 detik).
 - **Auto-pause:** kecepatan < ambang **dan** tidak ada perpindahan berarti selama durasi yang dipilih → status `autoPaused`.
 - **Auto-resume:** kecepatan > ambang + 1 km/h (histeresis) selama ≥ 2 detik **dan** perpindahan nyata → status `recording`.
+- **Tanjakan curam yang sangat pelan** (T10.28, D-444): yang sudah ≥ 10 detik di bawah 6 km/h baru dijeda setelah 30 detik tanpa maju 10 m, berapa pun pilihan detiknya kalau lebih pendek. Dari jeda, maju terus 30 detik juga melanjutkan ride tanpa harus mencapai 3 km/h. Kalau HP-nya melaporkan 0 atau hampir 0 saat pelan, barometer yang naik terus jadi buktinya (D-446). Detik diam tetap dibuang seperti biasa, hanya labelnya yang muncul lebih lambat.
+- **GPS meloncat saat diam** (D-445): kecepatan yang mustahil untuk sepeda yang baru berangkat butuh 30 detik dan 100 m sebelum ride lanjut.
 - Hanya berlaku dari status `recording`/`autoPaused`. **Pause manual tidak pernah di-resume otomatis.**
 - Saat `autoPaused`:
   - Layar ride menampilkan label besar **"JEDA OTOMATIS"** (warna `warn`), angka tetap terlihat.
   - Getar pendek saat masuk & keluar jeda (bisa dimatikan); bunyi opsional.
   - Waktu bergerak berhenti; waktu total tetap berjalan; jarak tidak bertambah.
+- Saat kecepatan di bawah ambang, detiknya ditahan dulu (paling banyak 60). Jadi jeda: dibuang. Jalan lagi: direkam semua. Saat mulai bergerak dari jeda, detiknya ditahan sampai lanjut otomatis terkonfirmasi, lalu direkam, dan event `auto_resume` memakai waktu mulai jalan (D-366).
   - Notifikasi foreground menampilkan "Jeda otomatis".
 - **Diam lama:** jika `autoPaused` > 15 menit (setting), tampilkan pertanyaan "Selesai ride?" (Simpan / Lanjutkan). **Tidak pernah menghentikan ride otomatis.** GPS diturunkan ke interval 5 detik (BAT-03) sampai bergerak lagi.
 
@@ -58,7 +61,7 @@ Cadence **tidak** dipakai untuk resume (pengendara bisa mengayuh di tempat atau 
 
 ### 1.3 Data
 - Event `auto_pause` / `auto_resume` dicatat; di FIT ditulis sebagai event timer stop/start.
-- Uji: lampu merah, diam dengan GPS drift, tanjakan sangat pelan (4–5 km/h tidak boleh dijeda dengan ambang 2), dorong sepeda.
+- Uji: lampu merah, diam dengan GPS drift, tanjakan sangat pelan (2–5 km/h tidak boleh kehilangan tanjakan), istirahat di tengah tanjakan, GPS yang meloncat saat diam, dorong sepeda.
 
 ---
 
@@ -231,6 +234,8 @@ Dihitung **setelah ride disimpan** (di background coroutine, bukan saat ride), d
 | Lainnya | Ride terjauh, tanjakan total terbanyak, kecepatan rata-rata tertinggi (min. 20 km) |
 
 - Algoritma jendela geser (two-pointer) atas jarak kumulatif / waktu bergerak; **pause tidak dihitung** dalam jendela waktu.
+- Jarak yang ditempuh tanpa sinyal GPS masuk sekaligus saat sinyal kembali. Untuk rekor, jarak itu dibagi rata ke detik-detik yang hilang (T38.3d). Kalau rekaman bolong lebih dari 5 detik (jeda, atau HP tidak mencatat), waktu bergeraknya = jarak di bolongan itu ÷ kecepatan rata-rata ride, minimal 1 detik dan paling lama sepanjang bolongnya. Jadi istirahat tidak menambah waktu, dan bolongan tidak pernah membuat rekor.
+- Aturan rekor berubah = versi analisis naik, lalu rekor semua ride dihitung ulang sekali saat app dibuka, dari ride terlama (D-125, D-359).
 - Hasil disimpan di `best_efforts`; PR baru ditandai dan muncul di ringkasan ride ("PR baru: 10 km tercepat 21:14").
 - Layar **Rekor**: daftar PR per kategori dengan tanggal & tautan ke aktivitas, dipisah per profil aktivitas (Indoor tidak dicampur dengan outdoor).
 - Estimated power **tidak** masuk PR power.
@@ -278,6 +283,7 @@ Alternatif offline untuk Strava segments (segmen resmi Strava tidak tersedia unt
    (bila jenis kelamin tidak diisi: pakai rata-rata kedua koefisien, ditandai).
    Lebih akurat bila dihitung per menit lalu dijumlahkan.
 3. Tanpa HR & power: beban tidak dihitung (tidak memakai estimated power untuk beban).
+- **Sensor hanya ada di sebagian ride (D-366):** kalau datanya ada di minimal separuh waktu bergerak, sisanya diisi rata-rata ride itu. Kurang dari itu, hanya waktu yang ada datanya yang dihitung. Power didahulukan kalau datanya cukup, lalu HR, lalu yang datanya paling banyak.
 - Metode dicatat (`load_method`) agar tren tidak mencampur metode secara diam-diam; UI menampilkan metode.
 
 ### 10.2 Tren harian
@@ -296,11 +302,11 @@ Lihat §4; beban dari semua profil digabung (Indoor ikut dihitung).
 ### 10.4 Coach: objektif, rencana harian & pengingat (Fase 16)
 Satu **objektif latihan** aktif per profil aktivitas (`training_goals`, §1 05-DATA-MODEL): **bangun ketahanan**, **naikin performa**, **turun berat badan/bakar kalori**, atau **persiapan event** (dengan tanggal target). Mengganti objektif menimpa baris (tanpa riwayat).
 
-Selama profil punya objektif aktif, **`GenerateDailyPlanUseCase`** menghasilkan rencana hari ini & besok (preview) — jenis hari (`rest|easy|tempo|interval`) + durasi target + alasan (`PlanReason`) — dari CTL/ATL/TSB (§10.1–10.2) + rata-rata durasi histori 4 minggu + objektif, disimpan ke `daily_plans`. Dipicu ulang dari trigger recompute training load yang sudah ada (ride disimpan/dihapus), **bukan** proses terjadwal baru (BAT-05).
+Selama profil punya objektif aktif, **`GenerateDailyPlanUseCase`** menghasilkan rencana hari ini & besok (preview) — jenis hari (`rest|easy|tempo|interval`) + durasi target + alasan (`PlanReason`) — dari CTL/ATL/TSB (§10.1–10.2) + rata-rata durasi histori 4 minggu + objektif, disimpan ke `daily_plans`. Rencana besok memakai Form setelah ride hari ini (CTL − ATL hari ini). Dipicu ulang dari trigger recompute training load yang sudah ada (ride disimpan/dihapus), **bukan** proses terjadwal baru (BAT-05).
 
 **`ReviewTrainingDayUseCase`** membandingkan rencana vs ride aktual tercatat pada tanggal yang sama (on-demand, tanpa tabel baru): status kepatuhan `ON_TARGET|LIGHTER|HEAVIER` + `ReviewInsight` (kunci alasan satu-kalimat). Layar **Latihan** (BottomNav, menggantikan #20 lama) menampilkan kartu Hari ini/Besok/Review + pengaturan objektif, plus grafik Fitness/Kelelahan/Form & rekor (pindahan dari Riwayat). Home menampilkan kartu ringkas "Latihan hari ini" (atau ajakan atur objektif bila belum ada).
 
-**Pengingat harian** (opt-in, default mati): toggle + jam di layar Latihan, tersimpan di `settings` (`training.reminder_enabled`, `training.reminder_hour`, `training.reminder_minute`). Saat ON, alarm lokal (`AlarmManager.setAndAllowWhileIdle`, D-165) dijadwalkan sekali sehari via `AlarmManagerTrainingReminderScheduler`; saat berbunyi (`TrainingReminderReceiver`), notifikasi menampilkan ringkasan rencana hari itu lalu menjadwalkan ulang untuk esok. Murni lokal (tanpa push/server, tanpa WorkManager/dependency baru). Lihat tabel resource §1 09-RELIABILITY-RULES.
+**Pengingat harian** (opt-in, default mati): toggle + jam di layar Latihan, tersimpan di `settings` (`training.reminder_enabled`, `training.reminder_hour`, `training.reminder_minute`). Saat ON, alarm lokal (`AlarmManager.setAndAllowWhileIdle`, D-165) dijadwalkan sekali sehari via `AlarmManagerTrainingReminderScheduler`; saat berbunyi (`TrainingReminderReceiver`), notifikasi menampilkan ringkasan rencana hari itu lalu menjadwalkan ulang untuk esok. Murni lokal (tanpa push/server, tanpa WorkManager/dependency baru). Lihat tabel resource §1 09-RELIABILITY-RULES. Setelah HP di-restart, `BootReceiver` memasangnya lagi (T39.12).
 
 ---
 
@@ -310,7 +316,8 @@ Diperbarui di Fase 34. Keputusan: `docs/reports/decisions/phase34-kartu-share.md
 
 - Dari ringkasan atau detail aktivitas: **Bagikan sebagai gambar** → galeri "Pilih gayamu" → halaman atur.
 - Format: **Story 1080×1920** dan **Kotak 1080×1080**, PNG.
-- **36 desain** dalam lima kategori: Kartu 8, Kaca 4, Transparan 20 (4 baru dan 16 stiker lama), Foto 2, Peta 2. Desain yang datanya tidak ada di ride tidak muncul.
+- **39 desain** dalam enam kategori: Event 3, Kartu 8, Kaca 4, Transparan 20 (4 baru dan 16 stiker lama), Foto 2, Peta 2. Desain yang datanya tidak ada di ride tidak muncul.
+- **Event** (D-409 sampai D-412) ada di urutan pertama selama event berjalan dan tujuh hari sesudahnya, untuk ride yang dimulai di hari event. Kalau dua event berjalan, keduanya tampil. Latar, judul, warna, dan tagar datang dari file event (04-INTEGRATIONS §F). Desain "selesai" terkunci sampai tantangannya selesai.
 - **Halaman atur:** tumpukan kartu yang bisa dilempar, tab Foto, Elemen, Teks, Warna, Kaca, Sudut, Data, Ukuran, dan Gayaku, serta Urungkan dan Ulangi (50 langkah per desain, satu geseran jari satu langkah).
 - **Logo RideComp selalu tampil.** Posisinya boleh digeser, tidak boleh disembunyikan. Atribusi peta selalu tampil dan tidak bisa digeser.
 - **Foto pengguna** lewat Photo Picker, tanpa izin baru. Tanpa foto, stiker berlatar transparan.
@@ -344,7 +351,11 @@ File backup berisi lokasi (alamat rumah tersirat) dan data HR, dan biasanya disi
 ### 12.3 Membuat backup
 - Layar **Backup & restore** (Pengaturan). Tombol **"Buat backup"** → pilih lokasi via Storage Access Framework (`ACTION_CREATE_DOCUMENT`) atau **share sheet** (Drive, WhatsApp "Pesan untuk diri sendiri", dll.).
 - Proses di `Dispatchers.IO`, ditulis secara **streaming** (tidak memuat seluruh DB/FIT ke memori), dengan progres. Tidak boleh saat ride sedang direkam.
-- Mencatat tanggal backup terakhir.
+- Tetap berjalan kalau halamannya ditinggal. Halaman yang dibuka lagi menunjukkan backup yang masih berjalan atau hasilnya (T10.24, D-438).
+- Ride dimulai → backup berhenti. File yang tidak selesai dihapus, atau pengguna diminta menghapusnya kalau lokasinya menolak. File yang belum disentuh dan sudah ada isinya tidak dihapus.
+- Ruang kosong dicek sebelum mulai: 2 kali ukuran database ditambah 20 MB (D-440).
+- Batas: app yang dimatikan di tengah backup bisa meninggalkan file rusak. Tidak ada foreground service.
+- Mencatat tanggal backup terakhir, hanya untuk backup yang selesai.
 
 ### 12.4 Pengingat backup (tanpa kerja background)
 Saat app dibuka (bukan lewat AlarmManager/WorkManager, BAT-05): jika backup terakhir > 30 hari **dan** ada ≥ 5 aktivitas baru sejak itu → kartu di Home "Backup terakhir 34 hari lalu · Buat sekarang". Bisa ditutup; muncul lagi 7 hari kemudian.

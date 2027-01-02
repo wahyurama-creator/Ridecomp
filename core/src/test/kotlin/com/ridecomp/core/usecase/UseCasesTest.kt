@@ -14,9 +14,12 @@ import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.repository.RideEffort
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
+import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBestEffortRepository
+import com.ridecomp.core.testing.FakeCities
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
+import com.ridecomp.core.testing.FakeEvents
 import com.ridecomp.core.testing.FakeGuideRepository
 import com.ridecomp.core.testing.FakeProfileRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
@@ -107,12 +110,18 @@ class ActivityUseCasesTest {
     }
 
     @Test
-    fun `delete removes the ride`() = runTest {
-        val id = repository.create(NewActivity("u", "Ride", 0))
+    fun `delete removes the ride and its badges`() = runTest {
+        val id = repository.create(NewActivity("u", "Ride", startedAtMs = 1_796_000_000_000))
+        repository.finish(id, "Ride", RideTotals(distanceM = 12_000.0), 1)
+        repository.analyzedVersions[id] = 1
         val clock = FakeClock()
         val calendar = TrainingCalendar(clock)
         val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
         val training = FakeTrainingRepository(repository)
+        val badges = FakeBadgeRepository(repository)
+        val book = BadgeBook(badges, FakeEvents(calendar).book, FakeCities(calendar).book, calendar, dispatchers)
+        book.update()
+        assertEquals(setOf("rides:1", "longest:10"), badges.stored.keys.toSet())
 
         DeleteActivityUseCase(
             repository,
@@ -125,9 +134,11 @@ class ActivityUseCasesTest {
                 repository,
                 calendar,
             ),
+            book,
         )(id)
 
         assertNull(repository.get(id))
+        assertEquals(emptyMap(), badges.stored)
         assertEquals(emptyList(), GetLapsUseCase(repository)(id))
     }
 

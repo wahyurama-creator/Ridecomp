@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.core.net.toUri
@@ -45,6 +46,7 @@ import com.ridecomp.core.model.StravaStatus
 import com.ridecomp.core.model.StravaUploadError
 import com.ridecomp.core.model.StravaUploadState
 import com.ridecomp.core.usecase.ExportFormat
+import com.ridecomp.core.usecase.RideLoss
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.history.R
 import com.ridecomp.feature.history.viewmodel.ActivityDetailEffect
@@ -62,12 +64,18 @@ import com.ridecomp.ui.component.CardTone
 import com.ridecomp.ui.component.ConfirmDialog
 import com.ridecomp.ui.component.ErrorState
 import com.ridecomp.ui.component.FoldIcon
+import com.ridecomp.ui.component.IconSquareButton
 import com.ridecomp.ui.component.IconTile
 import com.ridecomp.ui.component.ListCard
 import com.ridecomp.ui.component.ListCardRow
+import com.ridecomp.ui.component.MenuAction
+import com.ridecomp.ui.component.OverflowMenu
 import com.ridecomp.ui.component.RideCompCard
+import com.ridecomp.ui.component.RideCompDialog
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SectionHeader
+import com.ridecomp.ui.component.Step
+import com.ridecomp.ui.component.StepList
 import com.ridecomp.ui.component.TipCard
 import com.ridecomp.ui.component.TrackSketch
 import com.ridecomp.ui.component.ValueTone
@@ -104,12 +112,23 @@ fun ActivityDetailRoute(
     onOpenProfile: () -> Unit = {},
     /** The "Results" card (T11.7), from the app: shown below the totals. */
     resultsContent: (@Composable () -> Unit)? = null,
+    /** "Sedikit lagi" (T39.4): the nearest badge, below the totals of the newest ride. */
+    almostThereContent: (@Composable () -> Unit)? = null,
     /** The workout against its plan (T23.4). */
     onOpenWorkoutResult: () -> Unit = {},
     /** Comparison with another ride on the route (T29.2); null when this is the only one. */
     onCompare: (otherId: Long?) -> Unit = {},
     /** Climb data is downloaded on the Maps screen (T27.3c). */
     onOpenMaps: () -> Unit = {},
+    /** Title, bike and note (T10.32). */
+    onEdit: () -> Unit = {},
+    /** The ride records again (T37.3): to the ride page. */
+    onContinued: () -> Unit = {},
+    /** Opened again but not recording: to the home page. */
+    onContinueFailed: () -> Unit = {},
+    /** The ride was saved just now: [onRewarded] follows if it brought a streak or badges (T39.4). */
+    isSavedJustNow: Boolean = false,
+    onRewarded: () -> Unit = {},
     viewModel: ActivityDetailViewModel = koinViewModel { parametersOf(activityId) },
 ) {
     val context = LocalContext.current
@@ -117,11 +136,15 @@ fun ActivityDetailRoute(
     val mapSource by viewModel.mapSource.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         viewModel.onEvent(ActivityDetailUiEvent.Shown)
+        if (isSavedJustNow) viewModel.onEvent(ActivityDetailUiEvent.SavedJustNow)
         onPauseOrDispose {}
     }
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
             ActivityDetailEffect.Deleted -> onDeleted()
+            ActivityDetailEffect.Continued -> onContinued()
+            ActivityDetailEffect.ContinueFailed -> onContinueFailed()
+            ActivityDetailEffect.Rewarded -> onRewarded()
         }
     }
     val scope = rememberCoroutineScope()
@@ -144,9 +167,11 @@ fun ActivityDetailRoute(
         onOpenSensors = onOpenSensors,
         onOpenProfile = onOpenProfile,
         resultsContent = resultsContent,
+        almostThereContent = almostThereContent,
         onOpenWorkoutResult = onOpenWorkoutResult,
         onCompare = onCompare,
         onOpenMaps = onOpenMaps,
+        onEdit = onEdit,
         onOpenStravaActivity = { stravaId ->
             try {
                 context.startActivity(
@@ -184,26 +209,28 @@ fun ActivityDetailScreen(
     onOpenProfile: () -> Unit = {},
     /** The "Results" card (T11.7), from the app: shown below the totals. */
     resultsContent: (@Composable () -> Unit)? = null,
+    /** "Sedikit lagi" (T39.4): the nearest badge, below the totals of the newest ride. */
+    almostThereContent: (@Composable () -> Unit)? = null,
     /** The workout against its plan (T23.4). */
     onOpenWorkoutResult: () -> Unit = {},
     /** Comparison with another ride on the route (T29.2); null when this is the only one. */
     onCompare: (otherId: Long?) -> Unit = {},
     /** Climb data is downloaded on the Maps screen (T27.3c). */
     onOpenMaps: () -> Unit = {},
+    /** Title, bike and note (T10.32). */
+    onEdit: () -> Unit = {},
 ) {
     val activity = state.activity
     ScreenScaffold(
         modifier = modifier,
         title = activity?.name ?: stringResource(R.string.detail_title),
-        subtitle = activity?.let {
-            START_FORMAT.withLocale(LocalConfiguration.current.locales[0])
-                .format(Instant.ofEpochMilli(it.startedAtMs).atZone(ZoneId.systemDefault()))
-        },
+        subtitle = activity?.let { rideStartLabel(it.startedAtMs) },
         onBack = onBack,
         backLabel = stringResource(R.string.detail_back),
         banner = state.message?.let { message ->
             { MessageBanner(message, onShown = { onEvent(ActivityDetailUiEvent.MessageShown) }) }
         },
+        action = { HeaderActions(state, onEvent, onEdit) },
     ) {
         when {
             state.isMissing -> ErrorState(message = stringResource(R.string.detail_not_found))
@@ -224,8 +251,18 @@ fun ActivityDetailScreen(
                     // inside the column they leave no gap.
                     item(key = ITEM_HEADER) {
                         Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap)) {
+                            StravaOutdatedCard(
+                                state,
+                                activity.totals,
+                                format,
+                                onEvent,
+                                onOpenStravaSettings,
+                                onOpenStravaActivity,
+                            )
                             if (state.route.size >= MIN_LINE_POINTS) RouteSketch(state, mapSource)
                             RideHeadline(activity.totals, format)
+                            RideNoteCard(state.bike, activity.note)
+                            almostThereContent?.invoke()
                             state.workoutResult?.let { WorkoutResultCard(it, onOpenWorkoutResult) }
                             state.comparable?.let { RideComparisonEntry(it, format, onCompare) }
                             resultsContent?.invoke()
@@ -259,10 +296,68 @@ fun ActivityDetailScreen(
                             StravaRow(state, onEvent, onOpenStravaSettings, onOpenStravaActivity)
                         }
                     }
-                    item(key = ITEM_MORE) { MoreSection(onEvent, onCreateSegment) }
+                    item(key = ITEM_MORE) { MoreSection(state.loss, onEvent, onCreateSegment) }
                 }
             }
         }
+    }
+}
+
+/** Date and time under the title of a ride's page. */
+@Composable
+internal fun rideStartLabel(startedAtMs: Long): String = START_FORMAT.withLocale(LocalConfiguration.current.locales[0])
+    .format(Instant.ofEpochMilli(startedAtMs).atZone(ZoneId.systemDefault()))
+
+/** The pencil, and the menu of a ride that can still go on. */
+@Composable
+private fun HeaderActions(state: ActivityDetailUiState, onEvent: (ActivityDetailUiEvent) -> Unit, onEdit: () -> Unit) {
+    if (state.activity == null) return
+    Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
+        IconSquareButton(
+            iconRes = UiR.drawable.ic_edit,
+            contentDescription = stringResource(R.string.edit_ride_title),
+            onClick = onEdit,
+            tint = RideCompTheme.colors.textPrimary,
+        )
+        if (state.canContinue && !state.isWorking) {
+            ContinueMenu(state.isOnStrava) { onEvent(ActivityDetailUiEvent.ContinueRide) }
+        }
+    }
+}
+
+/** "Lanjutkan ride ini", asked once: the ride records at once. [isOnStrava]: says what is left to do there. */
+@Composable
+private fun ContinueMenu(isOnStrava: Boolean, onContinue: () -> Unit) {
+    var isAsking by rememberSaveable { mutableStateOf(false) }
+    val label = stringResource(R.string.detail_continue)
+    OverflowMenu(persistentListOf(MenuAction(label, UiR.drawable.ic_play) { isAsking = true }))
+    if (isAsking) {
+        RideCompDialog(
+            title = stringResource(R.string.detail_continue_title),
+            subtitle = stringResource(
+                if (isOnStrava) R.string.detail_continue_strava_text else R.string.detail_continue_text,
+            ),
+            confirmLabel = stringResource(R.string.detail_continue_confirm),
+            dismissLabel = stringResource(R.string.detail_cancel),
+            onConfirm = {
+                isAsking = false
+                onContinue()
+            },
+            onDismiss = { isAsking = false },
+            iconRes = UiR.drawable.ic_play,
+            content = if (isOnStrava) {
+                {
+                    StepList(
+                        persistentListOf(
+                            Step(stringResource(R.string.detail_continue_strava_step_1)),
+                            Step(stringResource(R.string.detail_continue_strava_step_2)),
+                        ),
+                    )
+                }
+            } else {
+                null
+            },
+        )
     }
 }
 
@@ -477,13 +572,16 @@ private fun StravaRow(
     )
 }
 
-/** What the Strava row says and does; null hides it (a build without Strava, D-82, or still loading). */
+/**
+ * What the Strava row says and does; null hides it: a build without Strava (D-82), still loading, or
+ * [StravaOutdatedCard] says it already.
+ */
 private fun ActivityDetailUiState.stravaRowLook(
     onEvent: (ActivityDetailUiEvent) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenActivity: (Long) -> Unit,
 ): StravaRowLook? {
-    if (stravaStatus == null || stravaStatus == StravaStatus.Unavailable) return null
+    if (!hasStrava || outdatedOnStrava != null) return null
     val upload = stravaUpload
     val stravaId = upload?.stravaActivityId
     val isConnected = stravaStatus is StravaStatus.Connected
@@ -529,7 +627,7 @@ private class StravaRowLook(
 )
 
 @StringRes
-private fun StravaUploadError?.queuedText(): Int = when (this) {
+internal fun StravaUploadError?.queuedText(): Int = when (this) {
     StravaUploadError.OFFLINE -> R.string.detail_strava_waiting_internet
     StravaUploadError.RATE_LIMITED, StravaUploadError.SERVER -> R.string.detail_strava_busy
     StravaUploadError.NOT_CONNECTED, StravaUploadError.REJECTED, StravaUploadError.FILE, null ->
@@ -537,7 +635,7 @@ private fun StravaUploadError?.queuedText(): Int = when (this) {
 }
 
 @StringRes
-private fun StravaUploadError?.failedText(): Int = when (this) {
+internal fun StravaUploadError?.failedText(): Int = when (this) {
     StravaUploadError.NOT_CONNECTED -> R.string.detail_strava_failed_account
     StravaUploadError.REJECTED -> R.string.detail_strava_failed_rejected
     StravaUploadError.FILE -> R.string.detail_strava_failed_file
@@ -605,7 +703,7 @@ private fun FormatInfo(name: String, text: String) {
 }
 
 @Composable
-private fun MoreSection(onEvent: (ActivityDetailUiEvent) -> Unit, onCreateSegment: (() -> Unit)?) {
+private fun MoreSection(loss: RideLoss?, onEvent: (ActivityDetailUiEvent) -> Unit, onCreateSegment: (() -> Unit)?) {
     var isDeleteDialogShown by remember { mutableStateOf(false) }
     Column {
         SectionHeader(stringResource(R.string.detail_section_more), horizontalPadding = RideCompDimens.none)
@@ -626,7 +724,10 @@ private fun MoreSection(onEvent: (ActivityDetailUiEvent) -> Unit, onCreateSegmen
             )
             ListCardRow(
                 title = stringResource(R.string.detail_delete),
-                onClick = { isDeleteDialogShown = true },
+                onClick = {
+                    isDeleteDialogShown = true
+                    onEvent(ActivityDetailUiEvent.DeleteAsked)
+                },
                 hasDivider = false,
                 hasChevron = false,
                 isDestructive = true,
@@ -634,10 +735,10 @@ private fun MoreSection(onEvent: (ActivityDetailUiEvent) -> Unit, onCreateSegmen
             )
         }
     }
-    if (isDeleteDialogShown) {
+    if (isDeleteDialogShown && loss != null) {
         ConfirmDialog(
             title = stringResource(R.string.detail_delete_title),
-            message = stringResource(R.string.detail_delete_message),
+            message = stringResource(R.string.detail_delete_message) + lossText(loss),
             confirmLabel = stringResource(R.string.detail_delete),
             dismissLabel = stringResource(R.string.detail_cancel),
             onConfirm = {
@@ -649,6 +750,31 @@ private fun MoreSection(onEvent: (ActivityDetailUiEvent) -> Unit, onCreateSegmen
     }
 }
 
+/**
+ * " Badge yang ikut hilang: Maraton, 50 km, Stempel Medan, dan 2 lainnya. Streak turun dari 6 ke 3 minggu.";
+ * empty when nothing goes.
+ */
+@Composable
+private fun lossText(loss: RideLoss): String {
+    val badges = loss.badges
+    val more = badges.size - LOST_BADGES_NAMED
+    val names = badges.take(LOST_BADGES_NAMED).map { lostBadgeName(it) } +
+        listOfNotNull(if (more > 0) pluralStringResource(R.plurals.detail_delete_badges_more, more, more) else null)
+    val sentences = listOfNotNull(
+        if (badges.isEmpty()) null else stringResource(R.string.detail_delete_badges, names.joinToString()),
+        loss.streak?.let { (from, to) ->
+            if (to == 0) {
+                pluralStringResource(R.plurals.detail_delete_streak_gone, from, from)
+            } else {
+                pluralStringResource(R.plurals.detail_delete_streak, to, from, to)
+            }
+        },
+    )
+    return sentences.joinToString("") { " $it" }
+}
+
+private const val LOST_BADGES_NAMED = 3
+
 @Composable
 private fun MessageBanner(message: FileMessage, onShown: () -> Unit) {
     val (text, severity) = when (message) {
@@ -656,6 +782,8 @@ private fun MessageBanner(message: FileMessage, onShown: () -> Unit) {
         FileMessage.SAVED -> stringResource(R.string.detail_saved_copy) to AlertSeverity.OK
         FileMessage.ROUTE_SAVED -> stringResource(R.string.detail_route_saved) to AlertSeverity.OK
         FileMessage.ROUTE_FAILED -> stringResource(R.string.detail_route_save_failed) to AlertSeverity.DANGER
+        FileMessage.CONTINUE_NOT_ALLOWED -> stringResource(R.string.detail_continue_not_allowed) to AlertSeverity.DANGER
+        FileMessage.CONTINUE_NO_LOCATION -> stringResource(R.string.detail_continue_no_location) to AlertSeverity.DANGER
     }
     AlertBanner(
         message = text,

@@ -6,6 +6,7 @@ import com.ridecomp.core.engine.backup.BackupError
 import com.ridecomp.core.usecase.BackupFileNames
 import com.ridecomp.core.usecase.BackupSummary
 import com.ridecomp.core.usecase.CreateBackupUseCase
+import com.ridecomp.core.usecase.FileBackupStatus
 import com.ridecomp.core.usecase.FindSafetyCopyUseCase
 import com.ridecomp.core.usecase.ObserveHistoryCountUseCase
 import com.ridecomp.core.usecase.ObserveLastBackupUseCase
@@ -33,6 +34,9 @@ data class BackupUseCases(
 )
 
 sealed interface BackupMessage {
+    /** Also when it was started on an earlier visit to the page. */
+    data object Creating : BackupMessage
+
     data class Created(val activityCount: Int) : BackupMessage
 
     data class Failed(val error: BackupError) : BackupMessage
@@ -112,6 +116,7 @@ class BackupViewModel(private val useCases: BackupUseCases) :
 
     init {
         viewModelScope.launch { useCases.observeLastBackup().collect { updateState { copy(lastBackupAtMs = it) } } }
+        viewModelScope.launch { useCases.create.status.collect(::showBackup) }
         viewModelScope.launch { useCases.findSafetyCopy()?.let { updateState { copy(safetyCopy = it) } } }
     }
 
@@ -121,7 +126,11 @@ class BackupViewModel(private val useCases: BackupUseCases) :
             is BackupUiEvent.Password -> updateState { copy(password = event.value) }
             is BackupUiEvent.PasswordConfirm -> updateState { copy(passwordConfirm = event.value) }
             is BackupUiEvent.CreateTo -> create(event.uri)
-            is BackupUiEvent.OpenFrom -> open(event.uri)
+            // One from Drive may come while an earlier page still makes its backup.
+            is BackupUiEvent.OpenFrom -> viewModelScope.launch {
+                uiState.first { !it.isWorking }
+                open(event.uri)
+            }
             is BackupUiEvent.RestorePassword -> updateState { copy(restorePassword = event.value) }
             BackupUiEvent.Unlock ->
                 (currentState.restore as? RestoreStep.NeedsPassword)?.let { step -> work { readSummary(step.uri) } }
@@ -135,12 +144,19 @@ class BackupViewModel(private val useCases: BackupUseCases) :
     private fun create(uri: String) {
         if (!currentState.canCreate) return
         val password = currentState.password.takeIf { currentState.isPasswordEnabled }?.toCharArray()
-        work {
-            val message = when (val result = useCases.create(uri, password)) {
+        useCases.create(uri, password)
+    }
+
+    private fun showBackup(status: FileBackupStatus) = when (status) {
+        FileBackupStatus.Idle -> Unit
+        FileBackupStatus.Running -> updateState { copy(isWorking = true, message = BackupMessage.Creating) }
+        is FileBackupStatus.Finished -> {
+            val message = when (val result = status.result) {
                 is Outcome.Success -> BackupMessage.Created(result.value)
                 is Outcome.Failure -> BackupMessage.Failed(result.error)
             }
-            updateState { copy(message = message, password = "", passwordConfirm = "") }
+            updateState { copy(isWorking = false, message = message, password = "", passwordConfirm = "") }
+            useCases.create.resultShown()
         }
     }
 

@@ -15,6 +15,15 @@
     <string name="detail_laps">Laps</string>
     <string name="detail_lap_row">Lap %1$d</string>
     <string name="detail_strava_help">Upload manually on strava.com</string>
+    <string name="detail_continue">Continue this ride</string>
+    <string name="detail_continue_title">Continue this ride?</string>
+    <string name="detail_continue_text">The ride records again right away. The time since you finished counts as stopped, and no distance is added for it.</string>
+    <string name="detail_continue_strava_text">This ride is already on Strava, and what is there does not change. After you save it again:</string>
+    <string name="detail_continue_strava_step_1">Delete the old activity on Strava</string>
+    <string name="detail_continue_strava_step_2">Upload again from the ride page</string>
+    <string name="detail_continue_confirm">Continue</string>
+    <string name="detail_continue_not_allowed">This ride can no longer be continued.</string>
+    <string name="detail_continue_no_location">Recording needs the location permission. Allow it in the phone settings, then try again.</string>
     <string name="detail_delete">Delete activity</string>
     <string name="detail_delete_title">Delete this ride?</string>
     <string name="detail_delete_message">The ride and its exported files will be deleted permanently.</string>
@@ -164,6 +173,11 @@
     <string name="detail_strava_view">View on Strava</string>
     <string name="detail_strava_on_strava">This ride is on Strava</string>
     <string name="detail_strava_sent">Sent</string>
+    <string name="detail_strava_outdated_title">Strava still has the old version</string>
+    <string name="detail_strava_outdated_text">Delete the old one, then upload again.</string>
+    <string name="detail_strava_outdated_still_there">The old activity is still on Strava. Delete it first, then upload again.</string>
+    <string name="detail_in_ridecomp">In RideComp</string>
+    <string name="detail_strava_upload_again">Upload again</string>
     <string name="history_on_strava">On Strava</string>
     <string name="detail_zones_based_on">Based on HR max %1$d bpm</string>
     <string name="detail_zones_based_on_age">Based on HR max %1$d bpm (estimated from your age)</string>
@@ -251,4 +265,325 @@
     <string name="compare_per_split">Per %1$s</string>
     <string name="compare_delta">Diff.</string>
     <string name="compare_row_spoken">%1$s: this ride %2$s, %3$s %4$s, difference %5$s</string>
+
+    <!-- Badges and the passport (Phase 39) -->
+    <string name="badges_title">Badges</string>
+    <string name="badges_count">Badges</string>
+    <string name="badges_stamps">Stamps</string>
+    <string name="badges_streak">Streak</string>
+    <string name="badges_recent">Latest</string>
+    <string name="badges_now">Now</string>
+    <string name="badges_all">All badges</string>
+    <string name="badges_close">Close</string>
+    <string name="badges_next">Next: %1$s</string>
+    <string name="badges_not_yet">Not earned yet</string>
+    <string name="badges_complete">Complete</string>
+    <string name="badges_date_and_ride">%1$s · %2$s</string>
+    <string name="badges_medal_locked">%1$s, not earned yet</string>
+
+    <string name="badge_group_longest">Longest ride</string>
+    <string name="badge_group_ascent">Total climbing</string>
+    <string name="badge_group_rides">Number of rides</string>
+    <string name="badge_group_streak">Streak</string>
+    <string name="badge_group_month">Monthly</string>
+    <string name="badge_group_mission">Missions done</string>
+    <string name="badge_group_moment">Moments</string>
+    <string name="badge_group_bike">Bikes</string>
+    <string name="badge_group_secret">Secret</string>
+    <string name="badge_group_event">Events</string>
+    <string name="badge_group_city">Cities</string>
+    <plurals name="badge_event_count">
+        <item quantity="one">%1$d badge</item>
+        <item quantity="other">%1$d badges</item>
+    </plurals>
+    <string name="badge_text_event">Event challenge completed.</string>
+
+    <string name="badge_progress">%1$s of %2$s</string>
+    <string name="badge_progress_km">%1$s of %2$s km</string>
+    <string name="badge_progress_m">%1$s of %2$s m</string>
+    <string name="badge_progress_weeks">%1$s of %2$s weeks</string>
+    <string name="badge_progress_named">%1$s: %2$s</string>
+    <plurals name="badge_progress_rides">
+        <item quantity="one">%1$s of %2$s ride</item>
+        <item quantity="other">%1$s of %2$s rides</item>
+    </plurals>
+    <string name="badge_secret_none">None unlocked yet</string>
+
+    <!-- On the medals: capitals and short -->
+    <string name="badge_medal_km">KM</string>
+    <plurals name="badge_medal_rides">
+        <item quantity="one">RIDE</item>
+        <item quantity="other">RIDES</item>
+    </plurals>
+    <string name="badge_medal_weeks">WEEKS</string>
+    <string name="badge_medal_january">JANUARY</string>
+    <string name="badge_medal_days">DAYS</string>
+    <string name="badge_medal_bike">%1$s KM</string>
+    <string name="badge_medal_marathon">MARATHON</string>
+    <string name="badge_medal_one_day">ONE DAY</string>
+    <string name="badge_medal_twin">TWINS</string>
+    <string name="badge_medal_merauke">MERAUKE</string>
+    <string name="badge_medal_city">%1$d OF %1$d</string>
+
+    <string name="badge_name_km">%1$s km</string>
+    <string name="badge_name_monas">Monas</string>
+    <string name="badge_name_bromo">Bromo</string>
+    <string name="badge_name_semeru">Semeru</string>
+    <string name="badge_name_puncak_jaya">Puncak Jaya</string>
+    <string name="badge_name_everest">Everest</string>
+    <string name="badge_name_first_ride">First ride</string>
+    <string name="badge_name_rides">%1$s rides</string>
+    <string name="badge_name_weeks">%1$s weeks</string>
+    <string name="badge_name_first_mission">First mission</string>
+    <string name="badge_name_missions">%1$s missions</string>
+    <string name="badge_name_dawn">Dawn ride</string>
+    <string name="badge_name_night">Night ride</string>
+    <string name="badge_name_new_year">New Year</string>
+    <string name="badge_name_one_year">One year</string>
+    <string name="badge_name_bike">%1$s km on one bike</string>
+    <string name="badge_name_my_bike">My bike</string>
+    <string name="badge_name_marathon">Marathon</string>
+    <string name="badge_name_three_rides">Three in a day</string>
+    <string name="badge_name_twin">Twin distance</string>
+    <string name="badge_name_secret">Secret badge</string>
+    <string name="badge_name_passport">Sabang to Merauke</string>
+    <string name="badge_name_stamp">%1$s stamp</string>
+
+    <string name="badge_text_longest">One ride of %1$s km.</string>
+    <string name="badge_text_ascent">Total climbing as high as %1$s, %2$s m.</string>
+    <string name="badge_text_first_ride">The first ride saved in RideComp.</string>
+    <string name="badge_text_rides">%1$s rides saved in RideComp.</string>
+    <string name="badge_text_streak">%1$s weeks in a row, with at least one ride each week.</string>
+    <string name="badge_text_month">%1$d of the 3 challenges of %2$s reached.</string>
+    <string name="badge_text_first_mission">One weekly mission done.</string>
+    <string name="badge_text_missions">%1$s weekly missions done.</string>
+    <string name="badge_text_dawn">Start before sunrise, at least 5 km.</string>
+    <string name="badge_text_night">Start after sunset, at least 5 km.</string>
+    <string name="badge_text_new_year">A ride on 1 January.</string>
+    <string name="badge_text_one_year">Another ride a year after your first.</string>
+    <string name="badge_text_bike">%1$s km on the same bike.</string>
+    <string name="badge_text_marathon">One ride of 42 km, as far as a marathon.</string>
+    <string name="badge_text_three_rides">Three rides in one day.</string>
+    <string name="badge_text_twin">One ride of 11.1 km, 22.2 km or 33.3 km.</string>
+    <string name="badge_text_secret">You will see what it takes once you have this badge.</string>
+    <string name="badge_text_passport">Your total distance is as far as Sabang to Merauke, %1$s km.</string>
+
+    <plurals name="streak_weeks">
+        <item quantity="one">%1$d-week streak</item>
+        <item quantity="other">%1$d-week streak</item>
+    </plurals>
+    <plurals name="streak_weeks_label">
+        <item quantity="one">week in a row</item>
+        <item quantity="other">weeks in a row</item>
+    </plurals>
+    <plurals name="streak_week_unit">
+        <item quantity="one">week</item>
+        <item quantity="other">weeks</item>
+    </plurals>
+    <plurals name="streak_weeks_to_go">
+        <item quantity="one">%1$d week to go</item>
+        <item quantity="other">%1$d weeks to go</item>
+    </plurals>
+    <string name="streak_none">No streak yet</string>
+    <string name="streak_none_hint">One ride this week is enough to start one.</string>
+    <string name="streak_rule_short">One week off a month does not break it.</string>
+    <string name="streak_this_week">This week</string>
+    <string name="streak_safe">Safe</string>
+    <string name="streak_waiting">No ride yet</string>
+    <string name="streak_next_badge">%1$s-week badge</string>
+    <string name="streak_longest">Longest</string>
+    <string name="streak_weeks_off">Weeks off left in %1$s</string>
+    <string name="streak_rule">One ride a week is enough, Monday to Sunday. One empty week a month does not break the streak.</string>
+    <string name="streak_reminder">Remind me on Saturday</string>
+    <string name="streak_reminder_description">Around %1$02d:%2$02d, when the week has no ride yet.</string>
+    <string name="streak_day_ridden">%1$s, ride done</string>
+    <string name="streak_week_ridden">Week of %1$s, ride done</string>
+    <string name="streak_week_off">Week of %1$s, off</string>
+    <string name="streak_week_empty">Week of %1$s, no ride</string>
+
+    <string name="passport_title">Indonesia Passport</string>
+    <string name="passport_from_sabang">km from Sabang</string>
+    <string name="passport_to_go">%1$s km to %2$s</string>
+    <string name="passport_leg">%1$s of %2$s km</string>
+    <string name="passport_leg_to_go">%1$s km to go</string>
+    <string name="passport_arrived">You have made it to Merauke</string>
+    <string name="passport_stamps">Stamps · %1$d of %2$d</string>
+    <string name="passport_stamp_km">KM %1$s</string>
+    <string name="passport_stamp_earned">%1$s stamp, km %2$s</string>
+    <string name="passport_stamp_locked">Not yet: %1$s, km %2$s</string>
+    <string name="passport_map">Map of Indonesia, %1$s km from Sabang</string>
+    <string name="passport_sabang">Sabang</string>
+    <string name="passport_merauke">Merauke</string>
+
+    <string name="badge_lost_month">%1$s (%2$s)</string>
+    <string name="detail_delete_badges">Badges that go with it: %1$s.</string>
+    <plurals name="detail_delete_badges_more">
+        <item quantity="one">and %1$d more</item>
+        <item quantity="other">and %1$d more</item>
+    </plurals>
+    <plurals name="detail_delete_streak">
+        <item quantity="one">Your streak drops from %1$d weeks to %2$d.</item>
+        <item quantity="other">Your streak drops from %1$d weeks to %2$d.</item>
+    </plurals>
+    <plurals name="detail_delete_streak_gone">
+        <item quantity="one">Your %1$d-week streak goes too.</item>
+        <item quantity="other">Your %1$d-week streak goes too.</item>
+    </plurals>
+
+    <!-- Cities (T39.10b) -->
+    <string name="cities_title">City badges</string>
+    <string name="cities_first">City</string>
+    <string name="cities_most">Most badges</string>
+    <string name="cities_others">Other cities</string>
+    <string name="cities_unlisted">Others</string>
+    <string name="cities_more_come">New cities come without an app update.</string>
+    <string name="city_climbs">Climbs</string>
+    <string name="city_places">Places</string>
+    <string name="city_spot_open">Not yet</string>
+    <string name="city_spot_climb">%1$s · %2$s km</string>
+    <string name="city_spots_more">%1$s, and more</string>
+    <string name="city_progress">%1$s %2$s of %3$s</string>
+    <plurals name="city_count">
+        <item quantity="one">%1$s of %2$s badge</item>
+        <item quantity="other">%1$s of %2$s badges</item>
+    </plurals>
+    <plurals name="city_to_go">
+        <item quantity="one">Collect %1$d more badge</item>
+        <item quantity="other">Collect %1$d more badges</item>
+    </plurals>
+    <string name="badge_name_city">%1$s complete</string>
+    <string name="badge_text_city">You have collected every badge of %1$s.</string>
+    <string name="badge_text_climb">You rode up %1$s km at an average grade of %2$s%%.</string>
+    <string name="badge_text_place">You have been here by bike.</string>
+    <string name="badge_how">How to earn it</string>
+    <string name="badge_how_climb">Ride from the foot to the top in one ride. You may stop, and your time does not count. Riding down does not count.</string>
+    <string name="badge_how_place">Pass by or stop here during a ride. Your time does not count.</string>
+    <string name="badges_route">Create route</string>
+    <string name="badge_card_length">length</string>
+    <string name="badge_card_grade">grade</string>
+    <string name="badge_card_length_km">%1$s km</string>
+    <string name="badge_card_grade_percent">%1$s%%</string>
+
+    <!-- After a ride (T39.4) -->
+    <string name="badges_share">Share</string>
+    <string name="badges_medal_closed">New badge, not opened yet</string>
+    <plurals name="badges_unopened">
+        <item quantity="one">%1$d badge not opened yet</item>
+        <item quantity="other">%1$d badges not opened yet</item>
+    </plurals>
+    <string name="badge_tier_bronze">Bronze</string>
+    <string name="badge_tier_silver">Silver</string>
+    <string name="badge_tier_gold">Gold</string>
+    <string name="badge_text_stamp">%1$s km ridden from Sabang</string>
+
+    <string name="reward_new">New badge</string>
+    <plurals name="reward_new_many">
+        <item quantity="one">%1$d new badge</item>
+        <item quantity="other">%1$d new badges</item>
+    </plurals>
+    <string name="reward_open">Open the badge</string>
+    <string name="reward_tap">Tap to open</string>
+    <string name="reward_later">Not now</string>
+    <string name="reward_next">Continue</string>
+    <string name="reward_streak_safe">Your first ride of the week is in, so your streak is safe.</string>
+    <string name="reward_streak_started">Your streak starts this week. One ride a week keeps it going.</string>
+
+    <string name="almost_title">Almost there</string>
+    <string name="almost_longest">%1$s of %2$s km in one ride</string>
+    <string name="almost_ascent">%1$s m of climbing left to %2$s</string>
+    <plurals name="almost_rides">
+        <item quantity="one">%1$s ride left to the %2$s badge</item>
+        <item quantity="other">%1$s rides left to the %2$s badge</item>
+    </plurals>
+    <plurals name="almost_weeks">
+        <item quantity="one">%1$s week left to the %2$s badge</item>
+        <item quantity="other">%1$s weeks left to the %2$s badge</item>
+    </plurals>
+    <plurals name="almost_missions">
+        <item quantity="one">%1$s mission left to the %2$s badge</item>
+        <item quantity="other">%1$s missions left to the %2$s badge</item>
+    </plurals>
+    <string name="almost_bike">%1$s km left to the %2$s badge</string>
+
+    <plurals name="summary_title">
+        <item quantity="one">You already have %1$d badge</item>
+        <item quantity="other">You already have %1$d badges</item>
+    </plurals>
+    <plurals name="summary_from_rides">
+        <item quantity="one">Counted from the %1$s ride you have saved.</item>
+        <item quantity="other">Counted from the %1$s rides you have saved.</item>
+    </plurals>
+    <plurals name="summary_and_stamps">
+        <item quantity="one">%1$s Plus %2$s Indonesia Passport stamp.</item>
+        <item quantity="other">%1$s Plus %2$s Indonesia Passport stamps.</item>
+    </plurals>
+    <string name="summary_all">See all badges</string>
+
+    <string name="badge_card_story">Story</string>
+    <string name="badge_card_square">Square</string>
+    <string name="badge_card_stamp">Made it to %1$s</string>
+    <string name="badge_card_failed">The card could not be shared. Try again.</string>
+    <string name="badge_card_app" translatable="false">RideComp</string>
+
+    <!-- Weekly missions (T39.7) -->
+    <string name="mission_pick_title">Pick this week\'s mission</string>
+    <string name="mission_pick_hint">Three to choose from, until Sunday</string>
+    <string name="mission_pick_until">Until %1$s. You cannot change it later.</string>
+    <string name="mission_pick">Pick mission</string>
+    <string name="mission_later">Later</string>
+    <string name="mission_title">Mission: %1$s</string>
+    <plurals name="mission_days_to_go">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <string name="mission_last_day">Last day</string>
+    <string name="mission_done">Mission done</string>
+    <string name="mission_done_text">%1$s. New mission on Monday.</string>
+    <string name="mission_name_week_km">%1$s km this week</string>
+    <string name="mission_name_longest">one ride of %1$s km</string>
+    <plurals name="mission_name_rides">
+        <item quantity="one">%1$s ride this week</item>
+        <item quantity="other">%1$s rides this week</item>
+    </plurals>
+    <string name="mission_name_ascent">%1$s m of climbing this week</string>
+    <string name="mission_offer_week_km">%1$s km in total</string>
+    <string name="mission_offer_longest">One ride of %1$s km</string>
+    <plurals name="mission_offer_rides">
+        <item quantity="one">%1$s ride</item>
+        <item quantity="other">%1$s rides</item>
+    </plurals>
+    <string name="mission_offer_ascent">%1$s m of climbing in total</string>
+    <string name="mission_hint_sum">In as many rides as you like</string>
+    <string name="mission_hint_longest">In one go</string>
+    <string name="mission_hint_rides">Each at least 1 km or 10 minutes</string>
+    <string name="mission_hint_dawn">Start before sunrise, at least 5 km</string>
+    <string name="mission_reward">The target was %1$s, and you are at %2$s.</string>
+    <plurals name="mission_reward_rides">
+        <item quantity="one">The %1$s ride of this week is in.</item>
+        <item quantity="other">All %1$s rides of this week are in.</item>
+    </plurals>
+    <string name="mission_reward_dawn">You started before sunrise and rode at least 5 km.</string>
+    <string name="mission_amount_km">%1$s km</string>
+    <string name="mission_amount_m">%1$s m</string>
+    <string name="mission_next_badge">%1$s missions badge</string>
+    <plurals name="missions_to_go">
+        <item quantity="one">%1$d mission left</item>
+        <item quantity="other">%1$d missions left</item>
+    </plurals>
+
+    <!-- Edit a ride (T10.32) -->
+    <string name="edit_ride_title">Edit ride</string>
+    <string name="edit_ride_name">Title</string>
+    <string name="edit_ride_name_missing">The title cannot be empty.</string>
+    <string name="edit_ride_bike">Bike</string>
+    <string name="edit_ride_bike_text">The distance of this ride moves to the bike you pick, and so does the wear of its parts. Estimated power is not worked out again.</string>
+    <string name="edit_ride_note">Note</string>
+    <string name="edit_ride_note_placeholder">For example the road, or what to check on the bike</string>
+    <string name="edit_ride_note_text">Only in RideComp. It does not go to Strava or into exported files.</string>
+    <string name="edit_ride_note_length">%1$d/%2$d</string>
+    <string name="edit_ride_save">Save</string>
+    <string name="edit_ride_leave_title">Discard changes?</string>
+    <string name="edit_ride_leave_message">Your changes are not saved yet.</string>
+    <string name="edit_ride_leave">Discard</string>
+    <string name="edit_ride_stay">Keep editing</string>
 </resources>

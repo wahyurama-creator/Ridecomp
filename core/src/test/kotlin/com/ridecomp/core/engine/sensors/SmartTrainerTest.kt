@@ -27,6 +27,7 @@ class SmartTrainerTest {
         assertNull(IndoorBikeDataParser.parse(le16(1 shl 6)))
         assertNull(IndoorBikeDataParser.parse(byteArrayOf(0)))
         assertNull(IndoorBikeDataParser.parse(le16(1 or (1 shl 6)) + le16(9_000))?.powerW)
+        assertEquals(0, IndoorBikeDataParser.parse(le16(1 or (1 shl 6)) + le16(-3))?.powerW)
     }
 
     @Test

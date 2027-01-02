@@ -58,11 +58,8 @@ enum class BigButtonStyle {
     /** Text only, accent (Lewati…, links). */
     TEXT,
 
-    /** Warning fill (recovery: Lanjutkan). */
-    WARN,
-
-    /** Warning outline (recovery: Simpan). */
-    WARN_OUTLINE,
+    /** Neutral fill that also shows on a card (Simpan on Home). */
+    RAISED,
 
     /** Light fill on a dark danger screen (SAYA BAIK-BAIK SAJA). */
     INVERSE,
@@ -190,8 +187,7 @@ private fun BigButtonStyle.look(colors: RideCompColors): ButtonLook = when (this
     BigButtonStyle.DANGER_OUTLINE -> ButtonLook(Color.Transparent, colors.danger, colors.danger)
     BigButtonStyle.TEXT_DANGER -> ButtonLook(Color.Transparent, colors.danger)
     BigButtonStyle.TEXT -> ButtonLook(Color.Transparent, colors.accent)
-    BigButtonStyle.WARN -> ButtonLook(colors.warn, colors.onWarn)
-    BigButtonStyle.WARN_OUTLINE -> ButtonLook(Color.Transparent, colors.warnText, colors.warn)
+    BigButtonStyle.RAISED -> ButtonLook(colors.surfaceRaised, colors.textPrimary)
     BigButtonStyle.INVERSE -> ButtonLook(colors.textPrimary, colors.bg)
     BigButtonStyle.INVERSE_LIGHT -> ButtonLook(colors.onDanger, colors.dangerDeep)
     BigButtonStyle.OUTLINE_LIGHT -> ButtonLook(Color.Transparent, colors.onDanger, colors.onDanger)

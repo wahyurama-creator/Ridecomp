@@ -9,7 +9,7 @@ Mulai dari [MEMORY.md](MEMORY.md) (status & cara baca). Nomor file (`08-CODING-R
 - [04-INTEGRATIONS](core/04-INTEGRATIONS.md) — BLE, FIT/GPX, Strava
 - [05-DATA-MODEL](core/05-DATA-MODEL.md) — skema DB & rumus
 - [06-ROADMAP](core/06-ROADMAP.md) — ringkasan fase
-- [07-TEST-PLAN](core/07-TEST-PLAN.md) — strategi uji & acceptance
+- [07-TEST-PLAN](core/07-TEST-PLAN.md) — strategi uji & acceptance, serta rekaman ride asli untuk testing (§2b)
 - [08-CODING-RULES](core/08-CODING-RULES.md) — aturan kode (wajib)
 - [09-RELIABILITY-RULES](core/09-RELIABILITY-RULES.md) — aturan reliabilitas (wajib)
 - [10-FEATURE-CHECKLIST](core/10-FEATURE-CHECKLIST.md) — alur tiap task (wajib)

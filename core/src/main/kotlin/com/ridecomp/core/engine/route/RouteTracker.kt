@@ -1,6 +1,7 @@
 package com.ridecomp.core.engine.route
 
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.engine.elevation.ClimbCounter
 import com.ridecomp.core.engine.geo.AlongRoute
 import com.ridecomp.core.model.LocationFix
 import com.ridecomp.core.model.RideEventType
@@ -185,24 +186,17 @@ public class RouteTracker(private val points: List<RoutePoint>) {
         const val DEGREES_TO_RADIANS = Math.PI / 180.0
 
         /**
-         * Climbing still ahead of each point, O(n): each climb counted by the hysteresis walk (same rule as the
-         * route total) is attributed to the point where it completes; a suffix sum gives the rest.
+         * Climbing still ahead of each point, O(n): counted by the same rule as the route total, each part at the
+         * point where it was climbed; a suffix sum gives the rest.
          */
         fun remainingAscents(points: List<RoutePoint>): DoubleArray? {
             if (points.none { it.elevationM != null }) return null
             val contribution = DoubleArray(points.size)
-            var anchor: Double? = null
+            val climbs = ClimbCounter(RouteConfig.ASCENT_HYSTERESIS_M)
             points.forEachIndexed { i, point ->
-                val elevation = point.elevationM ?: return@forEachIndexed
-                val base = anchor
-                when {
-                    base == null -> anchor = elevation
-                    elevation - base >= RouteConfig.ASCENT_HYSTERESIS_M -> {
-                        contribution[i] = elevation - base
-                        anchor = elevation
-                    }
-                    base - elevation >= RouteConfig.ASCENT_HYSTERESIS_M -> anchor = elevation
-                }
+                val before = climbs.ascentM
+                point.elevationM?.let(climbs::add)
+                contribution[i] = climbs.ascentM - before
             }
             val result = DoubleArray(points.size)
             for (i in points.lastIndex - 1 downTo 0) result[i] = result[i + 1] + contribution[i + 1]

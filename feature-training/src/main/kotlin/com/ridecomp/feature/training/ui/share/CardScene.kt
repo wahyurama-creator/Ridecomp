@@ -98,7 +98,7 @@ internal class CardScene(
         layers.base(this)
         val placed = style.photo
         val picture = input.photo
-        if (placed != null && picture != null && input.design.category != ShareCategory.MAP) drawPhoto(picture, placed)
+        if (placed != null && picture != null && input.design.canHavePhoto) drawPhoto(picture, placed)
     }
 
     private fun DrawScope.drawPhoto(picture: ImageBitmap, placed: SharePhoto) {

@@ -78,6 +78,29 @@ class RideCompDatabaseTest {
     }
 
     @Test
+    fun a_saved_ride_opened_again_is_as_before_its_analysis_and_takes_no_late_results() = runTest {
+        val dao = db.activityDao()
+        val saved = activity(DbNames.ActivityStatus.FINISHED, 1).copy(endedAt = 9, ascentM = 200.0, descentM = 190.0)
+        val id = dao.insert(saved)
+        dao.setTerrainClimb(id, ascentM = 218.0, descentM = 210.0)
+        dao.setAnalysisVersion(id, version = 5, expectedVersion = 0)
+        dao.setFitExported(id, "/files/ride.fit", atMs = 9)
+        dao.setRouteMovingMs(id, 7)
+
+        assertEquals(1, dao.reopen(id))
+        val reopened = saved.copy(id = id, status = DbNames.ActivityStatus.PAUSED)
+        assertEquals(reopened, dao.getById(id))
+        assertEquals(listOf(id), dao.getUnfinished().map { it.id })
+
+        // Still running when the ride was opened again.
+        dao.setTerrainClimb(id, ascentM = 218.0, descentM = 210.0)
+        dao.setAnalysisVersion(id, version = 5, expectedVersion = 0)
+        dao.setFitExported(id, "/files/ride.fit", atMs = 9)
+        assertEquals(reopened, dao.getById(id))
+        assertEquals(0, dao.reopen(id))
+    }
+
+    @Test
     fun finished_rides_are_paged_newest_first() = runTest {
         val dao = db.activityDao()
         (1L..5L).forEach { dao.insert(activity(DbNames.ActivityStatus.FINISHED, it)) }

@@ -1,6 +1,9 @@
 package com.ridecomp.core.usecase
 
 import com.ridecomp.core.config.StravaConfig
+import com.ridecomp.core.model.Activity
+import com.ridecomp.core.model.ActivityStatus
+import com.ridecomp.core.model.SentRide
 import com.ridecomp.core.model.StravaError
 import com.ridecomp.core.model.StravaUpload
 import com.ridecomp.core.model.StravaUploadError
@@ -69,16 +72,28 @@ public class ObserveStravaUploadUseCase(private val uploads: StravaUploadReposit
     public operator fun invoke(activityId: Long): Flow<StravaUpload?> = uploads.observe(activityId)
 }
 
-/** "Upload to Strava" on a ride: queued, then sent by the app. A ride already on Strava or on its way is left alone. */
+/**
+ * "Upload to Strava" on a ride: queued, then sent by the app. A ride on its way, or on Strava as it is now, is
+ * left alone; one gone on with since is sent again (T37.4).
+ */
 public class QueueStravaUploadUseCase(
     private val uploads: StravaUploadRepository,
+    private val activities: ActivityRepository,
     private val requests: StravaUploadRequests,
     private val clock: Clock,
 ) {
     public suspend operator fun invoke(activityId: Long) {
-        val state = uploads.get(activityId)?.state
-        if (state?.isActive != true && state?.isOnStrava != true) {
-            uploads.save(StravaUpload(activityId, StravaUploadState.QUEUED, updatedAtMs = clock.nowMs()))
+        val upload = uploads.get(activityId) ?: StravaUpload(activityId, StravaUploadState.FAILED)
+        val isOutdated = activities.get(activityId)?.let { upload.isOutdated(it.totals) } == true
+        if (!upload.state.isActive && (!upload.state.isOnStrava || isOutdated)) {
+            uploads.save(
+                upload.copy(
+                    state = StravaUploadState.QUEUED,
+                    uploadId = null,
+                    error = null,
+                    updatedAtMs = clock.nowMs(),
+                ),
+            )
         }
         requests.request()
     }
@@ -113,7 +128,8 @@ public class QueueNewRidesForStravaUseCase(
  * with the ride's UUID as `external_id`, then its status is read every [StravaConfig.POLL_INTERVAL_MS] until
  * Strava answers or [StravaConfig.MAX_POLLS] is reached (the next run continues). Network trouble keeps the
  * ride queued and stops the run; Strava's own refusal ends in [StravaUploadState.FAILED], a duplicate links
- * to the activity Strava already has. Single instance.
+ * to the activity Strava already has. A ride gone on with while queued waits until it is saved again (T37.4).
+ * Single instance.
  */
 public class ProcessStravaUploadsUseCase(
     private val uploads: StravaUploadRepository,
@@ -137,7 +153,10 @@ public class ProcessStravaUploadsUseCase(
 
     /** False when the rest of the queue should wait (no internet, not connected). */
     private suspend fun process(upload: StravaUpload): Boolean {
-        val sent = if (upload.state == StravaUploadState.QUEUED) send(upload) else upload
+        val isQueued = upload.state == StravaUploadState.QUEUED
+        val activity = activities.get(upload.activityId)
+        if (isQueued && activity != null && activity.status != ActivityStatus.FINISHED) return true
+        val sent = if (isQueued) send(upload, activity) else upload
         return when (sent.state) {
             StravaUploadState.PROCESSING -> poll(sent)
             StravaUploadState.QUEUED -> false
@@ -146,8 +165,11 @@ public class ProcessStravaUploadsUseCase(
         }
     }
 
-    private suspend fun send(upload: StravaUpload): StravaUpload {
-        val activity = activities.get(upload.activityId)
+    private suspend fun send(queued: StravaUpload, activity: Activity?): StravaUpload {
+        // A second upload keeps the old activity's numbers until Strava has the new one.
+        // shortcut: a first upload that reached Strava but timed out, on a ride then gone on with, comes back
+        // as a duplicate and counts as up to date; only reading activities (another Strava permission) can tell.
+        val upload = if (queued.stravaActivityId == null) queued.copy(sent = activity?.sent()) else queued
         val file = exportFit(upload.activityId)
         if (activity == null || file !is Outcome.Success) {
             return upload.saved(StravaUploadState.FAILED, error = StravaUploadError.FILE)
@@ -196,15 +218,24 @@ public class ProcessStravaUploadsUseCase(
             error != null -> {
                 val duplicateOf = StravaConfig.DUPLICATE_PATTERN.find(error)?.groupValues?.get(1)?.toLongOrNull()
                 if (duplicateOf != null) {
-                    saved(StravaUploadState.DUPLICATE, uploadId = reply.id, stravaActivityId = duplicateOf)
+                    savedAs(StravaUploadState.DUPLICATE, reply.id, duplicateOf)
                 } else {
                     saved(StravaUploadState.FAILED, uploadId = reply.id, error = StravaUploadError.REJECTED)
                 }
             }
-            activityId != null -> saved(StravaUploadState.DONE, uploadId = reply.id, stravaActivityId = activityId)
+            activityId != null -> savedAs(StravaUploadState.DONE, reply.id, activityId)
             else -> saved(StravaUploadState.PROCESSING, uploadId = reply.id)
         }
     }
+
+    /** On Strava as [newId]: the ride as it is now, unless that is the activity already known. */
+    private suspend fun StravaUpload.savedAs(state: StravaUploadState, uploadId: Long, newId: Long): StravaUpload {
+        val isNewVersion = stravaActivityId != null && stravaActivityId != newId
+        val sent = if (isNewVersion) activities.get(activityId)?.sent() ?: sent else sent
+        return copy(stravaActivityId = newId, sent = sent).saved(state, uploadId)
+    }
+
+    private fun Activity.sent() = SentRide(totals)
 
     private suspend fun StravaUpload.failedWith(error: StravaError): StravaUpload {
         val uploadError = error.toUploadError()
@@ -221,15 +252,9 @@ public class ProcessStravaUploadsUseCase(
     private suspend fun StravaUpload.saved(
         state: StravaUploadState,
         uploadId: Long? = this.uploadId,
-        stravaActivityId: Long? = null,
         error: StravaUploadError? = null,
-    ): StravaUpload = copy(
-        state = state,
-        uploadId = uploadId,
-        stravaActivityId = stravaActivityId,
-        error = error,
-        updatedAtMs = clock.nowMs(),
-    ).also { uploads.save(it) }
+    ): StravaUpload =
+        copy(state = state, uploadId = uploadId, error = error, updatedAtMs = clock.nowMs()).also { uploads.save(it) }
 
     private fun StravaError.toUploadError(): StravaUploadError = when (this) {
         StravaError.OFFLINE -> StravaUploadError.OFFLINE

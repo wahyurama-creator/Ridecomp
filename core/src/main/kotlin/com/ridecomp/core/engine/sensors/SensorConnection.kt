@@ -21,6 +21,18 @@ public object BleConfig {
     public val RECONNECT_DELAYS_MS: List<Long> = listOf(2_000L, 4_000L, 8_000L)
     public const val RECONNECT_STEADY_DELAY_MS: Long = 15_000L
 
+    /** A sensor that is only being looked at is let go after this long: its owner may be waiting for it (T38.3f). */
+    public const val LIVE_CHECK_TIMEOUT_MS: Long = 60_000L
+
+    /** A power meter that has not set its zero after this long will not (T38.6). */
+    public const val ZERO_OFFSET_TIMEOUT_MS: Long = 30_000L
+
+    /** Saved sensors that have not connected this long after the start are named on the ride screen (T38.3f). */
+    public const val MISSING_SENSOR_NOTICE_MS: Long = 30_000L
+
+    /** Characters of the address that tell two devices with the same name apart (T38.3f). */
+    public const val SENSOR_CODE_LENGTH: Int = 4
+
     /** At most this many scan results are kept (bounded memory, MEM-02); the strongest signals win. */
     public const val MAX_SCAN_RESULTS: Int = 20
 
@@ -91,8 +103,9 @@ public data class DiscoveredSensor(
 )
 
 /**
- * Adds [result] to a scan list: one entry per address (latest RSSI wins), already-paired devices left
- * out, strongest signal first, at most [maxSize] entries.
+ * Adds [result] to a scan list: one entry per address (latest RSSI wins), already-paired devices left out.
+ * An entry keeps its place, so nothing moves under the rider's finger, and a new one goes to the bottom. In a
+ * full list ([maxSize]) a stronger sensor takes the place of the weakest: yours is near you (T38.3f).
  */
 public fun List<DiscoveredSensor>.withScanResult(
     result: DiscoveredSensor,
@@ -100,10 +113,25 @@ public fun List<DiscoveredSensor>.withScanResult(
     maxSize: Int = BleConfig.MAX_SCAN_RESULTS,
 ): List<DiscoveredSensor> {
     if (result.address in pairedAddresses) return this
-    return (filterNot { it.address == result.address } + result)
-        .sortedByDescending { it.rssiDbm }
-        .take(maxSize)
+    val place = indexOfFirst { it.address == result.address }
+    val weakest = withIndex().minByOrNull { it.value.rssiDbm }
+    return when {
+        place >= 0 -> replacedAt(place, result)
+        size < maxSize || weakest == null -> this + result
+        result.rssiDbm > weakest.value.rssiDbm -> replacedAt(weakest.index, result)
+        else -> this
+    }
 }
+
+private fun <T> List<T>.replacedAt(index: Int, item: T): List<T> = toMutableList().also { it[index] = item }
+
+/** Names that more than one device carries, null for a missing name: only those need a [shortSensorCode] (T38.3f). */
+public fun sharedNames(names: List<String?>): Set<String?> =
+    names.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+
+/** Tells devices with the same name apart: the last characters of the address, as other apps show them. */
+public fun shortSensorCode(address: String): String =
+    address.filter { it.isLetterOrDigit() }.takeLast(BleConfig.SENSOR_CODE_LENGTH).uppercase()
 
 /** Scans for HR / CSC / CP devices with a service filter; the flow ends after the timeout (BAT-04). */
 public interface BleScanner {
@@ -149,9 +177,12 @@ public interface SensorProbe {
  * Connects to [sensors] while collected and emits parsed readings, including connection and battery
  * events. Reconnects with [ReconnectBackoff] and never ends the ride; cancelling the collection disconnects
  * and closes every GATT (resource table 09 §1).
+ *
+ * Without [canControl] a smart trainer that may be somebody else's keeps its load (T38.3f). A GloryFit watch is
+ * still told to measure: without that it has no value to show.
  */
 public interface SensorConnector {
-    public fun readings(sensors: List<SavedSensor>): Flow<SensorReading>
+    public fun readings(sensors: List<SavedSensor>, canControl: Boolean = true): Flow<SensorReading>
 }
 
 /** Stored paired sensors. */

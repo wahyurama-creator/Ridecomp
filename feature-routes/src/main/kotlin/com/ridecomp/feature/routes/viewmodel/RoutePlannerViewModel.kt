@@ -33,10 +33,12 @@ import com.ridecomp.core.usecase.ObserveLiveRideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveOfflineMapsUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
+import com.ridecomp.core.usecase.PlanSpotRouteUseCase
 import com.ridecomp.core.usecase.PlannerStart
 import com.ridecomp.core.usecase.PositionResult
 import com.ridecomp.core.usecase.SaveDrawnRouteUseCase
 import com.ridecomp.core.usecase.ShareDrawnRouteUseCase
+import com.ridecomp.core.usecase.SpotRoute
 import com.ridecomp.ui.map.MapPoint
 import com.ridecomp.ui.map.MapSource
 import com.ridecomp.ui.map.PlannerCamera
@@ -147,6 +149,8 @@ data class RoutePlannerUiState(
     val regionPaths: ImmutableList<String> = persistentListOf(),
     /** No downloaded map where the map opens, and the rider has not chosen straight lines. */
     val isMapMissing: Boolean = false,
+    /** The way to a badge has no start yet: the next tap is that (T39.10b). */
+    val isStartMissing: Boolean = false,
     /** A ride started from outside, e.g. the tile: no second map beside it (case 38). The points stay. */
     val isRiding: Boolean = false,
     val unitSystem: UnitSystem = UnitSystem.METRIC,
@@ -223,13 +227,16 @@ data class RoutePlannerUseCases(
     val getEditable: GetEditableRouteUseCase,
     val save: SaveDrawnRouteUseCase,
     val share: ShareDrawnRouteUseCase,
+    val planSpot: PlanSpotRouteUseCase,
 )
 
 /**
  * "Create route" (T31.3): the rider taps points, the line follows the roads. [routeId]: a saved one to edit (T31.5).
+ * [spotId]: a spot of a city, with the way there to begin with (T39.10b).
  */
 class RoutePlannerViewModel(
     private val routeId: Long?,
+    private val spotId: String?,
     private val planner: RoutePlanner,
     private val useCases: RoutePlannerUseCases,
     private val savedState: SavedStateHandle,
@@ -247,18 +254,15 @@ class RoutePlannerViewModel(
     /** What leaving would not lose. */
     private var savedPlan = RoutePlan()
     private var savedRoute: EditableRoute? = null
+    private var spotRoute: SpotRoute? = null
 
     /** What the profile was made for; null when it must be made again. */
     private var measured: RoutePlan? = null
 
-    private val loading: Job = viewModelScope.launch { routeId?.let { openSaved(it) } }
+    private val loading: Job = viewModelScope.launch { if (routeId != null) openSaved(routeId) else openNew() }
 
     init {
         updateState { copy(isSaveOpen = savedState.get<Boolean>(KEY_SAVE_OPEN) == true) }
-        if (routeId == null) {
-            show()
-            findRoads()
-        }
         viewModelScope.launch {
             useCases.observeSettings().collect { updateState { copy(unitSystem = it.unitSystem) } }
         }
@@ -282,18 +286,15 @@ class RoutePlannerViewModel(
         }
         viewModelScope.launch {
             loading.join()
-            val start = useCases.getStart()
+            val points = history.plan.points.map { it.tap }
             // After Android closed the app the route is still here: open there.
-            val first = history.plan.points.firstOrNull()?.tap
-            val opening = when {
-                // All of a saved route, to see what to change.
-                routeId != null && first != null -> route.line().toCamera()
-                first != null -> PlannerCamera.Place(first.toMapPoint())
-                else -> start.toCamera()
-            }
+            val start = points.firstOrNull()?.let { PlannerStart.Place(it) } ?: useCases.getStart()
+            // All of a saved route, to see what to change, or of the way to a badge.
+            val whole = if (routeId != null) route.line() else points.takeIf { spotId != null }.orEmpty()
+            val opening = if (whole.size > 1) whole.toCamera() else start.toCamera()
             // The position button may have been faster.
             updateState { copy(camera = camera ?: opening) }
-            observeMaps(first?.let { PlannerStart.Place(it) } ?: start)
+            observeMaps(start)
         }
     }
 
@@ -305,11 +306,21 @@ class RoutePlannerViewModel(
             return
         }
         planner.restore(saved.plan, saved.legs)
-        savedPlan = saved.plan
         savedRoute = saved
-        // After Android closed the app the edits are still here.
-        if (!savedState.contains(KEY_POINTS)) history = PlanHistory(saved.plan)
         updateState { copy(editedName = saved.name) }
+        begin(saved.plan)
+    }
+
+    /** With the way to the spot; empty without one, or when it left the list meanwhile. */
+    private suspend fun openNew() {
+        spotRoute = spotId?.let { useCases.planSpot(it) }
+        begin(spotRoute?.plan ?: RoutePlan())
+    }
+
+    private fun begin(plan: RoutePlan) {
+        savedPlan = plan
+        // After Android closed the app the edits are still here.
+        if (!savedState.contains(KEY_POINTS)) history = PlanHistory(plan)
         show()
         findRoads()
     }
@@ -318,7 +329,9 @@ class RoutePlannerViewModel(
         var known: List<String>? = null
         useCases.observeMaps().collect { maps ->
             val paths = maps.map { it.path }
-            updateState { copy(regionPaths = paths.toImmutableList(), isMapMissing = isMapMissing(maps, start)) }
+            updateState {
+                copy(regionPaths = paths.toImmutableList()).withMapMissing(isMapMissing(maps, start), spotId)
+            }
             if (known != null && known != paths) {
                 isMapsChanged = true
                 findRoads()
@@ -336,12 +349,8 @@ class RoutePlannerViewModel(
     }
 
     private fun isMapMissing(maps: List<OfflineMap>, start: PlannerStart?): Boolean {
-        val isCovered = when (start) {
-            is PlannerStart.Place -> maps.covering(start.at.latDeg, start.at.lonDeg).isNotEmpty()
-            is PlannerStart.Area -> true
-            null -> maps.isNotEmpty()
-        }
-        return !isCovered && savedState.get<Boolean>(KEY_STRAIGHT) != true && history.plan.points.isEmpty()
+        val isUntouched = history.plan.points.isEmpty() || (spotId != null && history.plan == savedPlan)
+        return !maps.cover(start) && savedState.get<Boolean>(KEY_STRAIGHT) != true && isUntouched
     }
 
     override fun onEvent(event: RoutePlannerUiEvent) {
@@ -377,7 +386,7 @@ class RoutePlannerViewModel(
             RoutePlannerUiEvent.ClosePanel -> open(PlannerPanel.Summary)
             RoutePlannerUiEvent.UseStraightLines -> {
                 savedState[KEY_STRAIGHT] = true
-                updateState { copy(isMapMissing = false) }
+                updateState { withMapMissing(false, spotId) }
             }
             RoutePlannerUiEvent.Back -> back()
             RoutePlannerUiEvent.Stay -> updateState { copy(isLeaving = false) }
@@ -412,7 +421,10 @@ class RoutePlannerViewModel(
                 // The first tap beside a chosen point only lets it go.
                 currentState.panel != PlannerPanel.Summary -> open(PlannerPanel.Summary)
                 history.plan.isFull -> updateState { copy(notice = PlannerNotice.Full) }
-                else -> edit { it.add(PlanPoint(at, event.radiusM.toSnapM())) }
+                else -> {
+                    val index = if (isStartMissing()) 0 else history.plan.points.size
+                    edit { it.insert(index, PlanPoint(at, event.radiusM.toSnapM())) }
+                }
             }
         }
     }
@@ -431,13 +443,8 @@ class RoutePlannerViewModel(
         val panel = currentState.panel as? PlannerPanel.Insert ?: return
         val before = history.plan
         edit { it.insert(panel.index, PlanPoint(panel.at.toTrailPoint(), panel.snapM)) }
-        when {
-            history.plan != before -> open(PlannerPanel.Point(panel.index))
-            else -> {
-                open(PlannerPanel.Summary)
-                if (before.isFull) updateState { copy(notice = PlannerNotice.Full) }
-            }
-        }
+        open(if (history.plan != before) PlannerPanel.Point(panel.index) else PlannerPanel.Summary)
+        if (before.isFull) updateState { copy(notice = PlannerNotice.Full) }
     }
 
     private fun back() {
@@ -544,6 +551,7 @@ class RoutePlannerViewModel(
                 choices = (planner.choices(plan)?.map { it.toOption() } ?: choices.searchedAgain(plan.style))
                     .toImmutableList(),
                 canUndo = history.canUndo,
+                isStartMissing = isStartMissing(),
                 note = planner.note(plan),
                 options = (panel as? PlannerPanel.Leg)?.let { planner.options(plan, it.index) },
                 isMeasuring = !isMeasured(),
@@ -551,6 +559,8 @@ class RoutePlannerViewModel(
             )
         }
     }
+
+    private fun isStartMissing() = spotRoute.let { it != null && !it.hasStart && it.plan == history.plan }
 
     private fun isMeasured() = measured == history.plan
 
@@ -570,8 +580,6 @@ class RoutePlannerViewModel(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
-        const val KEY_STRAIGHT = "straight"
-        const val KEY_SAVE_OPEN = "saveOpen"
     }
 }
 
@@ -585,6 +593,18 @@ private fun RoutePlannerUiState.located(result: PositionResult): RoutePlannerUiS
     PositionResult.NoPermission -> copy(isLocating = false, notice = PlannerNotice.NoPermission)
     PositionResult.GpsOff -> copy(isLocating = false, notice = PlannerNotice.GpsOff)
     PositionResult.NotFound -> copy(isLocating = false, notice = PlannerNotice.NoPosition)
+}
+
+/** The panel gets higher when its question is answered: the way to a badge is brought in view again. */
+private fun RoutePlannerUiState.withMapMissing(isMissing: Boolean, spotId: String?): RoutePlannerUiState {
+    val way = (camera as? PlannerCamera.Area)?.takeIf { spotId != null && isMapMissing && !isMissing }
+    return copy(isMapMissing = isMissing, camera = way?.copy(request = way.request + 1) ?: camera)
+}
+
+private fun List<OfflineMap>.cover(start: PlannerStart?): Boolean = when (start) {
+    is PlannerStart.Place -> covering(start.at.latDeg, start.at.lonDeg).isNotEmpty()
+    is PlannerStart.Area -> true
+    null -> isNotEmpty()
 }
 
 /** The state with what is known of the [plan]. */
@@ -683,6 +703,8 @@ private fun SavedStateHandle.readPlan(): RoutePlan {
     return RoutePlan(points, isLoop = get<Boolean>(KEY_LOOP) == true, style)
 }
 
+private const val KEY_STRAIGHT = "straight"
+private const val KEY_SAVE_OPEN = "saveOpen"
 private const val KEY_POINTS = "points"
 private const val KEY_CHOICES = "choices"
 private const val KEY_LOOP = "loop"

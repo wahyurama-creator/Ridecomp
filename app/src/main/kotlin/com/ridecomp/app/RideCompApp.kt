@@ -35,6 +35,7 @@ import com.ridecomp.ui.component.RideCompBottomNav
 import com.ridecomp.ui.map.LocalMapMotionWatch
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
+import com.ridecomp.ui.util.isLandscape
 import kotlinx.collections.immutable.toImmutableList
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -79,11 +80,12 @@ fun RideCompApp(modifier: Modifier = Modifier, viewModel: AppViewModel = koinVie
         IncomingWidget.consumed()
     }
     DebugScreenEffect(navController, isOnboardingDone = done)
+    val isFullScreen = AppRoutes.isFullScreen(route, isLandscape())
     Scaffold(
         modifier = modifier,
         containerColor = RideCompTheme.colors.bg,
         // Maps and sensors opened from onboarding must lead back to it, not to another tab.
-        bottomBar = { if (done && route !in AppRoutes.FULL_SCREEN) RideCompBottomBar(navController, route) },
+        bottomBar = { if (done && !isFullScreen) RideCompBottomBar(navController, route) },
     ) { innerPadding ->
         // Consumed, so imePadding() on a page does not count the bottom bar a second time.
         MapStutterHost(route = route, modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {

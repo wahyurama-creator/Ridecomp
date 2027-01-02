@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import com.ridecomp.app.R
 import com.ridecomp.core.engine.share.SharePoint
 import com.ridecomp.core.usecase.WidgetWeek
+import com.ridecomp.ui.R as UiR
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 
@@ -24,6 +25,14 @@ internal class WidgetArt(private val context: Context) {
 
     /** A round icon of [sizeDp]. */
     fun disc(disc: Disc, sizeDp: Int): Bitmap = picture(sizeDp, sizeDp) { side, _ -> drawDisc(disc, side, side / 2) }
+
+    /** The streak's flame, grey while this week has no ride. */
+    fun flame(isLit: Boolean, sizeDp: Int): Bitmap = picture(sizeDp, sizeDp) { side, _ ->
+        ContextCompat.getDrawable(context, flameIcon(isLit))?.run {
+            setBounds(0, 0, side.toInt(), side.toInt())
+            draw(this@picture)
+        }
+    }
 
     /** [disc] inside a ring filled up to [progress] (0..1). */
     fun ring(disc: Disc, progress: Float, @ColorRes color: Int, sizeDp: Int): Bitmap =
@@ -112,18 +121,21 @@ internal class WidgetArt(private val context: Context) {
     }
 
     /** Parts of the picture's side, unless named otherwise. */
-    private companion object {
-        const val RING_WIDTH = 0.08f
-        const val RING_GAP = 0.06f
-        const val RING_START_DEG = -90f
-        const val FULL_CIRCLE_DEG = 360f
-        const val LINE_WIDTH = 0.06f
+    companion object {
+        @DrawableRes
+        fun flameIcon(isLit: Boolean): Int = if (isLit) UiR.drawable.ic_streak_lit else UiR.drawable.ic_streak_unlit
+
+        private const val RING_WIDTH = 0.08f
+        private const val RING_GAP = 0.06f
+        private const val RING_START_DEG = -90f
+        private const val FULL_CIRCLE_DEG = 360f
+        private const val LINE_WIDTH = 0.06f
 
         /** Half the icon as a part of the disc's radius. */
-        const val ICON_SIZE = 0.45f
-        const val DAY_DP = 20
-        const val DAY_GAP_DP = 4
-        const val DAY_TEXT = 0.5f
-        const val DAY_RING = 0.1f
+        private const val ICON_SIZE = 0.45f
+        private const val DAY_DP = 20
+        private const val DAY_GAP_DP = 4
+        private const val DAY_TEXT = 0.5f
+        private const val DAY_RING = 0.1f
     }
 }

@@ -119,6 +119,17 @@ class RouteTrackerTest {
         assertNull(RouteTracker(northLine(3)).update(0.0, 0.0, 5.0, 0, 5.0).remainingAscentM)
     }
 
+    @Test
+    fun `remaining ascent of a gentle hill is its full height`() {
+        // Up 1.5 m per point from point 5 to 15: less than the 2 m that count, but one climb of 15 m.
+        val points = northLine(21) { 100 + (it - 5).coerceIn(0, 10) * 1.5 }
+        val tracker = RouteTracker(points)
+
+        near(15.0, RouteBuilder.ascent(points.mapNotNull { it.elevationM }), 0.1)
+        near(15.0, assertNotNull(tracker.update(0.0, 0.0, 5.0, 0, 5.0).remainingAscentM), 0.1)
+        near(7.5, assertNotNull(tracker.update(10 * STEP, 0.0, 5.0, 1_000, 5.0).remainingAscentM), 0.1)
+    }
+
     private companion object {
         const val STEP = 0.001
     }

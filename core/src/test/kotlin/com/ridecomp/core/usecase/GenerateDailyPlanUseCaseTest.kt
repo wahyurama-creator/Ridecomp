@@ -101,4 +101,30 @@ class GenerateDailyPlanUseCaseTest {
         useCase()
         assertEquals(TrainingDayType.REST, dailyPlans.get(1, today)?.dayType)
     }
+
+    @Test
+    fun `tomorrow's plan knows today's ride`() = runTest(dispatcher) {
+        val today = calendar.today()
+        // Fresh this morning (+10), then a hard ride: fitness 14, fatigue 34.
+        training.days.value = mapOf(today to DailyTraining(today, load = 250.0, ctl = 14.0, atl = 34.0, tsb = 10.0))
+        goals.set(TrainingGoal(activityProfileId = 1, goal = TrainingGoalType.PERFORMANCE))
+
+        useCase()
+
+        assertEquals(TrainingDayType.INTERVAL, dailyPlans.get(1, today)?.dayType)
+        assertEquals(TrainingDayType.REST, dailyPlans.get(1, today.plusDays(1))?.dayType)
+    }
+
+    @Test
+    fun `days since the last stored one are rest`() = runTest(dispatcher) {
+        val today = calendar.today()
+        // Fresh before a hard ride three days ago; the trend was not extended since. Form -12 the day after, -6 today.
+        val hard = today.minusDays(3)
+        training.days.value = mapOf(hard to DailyTraining(hard, load = 150.0, ctl = 14.0, atl = 26.0, tsb = 10.0))
+        goals.set(TrainingGoal(activityProfileId = 1, goal = TrainingGoalType.PERFORMANCE))
+
+        useCase()
+
+        assertEquals(TrainingDayType.EASY, dailyPlans.get(1, today)?.dayType)
+    }
 }

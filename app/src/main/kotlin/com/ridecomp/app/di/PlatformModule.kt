@@ -4,14 +4,17 @@ import android.content.Context
 import com.ridecomp.app.BuildConfig
 import com.ridecomp.app.map.AndroidMapCacheSource
 import com.ridecomp.app.widget.RideCompWidget
+import com.ridecomp.core.config.SiteConfig
 import com.ridecomp.core.engine.backup.BackupManifestCodec
 import com.ridecomp.core.engine.recording.RecordingSession
 import com.ridecomp.core.engine.safety.IncidentManager
 import com.ridecomp.core.engine.sensors.BleScanner
+import com.ridecomp.core.engine.sensors.PowerMeterCalibrator
 import com.ridecomp.core.engine.sensors.SensorConnector
 import com.ridecomp.core.engine.sensors.SensorProbe
 import com.ridecomp.core.engine.sensors.SensorRepository
 import com.ridecomp.core.engine.sensors.TrainerControl
+import com.ridecomp.core.engine.site.SignedFiles
 import com.ridecomp.core.model.StravaSetup
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.ElevationPackRepository
@@ -24,12 +27,14 @@ import com.ridecomp.core.source.AccelerometerSource
 import com.ridecomp.core.source.AppLanguageStore
 import com.ridecomp.core.source.AppRestarter
 import com.ridecomp.core.source.BatteryLevelSource
+import com.ridecomp.core.source.CityListReader
 import com.ridecomp.core.source.Clock
 import com.ridecomp.core.source.DeviceCapabilitySource
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.source.DriveApi
 import com.ridecomp.core.source.DriveAuthorizer
 import com.ridecomp.core.source.DriveBackupStore
+import com.ridecomp.core.source.EventListReader
 import com.ridecomp.core.source.GpxDocumentSource
 import com.ridecomp.core.source.IdGenerator
 import com.ridecomp.core.source.LocationSource
@@ -44,9 +49,12 @@ import com.ridecomp.core.source.RideController
 import com.ridecomp.core.source.RideNameProvider
 import com.ridecomp.core.source.RoadTileSource
 import com.ridecomp.core.source.SafetyMessages
+import com.ridecomp.core.source.SiteFiles
+import com.ridecomp.core.source.SiteSource
 import com.ridecomp.core.source.SmsGateway
 import com.ridecomp.core.source.StravaAccountStore
 import com.ridecomp.core.source.StravaApi
+import com.ridecomp.core.source.StreakReminderScheduler
 import com.ridecomp.core.source.TerrainSource
 import com.ridecomp.core.source.TrainingReminderScheduler
 import com.ridecomp.core.source.WeatherSource
@@ -71,8 +79,10 @@ import com.ridecomp.platform.backup.AndroidAppRestarter
 import com.ridecomp.platform.backup.AndroidBackupFiles
 import com.ridecomp.platform.backup.JsonBackupManifestCodec
 import com.ridecomp.platform.ble.AndroidBleScanner
+import com.ridecomp.platform.ble.AndroidPowerMeterCalibrator
 import com.ridecomp.platform.ble.AndroidSensorConnector
 import com.ridecomp.platform.ble.AndroidSensorProbe
+import com.ridecomp.platform.city.CitiesJson
 import com.ridecomp.platform.crash.CrashLogConfig
 import com.ridecomp.platform.crash.CrashLogStore
 import com.ridecomp.platform.device.AlertPlayer
@@ -83,6 +93,7 @@ import com.ridecomp.platform.device.UuidIdGenerator
 import com.ridecomp.platform.drive.AndroidDriveBackupStore
 import com.ridecomp.platform.drive.GoogleDriveAuthorizer
 import com.ridecomp.platform.drive.HttpDriveApi
+import com.ridecomp.platform.event.EventsJson
 import com.ridecomp.platform.locale.AndroidAppLanguageStore
 import com.ridecomp.platform.location.AndroidLocationSource
 import com.ridecomp.platform.location.AndroidPressureSource
@@ -93,6 +104,7 @@ import com.ridecomp.platform.map.AndroidNetworkStatusSource
 import com.ridecomp.platform.map.AndroidOfflineMapStore
 import com.ridecomp.platform.map.AndroidPlacePackStore
 import com.ridecomp.platform.map.AndroidRoadTileSource
+import com.ridecomp.platform.reminder.AlarmManagerStreakReminderScheduler
 import com.ridecomp.platform.reminder.AlarmManagerTrainingReminderScheduler
 import com.ridecomp.platform.reminder.ComponentServiceCheck
 import com.ridecomp.platform.route.AndroidGpxDocumentSource
@@ -104,10 +116,12 @@ import com.ridecomp.platform.service.RecordingDependencies
 import com.ridecomp.platform.service.RideStateHolder
 import com.ridecomp.platform.service.RideWidget
 import com.ridecomp.platform.service.ServiceRideController
+import com.ridecomp.platform.site.AndroidSiteFiles
 import com.ridecomp.platform.strava.AndroidStravaAccountStore
 import com.ridecomp.platform.strava.HttpStravaApi
 import com.ridecomp.platform.system.AndroidClock
 import com.ridecomp.platform.system.AndroidLogger
+import com.ridecomp.platform.system.HttpSiteSource
 import com.ridecomp.platform.system.StandardDispatcherProvider
 import com.ridecomp.platform.update.AndroidAppInfoSource
 import com.ridecomp.platform.update.GitHubReleaseSource
@@ -127,7 +141,7 @@ val platformModule = module {
         val context = androidContext()
         CrashLogStore({ File(context.filesDir, CrashLogConfig.DIRECTORY_NAME) }, get())
     }
-    single<LocationSource> { AndroidLocationSource(androidContext(), get()) }
+    single<LocationSource> { gpsSource() }
     single<PressureSource> { AndroidPressureSource(androidContext(), get()) }
     single<BatteryLevelSource> { AndroidBatteryLevelSource(androidContext()) }
     single<DeviceCapabilitySource> { AndroidDeviceCapabilitySource(androidContext()) }
@@ -139,11 +153,17 @@ val platformModule = module {
     single<RideNameProvider> { AndroidRideNameProvider(androidContext()) }
     single<WeatherSource> { OpenMeteoSource(get(), get(), get()) }
     single<ReleaseSource> { GitHubReleaseSource(get(), get()) }
+    single<SiteSource> { HttpSiteSource(get(), get()) }
+    single<SiteFiles> { AndroidSiteFiles(androidContext(), AndroidSiteFiles.EVENTS, get(), get()) }
+    single<SiteFiles>(CITY_FILES) { AndroidSiteFiles(androidContext(), AndroidSiteFiles.CITIES, get(), get()) }
+    single<EventListReader> { EventsJson(SignedFiles(SiteConfig.PUBLIC_KEY), get()) }
+    single<CityListReader> { CitiesJson(SignedFiles(SiteConfig.PUBLIC_KEY), get()) }
     single<AppInfoSource> { AndroidAppInfoSource(androidContext()) }
     single { AlertPlayer(androidContext()) }
     single { RideStateHolder() }
     single<BleScanner> { AndroidBleScanner(androidContext()) }
     single<SensorProbe> { AndroidSensorProbe(androidContext(), get(), get()) }
+    single<PowerMeterCalibrator> { AndroidPowerMeterCalibrator(androidContext(), get(), get()) }
     single { TrainerControl() }
     single { AndroidOfflineMapStore(androidContext(), get(), get()) }
     single<OfflineMapRepository> { get<AndroidOfflineMapStore>() }
@@ -176,6 +196,7 @@ val platformModule = module {
     single<GpxDocumentSource> { AndroidGpxDocumentSource(androidContext()) }
     single<RideController> { ServiceRideController(androidContext(), get()) }
     single<TrainingReminderScheduler> { AlarmManagerTrainingReminderScheduler(androidContext(), get()) }
+    single<StreakReminderScheduler> { AlarmManagerStreakReminderScheduler(androidContext()) }
     factory { RecordingSession(get(), get(), get(), get()) }
 }
 
@@ -211,6 +232,7 @@ class KoinRecordingDependencies(private val koin: Koin) : RecordingDependencies 
     override val getRideForecast get() = koin.get<GetRideForecastUseCase>()
     override val sensorRepository get() = koin.get<SensorRepository>()
     override val sensorConnector get() = koin.get<SensorConnector>()
+    override val bleScanner get() = koin.get<BleScanner>()
 
     override suspend fun checkComponentServiceDue(activityId: Long) = ComponentServiceCheck(
         koin.get<Context>(),
@@ -221,6 +243,11 @@ class KoinRecordingDependencies(private val koin: Koin) : RecordingDependencies 
     )(activityId)
 
     override fun newSession(): RecordingSession = koin.get()
+}
+
+/** The real GPS; the debug build can switch to a simulated one. */
+internal fun Scope.gpsSource() = AndroidLocationSource(androidContext(), get(), get(), get()) {
+    androidContext().assets.open(AndroidLocationSource.GEOID_ASSET)
 }
 
 private fun Scope.regionIndex(asset: String) =

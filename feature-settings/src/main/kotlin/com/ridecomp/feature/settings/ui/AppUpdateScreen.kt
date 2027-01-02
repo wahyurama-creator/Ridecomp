@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -115,6 +116,13 @@ fun AppUpdateScreen(
                     description = stringResource(R.string.update_auto_hint),
                     isChecked = settings.isAutoCheckEnabled,
                     onCheckedChange = { onEvent(AppUpdateUiEvent.SetAutoCheck(it)) },
+                )
+                HorizontalDivider(thickness = RideCompDimens.dividerThickness, color = RideCompTheme.colors.divider)
+                SwitchRow(
+                    label = stringResource(R.string.events_on),
+                    description = stringResource(R.string.events_on_hint),
+                    isChecked = state.areEventsOn,
+                    onCheckedChange = { onEvent(AppUpdateUiEvent.SetEventsOn(it)) },
                 )
             }
             Text(

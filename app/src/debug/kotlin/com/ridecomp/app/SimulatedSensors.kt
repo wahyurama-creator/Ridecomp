@@ -10,22 +10,26 @@ import com.ridecomp.core.engine.sensors.DiscoveredSensor
 import com.ridecomp.core.engine.sensors.ErgConfig
 import com.ridecomp.core.engine.sensors.HeartRateParser
 import com.ridecomp.core.engine.sensors.IndoorBikeDataParser
+import com.ridecomp.core.engine.sensors.PowerMeterCalibrator
 import com.ridecomp.core.engine.sensors.SavedSensor
 import com.ridecomp.core.engine.sensors.SensorConnector
 import com.ridecomp.core.engine.sensors.SensorKind
 import com.ridecomp.core.engine.sensors.SensorLimits
 import com.ridecomp.core.engine.sensors.SensorReading
 import com.ridecomp.core.engine.sensors.TrainerControl
+import com.ridecomp.core.engine.sensors.ZeroOffsetResult
 import com.ridecomp.core.source.Clock
 import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
@@ -34,8 +38,8 @@ import kotlinx.coroutines.launch
  * Debug-only virtual BLE sensors (owner request: test HR, cadence and power without real sensors). They
  * follow [SimulatedRide] (stopped = no cadence or power, HR settles) and send real BLE packets: Heart Rate
  * 0x2A37, CSC 0x2A5B, Cycling Power 0x2A63 and Battery 0x2A19 bytes go through the app's own parsers, so
- * the whole path from bytes to the FIT file is exercised. The HR strap drops out briefly now and then to
- * test the "sensor lost" alert and the reconnect. Debug source set only (SEC-BLD-04).
+ * the whole path from bytes to the FIT file is exercised. The HR strap and the power meter drop out briefly now
+ * and then to test the "sensor lost" alert, the reconnect and the averages (T38.3). Debug source set only (SEC-BLD-04).
  */
 object SimulatedSensors {
     const val ADDRESS_PREFIX = "SIM:"
@@ -50,17 +54,23 @@ object SimulatedSensors {
         -52,
         isTrainer = true,
     )
-    val ALL = listOf(HEART_RATE, SPEED_CADENCE, POWER, TRAINER)
+
+    /** Somebody else's strap with the same name, held by their own phone: it never connects (T38.3f). */
+    val HEART_RATE_TAKEN = DiscoveredSensor("${ADDRESS_PREFIX}05", "SIM HR Strap", setOf(SensorKind.HEART_RATE), -84)
+    val ALL = listOf(HEART_RATE, SPEED_CADENCE, HEART_RATE_TAKEN, POWER, TRAINER)
 
     /** One device shows up after another, like a real scan. */
     const val FOUND_EVERY_MS = 700L
     const val TICK_MS = 1_000L
     const val BATTERY_PERCENT = 82
 
-    /** The HR strap is silent for [DROP_S] seconds every [DROP_EVERY_S] seconds. */
+    /** The HR strap and the power meter are silent for [DROP_S] seconds every [DROP_EVERY_S] seconds. */
     const val DROP_EVERY_S = 300L
     const val DROP_S = 12L
     const val DROP_AT_S = 90L
+
+    const val ZERO_OFFSET = 842
+    const val ZERO_OFFSET_MS = 4_000L
 
     const val REST_HR_BPM = 95.0
     const val HR_PER_MPS = 7.0
@@ -107,19 +117,23 @@ class DebugSensorConnector(
     private val settings: DeveloperSettings,
     private val trainer: TrainerControl,
 ) : SensorConnector {
-    override fun readings(sensors: List<SavedSensor>): Flow<SensorReading> {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun readings(sensors: List<SavedSensor>, canControl: Boolean): Flow<SensorReading> {
         val (simulated, physical) = sensors.partition { SimulatedSensors.isSimulated(it.address) }
-        val realFlow = if (physical.isEmpty()) emptyFlow() else real.readings(physical)
-        val simulatedFlow = if (settings.isSimulatingSensors) simulatedReadings(simulated) else emptyFlow()
+        val realFlow = if (physical.isEmpty()) emptyFlow() else real.readings(physical, canControl)
+        // Followed, not read once: after a killed process the ride goes on before the stored switch is loaded.
+        val simulatedFlow = settings.isSimulatingSensorsFlow
+            .flatMapLatest { isOn -> if (isOn) simulatedReadings(simulated, canControl) else emptyFlow() }
         return merge(realFlow, simulatedFlow)
     }
 
-    private fun simulatedReadings(sensors: List<SavedSensor>): Flow<SensorReading> = channelFlow {
-        sensors.forEach { sensor -> launch { stream(sensor) } }
+    private fun simulatedReadings(sensors: List<SavedSensor>, canControl: Boolean) = channelFlow {
+        sensors.filter { it.address != SimulatedSensors.HEART_RATE_TAKEN.address }
+            .forEach { sensor -> launch { stream(sensor, canControl) } }
     }
 
-    private suspend fun SendChannel<SensorReading>.stream(sensor: SavedSensor) {
-        if (sensor.isTrainer) return streamTrainer(sensor)
+    private suspend fun SendChannel<SensorReading>.stream(sensor: SavedSensor, canControl: Boolean) {
+        if (sensor.isTrainer) return streamTrainer(sensor, canControl)
         val packets = PacketBuilder()
         connect(sensor, isConnected = true)
         BatteryLevelParser.parse(byteArrayOf(SimulatedSensors.BATTERY_PERCENT.toByte()))?.let { percent ->
@@ -130,21 +144,21 @@ class DebugSensorConnector(
         while (true) {
             delay(SimulatedSensors.TICK_MS)
             second++
-            val isDropped = SensorKind.HEART_RATE in sensor.kinds &&
+            val isDropped = SensorKind.SPEED_CADENCE !in sensor.kinds &&
                 (second - SimulatedSensors.DROP_AT_S).mod(SimulatedSensors.DROP_EVERY_S) < SimulatedSensors.DROP_S &&
                 second >= SimulatedSensors.DROP_AT_S
             if (isDropped != !isConnected) {
                 isConnected = !isDropped
                 connect(sensor, isConnected)
             }
-            if (isConnected) packets.next(second, sensor.kinds, clock.nowMs()).forEach { send(it) }
+            if (isConnected) packets.next(second, sensor, clock.nowMs()).forEach { send(it) }
         }
     }
 
     /** A controllable trainer: Indoor Bike Data at the ERG target, through the real FTMS parser (T9.1). */
-    private suspend fun SendChannel<SensorReading>.streamTrainer(sensor: SavedSensor) {
+    private suspend fun SendChannel<SensorReading>.streamTrainer(sensor: SavedSensor, canControl: Boolean) {
         connect(sensor, isConnected = true)
-        trainer.onLink(isConnected = true, isControlled = true)
+        if (canControl) trainer.onLink(isConnected = true, isControlled = true)
         try {
             var second = 0L
             while (true) {
@@ -156,15 +170,35 @@ class DebugSensorConnector(
                 val kmh = SimulatedSensors.TRAINER_BASE_KMH + SimulatedSensors.TRAINER_KMH_PER_W * watts
                 val cadence = SimulatedSensors.BASE_CADENCE_RPM + SimulatedSensors.CADENCE_SWING_RPM * swing
                 IndoorBikeDataParser.parse(indoorBikePacket(kmh, cadence, watts.roundToInt()))
-                    ?.let { send(SensorReading.Trainer(it, clock.nowMs())) }
+                    ?.let { send(SensorReading.Trainer(it, clock.nowMs(), sensor.address)) }
             }
         } finally {
-            trainer.onLink(isConnected = false, isControlled = false)
+            if (canControl) trainer.onLink(isConnected = false, isControlled = false)
         }
     }
 
     private suspend fun SendChannel<SensorReading>.connect(sensor: SavedSensor, isConnected: Boolean) {
-        sensor.kinds.forEach { send(SensorReading.Connection(it, isConnected, clock.nowMs())) }
+        sensor.kinds.forEach { send(SensorReading.Connection(it, isConnected, clock.nowMs(), sensor.address)) }
+    }
+}
+
+/** The virtual power meter answers in turn with every way setting its zero can end (T38.6). */
+class DebugPowerMeterCalibrator(private val real: PowerMeterCalibrator) : PowerMeterCalibrator {
+    private var turn = 0
+
+    override suspend fun setZero(address: String): ZeroOffsetResult {
+        if (!SimulatedSensors.isSimulated(address)) return real.setZero(address)
+        delay(SimulatedSensors.ZERO_OFFSET_MS)
+        return ANSWERS[turn++ % ANSWERS.size]
+    }
+
+    private companion object {
+        val ANSWERS = listOf(
+            ZeroOffsetResult.Refused,
+            ZeroOffsetResult.Done(SimulatedSensors.ZERO_OFFSET),
+            ZeroOffsetResult.NoAnswer,
+            ZeroOffsetResult.Unsupported,
+        )
     }
 }
 
@@ -176,7 +210,8 @@ private class PacketBuilder {
     private var lastCrankTicks = 0
     private val wheelM = ProfileDefaults.WHEEL_CIRCUMFERENCE_MM / Units.MM_PER_METER
 
-    fun next(second: Long, kinds: Set<SensorKind>, nowMs: Long): List<SensorReading> {
+    fun next(second: Long, sensor: SavedSensor, nowMs: Long): List<SensorReading> {
+        val kinds = sensor.kinds
         val speed = SimulatedRide.speedMps(second)
         val swing = sin(2 * PI * second / SimulatedSensors.SWING_PERIOD_S)
         val isMoving = speed > 0
@@ -199,10 +234,10 @@ private class PacketBuilder {
                 val bpm = SimulatedSensors.REST_HR_BPM + SimulatedSensors.HR_PER_MPS * speed +
                     SimulatedSensors.HR_SWING_BPM * swing
                 HeartRateParser.parse(byteArrayOf(0, bpm.roundToInt().toByte()))
-                    ?.let { add(SensorReading.HeartRate(it, nowMs)) }
+                    ?.let { add(SensorReading.HeartRate(it, nowMs, sensor.address)) }
             }
             if (SensorKind.SPEED_CADENCE in kinds) {
-                CscParser.parse(cscPacket())?.let { add(SensorReading.SpeedCadence(it, nowMs)) }
+                CscParser.parse(cscPacket())?.let { add(SensorReading.SpeedCadence(it, nowMs, sensor.address)) }
             }
             if (SensorKind.POWER in kinds) {
                 val watts = if (isMoving) {
@@ -211,7 +246,7 @@ private class PacketBuilder {
                     0.0
                 }
                 CyclingPowerParser.parse(powerPacket(watts.roundToInt().coerceAtLeast(0)))
-                    ?.let { add(SensorReading.Power(it, nowMs)) }
+                    ?.let { add(SensorReading.Power(it, nowMs, sensor.address)) }
             }
         }
     }

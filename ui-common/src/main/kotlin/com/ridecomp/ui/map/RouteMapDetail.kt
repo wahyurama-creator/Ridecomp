@@ -317,7 +317,7 @@ private const val TILTED_PADDING_FACTOR = 2
 private const val SHORT_PADDING_PX = 24
 private const val MID_LEVEL = 0.5f
 private const val COUNTRY_MIN_ZOOM = 1.0
-private val INDONESIA_CORNERS = listOf(MapPoint(-11.0, 95.0), MapPoint(6.0, 141.0))
+internal val INDONESIA_CORNERS = listOf(MapPoint(-11.0, 95.0), MapPoint(6.0, 141.0))
 
 /** Free pan, zoom, rotate and tilt; our own attribution and zoom buttons replace MapLibre's. */
 private fun MapLibreMap.configureForDetail() {

@@ -2,6 +2,7 @@ package com.ridecomp.core.engine.recording
 
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.metrics.AverageMax
+import com.ridecomp.core.engine.metrics.PowerMetrics
 import com.ridecomp.core.engine.training.StepCut
 import com.ridecomp.core.model.Lap
 import com.ridecomp.core.model.LapTrigger
@@ -78,20 +79,20 @@ public class LapTracker(private val autoLapM: Double? = null, private val isAuto
     private var lastLap: Lap? = null
     private var lastLapStartMovingMs = 0L
 
-    /** Adds one moving second of sensor data to the running lap (power counts coasting zeros). */
-    public fun onSensorSecond(heartRateBpm: Int?, cadenceRpm: Int?, powerW: Int?, hasPowerMeter: Boolean) {
+    /** Adds one moving second of sensor data to the running lap (power as in [PowerMetrics]). */
+    public fun onSensorSecond(heartRateBpm: Int?, cadenceRpm: Int?, powerW: Int?) {
         heartRate.add(heartRateBpm)
         cadence.add(cadenceRpm)
-        if (hasPowerMeter) {
-            powerSum += powerW ?: 0
+        powerW?.let {
+            powerSum += it
             powerSeconds++
-            powerW?.let { maxPowerW = maxOf(maxPowerW ?: 0, it) }
+            maxPowerW = maxOf(maxPowerW ?: 0, it)
         }
     }
 
-    /** A stored second replayed after a crash/kill (a stored power value means a power meter). */
+    /** A stored second replayed after a crash/kill. */
     public fun replaySecond(sample: RideSample) {
-        onSensorSecond(sample.heartRateBpm, sample.cadenceRpm, sample.powerW, hasPowerMeter = sample.powerW != null)
+        onSensorSecond(sample.heartRateBpm, sample.cadenceRpm, sample.powerW)
         sample.speedMps?.let { maxSpeedMps = maxOf(maxSpeedMps, it) }
     }
 

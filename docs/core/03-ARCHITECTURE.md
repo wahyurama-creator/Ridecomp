@@ -28,7 +28,7 @@
 
 - `minSdk` 26 (Android 8.0), `targetSdk` terbaru yang diwajibkan, Gradle Kotlin DSL.
 - Build release: R8 (minify + shrink resources) aktif.
-- **ABI splits** (arm64-v8a, armeabi-v7a), karena MapLibre membawa native library; banyak HP murah masih 32-bit.
+- **ABI splits** (arm64-v8a, armeabi-v7a), karena MapLibre membawa native library; banyak HP murah masih 32-bit. Ditambah satu APK universal berisi keduanya, yang ditawarkan paling depan (T10.31, D-447). Target < 20 MB berlaku untuk APK per ABI.
 - **Baseline Profile** untuk mempercepat cold start Compose di HP low-end (tambahkan di akhir Fase 1).
 - Target ukuran APK per-ABI < 20 MB (tanpa data peta).
 - Distribusi awal: APK sideload.
@@ -42,15 +42,16 @@ FOREGROUND_SERVICE_CONNECTED_DEVICE    (Android 14+, untuk BLE)
 BLUETOOTH_SCAN (neverForLocation), BLUETOOTH_CONNECT   (Android 12+)
 BLUETOOTH, BLUETOOTH_ADMIN (maxSdkVersion 30)
 POST_NOTIFICATIONS                     (Android 13+)
+RECEIVE_BOOT_COMPLETED                 (pasang ulang alarm pengingat setelah restart, D-395)
 POST_PROMOTED_NOTIFICATIONS            (Android 16+, Live Update; diberikan otomatis)
 WAKE_LOCK
 REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
 VIBRATE
 SEND_SMS                               (hanya bila deteksi insiden diaktifkan; diminta saat itu)
 READ_PHONE_STATE (maxSdkVersion 26)    (hanya Android 8.0, bersama SEND_SMS; D-294)
-INTERNET, ACCESS_NETWORK_STATE         (peta, unduhan paket peta/ketinggian, Strava, cuaca, cek pembaruan)
+INTERNET, ACCESS_NETWORK_STATE         (peta, unduhan paket peta/ketinggian, Strava, cuaca, cek pembaruan, event musiman)
 ```
-Catatan: lokasi cukup "saat app digunakan" karena foreground service dimulai saat app terbuka. Tidak perlu `ACCESS_BACKGROUND_LOCATION`. Verifikasi ini saat implementasi. Android 8–11: perhatikan BLE scan memerlukan izin lokasi aktif.
+Catatan: lokasi cukup "saat app digunakan" karena foreground service dimulai saat app terbuka. Tidak perlu `ACCESS_BACKGROUND_LOCATION`. Verifikasi ini saat implementasi. Service rekaman selalu bertipe `location`, jadi ride Indoor pun tidak bisa mulai tanpa izin lokasi (D-350). Android 8–11: perhatikan BLE scan memerlukan izin lokasi aktif.
 
 ## 3. Struktur modul Gradle
 
@@ -131,8 +132,8 @@ Setiap transisi dicatat sebagai event (untuk FIT timer start/stop).
 
 ### 4.3 SampleMerger
 - Menghasilkan **satu record per detik** (timestamp UTC dibulatkan ke detik).
-- Nilai sensor dipakai bila usianya ≤ 3 detik; lebih lama → null.
-- Prioritas sumber: speed = sensor roda > GPS; cadence = power meter > CSC (dapat diatur); power = CP.
+- Nilai sensor dipakai bila usianya ≤ 3 detik; lebih lama → null. Pengecualian: power meter yang tersambung dan diam setelah 0 W tetap 0 W (D-356, D-360).
+- Prioritas sumber: speed = sensor roda > GPS; cadence = power meter > CSC (dapat diatur); power = CP. Dua perangkat sejenis: yang pertama terdengar, yang lain cadangan (T38.3).
 
 ### 4.4 BleSensorManager
 - Satu koneksi per perangkat; auto-connect sensor tersimpan saat pre-ride.
@@ -143,7 +144,9 @@ Setiap transisi dicatat sebagai event (untuk FIT timer start/stop).
 ### 4.5 Penyimpanan & recovery
 - Buffer record di memori → flush ke `track_points` tiap 5 detik dalam satu transaksi Room.
 - Agregat ride di-checkpoint tiap flush.
-- Saat app dibuka: cek `activities` berstatus `recording|paused` → tawarkan lanjutkan/simpan/buang. Bila service dibangkitkan ulang sistem (`START_STICKY`), lanjutkan dari checkpoint dan catat event `gap`.
+- Saat app dibuka: cek `activities` berstatus `recording|paused` → tawarkan lanjutkan/simpan/buang. Lanjutkan memulihkan ride sebagai `PAUSED` lalu menjalankan `RESUME`, jadi rekaman langsung jalan (D-351). Bila service dibangkitkan ulang sistem (`START_STICKY`), lanjutkan dari checkpoint dan catat event `gap`.
+- **Lanjutkan ride** di ringkasan (T37.2) memakai jalur yang sama: service menulis sisa data, memulihkan ride dari database sebagai `PAUSED`, mengganti sesi lama, lalu menjalankan `RESUME`. Event `RESUME` membuat timer di file FIT berjalan lagi setelah `STOP`. Kalau menulis atau membaca gagal, ride tetap di ringkasan.
+- **Lanjutkan ride ini** di detail ride (T37.3, D-343): ride tersimpan diubah kembali jadi `paused` (`ActivityAnalysisRepository.reopen`), lalu dilanjutkan lewat jalur yang sama. Tanjakan kembali ke angka GPS, `analysis_version` ke 0, dan file FIT lama dihapus, supaya semua dihitung ulang setelah disimpan lagi. `ended_at` tetap ada: ride belum selesai yang punya `ended_at` adalah ride lama yang dibuka lagi (`Activity.isReopened`). Ride seperti ini tidak bisa dibuang. Hasil analisis atau ekspor yang masih berjalan tidak ditulis ke ride yang belum selesai. Antrean Strava melewati ride yang belum selesai (T37.4, D-352).
 - File FIT dibuat saat ride disimpan, bisa dibuat ulang dari DB kapan saja.
 
 ## 5. GPS: pengaturan & filter

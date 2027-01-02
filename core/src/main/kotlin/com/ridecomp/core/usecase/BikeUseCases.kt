@@ -37,7 +37,7 @@ public class GetBikeUseCase(private val repository: BikeRepository) {
 }
 
 /** Bike fields that can be invalid. */
-public enum class BikeField { WEIGHT, WHEEL_CIRCUMFERENCE }
+public enum class BikeField { WEIGHT, WHEEL_CIRCUMFERENCE, CDA }
 
 public data class InvalidBike(val fields: Set<BikeField>)
 
@@ -53,6 +53,9 @@ public class SaveBikeUseCase(private val repository: BikeRepository) {
             if (bike.wheelCircumferenceMm !in ProfileDefaults.MIN_WHEEL_MM..ProfileDefaults.MAX_WHEEL_MM) {
                 add(BikeField.WHEEL_CIRCUMFERENCE)
             }
+            // A NaN is in no range.
+            val cda = bike.cdaM2
+            if (cda != null && cda !in ProfileDefaults.MIN_CDA_M2..ProfileDefaults.MAX_CDA_M2) add(BikeField.CDA)
         }
         if (invalid.isNotEmpty()) return InvalidBike(invalid).asFailure()
         val id = repository.save(bike.copy(name = bike.name.trim().take(BikeLimits.NAME_MAX_LENGTH)))

@@ -71,6 +71,7 @@ internal fun observeClimbData(
                 state,
                 FakeRidePositionRepository(),
                 downloads,
+                FakeRideController(),
             ),
         ),
     )

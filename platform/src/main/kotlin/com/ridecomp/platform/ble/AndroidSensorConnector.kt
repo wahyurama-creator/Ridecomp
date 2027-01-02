@@ -52,11 +52,11 @@ class AndroidSensorConnector(
 ) : SensorConnector {
     private val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
 
-    override fun readings(sensors: List<SavedSensor>): Flow<SensorReading> = channelFlow {
-        sensors.forEach { sensor -> launch { keepConnected(sensor) } }
+    override fun readings(sensors: List<SavedSensor>, canControl: Boolean): Flow<SensorReading> = channelFlow {
+        sensors.forEach { sensor -> launch { keepConnected(sensor, canControl) } }
     }
 
-    private suspend fun ProducerScope<SensorReading>.keepConnected(sensor: SavedSensor) {
+    private suspend fun ProducerScope<SensorReading>.keepConnected(sensor: SavedSensor, canControl: Boolean) {
         // A stored address that is not a Bluetooth address (e.g. a debug simulated sensor restored into a
         // release build) would throw in getRemoteDevice and end every sensor's flow: skip it (ERR-04).
         if (!BluetoothAdapter.checkBluetoothAddress(sensor.address)) {
@@ -66,7 +66,7 @@ class AndroidSensorConnector(
         val backoff = ReconnectBackoff()
         while (isActive) {
             val device = adapter?.takeIf { it.isEnabled && context.hasBlePermission() }?.getRemoteDevice(sensor.address)
-            if (device != null) connectOnce(GattClient(context, device), sensor, backoff)
+            if (device != null) connectOnce(GattClient(context, device), sensor, backoff, canControl)
             logger.debug(TAG) { "Sensor ${sensor.name} unavailable, retrying" }
             delay(backoff.nextDelayMs())
         }
@@ -77,6 +77,7 @@ class AndroidSensorConnector(
         client: GattClient,
         sensor: SavedSensor,
         backoff: ReconnectBackoff,
+        canControl: Boolean,
     ) {
         var isConnected = false
         try {
@@ -84,7 +85,7 @@ class AndroidSensorConnector(
                 isConnected = true
                 backoff.reset()
                 emitConnection(sensor, isConnected = true)
-                stream(client, sensor)
+                stream(client, sensor, canControl)
             }
         } finally {
             if (isConnected && sensor.isGloryFitWatch) stopWorkout(client)
@@ -112,11 +113,16 @@ class AndroidSensorConnector(
     }
 
     /** Forwards notifications until the link drops; reads battery every 10 minutes (§A.4). */
-    private suspend fun ProducerScope<SensorReading>.stream(client: GattClient, sensor: SavedSensor) {
+    private suspend fun ProducerScope<SensorReading>.stream(
+        client: GattClient,
+        sensor: SavedSensor,
+        canControl: Boolean,
+    ) {
+        val isControlled = sensor.isTrainer && canControl
         val batteryJob = launch { readBatteryPeriodically(client) }
-        val ergJob = if (sensor.isTrainer) launch { controlTrainer(client) } else null
+        val ergJob = if (isControlled) launch { controlTrainer(client) } else null
         val heldHeartRate = HeldHeartRate()
-        val watchJob = if (sensor.isGloryFitWatch) launch { tickWatch(client, heldHeartRate) } else null
+        val watchJob = if (sensor.isGloryFitWatch) launch { tickWatch(client, sensor.address, heldHeartRate) } else null
         try {
             client.events.receiveAsFlow()
                 .takeWhile { it != GattEvent.Disconnected }
@@ -125,7 +131,7 @@ class AndroidSensorConnector(
                     if (event.characteristic == BleUuids.GLORYFIT_DATA) {
                         GloryFitParser.parseHeartRate(event.bytes)?.let { measurement ->
                             heldHeartRate.update(measurement, clock.nowMs())
-                            send(SensorReading.HeartRate(measurement, clock.nowMs()))
+                            send(SensorReading.HeartRate(measurement, clock.nowMs(), sensor.address))
                         }
                     } else {
                         event.toReading(sensor)?.let { send(it) }
@@ -135,7 +141,7 @@ class AndroidSensorConnector(
             batteryJob.cancel()
             ergJob?.cancel()
             watchJob?.cancel()
-            if (sensor.isTrainer) trainer.onLink(isConnected = false, isControlled = false)
+            if (isControlled) trainer.onLink(isConnected = false, isControlled = false)
         }
     }
 
@@ -163,12 +169,16 @@ class AndroidSensorConnector(
      * Every second: the workout clock the GloryFit app also sends, and the held heart rate again, since the
      * watch notifies only changes while a ride sample is stale after 3 s (T12.5b, D-136).
      */
-    private suspend fun ProducerScope<SensorReading>.tickWatch(client: GattClient, held: HeldHeartRate) {
+    private suspend fun ProducerScope<SensorReading>.tickWatch(
+        client: GattClient,
+        address: String,
+        held: HeldHeartRate,
+    ) {
         val startMs = clock.nowMs()
         while (currentCoroutineContext().isActive) {
             delay(GloryFitConfig.TICK_INTERVAL_MS)
             val nowMs = clock.nowMs()
-            held.current(nowMs)?.let { send(SensorReading.HeartRate(it, nowMs)) }
+            held.current(nowMs)?.let { send(SensorReading.HeartRate(it, nowMs, address)) }
             client.write(
                 BleUuids.GLORYFIT_SERVICE,
                 BleUuids.GLORYFIT_COMMAND,
@@ -198,13 +208,17 @@ class AndroidSensorConnector(
     /** Parses raw bytes; malformed packets are dropped (STB-09, SEC-IN-03). */
     private fun GattEvent.Value.toReading(sensor: SavedSensor): SensorReading? {
         val now = clock.nowMs()
+        val address = sensor.address
         return when (characteristic) {
-            BleUuids.HEART_RATE_MEASUREMENT -> HeartRateParser.parse(bytes)?.let { SensorReading.HeartRate(it, now) }
-            BleUuids.CSC_MEASUREMENT -> CscParser.parse(bytes)?.let { SensorReading.SpeedCadence(it, now) }
-            BleUuids.CYCLING_POWER_MEASUREMENT -> CyclingPowerParser.parse(bytes)?.let { SensorReading.Power(it, now) }
-            BleUuids.INDOOR_BIKE_DATA -> IndoorBikeDataParser.parse(bytes)?.let { SensorReading.Trainer(it, now) }
+            BleUuids.HEART_RATE_MEASUREMENT ->
+                HeartRateParser.parse(bytes)?.let { SensorReading.HeartRate(it, now, address) }
+            BleUuids.CSC_MEASUREMENT -> CscParser.parse(bytes)?.let { SensorReading.SpeedCadence(it, now, address) }
+            BleUuids.CYCLING_POWER_MEASUREMENT ->
+                CyclingPowerParser.parse(bytes)?.let { SensorReading.Power(it, now, address) }
+            BleUuids.INDOOR_BIKE_DATA ->
+                IndoorBikeDataParser.parse(bytes)?.let { SensorReading.Trainer(it, now, address) }
             BleUuids.BATTERY_LEVEL -> BatteryLevelParser.parse(bytes)?.let { percent ->
-                SensorReading.Battery(sensor.primaryKind(), percent, now, sensor.address)
+                SensorReading.Battery(sensor.primaryKind(), percent, now, address)
             }
             else -> null
         }
@@ -212,7 +226,9 @@ class AndroidSensorConnector(
 
     private fun ProducerScope<SensorReading>.emitConnection(sensor: SavedSensor, isConnected: Boolean) {
         // trySend: also called from `finally` while being cancelled.
-        sensor.kinds.forEach { kind -> trySend(SensorReading.Connection(kind, isConnected, clock.nowMs())) }
+        sensor.kinds.forEach { kind ->
+            trySend(SensorReading.Connection(kind, isConnected, clock.nowMs(), sensor.address))
+        }
     }
 
     private fun SavedSensor.primaryKind(): SensorKind = when {

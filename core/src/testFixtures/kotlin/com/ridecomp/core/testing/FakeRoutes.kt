@@ -37,7 +37,11 @@ public class FakeRouteRepository : RouteRepository {
         return id
     }
 
-    override suspend fun replace(id: Long, route: NewRoute) {
+    /** Routes replaced with the same line, which keeps the times of rides. */
+    public val sameLineIds: MutableList<Long> = mutableListOf()
+
+    override suspend fun replace(id: Long, route: NewRoute, isSameLine: Boolean) {
+        if (isSameLine) sameLineIds += id
         put(id, route.copy(createdAtMs = checkNotNull(routes.value[id]).first.createdAtMs))
     }
 
@@ -67,6 +71,10 @@ public class FakeRouteRepository : RouteRepository {
     override suspend fun getTurns(id: Long): List<RouteTurn> = details[id]?.turns.orEmpty()
 
     override suspend fun rename(id: Long, name: String) {
+        renameNow(id, name)
+    }
+
+    public fun renameNow(id: Long, name: String) {
         val (route, points) = routes.value[id] ?: return
         routes.value = routes.value + (id to (route.copy(name = name) to points))
     }

@@ -59,16 +59,15 @@ public object DailyPlanConfig {
 
 /**
  * Decides the training day type and target duration (12-FEATURE-SPECS §10.2 TSB + the active [TrainingGoal]),
- * reusing the existing CTL/ATL/TSB trend rather than a new load formula (Fase 16 §6). [tsbYesterday] is the
- * trend's last stored value (today's, when deciding tomorrow's preview too — it can change once today's
- * ride is in). [avgHistoryDurationS]: average ride duration of the last [DailyPlanConfig.HISTORY_WEEKS]
+ * reusing the existing CTL/ATL/TSB trend rather than a new load formula (Fase 16 §6). [form]: the TSB of [date], what
+ * the days before it left behind. [avgHistoryDurationS]: average ride duration of the last [DailyPlanConfig.HISTORY_WEEKS]
  * weeks, null with no history yet. [daysUntilEvent]: for `EVENT_PREP`, days from [date] to the target date.
  */
 public object DailyPlanEngine {
     public fun decide(
         date: LocalDate,
         goal: TrainingGoalType,
-        tsbYesterday: Double,
+        form: Double,
         avgHistoryDurationS: Int?,
         daysUntilEvent: Long?,
     ): DailyPlanDecision {
@@ -77,9 +76,9 @@ public object DailyPlanEngine {
             daysUntilEvent in 0..(DailyPlanConfig.TAPER_WEEKS * TrainingConfig.DAYS_PER_WEEK)
         val (dayType, reason) = when {
             date.dayOfWeek == DailyPlanConfig.SCHEDULED_REST_DAY -> TrainingDayType.REST to PlanReason.REST_SCHEDULED
-            tsbYesterday <= TrainingConfig.FORM_TIRED -> TrainingDayType.REST to PlanReason.REST_LOW_FORM
+            form <= TrainingConfig.FORM_TIRED -> TrainingDayType.REST to PlanReason.REST_LOW_FORM
             isTaper -> TrainingDayType.EASY to PlanReason.EVENT_TAPER
-            tsbYesterday < TrainingConfig.FORM_FRESH -> TrainingDayType.EASY to PlanReason.EASY_LOW_FORM
+            form < TrainingConfig.FORM_FRESH -> TrainingDayType.EASY to PlanReason.EASY_LOW_FORM
             goal == TrainingGoalType.PERFORMANCE -> TrainingDayType.INTERVAL to PlanReason.INTERVAL_FRESH
             goal == TrainingGoalType.WEIGHT_LOSS -> TrainingDayType.EASY to PlanReason.EASY_WEIGHT_LOSS
             goal == TrainingGoalType.EVENT_PREP -> TrainingDayType.TEMPO to PlanReason.EVENT_BUILD

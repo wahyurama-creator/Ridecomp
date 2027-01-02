@@ -1,5 +1,6 @@
 package com.ridecomp.data.mapper
 
+import com.ridecomp.core.model.SentRide
 import com.ridecomp.core.model.StravaUpload
 import com.ridecomp.core.model.StravaUploadError
 import com.ridecomp.core.model.StravaUploadState
@@ -14,6 +15,8 @@ object StravaUploadMapper {
         stravaActivityId = upload.stravaActivityId,
         error = upload.error?.name?.lowercase(),
         updatedAt = upload.updatedAtMs,
+        sentDistanceM = upload.sent?.distanceM,
+        sentMovingS = upload.sent?.movingS,
     )
 
     /** An unknown state (from a newer version) counts as failed, so the rider can send it again. */
@@ -25,6 +28,7 @@ object StravaUploadMapper {
         stravaActivityId = entity.stravaActivityId,
         error = StravaUploadError.entries.firstOrNull { it.name.lowercase() == entity.error },
         updatedAtMs = entity.updatedAt,
+        sent = entity.sentDistanceM?.let { distanceM -> entity.sentMovingS?.let { SentRide(distanceM, it) } },
     )
 
     fun storedName(state: StravaUploadState): String = state.name.lowercase()

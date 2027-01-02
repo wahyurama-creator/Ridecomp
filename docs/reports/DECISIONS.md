@@ -17,7 +17,7 @@ Dipecah per fase (164 keputusan, D-01–D-164) agar tiap file tetap ringkas. **T
 | 5 — Strava API | [decisions/phase05-strava.md](decisions/phase05-strava.md) | D-79–D-85 |
 | 7 — Fitur lanjutan | [decisions/phase07-advanced-features.md](decisions/phase07-advanced-features.md) | D-91–D-94 |
 | 9 — Trainer & widget | [decisions/phase09-trainer-widget.md](decisions/phase09-trainer-widget.md) | D-95–D-96 |
-| 10 — Rilis beta & masukan pengguna (termasuk Fase 8) | [decisions/phase10-beta-release.md](decisions/phase10-beta-release.md) | D-97–D-108, D-265, D-269–D-270, D-332 |
+| 10 — Rilis beta & masukan pengguna (termasuk Fase 8) | [decisions/phase10-beta-release.md](decisions/phase10-beta-release.md) | D-97–D-108, D-265, D-269–D-270, D-332, D-438–D-454 |
 | 11 — Analisa ride, usaha terbaik, tema & peta offline | [decisions/phase11-ux-analysis-maps.md](decisions/phase11-ux-analysis-maps.md) | D-109–D-133 |
 | 12 — Detak jantung dari smartwatch | [decisions/phase12-smartwatch-hr.md](decisions/phase12-smartwatch-hr.md) | D-114–D-139 |
 | 13 — Tampilan responsif layar kecil | [decisions/phase13-small-screen.md](decisions/phase13-small-screen.md) | D-124–D-147 |
@@ -42,6 +42,9 @@ Dipecah per fase (164 keputusan, D-01–D-164) agar tiap file tetap ringkas. **T
 | 34 — Redesign kartu share | [decisions/phase34-kartu-share.md](decisions/phase34-kartu-share.md) | D-296–D-303 |
 | 35 — Redesign segmen dan bottom nav | [decisions/phase35-segmen-nav.md](decisions/phase35-segmen-nav.md) | D-304–D-306 |
 | 36 — Modernisasi halaman | [decisions/phase36-modernisasi.md](decisions/phase36-modernisasi.md) | D-307 |
+| 37 — Lanjutkan ride | [decisions/phase37-lanjutkan-ride.md](decisions/phase37-lanjutkan-ride.md) | D-342–D-353 |
+| 38 — Akurasi sensor | [decisions/phase38-akurasi-sensor.md](decisions/phase38-akurasi-sensor.md) | D-354–D-373 |
+| 39 — Badge dan event | [decisions/phase39-badge-event.md](decisions/phase39-badge-event.md) | D-374–D-437 |
 | 41 — Mesin rute lebih pintar | [decisions/phase41-mesin-rute.md](decisions/phase41-mesin-rute.md) | D-319 sampai D-331 |
 | Lintas-fase & lainnya | [decisions/cross-cutting.md](decisions/cross-cutting.md) | U0–U3a, TB/TL/TM/TU.*, bugfix lintas-fase, dll. |
 

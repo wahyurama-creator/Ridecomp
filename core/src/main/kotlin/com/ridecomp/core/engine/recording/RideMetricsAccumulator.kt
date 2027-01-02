@@ -9,7 +9,9 @@ import com.ridecomp.core.engine.geo.GeoMath
 import com.ridecomp.core.engine.geo.GpsFilter
 import com.ridecomp.core.engine.geo.GpsRejection
 import com.ridecomp.core.engine.geo.ZeroSpeedCheck
+import com.ridecomp.core.engine.geo.distanceToM
 import com.ridecomp.core.engine.metrics.ExponentialSmoother
+import com.ridecomp.core.engine.sensors.WheelCount
 import com.ridecomp.core.model.LocationFix
 import kotlin.math.pow
 
@@ -61,6 +63,17 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
     private var wheelDistanceM = 0.0
     private var tentativeWheelM = 0.0
 
+    /** The count of this second, and the one the distance was last settled with. */
+    private var newWheelCount: WheelCount? = null
+    private var settledCount: WheelCount? = null
+
+    /** Given since [settledCount] while waiting for the wheel to say how far it really was, by its speed or by GPS. */
+    private var advanceM = 0.0
+    private var gpsSeenM = 0.0
+
+    /** The sensor was silent in a pause: how much of its next count was rolled then, nobody knows. */
+    private var isCountUnsure = false
+
     /** Interval the GPS is asked for (T28.0): how old a fix may be and how much it weighs depend on it. */
     public var fixIntervalMs: Long = GpsConfig.INTERVAL_MS
         set(value) {
@@ -84,9 +97,13 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
         private set
     public val distanceM: Double get() = distance.totalM + wheelDistanceM
 
+    /** [distanceM] with what was ridden since the rider set off, before the resume is confirmed. */
+    public val ridingDistanceM: Double get() = distanceM + distance.tentativeM + tentativeWheelM
+
     /** Wheel-sensor speed of this second (null = no fresh wheel data). Call before [onTickInterval]. */
-    public fun updateWheel(speedMps: Double?) {
+    public fun updateWheel(speedMps: Double?, count: WheelCount? = null) {
         wheelSpeedMps = speedMps
+        newWheelCount = count
     }
 
     public fun restore(totals: RecoveredTotals) {
@@ -97,12 +114,17 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
 
     /**
      * Handles a raw fix, counted by the [modeFor] its reported speed (null = none, or a wrong 0); returns the rejection
-     * reason when it was dropped (to log, ERR-04).
+     * reason when it was dropped (to log, ERR-04). [isRising]: the barometer says the rider climbs.
      */
-    public fun onFix(rawFix: LocationFix, modeFor: (Double?) -> CountingMode): GpsRejection? {
+    public fun onFix(
+        rawFix: LocationFix,
+        isRising: Boolean = false,
+        modeFor: (Double?) -> CountingMode,
+    ): GpsRejection? {
         val rejection = filter.check(rawFix)
         if (rejection == null) {
-            val fix = zeroSpeed.check(rawFix)
+            val fix = zeroSpeed.check(rawFix.withPlausibleSpeed(), isRising)
+            distance.isGoingOn = zeroSpeed.isGoingOn
             val mode = modeFor(fix.speedMps)
             zeroSpeed.movingSince?.let(distance::moveAnchorBack)
             // With a wheel sensor GPS only moves its anchor; distance comes from the wheel.
@@ -119,6 +141,10 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
         }
         return rejection
     }
+
+    /** Drops an impossible reported speed (NaN, negative, > 120 km/h); the position can still be right. */
+    private fun LocationFix.withPlausibleSpeed(): LocationFix =
+        if (speedMps == null || speedMps in 0.0..GpsConfig.MAX_PLAUSIBLE_SPEED_MPS) this else copy(speedMps = null)
 
     private fun addSpeed(speedMps: Double, fix: LocationFix, mode: CountingMode) {
         val smoothed = speedSmoother.add(speedMps, speedAlpha(fix))
@@ -137,12 +163,45 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
      */
     public fun onTickInterval(intervalMs: Long, mode: CountingMode): Boolean {
         val isGap = intervalMs > RecordingConfig.MAX_TICK_INTERVAL_MS
+        if (isGap) settledCount = null
         if (!isGap && intervalMs > 0) countInterval(intervalMs, mode)
         return isGap
     }
 
+    /** What the wheel rolled in this interval (05-DATA-MODEL §3.1); 0 while the sensor is silent and GPS counts. */
+    private fun wheelIntervalM(intervalMs: Long, mode: CountingMode): Double {
+        val gpsM = distance.totalM + distance.tentativeM
+        // Less than before when a start was none after all and its way is dropped again.
+        advanceM += gpsM - gpsSeenM
+        gpsSeenM = gpsM
+        val speed = wheelSpeedMps
+        if (speed == null && mode == CountingMode.NONE) isCountUnsure = true
+        return if (speed == null) 0.0 else settleWheelM(speed * intervalMs / Units.MS_PER_SECOND)
+    }
+
+    /**
+     * A new count settles the way since the one before; until it comes, [bySpeedM] stands in. What that gave too much
+     * is taken off what follows, so the distance never goes back.
+     */
+    private fun settleWheelM(bySpeedM: Double): Double {
+        val count = newWheelCount
+        val isWaiting = count != null && count == settledCount
+        val earlier = settledCount?.takeIf { !isWaiting && count?.continues(it) == true }
+        val rolledM = if (count != null && earlier != null) {
+            val sinceSettledM = count.distanceM - earlier.distanceM - advanceM
+            // Not farther than the count in any case, so what was given too much is sure even then.
+            if (isCountUnsure) minOf(sinceSettledM, bySpeedM) else sinceSettledM
+        } else {
+            bySpeedM
+        }
+        advanceM = if (isWaiting) advanceM + bySpeedM else (-rolledM).coerceAtLeast(0.0)
+        isCountUnsure = isCountUnsure && isWaiting
+        settledCount = count
+        return rolledM.coerceAtLeast(0.0)
+    }
+
     private fun countInterval(intervalMs: Long, mode: CountingMode) {
-        val wheelM = (wheelSpeedMps ?: 0.0) * intervalMs / Units.MS_PER_SECOND
+        val wheelM = wheelIntervalM(intervalMs, mode)
         when (mode) {
             CountingMode.COUNT -> {
                 movingMs += intervalMs
@@ -166,6 +225,13 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
         tentativeWheelM = 0.0
     }
 
+    /** The way from [start] up to now was ridden, so slowly that it did not count until now (T10.28). */
+    public fun addCrept(start: LocationFix, nowMs: Long) {
+        discardTentative()
+        latestFix?.let { distance.addRidden(start.distanceToM(it)) }
+        movingMs += nowMs - start.timeMs
+    }
+
     /** Removes moving time counted while the rider had in fact already stopped (auto-pause delay). */
     public fun removeMovingMs(ms: Long) {
         movingMs = (movingMs - ms).coerceAtLeast(0)
@@ -181,6 +247,10 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
     /** Smoothed speed, or null when the last fix is too old (see [isFixFresh]). */
     public fun currentSpeedMps(nowMs: Long): Double? =
         wheelSpeedMps ?: speedSmoother.value?.takeIf { isFixFresh(nowMs) }
+
+    /** Speed of the last second as measured: a stop and a start show in it at once, but so does every wrong value. */
+    public fun momentarySpeedMps(nowMs: Long): Double? =
+        wheelSpeedMps ?: latestFix?.takeIf { isFixFresh(nowMs) }?.speedMps ?: currentSpeedMps(nowMs)
 
     /** Speed of this second that may become a maximum: [currentSpeedMps] without a single wrong fix of a slow GPS. */
     public fun peakSpeedMps(nowMs: Long): Double? = wheelSpeedMps ?: fixPeakMps?.takeIf { isFixFresh(nowMs) }

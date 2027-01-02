@@ -127,7 +127,7 @@ private fun SessionTargetBarPreview() {
                     durationMs = PREVIEW_HOUR_MS,
                     source = TargetSource.HEART_RATE,
                     lowValue = 114,
-                    highValue = 133,
+                    highValue = 132,
                     current = 141,
                     state = ZoneState.ABOVE,
                     doneMs = PREVIEW_HOUR_MS / 3,

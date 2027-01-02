@@ -24,6 +24,8 @@ import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.feature.settings.ui.LocalMapPreviewError
 import com.ridecomp.platform.locale.AppLocale
 import com.ridecomp.platform.theme.ThemeCache
+import com.ridecomp.ui.component.EventPictures
+import com.ridecomp.ui.component.LocalEventPictures
 import com.ridecomp.ui.map.LocalMapCacheLimitBytes
 import com.ridecomp.ui.map.LocalMapIoContext
 import com.ridecomp.ui.map.LocalMapLabels
@@ -40,6 +42,7 @@ class MainActivity : ComponentActivity() {
     private val observeSettings: ObserveRideSettingsUseCase by inject()
     private val mapPacks: MapPackDownloads by inject()
     private val getMapLabels: GetMapLabelsUseCase by inject()
+    private val eventPictures: EventPictures by inject()
     private val logger: Logger by inject()
     private val logPreviewError: (Throwable) -> Unit = { logger.warn(TAG, it) { "Example map not read" } }
 
@@ -76,6 +79,7 @@ class MainActivity : ComponentActivity() {
                 LocalMapCacheLimitBytes provides cacheLimitBytes,
                 LocalMapLabels provides readMapLabels,
                 LocalMapPreviewError provides logPreviewError,
+                LocalEventPictures provides eventPictures,
             ) {
                 AppThemeRoot(initial = theme, observeTheme = observeTheme) {
                     RideCompApp()

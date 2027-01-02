@@ -40,8 +40,7 @@ public class DriveArchiver(
 
     public suspend fun stamp(scope: StampScope): String = database.changeStamp(scope)
 
-    public suspend fun hasSpace(): Boolean =
-        files.freeBytes() >= database.sizeBytes() * DriveConfig.WORK_SPACE_FACTOR + DriveConfig.WORK_SPACE_MARGIN_BYTES
+    public suspend fun hasSpace(): Boolean = writer.hasSpace()
 
     /** Runs [block] with a finished, locked archive that is deleted afterwards. */
     public suspend fun <T> withArchive(

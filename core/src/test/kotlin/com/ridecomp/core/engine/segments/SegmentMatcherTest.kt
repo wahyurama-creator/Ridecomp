@@ -9,6 +9,7 @@ import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Segment matching (T4.6): passing part of it, the other direction, GPS noise, riding it twice. */
@@ -55,6 +56,47 @@ class SegmentMatcherTest {
 
         assertEquals(1, matches.size)
         assertEquals(1_000.0 / STEP_M, matches.single().elapsedS, ONE_SAMPLE_S)
+    }
+
+    @Test
+    fun `seconds without a power value are left out of the segment average`() {
+        val route = ride(Xy(-300.0, 0.0), Xy(1_300.0, 0.0))
+        fun withPower(watts: (Int) -> Int?) = RideTrack().also { track ->
+            for (i in 0 until route.size) {
+                track.add(
+                    RideSample(
+                        route.timeMs(i),
+                        latDeg = route.latDeg(i),
+                        lonDeg = route.lonDeg(i),
+                        distanceM = route.distanceM(i),
+                        powerW = watts(i),
+                    ),
+                )
+            }
+        }
+
+        assertEquals(
+            200,
+            SegmentMatcher.match(
+                segment,
+                withPower {
+                    if (it % 2 ==
+                        0
+                    ) {
+                        200
+                    } else {
+                        null
+                    }
+                },
+            ).single().avgPowerW,
+        )
+        // About 200.75 W: rounded, like every other average.
+        assertEquals(
+            201,
+            SegmentMatcher.match(segment, withPower { if (it % 4 == 0) 200 else 201 }).single().avgPowerW,
+        )
+        // The power meter worked before the segment only.
+        assertNull(SegmentMatcher.match(segment, withPower { if (it < 5) 200 else null }).single().avgPowerW)
     }
 
     @Test

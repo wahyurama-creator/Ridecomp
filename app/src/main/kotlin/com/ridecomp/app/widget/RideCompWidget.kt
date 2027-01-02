@@ -18,6 +18,7 @@ import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.source.Logger
 import com.ridecomp.core.usecase.LoadWidgetSummaryUseCase
+import com.ridecomp.core.usecase.WidgetState
 import com.ridecomp.core.usecase.widgetState
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.core.util.runCatchingCancellable
@@ -30,7 +31,7 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
 /**
- * Home screen widget (T9.2, D-96; twelve situations in three sizes, T33.6). Updated by the system every 30 min,
+ * Home screen widget (T9.2, D-96; its situations in three sizes, T33.6). Updated by the system every 30 min,
  * by the recording service at most once a minute while riding (BAT-03) and when the ride changes state, and when
  * the app goes to the background. No data leaves the phone.
  */
@@ -55,8 +56,9 @@ class RideCompWidget :
                 }
                 val state = widgetState(live, summary)
                 val formatter = UnitFormatter(summary?.unitSystem ?: UnitSystem.METRIC)
+                val corner = summary?.streak.takeUnless { state is WidgetState.Streak }
                 val draw = { size: WidgetSize ->
-                    WidgetRenderer(AppLocale.wrap(context), formatter, size).render(state)
+                    WidgetRenderer(AppLocale.wrap(context), formatter, size, corner).render(state)
                 }
                 appWidgetIds.forEach { manager.updateAppWidget(it, views(manager, it, draw)) }
                 if (live.status == RideStatus.RECORDING) checkAgainLater(context, appWidgetIds)

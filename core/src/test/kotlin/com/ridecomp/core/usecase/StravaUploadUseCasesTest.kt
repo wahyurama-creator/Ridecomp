@@ -1,6 +1,7 @@
 package com.ridecomp.core.usecase
 
 import com.ridecomp.core.model.RideTotals
+import com.ridecomp.core.model.SentRide
 import com.ridecomp.core.model.StravaAccount
 import com.ridecomp.core.model.StravaError
 import com.ridecomp.core.model.StravaTokens
@@ -9,6 +10,7 @@ import com.ridecomp.core.model.StravaUploadError
 import com.ridecomp.core.model.StravaUploadState
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.source.StravaUploadReply
+import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeClock
@@ -22,6 +24,7 @@ import com.ridecomp.core.util.asSuccess
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
@@ -47,11 +50,11 @@ class StravaUploadUseCasesTest {
 
     private suspend fun ride(uuid: String = "uuid-1", endedAtMs: Long = FakeClock.DEFAULT_START_MS + 1_000): Long {
         val id = activities.create(NewActivity(uuid, "Morning ride", FakeClock.DEFAULT_START_MS))
-        activities.finish(id, "Morning ride", RideTotals(distanceM = 1_000.0), endedAtMs)
+        activities.finish(id, "Morning ride", SHORT, endedAtMs)
         return id
     }
 
-    private suspend fun queued(id: Long) = QueueStravaUploadUseCase(uploads, requests, clock)(id)
+    private suspend fun queued(id: Long) = QueueStravaUploadUseCase(uploads, activities, requests, clock)(id)
 
     @Test
     fun `a queued ride is sent with its uuid, then linked once Strava processed it`() = runTest {
@@ -67,7 +70,10 @@ class StravaUploadUseCasesTest {
         assertEquals("Morning ride", request.second.name)
         assertTrue(request.second.fileName.endsWith(".fit"))
         assertEquals(listOf("access" to 77L), api.statusChecks)
-        assertEquals(StravaUpload(id, StravaUploadState.DONE, 77, 900, null, clock.nowMs()), uploads.get(id))
+        assertEquals(
+            StravaUpload(id, StravaUploadState.DONE, 77, 900, null, clock.nowMs(), SENT_SHORT),
+            uploads.get(id),
+        )
         assertEquals(StravaUploadState.DONE, ObserveStravaUploadUseCase(uploads)(id).first()?.state)
     }
 
@@ -176,5 +182,123 @@ class StravaUploadUseCasesTest {
         assertEquals(StravaUploadState.QUEUED, uploads.get(new)?.state)
         autoUpload(false)
         assertNull(store.account.value.autoUploadFromMs)
+    }
+
+    /** The rider goes on with the saved ride (T37.3)... */
+    private suspend fun reopen(id: Long) = FakeActivityAnalysisRepository(activities).reopen(id)
+
+    /** ...and saves it again, longer. */
+    private suspend fun saveLonger(id: Long) = activities.finish(id, "Morning ride", LONG, clock.nowMs() + 60_000)
+
+    private suspend fun isOutdated(id: Long) = uploads.get(id)?.isOutdated(assertNotNull(activities.get(id)).totals)
+
+    /** On Strava, then gone on with: Strava keeps the short ride as activity 900. */
+    private suspend fun rideOutdatedOnStrava(): Long {
+        val id = ride()
+        queued(id)
+        process()
+        assertEquals(false, isOutdated(id))
+        reopen(id)
+        saveLonger(id)
+        return id
+    }
+
+    @Test
+    fun `a ride gone on with is outdated on Strava and not sent again by itself`() = runTest {
+        SetStravaAutoUploadUseCase(store, clock)(true)
+        val id = rideOutdatedOnStrava()
+
+        QueueNewRidesForStravaUseCase(store, activities, uploads, clock)()
+        process()
+
+        assertEquals(true, isOutdated(id))
+        assertEquals(SENT_SHORT, uploads.get(id)?.sent)
+        assertEquals(1, api.uploadRequests.size)
+    }
+
+    @Test
+    fun `a ride waiting to be sent is held while it records, then sent whole`() = runTest {
+        val id = ride("u1")
+        queued(id)
+        clock.advanceBy(1)
+        val other = ride("u2")
+        queued(other)
+        reopen(id)
+
+        process()
+
+        assertEquals(listOf("u2"), api.uploadRequests.map { it.second.externalId })
+        assertEquals(StravaUploadState.QUEUED, uploads.get(id)?.state)
+
+        saveLonger(id)
+        process()
+        assertEquals(StravaUploadState.DONE, uploads.get(id)?.state)
+        assertEquals(false, isOutdated(id))
+    }
+
+    @Test
+    fun `a ride opened again while it is being sent ends up outdated`() = runTest {
+        val id = ride()
+        queued(id)
+        api.onUpload = { reopen(id) }
+
+        process()
+        saveLonger(id)
+
+        assertEquals(900L, uploads.get(id)?.stravaActivityId)
+        assertEquals(true, isOutdated(id))
+    }
+
+    @Test
+    fun `sending again replaces the old activity`() = runTest {
+        val id = rideOutdatedOnStrava()
+        api.statusResults = listOf(StravaUploadReply(78, 901, null).asSuccess())
+
+        queued(id)
+        assertEquals(StravaUploadState.QUEUED, uploads.get(id)?.state)
+        assertEquals(true, isOutdated(id))
+        process()
+
+        assertEquals(StravaUploadState.DONE, uploads.get(id)?.state)
+        assertEquals(901L, uploads.get(id)?.stravaActivityId)
+        assertEquals(false, isOutdated(id))
+    }
+
+    @Test
+    fun `sending again with the old activity still there stays outdated`() = runTest {
+        val id = rideOutdatedOnStrava()
+        api.statusResults = listOf(StravaUploadReply(78, null, "a.fit duplicate of activity 900").asSuccess())
+
+        queued(id)
+        process()
+
+        assertEquals(StravaUploadState.DUPLICATE, uploads.get(id)?.state)
+        assertEquals(true, isOutdated(id))
+
+        // Deleted now: the next try goes through.
+        api.statusResults = listOf(StravaUploadReply(79, 902, null).asSuccess())
+        queued(id)
+        process()
+        assertEquals(902L, uploads.get(id)?.stravaActivityId)
+        assertEquals(false, isOutdated(id))
+    }
+
+    @Test
+    fun `a failed second upload still knows the old activity`() = runTest {
+        val id = rideOutdatedOnStrava()
+        api.statusResults = listOf(StravaUploadReply(78, null, "Improperly formatted data.").asSuccess())
+
+        queued(id)
+        process()
+
+        assertEquals(StravaUploadState.FAILED, uploads.get(id)?.state)
+        assertEquals(900L, uploads.get(id)?.stravaActivityId)
+        assertEquals(true, isOutdated(id))
+    }
+
+    private companion object {
+        val SHORT = RideTotals(distanceM = 1_000.0, movingS = 200)
+        val LONG = RideTotals(distanceM = 1_800.0, movingS = 350)
+        val SENT_SHORT = SentRide(1_000.0, 200)
     }
 }

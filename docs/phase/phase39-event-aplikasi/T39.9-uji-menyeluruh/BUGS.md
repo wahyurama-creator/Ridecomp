@@ -1,0 +1,12 @@
+# Bugs — T39.9
+
+| # | Temuan | Bukti | Status |
+|---|---|---|---|
+| 1 | Kalau halaman Backup ke file ditinggal sebelum "Backup dibuat" muncul, backup berhenti dan file kosong atau terpotong tertinggal dengan nama backup biasa. Pengguna bisa mengira filenya sah | Emulator, 500 ride: file 0 byte di folder Download. `CreateBackupUseCase` berjalan di `viewModelScope` dan tidak membersihkan file saat dibatalkan. Kode lama, sebelum fase ini. Pengingat backup tetap benar karena backup yang batal tidak dicatat | fixed di [T10.24](../../phase10-beta-release/T10.24-backup-ditinggal/REPORT.md) |
+| R1 | Code review: pengingat harian yang tersimpan menyala tidak bisa dimatikan selama notifikasi diblokir, karena sakelarnya sudah tampil mati | Benar. Selama diblokir tidak ada notifikasi yang muncul, dan alarmnya hanya membaca satu rencana latihan sehari sekali. Begitu izinnya diberikan, sakelar tampil menyala dan bisa dimatikan | wontfix, sama dengan sakelar streak yang sudah disetujui (T39.12 R8) |
+| R2 | Code review: pengingat disimpan menyala sebelum izinnya dijawab, dan tidak dibatalkan kalau ditolak | Benar, dan disengaja: kalau izinnya lalu diberikan di setelan HP, pengingat langsung jalan tanpa menyalakan sakelar lagi. Di bawah Android 13 membuka setelan HP memang satu-satunya cara | wontfix |
+| R3 | Code review: app yang dimulai di tengah ride tidak memproses ride lama atau antrean Strava sampai ride selesai | Benar, dan itu tujuannya (D-389). Unggah yang diketuk sendiri tetap jalan, dan backup Drive memang sudah menunggu ride selesai | wontfix |
+| R4 | Code review: kartu backup dan peta memakai angka lama selama ride, termasuk saat dijeda | Disengaja, tertulis di komentar `followedAtRest`. Test memastikan angkanya dibaca lagi setelah ride | wontfix |
+| R5 | Code review: `:ui-common` mendapat dependency baru tanpa catatan persetujuan, dan versi library di lockfile modul berbeda antara compile dan runtime | Library dan versinya sudah ada di APK, jadi lockfile `:app` tidak berubah. Perbedaan seperti itu sudah ada di modul lain dan hanya menyangkut test per modul | dicatat di D-436 |
+| R6 | Code review: `fullDate` butuh Android sungguhan, jadi test JVM yang memanggilnya akan gagal | Sama dengan `shortDate` di file itu. Tidak ada test JVM yang memanggilnya, 2.107 test lulus | wontfix |
+| R7 | Code review: jawaban izin bisa memakai nilai lama kalau layar dibuat ulang | Tidak benar: nilainya dibaca dari state saat jawaban datang. Kodenya hanya dipindah dari T39.12. Tolak, izinkan, dan blokir dicek lagi di emulator | wontfix |

@@ -66,7 +66,7 @@ object RideCompDimens {
     val navBarHeight = 68.dp
     val navRideSize = 64.dp
     val navRideIconSize = 36.dp
-    val rideTopBarHeight = 40.dp
+    val rideTopBarHeight = 48.dp
     val statusIconSize = 16.dp
     val recDotSize = 8.dp
     val pageDotSize = 6.dp
@@ -107,6 +107,40 @@ object RideCompDimens {
     val stravaButtonHeight = 48.dp
     val routeSketchHeight = 180.dp
     val onboardingProgressHeight = 4.dp
+
+    /** Badges (T39.3). On a medal smaller than the first, only the drawing and the number can be read. */
+    val medalSmallBelow = 60.dp
+    val medalInRow = 28.dp
+    val medalOnShelfMax = 72.dp
+    val medalRecent = 88.dp
+    val medalDetail = 132.dp
+    val medalBesideText = 56.dp
+
+    /** The shields of a city (T39.10b): on the card of a spot, and large enough for its words beside the progress. */
+    val medalOnCard = 96.dp
+    val medalOfCity = 64.dp
+    val stepBarHeight = 8.dp
+    val stepBarGap = 3.dp
+
+    /** One ride of an event challenge (T39.6a). */
+    val challengeDot = 12.dp
+    val challengeDotStroke = 1.5.dp
+    val streakFlame = 76.dp
+
+    /** The medal with its rays, or the flame, on the pages after a ride (T39.4). */
+    val rewardPicture = 340.dp
+    val badgeCardPreview = 300.dp
+
+    /** In normal-size text: "Baterai HP 100%" in two lines. */
+    val batteryTextMin = 56.dp
+    val streakPillHeight = 48.dp
+
+    /** How far the streak on Home reaches over the spacing around the header, so the header stays low. */
+    val streakPillOverlap = 10.dp
+    val streakDaySize = 36.dp
+    val streakWeekSize = 32.dp
+    val passportBikeWidth = 38.dp
+    val passportBikeHeight = 26.dp
 
     /** Icon of a riding level (T10.12). */
     val levelIcon = 40.dp

@@ -1,5 +1,7 @@
 package com.ridecomp.platform.service
 
+import android.app.Notification
+import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -12,11 +14,11 @@ import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.metrics.AltitudeSource
 import com.ridecomp.core.engine.metrics.BarometricAltitude
 import com.ridecomp.core.engine.recording.BatteryModePolicy
-import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.RecorderOutput
 import com.ridecomp.core.engine.recording.RecordingSession
 import com.ridecomp.core.engine.recording.RideAction
 import com.ridecomp.core.engine.recording.RideSetup
+import com.ridecomp.core.engine.recording.TickSchedule
 import com.ridecomp.core.engine.safety.IncidentAction
 import com.ridecomp.core.engine.sensors.ErgConfig
 import com.ridecomp.core.engine.sensors.SensorReading
@@ -30,8 +32,10 @@ import com.ridecomp.core.model.Workout
 import com.ridecomp.core.model.ageYears
 import com.ridecomp.core.model.withBike
 import com.ridecomp.core.model.withProfile
+import com.ridecomp.core.source.Logger
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.core.util.onSuccess
+import com.ridecomp.core.util.runCatchingCancellable
 import com.ridecomp.platform.locale.AppLocale
 import com.ridecomp.platform.voice.RideVoiceCoach
 import kotlinx.coroutines.CoroutineScope
@@ -48,6 +52,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
+private const val TAG = "RecordingService"
 
 /**
  * Foreground service that owns the whole recording pipeline (03-ARCHITECTURE §4.1). It only wires
@@ -102,8 +108,12 @@ class RecordingService : LifecycleService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
         // STB-03: foreground first, before any other work.
-        enterForeground(deps.stateHolder.liveRide.value)
-        val scope = serviceScope ?: return START_NOT_STICKY
+        val scope = serviceScope
+        val ride = notification.build(deps.stateHolder.liveRide.value, formatter)
+        if (!enterForeground(ride, deps.logger) || scope == null) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         scope.launch { handle(intent) }
         return START_STICKY
     }
@@ -155,10 +165,22 @@ class RecordingService : LifecycleService() {
         }
     }
 
-    /** Recovers a ride: as RECORDING after a system restart of a recording ride, else PAUSED (user decides). */
+    /**
+     * Recovers a ride after a crash or a system restart, or continues the one on the summary page (T37.2). That one
+     * stays in [session] until it is read back, so it can still be saved when reading fails.
+     */
     private suspend fun resumeRide(activityId: Long, storedStatus: ActivityStatus?) = sessionLock.withLock {
-        if (session != null) return@withLock
-        val activity = deps.activityRepository.get(activityId) ?: return@withLock
+        val current = session
+        val isFree = current == null ||
+            (current.activityId == activityId && current.storeFinished(deps.clock.nowMs()))
+        if (!isFree) return@withLock
+        runCatchingCancellable { restoreRide(activityId, storedStatus) }
+            .onFailure { deps.logger.error(TAG, it) { "Ride not restored" } }
+    }
+
+    /** As RECORDING after a system restart of a recording ride, else PAUSED (user decides). */
+    private suspend fun restoreRide(activityId: Long, storedStatus: ActivityStatus?) {
+        val activity = deps.activityRepository.get(activityId) ?: return
         val settings = deps.settingsRepository.getRideSettings()
         formatter = UnitFormatter(settings.unitSystem)
         val setup = rideSetup(settings, activity.profileId, activity.routeId)
@@ -225,7 +247,7 @@ class RecordingService : LifecycleService() {
 
     private suspend fun tickLoop() {
         while (currentCoroutineContext().isActive) {
-            delay(GpsConfig.INTERVAL_MS)
+            delay(TickSchedule.delayMs(deps.clock.nowMs()))
             val now = deps.clock.nowMs()
             sessionLock.withLock {
                 val active = session ?: return@withLock
@@ -267,6 +289,7 @@ class RecordingService : LifecycleService() {
     private suspend fun collectSensors() {
         val sensors = deps.sensorRepository.getAutoConnect()
         if (sensors.isEmpty()) return
+        sessionLock.withLock { session?.expectSensors(sensors, deps.clock.nowMs()) }
         deps.sensorConnector.readings(sensors)
             .retryWhen { cause, _ ->
                 deps.logger.warn(TAG, cause) { "Sensors unavailable, retrying" }
@@ -286,9 +309,8 @@ class RecordingService : LifecycleService() {
         if (!deps.pressureSource.hasBarometer || pressureJob != null) return
         pressureJob = scope.launch {
             deps.pressureSource.readings().collect { reading ->
-                sessionLock.withLock {
-                    session?.onAltitude(BarometricAltitude.altitudeM(reading.pressureHpa), reading.timeMs)
-                }
+                val altitudeM = BarometricAltitude.altitudeM(reading.pressureHpa) ?: return@collect
+                sessionLock.withLock { session?.onAltitude(altitudeM, reading.timeMs) }
             }
         }
     }
@@ -320,26 +342,14 @@ class RecordingService : LifecycleService() {
     }
 
     private fun publish(output: RecorderOutput) {
-        val live = output.live.copy(incident = deps.incidentManager.state.value, target = voiceCoach.target)
+        val live = output.live.copy(
+            incident = deps.incidentManager.state.value,
+            target = voiceCoach.target,
+            isBluetoothOff = output.live.missingSensors.isNotEmpty() && !deps.bleScanner.isBluetoothEnabled(),
+        )
         deps.stateHolder.publish(live, session?.activityId)
         notification.update(live, formatter)
         widget.onRideUpdate(live)
-    }
-
-    private fun enterForeground(live: LiveRide) {
-        val type = if (Build.VERSION.SDK_INT >=
-            Build.VERSION_CODES.Q
-        ) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-        } else {
-            0
-        }
-        ServiceCompat.startForeground(
-            this,
-            RecordingNotification.NOTIFICATION_ID,
-            notification.build(live, formatter),
-            type,
-        )
     }
 
     private fun stopPipeline() {
@@ -405,7 +415,21 @@ class RecordingService : LifecycleService() {
         if (deps.pressureSource.hasBarometer) AltitudeSource.BAROMETER else AltitudeSource.GPS
 
     private companion object {
-        const val TAG = "RecordingService"
         const val SOURCE_RETRY_MS = 5L * Units.MS_PER_SECOND
+    }
+}
+
+/**
+ * False without the location permission. Taken away while recording, the system kills the app and starts the
+ * service again (STB-04): the ride then waits on the home page. Every page asks for it before a ride starts.
+ */
+private fun Service.enterForeground(ride: Notification, logger: Logger): Boolean {
+    val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
+    return try {
+        ServiceCompat.startForeground(this, RecordingNotification.NOTIFICATION_ID, ride, type)
+        true
+    } catch (e: SecurityException) {
+        logger.error(TAG, e) { "Recording not started" }
+        false
     }
 }

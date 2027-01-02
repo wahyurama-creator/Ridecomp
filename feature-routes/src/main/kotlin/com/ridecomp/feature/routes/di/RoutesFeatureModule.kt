@@ -14,13 +14,21 @@ import org.koin.dsl.module
 val routesFeatureModule = module {
     viewModel { RoutesViewModel(get(), get(), get(), get()) }
     factory {
-        RoutePlannerUseCases(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
+        RoutePlannerUseCases(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
     }
     viewModel { params ->
-        RoutePlannerViewModel(params.getOrNull(), planner = get(), useCases = get(), savedState = get())
+        RoutePlannerViewModel(
+            routeId = params.getOrNull<Long>(),
+            spotId = params.getOrNull<String>(),
+            planner = get(),
+            useCases = get(),
+            savedState = get(),
+        )
     }
     factory {
-        RouteDetailUseCases(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
+        RouteDetailUseCases(
+            get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
+        )
     }
     viewModel { params -> RouteDetailViewModel(routeId = params.get(), useCases = get(), dispatchers = get()) }
     viewModel { params -> RouteShapeViewModel(routeId = params.get(), getPoints = get()) }

@@ -4,6 +4,7 @@ import com.ridecomp.core.config.Units
 
 /** Limits of plausible sensor values (04-INTEGRATIONS §A); everything else is dropped (STB-09). */
 public object SensorLimits {
+    public const val MIN_HEART_RATE_BPM: Int = 30
     public const val MAX_HEART_RATE_BPM: Int = 240
     public const val MAX_CADENCE_RPM: Double = 200.0
     public val MAX_WHEEL_SPEED_MPS: Double = Units.kmhToMps(120.0)
@@ -59,25 +60,36 @@ public class ByteReader(private val bytes: ByteArray) {
     }
 }
 
+/** Watts of a power field: a few below 0 (pedal pushed back) are 0 W, absurd values are null. */
+internal fun Int.toWattsOrNull(): Int? =
+    takeIf { it in -SensorLimits.MAX_POWER_W..SensorLimits.MAX_POWER_W }?.coerceAtLeast(0)
+
 private fun Int.hasBit(bit: Int): Boolean = (this shr bit) and 1 == 1
 
 /** Heart Rate Measurement 0x2A37 (04-INTEGRATIONS §A.1). */
-public data class HeartRateMeasurement(val bpm: Int, val rrIntervalsMs: List<Int>)
+public data class HeartRateMeasurement(
+    val bpm: Int,
+    val rrIntervalsMs: List<Int>,
+    /** What the sensor reports about touching the skin; null when it cannot tell. */
+    val hasSkinContact: Boolean? = null,
+)
 
 public object HeartRateParser {
     private const val FLAG_UINT16 = 0
+    private const val FLAG_SKIN_CONTACT = 1
+    private const val FLAG_SKIN_CONTACT_SUPPORTED = 2
     private const val FLAG_ENERGY = 3
     private const val FLAG_RR = 4
     private const val ENERGY_SIZE = 2
     private const val MS_PER_SECOND = 1_000
 
-    /** Parses one notification; null when short or implausible (0 or > 240 bpm). */
+    /** Parses one notification; null when short or implausible (< 30 or > 240 bpm). */
     @Suppress("ReturnCount") // One early-out per field of a short or invalid packet (SEC-IN-03).
     public fun parse(bytes: ByteArray): HeartRateMeasurement? {
         val reader = ByteReader(bytes)
         val flags = reader.uint8() ?: return null
         val bpm = (if (flags.hasBit(FLAG_UINT16)) reader.uint16() else reader.uint8()) ?: return null
-        if (bpm !in 1..SensorLimits.MAX_HEART_RATE_BPM) return null
+        if (bpm !in SensorLimits.MIN_HEART_RATE_BPM..SensorLimits.MAX_HEART_RATE_BPM) return null
         if (flags.hasBit(FLAG_ENERGY) && !reader.skip(ENERGY_SIZE)) return null
         val rr = buildList {
             if (flags.hasBit(FLAG_RR)) {
@@ -87,7 +99,8 @@ public object HeartRateParser {
                 }
             }
         }
-        return HeartRateMeasurement(bpm, rr)
+        val hasSkinContact = if (flags.hasBit(FLAG_SKIN_CONTACT_SUPPORTED)) flags.hasBit(FLAG_SKIN_CONTACT) else null
+        return HeartRateMeasurement(bpm, rr, hasSkinContact)
     }
 }
 
@@ -140,13 +153,12 @@ public object CyclingPowerParser {
     private const val BALANCE_SCALE = 2.0
     private const val TORQUE_SIZE = 2
 
-    /** Parses one notification, skipping optional fields in spec order; negative power is rejected. */
+    /** Parses one notification, skipping optional fields in spec order; negative power is 0 W. */
     @Suppress("ReturnCount", "CyclomaticComplexMethod") // Field-by-field early-out (SEC-IN-03).
     public fun parse(bytes: ByteArray): PowerMeasurement? {
         val reader = ByteReader(bytes)
         val flags = reader.uint16() ?: return null
-        val power = reader.sint16() ?: return null
-        if (power !in 0..SensorLimits.MAX_POWER_W) return null
+        val power = reader.sint16()?.toWattsOrNull() ?: return null
         val balance = if (flags.hasBit(FLAG_BALANCE)) (reader.uint8() ?: return null) / BALANCE_SCALE else null
         if (flags.hasBit(FLAG_TORQUE) && !reader.skip(TORQUE_SIZE)) return null
         val wheel = if (flags.hasBit(FLAG_WHEEL)) {

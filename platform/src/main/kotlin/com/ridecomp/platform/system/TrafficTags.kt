@@ -12,6 +12,7 @@ object TrafficTags {
     const val MAP_PACKS: Int = 0x5243_0003
     const val WEATHER: Int = 0x5243_0004
     const val DRIVE: Int = 0x5243_0005
+    const val SITE: Int = 0x5243_0006
 }
 
 /** Runs [block] with this thread's sockets tagged [tag], then clears the tag. */

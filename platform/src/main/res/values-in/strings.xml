@@ -45,6 +45,12 @@
     <string name="notification_body_training_rest">Hari ini: hari istirahat.</string>
     <string name="notification_body_training_session">Hari ini: gowes %1$s.</string>
     <string name="notification_body_training_no_plan">Buka RideComp untuk lihat rekomendasi hari ini.</string>
+    <string name="notification_channel_streak_reminder">Pengingat streak</string>
+    <string name="notification_channel_streak_reminder_description">Hari Sabtu, kalau minggu itu belum ada ride.</string>
+    <string name="notification_title_streak_ending">Streak %1$d minggu hampir hilang</string>
+    <string name="notification_body_streak_ending">Minggu ini belum ada ride. Kalau sampai hari Minggu tetap kosong, streak mulai lagi dari nol.</string>
+    <string name="notification_title_streak_waiting">Minggu ini belum ada ride</string>
+    <string name="notification_body_streak_waiting">Streak %1$d minggu masih aman, karena jatah libur %2$s belum terpakai. Satu ride akhir pekan ini menambahnya jadi %3$d.</string>
     <string name="notification_channel_component_service">Servis sepeda</string>
     <string name="notification_channel_component_service_description">Komponen sepeda yang sudah lewat batas servis.</string>
     <string name="notification_title_component_service">Waktunya servis sepeda</string>

@@ -313,6 +313,11 @@ internal val GUIDE_TEXTS: Map<GuideTopic, GuideTexts> = mapOf(
         R.string.guide_training_summary,
         R.string.guide_training_body,
     ),
+    GuideTopic.BADGES to GuideTexts(
+        R.string.guide_badges_title,
+        R.string.guide_badges_summary,
+        R.string.guide_badges_body,
+    ),
     GuideTopic.SHARE_CARD to GuideTexts(
         R.string.guide_share_card_title,
         R.string.guide_share_card_summary,

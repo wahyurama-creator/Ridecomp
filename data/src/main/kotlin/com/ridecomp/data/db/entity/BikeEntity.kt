@@ -16,4 +16,7 @@ data class BikeEntity(
     @ColumnInfo(name = "profile_id") val profileId: Long,
     @ColumnInfo(name = "weight_kg") val weightKg: Double,
     @ColumnInfo(name = "wheel_circumference_mm") val wheelCircumferenceMm: Int,
+    /** Lower-case `Tyre` name, null = follows the bike type (v20, T38.5). */
+    @ColumnInfo(name = "tyre") val tyre: String?,
+    @ColumnInfo(name = "cda_m2") val cdaM2: Double?,
 )

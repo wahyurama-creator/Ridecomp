@@ -4,6 +4,7 @@ import com.ridecomp.core.config.EstimatedPowerConfig
 import com.ridecomp.core.model.RidingPosition
 import com.ridecomp.core.model.Sex
 import com.ridecomp.core.model.Surface
+import com.ridecomp.core.model.Tyre
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -19,8 +20,6 @@ class PowerMetricsTest {
 
         assertEquals(200, power.averageW())
         assertEquals(200, power.normalizedW())
-        assertEquals(200, power.threeSecondW())
-        assertEquals(12.0, power.workKj(), 1e-9)
     }
 
     @Test
@@ -47,16 +46,27 @@ class PowerMetricsTest {
     }
 
     @Test
-    fun `coasting counts as zero in averages`() {
+    fun `coasting counts as zero in averages, a second without a value does not count`() {
         val power = PowerMetrics()
 
         power.addMovingSecond(300)
         power.addMovingSecond(null)
         power.addMovingSecond(0)
 
-        assertEquals(100, power.averageW())
-        assertEquals(100, power.threeSecondW())
+        assertEquals(150, power.averageW())
         assertEquals(300, power.maxW)
+    }
+
+    @Test
+    fun `the 3 s and 10 s averages start again after a dropout`() {
+        val power = RollingPower()
+
+        repeat(10) { power.add(300) }
+        power.add(null)
+        power.add(100)
+
+        assertEquals(100, power.threeSecondW())
+        assertEquals(100, power.tenSecondW())
     }
 
     @Test
@@ -64,7 +74,7 @@ class PowerMetricsTest {
         val power = PowerMetrics()
 
         assertNull(power.averageW())
-        assertNull(power.threeSecondW())
+        assertNull(RollingPower().threeSecondW())
         assertTrue(!power.hasData)
     }
 }
@@ -131,6 +141,24 @@ class EstimatedPowerModelTest {
 
         assertTrue(gravel > road)
         assertTrue(drops < road)
+    }
+
+    @Test
+    fun `the tyre of the bike replaces the surface and a known CdA the position`() {
+        val ride = input(25.0).copy(surface = Surface.GRAVEL, position = RidingPosition.TOPS)
+
+        // From fast to slow; the road and gravel tyres are the two surfaces there were before.
+        val byTyre = Tyre.entries.map { EstimatedPowerModel.watts(ride.copy(tyre = it)) }
+        assertEquals(byTyre.sorted().distinct(), byTyre)
+        assertEquals(EstimatedPowerModel.watts(ride.copy(surface = Surface.ROAD)), byTyre[Tyre.ROAD.ordinal])
+        assertEquals(EstimatedPowerModel.watts(ride), byTyre[Tyre.GRAVEL.ordinal])
+        // 0.003 more of the weight, at this speed: 17.7 W.
+        assertEquals(17.7, (byTyre[Tyre.GRAVEL.ordinal] - byTyre[Tyre.ROAD.ordinal]).toDouble(), 1.0)
+
+        assertEquals(
+            EstimatedPowerModel.watts(ride.copy(position = RidingPosition.DROPS)),
+            EstimatedPowerModel.watts(ride.copy(cdaM2 = EstimatedPowerConfig.CDA_DROPS_M2)),
+        )
     }
 }
 

@@ -24,7 +24,7 @@ public object SampleWeek {
         DailyPlanEngine.decide(
             date = MONDAY.plusDays(day.ordinal.toLong()),
             goal = goal,
-            tsbYesterday = FORM[day] ?: 0.0,
+            form = FORM[day] ?: 0.0,
             avgHistoryDurationS = null,
             daysUntilEvent = (DayOfWeek.entries.size - day.ordinal).toLong(),
         )

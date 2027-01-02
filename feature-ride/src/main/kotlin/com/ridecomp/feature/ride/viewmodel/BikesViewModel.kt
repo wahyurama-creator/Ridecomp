@@ -7,6 +7,7 @@ import com.ridecomp.core.model.ActivityKind
 import com.ridecomp.core.model.ActivityProfile
 import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.ComponentWear
+import com.ridecomp.core.model.Tyre
 import com.ridecomp.core.model.defaultWheelMm
 import com.ridecomp.core.usecase.BikeField
 import com.ridecomp.core.usecase.DeleteBikeUseCase
@@ -94,6 +95,10 @@ data class BikeEditorUiState(
     val profileId: Long? = null,
     val weightKg: String = "",
     val wheelCircumferenceMm: String = "",
+    /** Null = as the bike type says (T38.5). */
+    val tyre: Tyre? = null,
+    /** Empty when the rider does not know it. */
+    val cdaM2: String = "",
     val profiles: ImmutableList<ActivityProfile> = persistentListOf(),
     val invalidFields: Set<BikeField> = emptySet(),
     /** The last bike cannot be deleted: a ride always has one. */
@@ -122,6 +127,8 @@ sealed interface BikeEditorUiEvent {
 
     /** Wheel size picked from the common sizes list. */
     data class WheelPicked(val circumferenceMm: Int) : BikeEditorUiEvent
+
+    data class TyrePicked(val tyre: Tyre?) : BikeEditorUiEvent
 
     data object Save : BikeEditorUiEvent
 
@@ -181,6 +188,8 @@ class BikeEditorViewModel(private val target: BikeTarget, private val useCases: 
                 profileId = profileId,
                 weightKg = (bike?.weightKg ?: ProfileDefaults.BIKE_WEIGHT_KG).toPlainString(),
                 wheelCircumferenceMm = wheelMm.toString(),
+                tyre = bike?.tyre,
+                cdaM2 = bike?.cdaM2?.toPlainString().orEmpty(),
                 profiles = profiles.toImmutableList(),
                 canDelete = bike != null && bikes.size > 1,
                 isLoaded = true,
@@ -206,6 +215,7 @@ class BikeEditorViewModel(private val target: BikeTarget, private val useCases: 
             is BikeEditorUiEvent.FieldChanged -> updateState { withField(event.field, event.text) }
             is BikeEditorUiEvent.WheelPicked ->
                 updateState { withField(BikeField.WHEEL_CIRCUMFERENCE, event.circumferenceMm.toString()) }
+            is BikeEditorUiEvent.TyrePicked -> updateState { copy(tyre = event.tyre) }
             BikeEditorUiEvent.Save -> save()
             BikeEditorUiEvent.AskDelete -> if (currentState.canDelete) updateState { copy(isDeleteAsked = true) }
             BikeEditorUiEvent.DismissDelete -> updateState { copy(isDeleteAsked = false) }
@@ -227,8 +237,9 @@ class BikeEditorViewModel(private val target: BikeTarget, private val useCases: 
         if (state.isSaving) return
         val weight = state.weightKg.toDecimalOrNull()
         val wheel = state.wheelCircumferenceMm.trim().toIntOrNull()
+        val cda = state.cdaM2.trim().takeIf { it.isNotEmpty() }?.let { it.toDecimalOrNull() ?: Double.NaN }
         val bike = if (weight != null && wheel != null && state.profileId != null) {
-            Bike(state.id, state.name, state.profileId, weight, wheel)
+            Bike(state.id, state.name, state.profileId, weight, wheel, state.tyre, cda)
         } else {
             null
         }
@@ -280,5 +291,6 @@ private fun BikeEditorUiState.withField(field: BikeField, text: String): BikeEdi
     return when (field) {
         BikeField.WEIGHT -> cleared.copy(weightKg = text)
         BikeField.WHEEL_CIRCUMFERENCE -> cleared.copy(wheelCircumferenceMm = text)
+        BikeField.CDA -> cleared.copy(cdaM2 = text)
     }
 }

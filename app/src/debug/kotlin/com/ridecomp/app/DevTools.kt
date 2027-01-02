@@ -13,12 +13,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ridecomp.app.di.gpsSource
 import com.ridecomp.core.engine.sensors.BleScanner
+import com.ridecomp.core.engine.sensors.PowerMeterCalibrator
 import com.ridecomp.core.engine.sensors.SensorConnector
 import com.ridecomp.core.source.LocationSource
 import com.ridecomp.platform.ble.AndroidBleScanner
+import com.ridecomp.platform.ble.AndroidPowerMeterCalibrator
 import com.ridecomp.platform.ble.AndroidSensorConnector
-import com.ridecomp.platform.location.AndroidLocationSource
 import com.ridecomp.platform.system.AndroidLogger
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SwitchRow
@@ -114,7 +116,7 @@ object DevTools {
         module {
             single<LocationSource> {
                 DebugLocationSource(
-                    real = AndroidLocationSource(androidContext(), get()),
+                    real = gpsSource(),
                     simulated = SimulatedLocationSource(get()),
                     settings = get(),
                 )
@@ -123,6 +125,9 @@ object DevTools {
             single<BleScanner> { DebugBleScanner(AndroidBleScanner(androidContext()), get()) }
             single<SensorConnector> {
                 DebugSensorConnector(AndroidSensorConnector(androidContext(), get(), get(), get()), get(), get(), get())
+            }
+            single<PowerMeterCalibrator> {
+                DebugPowerMeterCalibrator(AndroidPowerMeterCalibrator(androidContext(), get(), get()))
             }
         },
     )

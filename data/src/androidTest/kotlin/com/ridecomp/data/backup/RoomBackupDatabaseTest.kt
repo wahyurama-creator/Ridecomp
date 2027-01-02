@@ -11,6 +11,7 @@ import com.ridecomp.core.engine.map.MapStutter
 import com.ridecomp.core.model.EmergencyContact
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.repository.NewActivity
+import com.ridecomp.core.repository.RideEdit
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.source.Logger
 import com.ridecomp.core.usecase.StampScope
@@ -25,6 +26,7 @@ import java.io.File
 import java.io.RandomAccessFile
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
@@ -64,6 +66,9 @@ class RoomBackupDatabaseTest {
 
         RoomBackupDatabase(context, database, dispatchers, logger).snapshot(target)
 
+        // Not in the free pages either, and nothing beside the file is needed to read it.
+        assertFalse("0811000000" in target.readText(Charsets.ISO_8859_1))
+        assertEquals(listOf(SNAPSHOT_NAME), context.cacheDir.list().orEmpty().filter { it.startsWith(SNAPSHOT_NAME) })
         SQLiteDatabase.openDatabase(target.path, null, SQLiteDatabase.OPEN_READONLY).use { copy ->
             copy.rawQuery("SELECT COUNT(*) FROM ${DbNames.TABLE_EMERGENCY_CONTACTS}", null).use {
                 it.moveToFirst()
@@ -145,7 +150,7 @@ class RoomBackupDatabaseTest {
         val finished = stamps()
         assertNotEquals(empty.first, finished.first)
         assertNotEquals(empty.second, finished.second)
-        rides.rename(id, "Other")
+        rides.edit(id, RideEdit("Ride", bikeId = null, note = "Rem bunyi"))
         assertNotEquals(finished.first, stamps().first)
         val renamed = stamps()
         database.settingsDao().upsert(SettingEntity("stamp.test", "1"))

@@ -79,12 +79,13 @@ internal fun NumberWithLabel(
     style: TextStyle,
     modifier: Modifier = Modifier,
     textAlign: TextAlign = TextAlign.Start,
+    color: Color = RideCompTheme.colors.textPrimary,
 ) {
     Column(modifier = modifier) {
         Text(
             text = valueText(value, unit),
             style = style,
-            color = RideCompTheme.colors.textPrimary,
+            color = color,
             textAlign = textAlign,
             modifier = Modifier.align(if (textAlign == TextAlign.End) Alignment.End else Alignment.Start),
         )

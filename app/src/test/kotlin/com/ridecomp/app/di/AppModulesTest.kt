@@ -6,6 +6,8 @@ import com.ridecomp.app.map.MapStutterViewModel
 import com.ridecomp.core.engine.backup.BackupManifestCodec
 import com.ridecomp.core.engine.safety.IncidentManager
 import com.ridecomp.core.engine.sensors.BleScanner
+import com.ridecomp.core.engine.sensors.PowerMeterCalibrator
+import com.ridecomp.core.engine.sensors.SensorConnector
 import com.ridecomp.core.engine.sensors.SensorProbe
 import com.ridecomp.core.engine.sensors.SensorRepository
 import com.ridecomp.core.model.AppLanguage
@@ -17,12 +19,15 @@ import com.ridecomp.core.repository.ActivityProfileRepository
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.ActivityRoutePreviewRepository
 import com.ridecomp.core.repository.ActivityYearRepository
+import com.ridecomp.core.repository.BadgeRepository
 import com.ridecomp.core.repository.BestEffortRepository
 import com.ridecomp.core.repository.BikeComponentRepository
 import com.ridecomp.core.repository.BikeRepository
+import com.ridecomp.core.repository.CityRepository
 import com.ridecomp.core.repository.DailyPlanRepository
 import com.ridecomp.core.repository.DamageNoticeRepository
 import com.ridecomp.core.repository.ElevationPackRepository
+import com.ridecomp.core.repository.EventRepository
 import com.ridecomp.core.repository.GuideRepository
 import com.ridecomp.core.repository.IncidentRepository
 import com.ridecomp.core.repository.MapPackStateRepository
@@ -64,9 +69,12 @@ import com.ridecomp.core.source.PickedContactReader
 import com.ridecomp.core.source.PressureSource
 import com.ridecomp.core.source.RideController
 import com.ridecomp.core.source.SafetyMessages
+import com.ridecomp.core.source.SiteFiles
+import com.ridecomp.core.source.SiteSource
 import com.ridecomp.core.source.SmsGateway
 import com.ridecomp.core.source.StravaAccountStore
 import com.ridecomp.core.source.StravaApi
+import com.ridecomp.core.source.StreakReminderScheduler
 import com.ridecomp.core.source.TerrainSource
 import com.ridecomp.core.source.TrainingReminderScheduler
 import com.ridecomp.core.source.WeatherSource
@@ -80,11 +88,13 @@ import com.ridecomp.core.testing.FakeBackupDatabase
 import com.ridecomp.core.testing.FakeBackupFiles
 import com.ridecomp.core.testing.FakeBackupManifestCodec
 import com.ridecomp.core.testing.FakeBackupStateRepository
+import com.ridecomp.core.testing.FakeBadgeRepository
 import com.ridecomp.core.testing.FakeBatteryLevelSource
 import com.ridecomp.core.testing.FakeBestEffortRepository
 import com.ridecomp.core.testing.FakeBikeComponentRepository
 import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeBleScanner
+import com.ridecomp.core.testing.FakeCityRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakeDamageNoticeRepository
@@ -93,6 +103,7 @@ import com.ridecomp.core.testing.FakeDriveApi
 import com.ridecomp.core.testing.FakeDriveAuthorizer
 import com.ridecomp.core.testing.FakeDriveBackupStore
 import com.ridecomp.core.testing.FakeElevationPackRepository
+import com.ridecomp.core.testing.FakeEventRepository
 import com.ridecomp.core.testing.FakeExportFileStore
 import com.ridecomp.core.testing.FakeExportedFileHandler
 import com.ridecomp.core.testing.FakeGpxDocumentSource
@@ -107,6 +118,7 @@ import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeOfflineMapRepository
 import com.ridecomp.core.testing.FakePickedContactReader
 import com.ridecomp.core.testing.FakePlacePackRepository
+import com.ridecomp.core.testing.FakePowerMeterCalibrator
 import com.ridecomp.core.testing.FakePressureSource
 import com.ridecomp.core.testing.FakeProfileRepository
 import com.ridecomp.core.testing.FakeReleaseSource
@@ -116,15 +128,19 @@ import com.ridecomp.core.testing.FakeRouteRepository
 import com.ridecomp.core.testing.FakeSafetyMessages
 import com.ridecomp.core.testing.FakeSafetyRepository
 import com.ridecomp.core.testing.FakeSegmentRepository
+import com.ridecomp.core.testing.FakeSensorConnector
 import com.ridecomp.core.testing.FakeSensorProbe
 import com.ridecomp.core.testing.FakeSensorRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeShareCardFiles
 import com.ridecomp.core.testing.FakeShareStyleRepository
+import com.ridecomp.core.testing.FakeSiteFiles
+import com.ridecomp.core.testing.FakeSiteSource
 import com.ridecomp.core.testing.FakeSmsGateway
 import com.ridecomp.core.testing.FakeStravaAccountStore
 import com.ridecomp.core.testing.FakeStravaApi
 import com.ridecomp.core.testing.FakeStravaUploadRepository
+import com.ridecomp.core.testing.FakeStreakReminderScheduler
 import com.ridecomp.core.testing.FakeTerrainSource
 import com.ridecomp.core.testing.FakeTrainingGoalRepository
 import com.ridecomp.core.testing.FakeTrainingPlanRepository
@@ -148,6 +164,7 @@ import com.ridecomp.core.usecase.ReleaseSource
 import com.ridecomp.core.usecase.ShareCardFiles
 import com.ridecomp.core.usecase.UpdateRepository
 import com.ridecomp.feature.history.viewmodel.ActivityDetailViewModel
+import com.ridecomp.feature.history.viewmodel.EditRideViewModel
 import com.ridecomp.feature.history.viewmodel.HistoryViewModel
 import com.ridecomp.feature.history.viewmodel.RideComparisonArgs
 import com.ridecomp.feature.history.viewmodel.RideComparisonViewModel
@@ -250,6 +267,8 @@ class AppModulesTest {
         single<SensorRepository> { FakeSensorRepository() }
         single<BleScanner> { FakeBleScanner() }
         single<SensorProbe> { FakeSensorProbe() }
+        single<PowerMeterCalibrator> { FakePowerMeterCalibrator() }
+        single<SensorConnector> { FakeSensorConnector() }
         single<ActivityProfileRepository> { FakeActivityProfileRepository() }
         single<BikeRepository> { FakeBikeRepository() }
         single<BikeComponentRepository> { FakeBikeComponentRepository() }
@@ -285,11 +304,18 @@ class AppModulesTest {
         single<ShareStyleRepository> { FakeShareStyleRepository() }
         single<MapPackStateRepository> { FakeMapPackStateRepository() }
         single<RidePositionRepository> { FakeRidePositionRepository() }
+        single<BadgeRepository> { FakeBadgeRepository() }
+        single<EventRepository> { FakeEventRepository() }
+        single<SiteFiles> { FakeSiteFiles() }
+        single<SiteFiles>(CITY_FILES) { FakeSiteFiles() }
+        single<CityRepository> { FakeCityRepository() }
+        single<SiteSource> { FakeSiteSource() }
         single<BestEffortRepository> { FakeBestEffortRepository(get()) }
         single<SegmentRepository> { FakeSegmentRepository(get()) }
         single<TrainingRepository> { FakeTrainingRepository(FakeActivityRepository()) }
         single<TrainingGoalRepository> { FakeTrainingGoalRepository() }
         single<TrainingReminderScheduler> { FakeTrainingReminderScheduler() }
+        single<StreakReminderScheduler> { FakeStreakReminderScheduler() }
         single<DailyPlanRepository> { FakeDailyPlanRepository() }
         single<ShareCardFiles> { FakeShareCardFiles() }
         single<WeatherSource> { FakeWeatherSource() }
@@ -397,6 +423,11 @@ class AppModulesTest {
         assertNotNull(koin.get<BikesViewModel>())
         assertNotNull(koin.get<ComponentEditorViewModel> { parametersOf(ComponentTarget(1L)) })
         assertNotNull(koin.get<BikeEditorViewModel> { parametersOf(BikeTarget.Existing(1L)) })
+    }
+
+    @Test
+    fun `the edit ride page resolves from the app graph`() {
+        assertNotNull(getKoin().get<EditRideViewModel> { parametersOf(1L) })
     }
 
     @Test

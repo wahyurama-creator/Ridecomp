@@ -9,23 +9,41 @@ class ScanResultsTest {
     private fun found(address: String, rssiDbm: Int) =
         DiscoveredSensor(address, name = null, kinds = setOf(SensorKind.HEART_RATE), rssiDbm = rssiDbm)
 
-    @Test
-    fun `one entry per address with the latest rssi, strongest first`() {
-        val list = emptyList<DiscoveredSensor>()
-            .withScanResult(found("A", -80), emptySet())
-            .withScanResult(found("B", -60), emptySet())
-            .withScanResult(found("A", -50), emptySet())
+    private fun List<DiscoveredSensor>.heard(vararg results: DiscoveredSensor, maxSize: Int = 20) =
+        results.fold(this) { list, result -> list.withScanResult(result, emptySet(), maxSize) }
 
-        assertEquals(listOf("A" to -50, "B" to -60), list.map { it.address to it.rssiDbm })
+    @Test
+    fun `a sensor keeps its place while signals change, a new one goes to the bottom`() {
+        val list = emptyList<DiscoveredSensor>().heard(
+            found("A", -80),
+            found("B", -60),
+            found("A", -50),
+            found("C", -40),
+        )
+
+        assertEquals(listOf("A" to -50, "B" to -60, "C" to -40), list.map { it.address to it.rssiDbm })
     }
 
     @Test
-    fun `paired devices are left out and the list is bounded`() {
-        val list = (1..5).fold(emptyList<DiscoveredSensor>()) { acc, i ->
-            acc.withScanResult(found("D$i", -i), pairedAddresses = setOf("D1"), maxSize = 3)
-        }
+    fun `paired devices are left out`() {
+        val list = emptyList<DiscoveredSensor>().withScanResult(found("A", -40), pairedAddresses = setOf("A"))
 
-        assertEquals(listOf("D2", "D3", "D4"), list.map { it.address })
+        assertTrue(list.isEmpty())
+    }
+
+    @Test
+    fun `in a full list a stronger sensor takes the place of the weakest, the others do not move`() {
+        val full = emptyList<DiscoveredSensor>().heard(found("A", -50), found("B", -90), found("C", -60), maxSize = 3)
+
+        assertEquals(listOf("A", "D", "C"), full.heard(found("D", -55), maxSize = 3).map { it.address })
+        assertEquals(listOf("A", "B", "C"), full.heard(found("E", -95), maxSize = 3).map { it.address })
+    }
+
+    @Test
+    fun `only names that more than one device carries need a code`() {
+        assertEquals(setOf("HRM-Dual"), sharedNames(listOf("HRM-Dual", "KICKR", "HRM-Dual")))
+        assertEquals(setOf<String?>(null), sharedNames(listOf(null, "KICKR", null)))
+        assertEquals("4F2A", shortSensorCode("C0:11:22:33:4f:2a"))
     }
 
     @Test

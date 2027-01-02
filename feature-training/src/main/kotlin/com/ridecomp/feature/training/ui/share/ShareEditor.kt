@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.ridecomp.core.engine.share.ShareCategory
 import com.ridecomp.core.engine.share.ShareDesign
 import com.ridecomp.feature.training.R
+import com.ridecomp.feature.training.viewmodel.GalleryCard
 import com.ridecomp.feature.training.viewmodel.ShareAction
 import com.ridecomp.feature.training.viewmodel.ShareCardUiEvent
 import com.ridecomp.feature.training.viewmodel.ShareMessage
@@ -67,10 +68,11 @@ internal enum class EditTab(@StringRes val labelRes: Int) {
     SAVED(R.string.share_tab_saved),
     ;
 
-    fun isFor(category: ShareCategory): Boolean = when (this) {
-        GLASS -> category == ShareCategory.GLASS
-        // The map is the background there.
-        PHOTO -> category != ShareCategory.MAP
+    fun isFor(design: ShareDesign): Boolean = when (this) {
+        GLASS -> design.category == ShareCategory.GLASS
+        PHOTO -> design.canHavePhoto
+        // The event brings its own.
+        COLOR -> design.category != ShareCategory.EVENT
         else -> true
     }
 }
@@ -80,21 +82,21 @@ internal enum class EditTab(@StringRes val labelRes: Int) {
 @Composable
 internal fun ShareEditor(
     source: CardSource,
-    design: ShareDesign,
+    card: GalleryCard,
     actions: ShareCardActions,
     modifier: Modifier = Modifier,
 ) {
     var chosen by rememberSaveable { mutableStateOf(EditTab.entries.first()) }
-    val tabs = EditTab.entries.filter { it.isFor(design.category) }
+    val tabs = EditTab.entries.filter { it.isFor(card.design) }
     // Not the next tab: on Elemen a swipe would no longer change the design.
-    val tab = chosen.takeIf { it in tabs } ?: EditTab.COLOR
-    val page by animateColorAsState(source.input(design).pageColor(), label = "sharePage")
+    val tab = chosen.takeIf { it in tabs } ?: EditTab.COLOR.takeIf { it in tabs } ?: EditTab.TEXT
+    val page by animateColorAsState(source.input(card).pageColor(), label = "sharePage")
     Column(modifier = modifier.fillMaxSize().pageColor(page).aboveKeyboard()) {
-        TopBar(source, design, actions.onEvent)
-        val hasPhoto = source.input(design).photo != null
+        TopBar(source, card, actions.onEvent)
+        val hasPhoto = source.input(card).photo != null
         CardStack(
             source = source,
-            front = design,
+            front = card,
             onEvent = actions.onEvent,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             // A finger on the card moves what the tab is about.
@@ -128,15 +130,15 @@ internal fun ShareEditor(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = RideCompDimens.screenPaddingHorizontal, vertical = RideCompDimens.spacingSm),
                 verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
-            ) { TabContent(tab, source, design, actions) }
+            ) { TabContent(tab, source, card, actions) }
             // While the title is typed the card needs the room more.
-            if (!WindowInsets.isImeVisible) Buttons(source, design, actions)
+            if (!WindowInsets.isImeVisible) Buttons(source, card, actions)
         }
     }
 }
 
 @Composable
-private fun TopBar(source: CardSource, design: ShareDesign, onEvent: (ShareCardUiEvent) -> Unit) {
+private fun TopBar(source: CardSource, card: GalleryCard, onEvent: (ShareCardUiEvent) -> Unit) {
     val state = source.state
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = RideCompDimens.spacingSm),
@@ -151,7 +153,7 @@ private fun TopBar(source: CardSource, design: ShareDesign, onEvent: (ShareCardU
             )
         }
         Text(
-            text = stringResource(design.labelRes()),
+            text = source.nameOf(card),
             style = RideCompTheme.typography.cardTitle,
             color = RideCompTheme.colors.textPrimary,
             textAlign = TextAlign.Center,
@@ -214,17 +216,16 @@ private fun Tabs(tabs: List<EditTab>, selected: EditTab, onSelect: (EditTab) -> 
 }
 
 @Composable
-private fun Buttons(source: CardSource, design: ShareDesign, actions: ShareCardActions) {
+private fun Buttons(source: CardSource, card: GalleryCard, actions: ShareCardActions) {
     val state = source.state
-    val input = source.input(design)
-    val isMapMissing = design.category == ShareCategory.MAP && input.map == null
-    val isPhotoMissing = design.category == ShareCategory.PHOTO && input.photo == null
+    val design = card.design
+    val input = source.input(card)
     val note = when {
         state.message == ShareMessage.SAVED -> R.string.share_saved
         state.message == ShareMessage.FAILED -> R.string.share_failed
         state.message == ShareMessage.PHOTO_FAILED -> R.string.share_photo_failed
-        isPhotoMissing -> R.string.share_photo_needed
-        isMapMissing -> R.string.share_map_loading
+        design.category == ShareCategory.PHOTO && input.photo == null -> R.string.share_photo_needed
+        design.category == ShareCategory.MAP && input.map == null -> R.string.share_map_loading
         design.category == ShareCategory.MAP -> R.string.share_map_hint
         else -> null
     }
@@ -244,7 +245,7 @@ private fun Buttons(source: CardSource, design: ShareDesign, actions: ShareCardA
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        val isReady = !state.isBusy && !isMapMissing && !isPhotoMissing && !state.isPhotoLoading
+        val isReady = !state.isBusy && !state.isPhotoLoading && input.isComplete()
         Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
             PillButton(
                 text = stringResource(R.string.share_save_short),
@@ -264,8 +265,17 @@ private fun Buttons(source: CardSource, design: ShareDesign, actions: ShareCardA
     }
 }
 
+/** False while a picture the card is made of is still missing. */
+private fun CardInput.isComplete(): Boolean = when (design.category) {
+    ShareCategory.MAP -> map != null
+    ShareCategory.PHOTO -> photo != null
+    ShareCategory.EVENT -> event?.isLoading == false
+    ShareCategory.CARD, ShareCategory.GLASS, ShareCategory.TRANSPARENT -> true
+}
+
 /** The card's own background, for its place before it is drawn. */
-internal fun CardInput.background(): Color = Color((style.colors ?: design.ownColors(facts)).background)
+internal fun CardInput.background(): Color =
+    event?.background ?: Color((style.colors ?: design.ownColors(facts)).background)
 
 /** The card's colour, darker so the card stands out and the white title stays readable. */
 private fun CardInput.pageColor(): Color = when {

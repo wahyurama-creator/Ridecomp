@@ -20,6 +20,7 @@ import com.ridecomp.core.model.ActivityProfile
 import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.BuiltInProfiles
 import com.ridecomp.core.model.ComponentWear
+import com.ridecomp.core.model.Tyre
 import com.ridecomp.core.usecase.BikeField
 import com.ridecomp.core.usecase.BikeLimits
 import com.ridecomp.feature.ride.R
@@ -50,6 +51,7 @@ import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
 import com.ridecomp.ui.udf.ObserveEffects
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -255,6 +257,7 @@ private fun BikeFields(
     )
     BikeTypeChoice(state, onEvent)
     BikeNumbers(state, onEvent)
+    PowerEstimateFields(state, onEvent)
     if (onOpenComponent != null && !state.isNew && state.isLoaded) {
         ComponentsSection(
             components = state.components,
@@ -318,6 +321,42 @@ internal fun BikeNumbers(state: BikeEditorUiState, onEvent: (BikeEditorUiEvent) 
     )
 }
 
+/** Tyre and air drag, for estimated power only (T38.5). */
+@Composable
+private fun PowerEstimateFields(state: BikeEditorUiState, onEvent: (BikeEditorUiEvent) -> Unit) {
+    ChoiceChips(
+        label = stringResource(R.string.bike_tyre),
+        choices = persistentListOf(
+            Choice<Tyre?>(null, stringResource(R.string.bike_tyre_by_type)),
+            Choice(Tyre.RACING, stringResource(R.string.bike_tyre_racing)),
+            Choice(Tyre.ROAD, stringResource(R.string.bike_tyre_road)),
+            Choice(Tyre.PUNCTURE_PROOF, stringResource(R.string.bike_tyre_puncture_proof)),
+            Choice(Tyre.GRAVEL, stringResource(R.string.bike_tyre_gravel)),
+            Choice(Tyre.MTB, stringResource(R.string.bike_tyre_mtb)),
+        ),
+        selected = state.tyre,
+        onSelect = { onEvent(BikeEditorUiEvent.TyrePicked(it)) },
+        horizontalPadding = RideCompDimens.none,
+        columns = TYPE_COLUMNS,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
+        RideCompTextField(
+            label = stringResource(R.string.bike_cda),
+            value = state.cdaM2,
+            onValueChange = { onEvent(BikeEditorUiEvent.FieldChanged(BikeField.CDA, it)) },
+            suffix = stringResource(R.string.unit_m2),
+            error = stringResource(R.string.bike_error_invalid).takeIf { BikeField.CDA in state.invalidFields },
+            keyboardType = KeyboardType.Decimal,
+            placeholder = stringResource(R.string.bike_cda_unknown),
+        )
+        Text(
+            text = stringResource(R.string.bike_power_hint),
+            style = RideCompTheme.typography.caption,
+            color = RideCompTheme.colors.textSecondary,
+        )
+    }
+}
+
 @Composable
 private fun DeleteBikeDialog(state: BikeEditorUiState, onEvent: (BikeEditorUiEvent) -> Unit) {
     val name = state.name.ifBlank { stringResource(R.string.bike_default_name) }
@@ -355,7 +394,7 @@ private fun BikeTypeChoice(state: BikeEditorUiState, onEvent: (BikeEditorUiEvent
 /** Common wheel sizes in rows of three, like the profile form. */
 private const val WHEEL_COLUMNS = 3
 
-/** Bike types in rows of three: Road, Gravel, MTB / Indoor, Commute, custom. */
+/** Bike types and tyres in rows of three: Road, Gravel, MTB / Indoor, Commute, custom. */
 private const val TYPE_COLUMNS = 3
 
 private val previewProfiles: List<ActivityProfile> =

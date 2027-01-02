@@ -81,6 +81,32 @@ class BestEffortCalculatorTest {
     }
 
     @Test
+    fun `a short power dropout stands still like a pause instead of counting as 0 W`() {
+        // 200 W for 5 minutes in all, with 10 seconds without a value in the middle.
+        val dropout = track(List(311) { 10.0 }, power = { if (it in 150..159) null else 200 })
+
+        val efforts = BestEffortCalculator.calculate(dropout, RideTotals())
+
+        assertEquals(200.0, efforts.of(BestEffortKey.POWER_1_MIN)?.value ?: 0.0, TOLERANCE)
+        assertEquals(200.0, efforts.of(BestEffortKey.POWER_5_MIN)?.value ?: 0.0, TOLERANCE)
+
+        // Two values in the whole ride are not an effort of 5 s.
+        val almostNone = track(List(100) { 10.0 }, power = { if (it == 10 || it == 90) 900 else null })
+        assertNull(BestEffortCalculator.calculate(almostNone, RideTotals()).of(BestEffortKey.POWER_5_S))
+    }
+
+    @Test
+    fun `the parts before and after a long power dropout are not one effort`() {
+        // Twice 10 minutes at 300 W; nobody knows what happened in the 10 minutes between.
+        val dropout = track(List(1_801) { 10.0 }, power = { if (it in 601..1_200) null else 300 })
+
+        val efforts = BestEffortCalculator.calculate(dropout, RideTotals())
+
+        assertNull(efforts.of(BestEffortKey.POWER_20_MIN))
+        assertEquals(300.0, efforts.of(BestEffortKey.POWER_5_MIN)?.value ?: 0.0, TOLERANCE)
+    }
+
+    @Test
     fun `speed efforts find the fastest stretch over moving time`() {
         // 8 m/s with a 14 m/s sprint between seconds 300 and 329 (30 s).
         val speeds = List(300) { 8.0 } + List(30) { 14.0 } + List(900) { 8.0 }
@@ -106,6 +132,64 @@ class BestEffortCalculatorTest {
         assertEquals(10.0, efforts.of(BestEffortKey.SPEED_30_S)?.value ?: 0.0, PAUSE_TOLERANCE)
         assertNull(efforts.of(BestEffortKey.SPEED_1_MIN))
         assertNull(BestEffortCalculator.calculate(track(List(100) { 0.0 }), RideTotals()).of(BestEffortKey.SPEED_30_S))
+    }
+
+    @Test
+    fun `the way ridden without signal is no record`() {
+        // 7 m/s all along. Without signal the distance stands still, then comes in at once.
+        listOf(10, 60, 120).forEach { lostS ->
+            val lost = List(lostS) { 0.0 } + (lostS + 1) * 7.0
+            val ride = track(List(400) { 7.0 } + lost + List(400) { 7.0 })
+
+            val efforts = BestEffortCalculator.calculate(ride, RideTotals())
+
+            assertEquals(1_000 / 7.0, efforts.of(BestEffortKey.FASTEST_1_KM)?.value ?: 0.0, TOLERANCE)
+            assertEquals(7.0, efforts.of(BestEffortKey.SPEED_30_S)?.value ?: 0.0, TOLERANCE)
+            assertEquals(7.0, efforts.of(BestEffortKey.SPEED_5_MIN)?.value ?: 0.0, TOLERANCE)
+        }
+    }
+
+    @Test
+    fun `seconds the phone did not record are riding time when the ride went on`() {
+        val ride = track(List(400) { 7.0 } + List<Double?>(30) { null } + (31 * 7.0) + List(400) { 7.0 })
+
+        val efforts = BestEffortCalculator.calculate(ride, RideTotals())
+
+        assertEquals(1_000 / 7.0, efforts.of(BestEffortKey.FASTEST_1_KM)?.value ?: 0.0, TOLERANCE)
+        assertEquals(7.0, efforts.of(BestEffortKey.SPEED_30_S)?.value ?: 0.0, TOLERANCE)
+    }
+
+    @Test
+    fun `a few missing seconds of a slow ride are riding time too`() {
+        val ride = track(List(400) { 4.0 } + List<Double?>(7) { null } + (8 * 4.0) + List(400) { 4.0 })
+
+        val efforts = BestEffortCalculator.calculate(ride, RideTotals())
+
+        assertEquals(4.0, efforts.of(BestEffortKey.SPEED_30_S)?.value ?: 0.0, TOLERANCE)
+        assertEquals(250.0, efforts.of(BestEffortKey.FASTEST_1_KM)?.value ?: 0.0, TOLERANCE)
+    }
+
+    @Test
+    fun `power is unknown in the seconds the phone did not record`() {
+        // 200 W, but 900 W in the first second after 30 s without records.
+        val speeds = List(400) { 7.0 } + List<Double?>(30) { null } + (31 * 7.0) + List(400) { 7.0 }
+        val ride = track(speeds, power = { if (it == 430) 900 else 200 })
+
+        val efforts = BestEffortCalculator.calculate(ride, RideTotals())
+
+        assertEquals(200.0, efforts.of(BestEffortKey.POWER_30_S)?.value ?: 0.0, TOLERANCE)
+        assertEquals(200.0, efforts.of(BestEffortKey.POWER_5_MIN)?.value ?: 0.0, TOLERANCE)
+    }
+
+    @Test
+    fun `a stop at a red light takes nothing from the efforts around it`() {
+        val ride = track(List(300) { 10.0 } + List(40) { 0.0 } + List(300) { 10.0 })
+
+        val efforts = BestEffortCalculator.calculate(ride, RideTotals())
+
+        assertEquals(100.0, efforts.of(BestEffortKey.FASTEST_1_KM)?.value ?: 0.0, TOLERANCE)
+        assertEquals(540.0, efforts.of(BestEffortKey.FASTEST_5_KM)?.value ?: 0.0, TOLERANCE)
+        assertEquals(10.0, efforts.of(BestEffortKey.SPEED_1_MIN)?.value ?: 0.0, TOLERANCE)
     }
 
     @Test

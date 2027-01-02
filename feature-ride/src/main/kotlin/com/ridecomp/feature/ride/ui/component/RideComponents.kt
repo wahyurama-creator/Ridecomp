@@ -27,8 +27,6 @@ import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.RainAlert
 import com.ridecomp.core.engine.recording.ReminderType
 import com.ridecomp.core.engine.recording.RideAction
-import com.ridecomp.core.engine.sensors.SensorAlert
-import com.ridecomp.core.engine.sensors.SensorAlertType
 import com.ridecomp.core.engine.sensors.SensorKind
 import com.ridecomp.core.engine.sensors.SensorLimits
 import com.ridecomp.core.engine.sensors.SensorState
@@ -135,7 +133,12 @@ private val CLOCK_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm
 
 /** RideStatusStrip with the ride's clock, GPS and sensor icons, phone battery and REC/JEDA (13-UI-SCREENS §2). */
 @Composable
-fun RideStatusBar(live: LiveRide, modifier: Modifier = Modifier, zone: ZoneId = ZoneId.systemDefault()) {
+fun RideStatusBar(
+    live: LiveRide,
+    modifier: Modifier = Modifier,
+    zone: ZoneId = ZoneId.systemDefault(),
+    action: (@Composable () -> Unit)? = null,
+) {
     val gpsLabel = stringResource(R.string.ride_status_gps)
     val icons = buildList {
         if (live.isGpsEnabled) {
@@ -147,9 +150,10 @@ fun RideStatusBar(live: LiveRide, modifier: Modifier = Modifier, zone: ZoneId = 
                 ),
             )
         }
-        SensorKind.entries.filter { it in live.sensors.snapshot.states }.forEach { kind ->
-            val state = live.sensors.snapshot.states.getValue(kind)
-            add(StatusIcon(kind.statusIcon(), state.statusTone(), stringResource(kind.nameRes())))
+        SensorKind.entries.forEach { kind ->
+            val tone = live.sensors.snapshot.states[kind]?.statusTone()
+                ?: StatusTone.WARN.takeIf { kind in live.missingSensors }
+            tone?.let { add(StatusIcon(kind.statusIcon(), it, stringResource(kind.nameRes()))) }
         }
     }.toImmutableList()
     val isRecording = live.status == RideStatus.RECORDING
@@ -161,6 +165,7 @@ fun RideStatusBar(live: LiveRide, modifier: Modifier = Modifier, zone: ZoneId = 
         recording = if (isRecording) RecordingIndicator.REC else RecordingIndicator.PAUSED,
         recordingLabel = stringResource(if (isRecording) R.string.ride_status_rec else R.string.ride_status_pause),
         modifier = modifier,
+        action = action,
     )
 }
 
@@ -234,6 +239,7 @@ fun RideBanners(live: LiveRide, formatter: UnitFormatter, onAction: (RideAction)
         )
     }
     SensorBanners(live.sensors.snapshot.alerts())
+    MissingSensorsNotice(live.missingSensors, live.isBluetoothOff) { onAction(RideAction.DISMISS_MISSING_SENSORS) }
     if (live.isIdlePromptVisible) {
         AlertBanner(
             message = stringResource(R.string.ride_idle_prompt),
@@ -336,29 +342,8 @@ private fun BatteryBanner(mode: BatteryMode) {
     }
 }
 
-/** One banner per sensor problem (T2.9). Lost = warning while it reconnects; low battery = info. */
-@Composable
-private fun SensorBanners(alerts: List<SensorAlert>) {
-    alerts.forEach { alert ->
-        val sensorName = stringResource(alert.kind.nameRes())
-        when (alert.type) {
-            SensorAlertType.LOST -> AlertBanner(
-                title = stringResource(R.string.ride_sensor_lost_title, sensorName),
-                message = stringResource(R.string.ride_sensor_lost),
-                severity = AlertSeverity.WARN,
-                iconRes = UiR.drawable.ic_bluetooth_off,
-            )
-            SensorAlertType.LOW_BATTERY -> AlertBanner(
-                message = stringResource(R.string.ride_sensor_battery_low, sensorName, alert.batteryPercent ?: 0),
-                severity = AlertSeverity.INFO,
-                iconRes = UiR.drawable.ic_battery,
-            )
-        }
-    }
-}
-
 @StringRes
-private fun SensorKind.nameRes(): Int = when (this) {
+internal fun SensorKind.nameRes(): Int = when (this) {
     SensorKind.HEART_RATE -> R.string.ride_sensor_hr
     SensorKind.SPEED_CADENCE -> R.string.ride_sensor_csc
     SensorKind.POWER -> R.string.ride_sensor_power
@@ -374,7 +359,7 @@ private fun SensorKind.statusIcon(): Int = when (this) {
 private fun SensorState.statusTone(): StatusTone {
     val battery = batteryPercent
     return when {
-        !isConnected -> StatusTone.WARN
+        isAnyLost -> StatusTone.WARN
         battery != null && battery < SensorLimits.LOW_BATTERY_PERCENT -> StatusTone.WARN
         else -> StatusTone.OK
     }

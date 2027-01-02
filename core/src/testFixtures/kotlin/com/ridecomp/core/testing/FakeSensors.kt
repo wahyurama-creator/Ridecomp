@@ -2,12 +2,15 @@ package com.ridecomp.core.testing
 
 import com.ridecomp.core.engine.sensors.BleScanner
 import com.ridecomp.core.engine.sensors.DiscoveredSensor
+import com.ridecomp.core.engine.sensors.PowerMeterCalibrator
 import com.ridecomp.core.engine.sensors.SavedSensor
 import com.ridecomp.core.engine.sensors.SensorConnector
 import com.ridecomp.core.engine.sensors.SensorProbe
 import com.ridecomp.core.engine.sensors.SensorProbeResult
 import com.ridecomp.core.engine.sensors.SensorReading
 import com.ridecomp.core.engine.sensors.SensorRepository
+import com.ridecomp.core.engine.sensors.ZeroOffsetResult
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -69,6 +72,22 @@ public class FakeSensorProbe(public val results: MutableMap<String, SensorProbeR
     }
 }
 
+/** Waits until a test completes [answer]; [connected] proves the meter is let go. */
+public class FakePowerMeterCalibrator : PowerMeterCalibrator {
+    public var answer: CompletableDeferred<ZeroOffsetResult> = CompletableDeferred()
+    public var connected: String? = null
+        private set
+
+    override suspend fun setZero(address: String): ZeroOffsetResult {
+        connected = address
+        try {
+            return answer.await()
+        } finally {
+            connected = null
+        }
+    }
+}
+
 /** Tests push readings into [readingsFlow]; [activeCollectors] proves GATT is released when not collected. */
 public class FakeSensorConnector : SensorConnector {
     public val readingsFlow: MutableSharedFlow<SensorReading> = MutableSharedFlow(extraBufferCapacity = 64)
@@ -76,10 +95,13 @@ public class FakeSensorConnector : SensorConnector {
         private set
     public var lastSensors: List<SavedSensor> = emptyList()
         private set
+    public var lastCanControl: Boolean = true
+        private set
 
-    override fun readings(sensors: List<SavedSensor>): Flow<SensorReading> = readingsFlow
+    override fun readings(sensors: List<SavedSensor>, canControl: Boolean): Flow<SensorReading> = readingsFlow
         .onStart {
             lastSensors = sensors
+            lastCanControl = canControl
             activeCollectors++
         }
         .onCompletion { activeCollectors-- }

@@ -37,6 +37,7 @@ import com.ridecomp.core.repository.DailyPlanRepository
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.repository.PendingAnalysis
 import com.ridecomp.core.repository.ProfileRepository
+import com.ridecomp.core.repository.RideEdit
 import com.ridecomp.core.repository.RouteRide
 import com.ridecomp.core.repository.RouteRideRepository
 import com.ridecomp.core.repository.SettingsRepository
@@ -45,6 +46,7 @@ import com.ridecomp.core.repository.TrainingPlanRepository
 import com.ridecomp.core.repository.WorkoutRepository
 import com.ridecomp.core.source.IdGenerator
 import com.ridecomp.core.source.RideNameProvider
+import com.ridecomp.core.source.StreakReminderScheduler
 import com.ridecomp.core.source.TrainingReminderScheduler
 import com.ridecomp.core.usecase.ValidateWorkoutUseCase
 import com.ridecomp.core.usecase.withTerrainClimb
@@ -100,6 +102,7 @@ public class FakeActivityRepository :
                 lastCheckpointAtMs = activity.startedAtMs,
                 profileId = activity.profileId,
                 routeId = activity.routeId,
+                bikeId = activity.bikeId,
                 workout = activity.workout,
                 ghostActivityId = activity.ghostActivityId,
             ),
@@ -145,8 +148,8 @@ public class FakeActivityRepository :
         laps.remove(activityId)
     }
 
-    override suspend fun rename(activityId: Long, name: String) {
-        update(activityId) { it.copy(name = name) }
+    override suspend fun edit(activityId: Long, edit: RideEdit) {
+        update(activityId) { it.copy(name = edit.name, bikeId = edit.bikeId, note = edit.note) }
     }
 
     override suspend fun markFitExported(activityId: Long, fitPath: String, atMs: Long) {
@@ -188,8 +191,17 @@ public class FakeActivityRepository :
 
     override suspend fun getEvents(activityId: Long): List<RideEvent> = events[activityId].orEmpty().toList()
 
-    override suspend fun getSamples(activityId: Long, afterTimeMs: Long, limit: Int): List<RideSample> =
-        samples[activityId].orEmpty().filter { it.timeMs > afterTimeMs }.take(limit)
+    /** The ride of every [getSamples], in order. */
+    public val sampleReads: MutableList<Long> = mutableListOf()
+
+    /** Runs in every [getSamples], e.g. to fail or to start a ride there. */
+    public var onSampleRead: (activityId: Long) -> Unit = {}
+
+    override suspend fun getSamples(activityId: Long, afterTimeMs: Long, limit: Int): List<RideSample> {
+        sampleReads += activityId
+        onSampleRead(activityId)
+        return samples[activityId].orEmpty().filter { it.timeMs > afterTimeMs }.take(limit)
+    }
 
     override suspend fun getSampleCount(activityId: Long): Int = samples[activityId].orEmpty().size
 
@@ -240,6 +252,23 @@ public class FakeActivityAnalysisRepository(private val activities: FakeActivity
 
     override suspend fun saveTerrainClimb(activityId: Long, climb: TerrainClimb) {
         activities.get(activityId)?.let { activities.put(it.withTerrainClimb(climb)) }
+    }
+
+    override suspend fun reopen(activityId: Long): Boolean {
+        val ride = activities.get(activityId)?.takeIf { it.status == ActivityStatus.FINISHED } ?: return false
+        val gps = ride.gpsClimb ?: TerrainClimb(ride.totals.ascentM, ride.totals.descentM)
+        activities.put(
+            ride.copy(
+                status = ActivityStatus.PAUSED,
+                totals = ride.totals.copy(ascentM = gps.ascentM, descentM = gps.descentM),
+                gpsClimb = null,
+                fitPath = null,
+                fitExportedAtMs = null,
+            ),
+        )
+        activities.analyzedVersions.remove(activityId)
+        activities.routeTimes.remove(activityId)
+        return true
     }
 }
 
@@ -520,5 +549,23 @@ public class FakeWorkoutRepository : WorkoutRepository {
 
     override suspend fun delete(id: Long) {
         workouts.value = workouts.value.filterNot { it.id == id }
+    }
+}
+
+/** Holds the armed streak reminder, for assertions. */
+public class FakeStreakReminderScheduler : StreakReminderScheduler {
+    public var scheduledAtMs: Long? = null
+
+    /** Runs before the alarm is set or cancelled, e.g. to fail there. */
+    public var beforeChange: () -> Unit = {}
+
+    override fun schedule(atMs: Long) {
+        beforeChange()
+        scheduledAtMs = atMs
+    }
+
+    override fun cancel() {
+        beforeChange()
+        scheduledAtMs = null
     }
 }

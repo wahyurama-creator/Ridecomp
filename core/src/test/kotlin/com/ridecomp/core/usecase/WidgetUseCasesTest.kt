@@ -14,6 +14,7 @@ import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.repository.ActivityRoutePreviewRepository
+import com.ridecomp.core.repository.ActivityYearRepository
 import com.ridecomp.core.repository.RoutePoint as PreviewPoint
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeClock
@@ -26,10 +27,11 @@ import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
-/** What the home screen widget shows in each of its twelve situations (T33.4). */
+/** What the home screen widget shows in each of its situations (T33.4, T39.11). */
 class WidgetUseCasesTest {
     /** Tuesday 10:00; the plan's first day is a 45 min endurance ride, the second a rest day. */
     private val clock = FakeClock(startOf(TUESDAY) + 10 * HOUR_MS)
@@ -39,10 +41,18 @@ class WidgetUseCasesTest {
     private val routes = FakeRouteRepository()
     private val previews = mutableMapOf<Long, List<PreviewPoint>>()
     private val settings = FakeSettingsRepository()
+
+    /** Where each reading of the rides started. */
+    private val readFrom = mutableListOf<Long>()
     private val load = LoadWidgetSummaryUseCase(
         ObserveActivePlanUseCase(plans, calendar),
         activities,
-        activities,
+        object : ActivityYearRepository by activities {
+            override suspend fun finishedBetween(startMs: Long, endMs: Long): List<Activity> {
+                readFrom += startMs
+                return activities.finishedBetween(startMs, endMs)
+            }
+        },
         WidgetLineSource(
             routes,
             object : ActivityRoutePreviewRepository {
@@ -116,6 +126,55 @@ class WidgetUseCasesTest {
     }
 
     @Test
+    fun `without a plan a running streak shows, with the days of this week that count`() = runTest {
+        ride(1, TUESDAY.minusWeeks(1), minutes = 60)
+        assertEquals(streak(1, DayOfWeek.TUESDAY), state())
+        assertNull(load(LiveRide(), null).lastRideM, "nothing is read that does not show")
+
+        ride(2, TUESDAY.minusDays(1), minutes = 2, distanceM = 400.0)
+        assertEquals(streak(1, DayOfWeek.TUESDAY), state(), "too short to count")
+
+        ride(3, TUESDAY, minutes = 60)
+        assertEquals(streak(2, DayOfWeek.TUESDAY, ridden = setOf(DayOfWeek.TUESDAY)), state())
+    }
+
+    @Test
+    fun `an empty week asks for a ride on its last two days`() = runTest {
+        ride(1, TUESDAY.minusWeeks(1), minutes = 60)
+
+        clock.advanceBy(DAY_MS * 3)
+        assertEquals(streak(1, DayOfWeek.FRIDAY), state())
+        clock.advanceBy(DAY_MS)
+        assertEquals(streak(1, DayOfWeek.SATURDAY, daysLeft = 2), state())
+        clock.advanceBy(DAY_MS)
+        assertEquals(streak(1, DayOfWeek.SUNDAY, daysLeft = 1), state())
+
+        ride(2, TUESDAY, minutes = 60)
+        assertEquals(streak(2, DayOfWeek.SUNDAY, ridden = setOf(DayOfWeek.TUESDAY)), state())
+    }
+
+    @Test
+    fun `a plan keeps its card, with the streak beside it`() = runTest {
+        followPlan()
+        ride(1, TUESDAY.minusWeeks(1), minutes = 60)
+
+        assertIs<WidgetState.NotStarted>(state())
+        assertEquals(streak(1, DayOfWeek.TUESDAY).streak, load(LiveRide(), null).streak)
+    }
+
+    @Test
+    fun `during a ride only the rides of this week are read`() = runTest {
+        ride(1, TUESDAY.minusWeeks(1), minutes = 60)
+        ride(2, TUESDAY, minutes = 60)
+
+        assertNull(load(RIDING, null).streak)
+        assertEquals(listOf(startOf(TUESDAY.minusDays(1))), readFrom)
+    }
+
+    private fun streak(weeks: Int, today: DayOfWeek, ridden: Set<DayOfWeek> = emptySet(), daysLeft: Int? = null) =
+        WidgetState.Streak(WidgetStreak(weeks, WidgetWeek(today, ridden), daysLeft))
+
+    @Test
     fun `a ride on a route shows the whole route and how far along it is`() = runTest {
         // Only the very last point lies to the east.
         val points = List(1_000) { RoutePoint(-7.0 - it * 0.0001, if (it == 999) 110.01 else 110.0, null, it * 11.0) }
@@ -147,7 +206,7 @@ class WidgetUseCasesTest {
 
     @Test
     fun `no line is drawn when the rider switched it off`() = runTest {
-        ride(1, TUESDAY, minutes = 60, distanceM = 32_400.0)
+        ride(1, TUESDAY.minusDays(30), minutes = 60, distanceM = 32_400.0)
         previews[1] = listOf(PreviewPoint(-7.0, 110.0), PreviewPoint(-7.1, 110.1))
         settings.saveRideSettings(RideSettings(isWidgetLineEnabled = false))
 

@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -18,15 +20,19 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.ridecomp.ui.theme.LocalRideCompColors
@@ -151,13 +157,93 @@ fun RideCompBottomSheet(
     modifier: Modifier = Modifier,
     /** Null when [content] already carries its own heading. */
     title: String? = null,
+    /** A button that stays on screen under [content], which then scrolls by itself. */
+    closeLabel: String? = null,
+    /** The main button, beside the one that closes. */
+    action: SheetAction? = null,
+    /** A quiet action under [closeLabel]; the sheet slides away first. */
+    quietAction: SheetAction? = null,
+    /** From edge to edge at the top, in place of the handle. */
+    header: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    SheetShell(rememberModalBottomSheetState(skipPartiallyExpanded = true), onDismissRequest, modifier) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val close = rememberSheetClose(sheetState)
+    SheetShell(sheetState, onDismissRequest, modifier, header) {
         title?.let { SheetTitle(it, Modifier.padding(bottom = RideCompDimens.spacingSm)) }
-        content()
+        if (closeLabel == null) {
+            content()
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                content = content,
+            )
+            SheetButtons(closeLabel, onClose = { close(onDismissRequest) }, action)
+            quietAction?.let { quiet ->
+                TextButton(
+                    onClick = { close(quiet.onClick) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = RideCompDimens.touchTargetMin),
+                ) {
+                    Text(
+                        text = quiet.label,
+                        style = RideCompTheme.typography.bodyStrong,
+                        color = RideCompTheme.colors.textSecondary,
+                    )
+                }
+            }
+        }
     }
 }
+
+/** The main button of a [RideCompBottomSheet] that closes with its own button. */
+@Immutable
+class SheetAction(
+    val label: String,
+    val onClick: () -> Unit,
+    @param:DrawableRes val iconRes: Int? = null,
+    val isEnabled: Boolean = true,
+)
+
+/** Beside each other, or the main one on top where there is no room for both. */
+@Composable
+private fun SheetButtons(closeLabel: String, onClose: () -> Unit, action: SheetAction?) {
+    val close: @Composable (Modifier) -> Unit = { modifier ->
+        BigButton(
+            closeLabel,
+            onClose,
+            modifier,
+            style = BigButtonStyle.SECONDARY,
+            size = BigButtonSize.TERTIARY,
+        )
+    }
+    val act: @Composable (Modifier) -> Unit = { modifier ->
+        action?.let {
+            BigButton(
+                it.label,
+                it.onClick,
+                modifier,
+                isEnabled = it.isEnabled,
+                size = BigButtonSize.TERTIARY,
+                iconRes = it.iconRes,
+            )
+        }
+    }
+    val top = Modifier.padding(top = RideCompDimens.spacingM)
+    when {
+        action == null -> close(top)
+        isNarrow() -> Column(modifier = top, verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
+            act(Modifier)
+            close(Modifier)
+        }
+        else -> Row(modifier = top, horizontalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap)) {
+            close(Modifier.weight(1f))
+            act(Modifier.weight(1f))
+        }
+    }
+}
+
+/** For a sheet that opens from another one, where `surface` is raised already. */
+private val LocalSheetBackground = staticCompositionLocalOf<Color?> { null }
 
 /** RideComp's surface and corners, and room for the keyboard. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -166,9 +252,11 @@ internal fun SheetShell(
     sheetState: SheetState,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    header: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = RideCompTheme.colors
+    val background = LocalSheetBackground.current ?: colors.surface
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
@@ -177,11 +265,14 @@ internal fun SheetShell(
             topStart = RideCompDimens.cornerRadiusHero,
             topEnd = RideCompDimens.cornerRadiusHero,
         ),
-        containerColor = colors.surface,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.disabled) },
+        containerColor = background,
+        dragHandle = { header?.invoke() ?: BottomSheetDefaults.DragHandle(color = colors.disabled) },
     ) {
         // Chips, fields and buttons are `surface` themselves: raised here, so they stand out on every sheet.
-        CompositionLocalProvider(LocalRideCompColors provides colors.copy(surface = colors.surfaceRaised)) {
+        CompositionLocalProvider(
+            LocalRideCompColors provides colors.copy(surface = colors.surfaceRaised),
+            LocalSheetBackground provides background,
+        ) {
             Column(
                 modifier = Modifier
                     .imePadding()

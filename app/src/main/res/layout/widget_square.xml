@@ -1,87 +1,100 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Home screen widget 2×2 (T33.6): the picture above, the text below. Same ids as widget_card. WidgetRenderer describes the pictures. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:paddingHorizontal="@dimen/widget_gap"
-    android:paddingVertical="@dimen/widget_padding_vertical">
+    android:background="@drawable/widget_background">
 
-    <ImageView
-        android:id="@+id/widget_start_art"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginBottom="@dimen/widget_gap"
-        android:layout_weight="1"
-        android:scaleType="centerInside"
-        tools:ignore="ContentDescription" />
-    <ImageView
-        android:id="@+id/widget_line"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginBottom="@dimen/widget_gap"
-        android:layout_weight="1"
-        android:scaleType="centerInside"
-        android:contentDescription="@null" />
-    <TextView
-        android:id="@+id/widget_status"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textStyle="bold"
-        android:gravity="center_horizontal"
-        android:ellipsize="end"
-        android:includeFontPadding="false"
-        android:maxLines="1" />
-    <TextView
-        android:id="@+id/widget_title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:fontFamily="sans-serif-black"
-        android:gravity="center_horizontal"
-        android:ellipsize="end"
-        android:includeFontPadding="false"
-        android:maxLines="2" />
-    <Chronometer
-        android:id="@+id/widget_clock"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textStyle="bold"
-        android:gravity="center_horizontal"
-        android:ellipsize="end"
-        android:includeFontPadding="false"
-        android:maxLines="1" />
-    <TextView
-        android:id="@+id/widget_time"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textStyle="bold"
-        android:gravity="center_horizontal"
-        android:ellipsize="end"
-        android:includeFontPadding="false"
-        android:maxLines="1" />
-    <TextView
-        android:id="@+id/widget_note"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:ellipsize="end"
-        android:includeFontPadding="false"
-        android:maxLines="1" />
-    <TextView
-        android:id="@+id/widget_button"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/widget_button_height"
-        android:layout_marginTop="@dimen/widget_square_gap"
-        android:background="@drawable/widget_orange"
+        android:layout_height="match_parent"
         android:gravity="center"
-        android:paddingHorizontal="@dimen/widget_square_gap"
-        android:textColor="@color/widget_on_color"
-        android:textStyle="bold"
-        android:ellipsize="end"
-        android:includeFontPadding="false"
-        android:maxLines="1" />
-</LinearLayout>
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/widget_gap"
+        android:paddingVertical="@dimen/widget_padding_vertical">
+
+        <ImageView
+            android:id="@+id/widget_start_art"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginBottom="@dimen/widget_square_gap"
+            android:layout_weight="1"
+            android:scaleType="centerInside"
+            tools:ignore="ContentDescription" />
+        <ImageView
+            android:id="@+id/widget_line"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginBottom="@dimen/widget_gap"
+            android:layout_weight="1"
+            android:scaleType="centerInside"
+            android:contentDescription="@null" />
+        <TextView
+            android:id="@+id/widget_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textStyle="bold"
+            android:gravity="center_horizontal"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-black"
+            android:gravity="center_horizontal"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="2" />
+        <Chronometer
+            android:id="@+id/widget_clock"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textStyle="bold"
+            android:gravity="center_horizontal"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/widget_time"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textStyle="bold"
+            android:gravity="center_horizontal"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/widget_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/widget_button"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/widget_square_button_height"
+            android:layout_marginTop="@dimen/widget_square_gap"
+            android:background="@drawable/widget_orange"
+            android:gravity="center"
+            android:paddingHorizontal="@dimen/widget_square_gap"
+            android:textColor="@color/widget_on_color"
+            android:textStyle="bold"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1" />
+    </LinearLayout>
+
+    <include
+        layout="@layout/widget_corner"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="@dimen/widget_padding_vertical"
+        android:layout_marginEnd="@dimen/widget_padding" />
+</FrameLayout>

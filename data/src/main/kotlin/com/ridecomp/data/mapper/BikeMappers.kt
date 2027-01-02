@@ -1,6 +1,7 @@
 package com.ridecomp.data.mapper
 
 import com.ridecomp.core.model.Bike
+import com.ridecomp.core.model.Tyre
 import com.ridecomp.data.db.entity.BikeEntity
 
 internal fun BikeEntity.toDomain() = Bike(
@@ -9,6 +10,8 @@ internal fun BikeEntity.toDomain() = Bike(
     profileId = profileId,
     weightKg = weightKg,
     wheelCircumferenceMm = wheelCircumferenceMm,
+    tyre = tyre?.toEnumOrNull<Tyre>(),
+    cdaM2 = cdaM2,
 )
 
 internal fun Bike.toEntity() = BikeEntity(
@@ -17,4 +20,6 @@ internal fun Bike.toEntity() = BikeEntity(
     profileId = profileId,
     weightKg = weightKg,
     wheelCircumferenceMm = wheelCircumferenceMm,
+    tyre = tyre?.toDbValue(),
+    cdaM2 = cdaM2,
 )

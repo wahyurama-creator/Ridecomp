@@ -172,4 +172,9 @@ public data class Activity(
     val gpsClimb: TerrainClimb? = null,
     /** The workout as it was when the ride started (T23.3a); only read by `ActivityRepository.get`. */
     val workout: Workout? = null,
-)
+    /** What the rider wrote about it (T10.32); stays in the app. */
+    val note: String = "",
+) {
+    /** A saved ride the rider goes on with (T37.3): unfinished again, but it keeps the end it had. */
+    public val isReopened: Boolean get() = status != ActivityStatus.FINISHED && endedAtMs != null
+}

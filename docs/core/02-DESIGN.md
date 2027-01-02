@@ -34,7 +34,7 @@ Home
 - Status bar mini: GPS (mencari/siap + akurasi), sensor tersambung (ikon HR, cadence, power, dengan indikator baterai sensor).
 - Rute aktif (bila dipilih) + tombol hapus.
 - Ringkasan ride terakhir.
-- Banner pemulihan bila ada ride yang belum selesai: "Ride belum tersimpan ditemukan, lanjutkan / simpan / buang".
+- Kartu "Belum disimpan" bila ada ride yang belum selesai: lanjutkan (langsung merekam), simpan, atau buang. Ride lama yang dibuka lagi (T37.3) tidak punya Buang.
 
 ### 3.3 Pre-ride check
 Tampil singkat sebelum ride dimulai: status GPS fix (wajib ada fix atau pilih "mulai tanpa menunggu"), sensor terhubung, sisa baterai HP. Tombol **MULAI**.
@@ -79,21 +79,22 @@ Bila tinggi satu baris kurang untuk menampilkan angka 32 sp utuh (layar pendek, 
 - Tap 2x di area data: tampilkan/sembunyikan bar status atas saja. **Tombol PAUSE/LAP selalu tampil** (D-101: pengguna bingung saat tombol berhenti hilang).
 - Long-press field: ganti metrik field (opsional di Fase 2+).
 - Tombol volume (opsional, setting): Volume Up = Lap, Volume Down = Pause/Resume.
+- Kunci layar (T10.30, D-451): gembok di ujung baris status. Selama terkunci semua sentuhan ditahan dan bar PAUSE/LAP diganti "Tahan 1 detik untuk buka". Tombol volume, hitungan insiden, dan SOS tetap jalan.
 - Peringatan (keluar jalur, sensor putus, auto-pause): banner atas 3 detik + getar, tidak memblokir layar.
 
 ### 3.5 Layar pause
 Menampilkan ringkasan sementara + 3 tombol: **LANJUTKAN** (besar), **SELESAI & SIMPAN**, **BUANG** (konfirmasi 2 langkah).
 
 ### 3.6 Ringkasan setelah ride
-Jarak, waktu bergerak, avg/max speed, total tanjakan, avg/max HR, avg/max/NP power, avg cadence, kalori; peta kecil track (render statis sekali); grafik speed/HR/elevasi. Nama aktivitas (default: "Gowes Pagi/Siang/Sore/Malam"). Tombol: **Simpan**, **Export FIT**, **Upload ke Strava (panduan manual)**.
+Jarak, waktu bergerak, avg/max speed, total tanjakan, avg/max HR, avg/max/NP power, avg cadence, kalori; peta kecil track (render statis sekali); grafik speed/HR/elevasi. Nama aktivitas (default: "Gowes Pagi/Siang/Sore/Malam"). Tombol: **Simpan ride**, **Lanjutkan ride** (T37.2), **Buang ride**. Ekspor dan upload ada di detail ride setelah disimpan.
 
 ### 3.7 Riwayat & detail aktivitas
 Daftar berurutan terbaru (lazy load, 20 per halaman). Detail: ringkasan, grafik (speed, HR, cadence, power, elevasi vs jarak), lap, tombol export/hapus.
 
 ### 3.8 Sensor
-- Tombol **Scan**: daftar perangkat BLE yang mengiklankan service HR (0x180D), CSC (0x1816), atau CP (0x1818); tampilkan nama, tipe, sinyal (RSSI).
+- Tombol **Scan**: daftar perangkat BLE yang mengiklankan service HR (0x180D), CSC (0x1816), atau CP (0x1818); tampilkan nama, tipe, sinyal (RSSI). Tombol **Periksa** memperlihatkan angka langsung sebelum sensor disimpan (T38.3f).
 - Sensor tersimpan: nama, tipe, baterai (%), status, tombol lupakan.
-- Detail sensor CSC/CP: pengaturan keliling roda; untuk power meter, info "kalibrasi dilakukan via app pabrikan".
+- Detail sensor CSC/CP: pengaturan keliling roda; untuk power meter, **Kalibrasi nol** (T38.6).
 
 ### 3.9 Rute
 Daftar ringkas: bentuk garis, nama, jarak, tanjakan, dan asal rute (tanpa gambar peta, T31.5). **Buat rute** dengan mengetuk peta (T31.3–T31.5), dengan alasan kalau rutenya memutar dan pilihan cara per potongan (T41.7). Panel bawahnya bisa dikecilkan jadi satu baris, petanya punya tombol 2D/3D dan zoom, dan garis rute digambar di atas nama jalan (T41.8). Atau import GPX (file picker + intent "Buka dengan"). Detail rute: peta, jarak, total tanjakan, "Simpan file GPX" (T31.7), profil elevasi, tombol "Ride dengan rute ini", "Balik arah rute".
@@ -197,7 +198,7 @@ Material Symbols/Icons secukupnya sebagai vector drawable. Jangan memakai depend
 
 ## 6. Aturan hemat baterai di UI
 
-- Mode layar (setting): **Selalu nyala** / **Redup otomatis** (redup setelah 15 detik tanpa sentuhan, nyala kembali saat ada peringatan, lap, atau tap) / **Mati** (data utama di notifikasi foreground).
+- Mode layar (setting): **Selalu nyala** / **Redup otomatis** (redup setelah 15, 30, atau 45 detik tanpa sentuhan, bawaannya 15 dan di mode hemat selalu 15; nyala kembali saat ada peringatan, lap, atau tap) / **Mati** (data utama di notifikasi foreground).
 - Update data maksimum 1 Hz; tiap field meng-collect state miliknya sendiri agar hanya field yang berubah yang di-recompose.
 - Peta: frame rate dibatasi; kamera mengikuti posisi tiap 1–2 detik, bukan animasi kontinu; rotasi peta "north-up" default (lebih ringan).
 - Grafik riwayat dirender sekali menjadi gambar atau dengan downsampling (maks ~1000 titik).

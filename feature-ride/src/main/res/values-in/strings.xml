@@ -3,9 +3,10 @@
     <string name="ride_start_button">MULAI RIDE</string>
     <string name="ride_home_in_progress">Ride sedang berjalan</string>
     <string name="ride_home_open_ride">BUKA RIDE</string>
-    <string name="ride_recovery_message">Ride belum tersimpan ditemukan.</string>
+    <string name="ride_recovery_message">Belum disimpan</string>
     <string name="ride_recovery_resume">Lanjutkan</string>
     <string name="ride_recovery_save">Simpan</string>
+    <string name="ride_recovery_no_location">Untuk melanjutkan atau menyimpan ride ini, izinkan lokasi dulu di Setelan HP.</string>
     <string name="ride_recovery_discard">Buang</string>
     <string name="ride_recovery_discard_title">Buang ride ini?</string>
     <string name="ride_recovery_discard_message">Ride yang belum tersimpan akan dihapus permanen.</string>
@@ -20,6 +21,10 @@
     <string name="pre_ride_start_without_fix">Mulai tanpa menunggu</string>
 
     <string name="ride_pause">PAUSE</string>
+    <string name="ride_lock">Kunci layar</string>
+    <string name="ride_locked">Layar terkunci</string>
+    <string name="ride_unlock">Tahan 1 detik untuk buka</string>
+    <string name="ride_unlock_holding">Tahan terus</string>
     <string name="ride_resume">LANJUTKAN</string>
     <string name="ride_lap">LAP</string>
     <string name="ride_finish_save">SELESAI</string>
@@ -52,6 +57,8 @@
     <string name="summary_title">Ringkasan ride</string>
     <string name="summary_name">Nama aktivitas</string>
     <string name="summary_save">Simpan ride</string>
+    <string name="summary_continue">Lanjutkan ride</string>
+    <string name="summary_continue_failed">Ride belum bisa dilanjutkan. Datanya masih ada di sini, coba lagi atau simpan dulu.</string>
 
     <string name="metric_speed">Kecepatan</string>
     <string name="metric_avg_speed">Kec. rata-rata</string>
@@ -221,6 +228,7 @@
     <string name="ride_sensor_lost_title">%1$s terputus</string>
     <string name="ride_paused_label">DIJEDA</string>
     <string name="ride_moving_total">waktu bergerak · total %1$s</string>
+    <string name="ride_reopened_note">Ride ini sudah pernah disimpan. Kalau mau dihapus, simpan dulu, lalu buka Riwayat.</string>
     <string name="ride_discard_note">Buang butuh konfirmasi 2 langkah · tombol Stop hanya ada di sini</string>
     <string name="ride_page_indicator">Halaman %1$d dari %2$d</string>
     <string name="ride_lap_title">LAP %1$d</string>
@@ -286,6 +294,12 @@
     <string name="pre_ride_gps_tips">• Pindah ke area terbuka, jauh dari gedung tinggi\n• Pastikan lokasi HP mode \"Akurasi tinggi\"\n• Fix pertama setelah HP lama mati bisa 1–2 menit</string>
     <string name="pre_ride_show_options">Lihat pilihan ride</string>
     <string name="pre_ride_start_without_fix_hint">Rekaman mulai sekarang, posisi menyusul saat sinyal didapat</string>
+    <string name="summary_wheel_title">Keliling roda kurang pas</string>
+    <string name="summary_wheel_short">Menurut GPS %1$d mm, di sepeda ini %2$d mm. Jarak ride ini %3$.1f%% terlalu pendek.</string>
+    <string name="summary_wheel_long">Menurut GPS %1$d mm, di sepeda ini %2$d mm. Jarak ride ini %3$.1f%% terlalu panjang.</string>
+    <string name="summary_wheel_use">Pakai %1$d mm</string>
+    <string name="summary_wheel_used">Keliling roda jadi %1$d mm</string>
+    <string name="summary_wheel_used_text">Berlaku mulai ride berikutnya. Jarak ride ini tetap.</string>
     <string name="summary_moving">Bergerak</string>
     <string name="summary_ascent">Tanjakan</string>
     <string name="summary_avg_speed">Rata-rata</string>
@@ -354,6 +368,15 @@
     <string name="bike_weight">Berat sepeda</string>
     <string name="bike_wheel">Keliling roda</string>
     <string name="bike_wheel_common">Ukuran ban umum</string>
+    <string name="bike_tyre">Jenis ban</string>
+    <string name="bike_tyre_by_type">Sesuai jenis</string>
+    <string name="bike_tyre_racing">Balap</string>
+    <string name="bike_tyre_road">Jalan raya</string>
+    <string name="bike_tyre_puncture_proof">Anti bocor</string>
+    <string name="bike_tyre_gravel">Gravel</string>
+    <string name="bike_tyre_mtb">MTB</string>
+    <string name="bike_cda_unknown">Tidak tahu</string>
+    <string name="bike_power_hint">Jenis ban dan CdA dipakai menghitung POWER EST. CdA adalah hambatan angin badanmu. Kosongkan kalau tidak tahu.</string>
     <string name="bike_error_invalid">Periksa nilai ini</string>
     <string name="bike_save">Simpan</string>
     <string name="bike_delete">Hapus sepeda</string>
@@ -453,6 +476,29 @@
     <string name="home_map_update_body">Ada data peta yang lebih baru.</string>
     <string name="home_map_open">Pilih</string>
 
+    <!-- Streak dan event di Beranda (T39.6a) -->
+    <plurals name="home_streak_title">
+        <item quantity="other">Jaga %1$d minggu beruntunmu</item>
+    </plurals>
+    <plurals name="home_streak_body">
+        <item quantity="other">Belum ada ride, sisa %1$d hari</item>
+    </plurals>
+    <string name="home_event_title">%1$s: %2$s</string>
+    <plurals name="event_rides">
+        <item quantity="other">%1$s dari %2$s ride</item>
+    </plurals>
+    <string name="event_total_km">%1$s dari %2$s km</string>
+    <string name="event_longest_km">%1$s dari %2$s km di satu ride</string>
+    <plurals name="event_days_to_go">
+        <item quantity="other">%1$d hari lagi</item>
+    </plurals>
+    <string name="event_last_day">Hari terakhir</string>
+    <string name="event_today_only">Hari ini saja</string>
+    <string name="event_dates">%1$s sampai %2$s</string>
+    <string name="event_dates_and_left">%1$s · %2$s</string>
+    <string name="event_reward">Hadiah: badge dan kartu khusus</string>
+    <string name="event_turn_off">Matikan event</string>
+
     <!-- Kartu latihan (T16.7, Fase 16 §4) -->
     <string name="home_training_label">Latihan hari ini</string>
     <string name="home_training_minutes">menit</string>
@@ -536,4 +582,12 @@
     <string name="bike_step_details">Berat dan ban</string>
     <string name="bike_step_details_value">%1$s kg, %2$s</string>
     <string name="bike_step_wheel_mm">%1$s mm</string>
+    <string name="ride_sensor_missing">Belum tersambung</string>
+    <string name="ride_sensor_missing_hr">Detak jantung</string>
+    <string name="ride_sensor_missing_csc">Speed/cadence</string>
+    <string name="ride_sensor_missing_power">Power</string>
+    <string name="ride_sensor_missing_pedal">%1$s · putar pedalnya</string>
+    <string name="ride_sensor_missing_strap">%1$s · cek sensornya</string>
+    <string name="ride_sensor_missing_bluetooth">Bluetooth HP mati · nyalakan dulu</string>
+    <string name="ride_sensor_missing_close">Tutup peringatan</string>
 </resources>

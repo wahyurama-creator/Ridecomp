@@ -21,7 +21,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -33,6 +32,7 @@ import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
+import com.ridecomp.ui.util.limited
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -47,7 +47,7 @@ data class StatusIcon(@param:DrawableRes val iconRes: Int, val tone: StatusTone,
 enum class RecordingIndicator { REC, PAUSED, NONE }
 
 /**
- * RideStatusStrip (13-UI-SCREENS §2): 40 dp; clock on the left; status icons, phone battery (warn in
+ * RideStatusStrip (13-UI-SCREENS §2): 48 dp; clock on the left; status icons, phone battery (warn in
  * battery saver) and ● REC / ● JEDA on the right.
  */
 @Composable
@@ -59,6 +59,8 @@ fun RideStatusStrip(
     recordingLabel: String,
     modifier: Modifier = Modifier,
     isBatteryWarning: Boolean = false,
+    /** A button at the far right, such as the lock of the ride screen (T10.30). */
+    action: (@Composable () -> Unit)? = null,
 ) {
     val colors = RideCompTheme.colors
     val style = RideCompTheme.typography.caption.copy(fontWeight = FontWeight.SemiBold)
@@ -66,7 +68,16 @@ fun RideStatusStrip(
         modifier = modifier
             .fillMaxWidth()
             .height(RideCompDimens.rideTopBarHeight)
-            .padding(horizontal = RideCompDimens.spacingM),
+            .padding(
+                start = RideCompDimens.spacingM,
+                end = if (action ==
+                    null
+                ) {
+                    RideCompDimens.spacingM
+                } else {
+                    RideCompDimens.none
+                },
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text = clock, style = style, color = colors.textPrimary, modifier = Modifier.weight(1f))
@@ -102,6 +113,7 @@ fun RideStatusStrip(
                 )
             }
         }
+        action?.invoke()
     }
 }
 
@@ -163,13 +175,10 @@ fun RideControlButtons(
 /** MapAttribution (13-UI-SCREENS §2, 04-INTEGRATIONS §D): required on every map, bottom-left. */
 @Composable
 fun MapAttribution(text: String, modifier: Modifier = Modifier) {
-    val style = RideCompTheme.typography.attribution
-    // The largest fonts would cover half of a small map with it.
-    val fontScale = LocalDensity.current.fontScale
-    val shrink = fontScale.coerceAtMost(ATTRIBUTION_MAX_FONT_SCALE) / fontScale
     Text(
         text = text,
-        style = style.copy(fontSize = style.fontSize * shrink),
+        // The largest fonts would cover half of a small map with it.
+        style = RideCompTheme.typography.attribution.limited(),
         color = RideCompTheme.colors.textSecondary,
         modifier = modifier
             .background(RideCompTheme.colors.bg.copy(alpha = ATTRIBUTION_BACKGROUND_ALPHA))
@@ -179,7 +188,6 @@ fun MapAttribution(text: String, modifier: Modifier = Modifier) {
 }
 
 private const val ATTRIBUTION_BACKGROUND_ALPHA = 0.6f
-private const val ATTRIBUTION_MAX_FONT_SCALE = 1.3f
 
 @ThemePreviews
 @Composable

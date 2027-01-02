@@ -106,6 +106,9 @@ class WorkoutUseCasesTest {
         assertEquals(StepTarget.HeartRate(160, 179), zoneTarget.heartRate(zone = 4, hrMaxBpm = 200))
         assertEquals(StepTarget.HeartRate(0, 119), zoneTarget.heartRate(zone = 1, hrMaxBpm = 200))
         assertEquals(StepTarget.HeartRate(180, 200), zoneTarget.heartRate(zone = 5, hrMaxBpm = 200))
+        // 70 % of 185 is 129.5: 129 bpm is still zone 2 on the ride screen and in the summary.
+        assertEquals(StepTarget.HeartRate(111, 129), zoneTarget.heartRate(zone = 2, hrMaxBpm = 185))
+        assertEquals(StepTarget.HeartRate(130, 147), zoneTarget.heartRate(zone = 3, hrMaxBpm = 185))
     }
 
     @Test

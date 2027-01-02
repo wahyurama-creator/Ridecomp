@@ -9,6 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.ridecomp.core.model.BuiltInProfiles
 import com.ridecomp.data.db.dao.ActivityDao
 import com.ridecomp.data.db.dao.ActivityProfileDao
+import com.ridecomp.data.db.dao.BadgeDao
 import com.ridecomp.data.db.dao.BestEffortDao
 import com.ridecomp.data.db.dao.BikeComponentDao
 import com.ridecomp.data.db.dao.BikeDao
@@ -18,6 +19,7 @@ import com.ridecomp.data.db.dao.EventDao
 import com.ridecomp.data.db.dao.IncidentDao
 import com.ridecomp.data.db.dao.LapDao
 import com.ridecomp.data.db.dao.ProfileDao
+import com.ridecomp.data.db.dao.RideSpotsDao
 import com.ridecomp.data.db.dao.RouteDao
 import com.ridecomp.data.db.dao.SegmentDao
 import com.ridecomp.data.db.dao.SensorDao
@@ -29,6 +31,7 @@ import com.ridecomp.data.db.dao.TrainingGoalDao
 import com.ridecomp.data.db.dao.WorkoutDao
 import com.ridecomp.data.db.entity.ActivityEntity
 import com.ridecomp.data.db.entity.ActivityProfileEntity
+import com.ridecomp.data.db.entity.BadgeEntity
 import com.ridecomp.data.db.entity.BestEffortEntity
 import com.ridecomp.data.db.entity.BikeComponentEntity
 import com.ridecomp.data.db.entity.BikeEntity
@@ -39,6 +42,7 @@ import com.ridecomp.data.db.entity.EventEntity
 import com.ridecomp.data.db.entity.IncidentEntity
 import com.ridecomp.data.db.entity.LapEntity
 import com.ridecomp.data.db.entity.ProfileEntity
+import com.ridecomp.data.db.entity.RideSpotsEntity
 import com.ridecomp.data.db.entity.RouteClimbEntity
 import com.ridecomp.data.db.entity.RouteEntity
 import com.ridecomp.data.db.entity.RoutePointEntity
@@ -84,6 +88,8 @@ import com.ridecomp.data.db.entity.WorkoutEntity
         TrainingGoalEntity::class,
         DailyPlanEntity::class,
         WorkoutEntity::class,
+        BadgeEntity::class,
+        RideSpotsEntity::class,
     ],
     version = RideCompDatabase.VERSION,
     exportSchema = true,
@@ -130,8 +136,12 @@ abstract class RideCompDatabase : RoomDatabase() {
 
     abstract fun workoutDao(): WorkoutDao
 
+    abstract fun badgeDao(): BadgeDao
+
+    abstract fun rideSpotsDao(): RideSpotsDao
+
     companion object {
-        const val VERSION = 18
+        const val VERSION = 23
 
         /**
          * Builds the database in internal storage (SEC-STO-01). Destructive migration is never enabled:
@@ -412,6 +422,59 @@ object RideCompMigrations {
         }
     }
 
+    /** v19 (T37.4): what Strava got of a ride; a saved ride never changed before, so its own numbers. */
+    val MIGRATION_18_19: Migration = object : Migration(18, 19) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            val uploads = DbNames.TABLE_STRAVA_UPLOADS
+            fun ofRide(column: String) =
+                "(SELECT $column FROM `${DbNames.TABLE_ACTIVITIES}` WHERE id = `$uploads`.activity_id)"
+            db.execSQL("ALTER TABLE `$uploads` ADD COLUMN `sent_distance_m` REAL")
+            db.execSQL("ALTER TABLE `$uploads` ADD COLUMN `sent_moving_s` INTEGER")
+            db.execSQL(
+                "UPDATE `$uploads` SET sent_distance_m = ${ofRide("distance_m")}, " +
+                    "sent_moving_s = ${ofRide("moving_s")}",
+            )
+        }
+    }
+
+    /** v20 (T38.5): tyre and air drag of a bike; empty = as estimated power was before. */
+    val MIGRATION_19_20: Migration = object : Migration(19, 20) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `${DbNames.TABLE_BIKES}` ADD COLUMN `tyre` TEXT")
+            db.execSQL("ALTER TABLE `${DbNames.TABLE_BIKES}` ADD COLUMN `cda_m2` REAL")
+        }
+    }
+
+    /** v21 (T39.2): the badges the rider has. Empty: the app fills it from the rides at its next start. */
+    val MIGRATION_20_21: Migration = object : Migration(20, 21) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `${DbNames.TABLE_BADGES}` (`id` TEXT NOT NULL, " +
+                    "`earned_at` INTEGER NOT NULL, `activity_id` INTEGER, `opened_at` INTEGER, `title` TEXT, " +
+                    "`image` BLOB, PRIMARY KEY(`id`))",
+            )
+        }
+    }
+
+    /** v22 (T39.10): the spots each ride reached. Empty: the app fills it once it has the list of cities. */
+    val MIGRATION_21_22: Migration = object : Migration(21, 22) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `${DbNames.TABLE_RIDE_SPOTS}` (`activity_id` INTEGER NOT NULL, " +
+                    "`min_lat` REAL, `min_lon` REAL, `max_lat` REAL, `max_lon` REAL, `spots` TEXT NOT NULL, " +
+                    "`mark` INTEGER NOT NULL, PRIMARY KEY(`activity_id`), " +
+                    "FOREIGN KEY(`activity_id`) $CASCADE_ACTIVITIES )",
+            )
+        }
+    }
+
+    /** v23 (T10.32): the rider's note on a ride. */
+    val MIGRATION_22_23: Migration = object : Migration(22, 23) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `${DbNames.TABLE_ACTIVITIES}` ADD COLUMN `note` TEXT NOT NULL DEFAULT ''")
+        }
+    }
+
     private const val CASCADE_ACTIVITY_PROFILES =
         "REFERENCES `${DbNames.TABLE_ACTIVITY_PROFILES}`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE"
     private const val CASCADE_ACTIVITIES =
@@ -490,6 +553,11 @@ object RideCompMigrations {
             MIGRATION_15_16,
             MIGRATION_16_17,
             MIGRATION_17_18,
+            MIGRATION_18_19,
+            MIGRATION_19_20,
+            MIGRATION_20_21,
+            MIGRATION_21_22,
+            MIGRATION_22_23,
         )
 }
 

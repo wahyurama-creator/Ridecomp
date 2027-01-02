@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="../../releases"><img src="https://img.shields.io/github/v/release/wahyurama-creator/Ridecomp?include_prereleases&filter=v*&label=release" alt="Latest release"></a>
-  <a href="../../releases"><img src="https://img.shields.io/badge/APK_downloads-1.9k%2B-FC6A1E" alt="More than 1,900 APK downloads"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/APK_downloads-2.9k%2B-FC6A1E" alt="More than 2,900 APK downloads"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/wahyurama-creator/Ridecomp" alt="License"></a>
   <a href="#installation-apk"><img src="https://img.shields.io/badge/platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white" alt="Platform"></a>
   <a href="../../stargazers"><img src="https://img.shields.io/github/stars/wahyurama-creator/Ridecomp?style=social" alt="Stars"></a>
@@ -30,7 +30,7 @@
 </p>
 
 <!-- Counted by hand per release: .apk files only. The automatic GitHub total also counts map files. -->
-<p align="center"><b>Downloaded more than 1,900 times</b> since the first beta (APK files, all versions, 30 December 2026).</p>
+<p align="center"><b>Downloaded more than 2,900 times</b> since the first beta (APK files, all versions, 2 January 2027).</p>
 
 > [!NOTE]
 > RideComp is in beta and is distributed as an APK on [GitHub Releases](../../releases), not on the Play Store yet. The app is available in Indonesian and English.
@@ -44,7 +44,7 @@
     <td align="center" width="33%"><img src="docs/brand/screens/create-route.webp" alt="Two ways to the same place on the map, with a climb chart coloured by grade" width="240"><br><b>Draw a route</b><br>Pick a way and see the climbs before you go</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/brand/screens/ride-ghost.webp" alt="Ghost page: 33 seconds ahead of an earlier ride" width="240"><br><b>Ghost</b><br>Know if you are faster than last time</td>
+    <td align="center"><img src="docs/brand/screens/badges.webp" alt="Badges page: 60 badges, a weekly streak and a passport map of Indonesia" width="240"><br><b>Badges</b><br>Collect them from your rides and keep your streak</td>
     <td align="center"><img src="docs/brand/screens/ride-detail.webp" alt="Ride detail with map, distance, time and best efforts" width="240"><br><b>Analyse</b><br>Speed, climbing, heart rate and laps</td>
     <td align="center"><img src="docs/brand/screens/year-in-ride.webp" alt="Year in Ride with distance per month" width="240"><br><b>Year in Ride</b><br>Your whole year on one screen</td>
   </tr>
@@ -56,12 +56,13 @@
 
 | | |
 |---|---|
-| 🔴 **Ride recording** | GPS keeps recording with the screen off. Auto-pause, laps, and recovery after the phone kills the app. |
-| 📡 **Bluetooth sensors** | Heart rate, speed/cadence, power meter and **smart trainer (FTMS, ERG mode)**. |
+| 🔴 **Ride recording** | GPS keeps recording with the screen off. Auto-pause, laps, and recovery after the phone kills the app. **Lock the screen** against rain and pockets. Finished too soon? **Resume the ride** up to 12 hours later. |
+| 📡 **Bluetooth sensors** | Heart rate, speed/cadence, power meter with zero offset, and **smart trainer (FTMS, ERG mode)**. See the live value before you pair. |
 | 📊 **Data pages** | Customisable data fields, activity profiles, **saved bikes** with component wear reminders. |
 | 🧭 **Navigation** | **Draw your own route** on the map and pick from up to three ways to get there, or import a GPX file. Save any route as GPX. Turn and climb guidance, a way back when you leave the route, and **back to start**. |
 | 🗺️ **Maps** | Online map (OpenFreeMap), **offline maps and climb data for all 38 Indonesian provinces**, names of streets and places such as bike shops and tyre repair, and a map of every ride you made. |
 | 🎯 **Training** | A daily target from your goal and form, **training plans**, **interval workouts** with live guidance, records, segments and training load. |
+| 🏅 **Badges** | Badges from your rides, a **weekly streak** with an optional reminder, missions, city badges for well-known climbs (Semarang first), and seasonal events such as Ramadan. |
 | 👻 **Compare** | Ride against an earlier ride on the same route, or put two rides side by side. |
 | 🛟 **Safety** | **Voice announcements**, drink/eat and light reminders, optional rain warnings, crash detection with an optional emergency SMS. |
 | 📤 **Sharing** | FIT/GPX export, **share cards** you can restyle with your own photo and colours, and optional **Strava upload**. |
@@ -72,11 +73,10 @@
 
 Requirements: **Android 8.0 or newer**. GPS is required; Bluetooth sensors are optional.
 
-1. Open the [latest release](../../releases) on your phone and download one APK:
-   - `RideComp-<version>-arm64-v8a.apk` fits almost every phone made since about 2017.
-   - `RideComp-<version>-armeabi-v7a.apk` is for older 32-bit phones.
+1. Open the [latest release](../../releases) on your phone and download **`RideComp-<version>.apk`**. It fits every phone.
 
-   Not sure which one? Pick **arm64-v8a**. If Android says *"App not compatible"*, use armeabi-v7a.
+   Want a smaller download? `RideComp-<version>-arm64-v8a.apk` fits almost every phone made since about 2017,
+   `RideComp-<version>-armeabi-v7a.apk` older 32-bit phones. The wrong one of these two only says *"App not installed"*.
 2. Open the downloaded file. If Android asks, allow **"Install unknown apps"** for your browser or file manager.
 3. Tap **Install**. Later versions install over the old one and keep your data.
 
@@ -95,9 +95,9 @@ An APK signed with a different key is not an official build.
 
 1. **First launch.** After a short tour, tap **"Allow all & continue"** for the permissions. Location is required. Notifications and Bluetooth are optional. Then fill in your weight, your bike and your training goal.
 2. **Your bikes.** Add more bikes under **My bikes**, then pick one before each ride.
-3. **Pair sensors (optional).** Go to **Sensors → Scan** and tap **Pair** next to your heart rate strap, speed/cadence sensor, power meter or smart trainer.
+3. **Pair sensors (optional).** Go to **Sensors → Scan** and tap **Check** next to your heart rate strap, speed/cadence sensor, power meter or smart trainer. Move or turn the pedals to see that the value is yours, then tap **Save**.
 4. **Ride.** Tap **Start ride** on the **Ride** tab, then **Start**. Swipe between data pages, map and route. Recording keeps going with the screen off. **Pause** and **Lap** are always on screen. Tap **Finish** to save.
-5. **Afterwards.** Open **History** for the activity, map, charts and records. Export a **FIT** or **GPX** file or upload to **Strava** (connect it in Settings).
+5. **Afterwards.** Open **History** for the activity, map, charts and records. Tap the pencil to change the title or bike, or to write a note. Export a **FIT** or **GPX** file or upload to **Strava** (connect it in Settings).
 6. **Routes.** Under **Routes**, tap **Create route** and tap the map to draw one, or import a GPX file. Open the route and tap **Ride this route** to get turn guidance. Lines follow roads once the map of the province is downloaded. If there are other good ways, you can choose: balanced, shortest, flatter, main roads or small roads.
 7. **Training.** Set a goal in the **Training** tab to get a target for every day, or pick a training plan there. Today's session sets the target zone during the ride, and with a smart trainer it can also set ERG power.
 8. **Widget.** Long-press the home screen, choose **Widgets → RideComp** to see today's session or the ride being recorded, with a quick Start button. Resize it from 2×2 to the full width.
@@ -107,7 +107,7 @@ An APK signed with a different key is not an official build.
 
 ## Privacy
 
-Your data stays on your phone unless you use one of the features below. There is no RideComp account, no analytics and no ads. The app goes online only for map tiles (when the online map is on), when you download a province map or climb data, when you upload to Strava, when you connect Google Drive for backups (locked on the phone before they are sent), for the weather forecast (off by default, sends your location rounded to ±1 km to Open-Meteo), and for a once-a-day update check on GitHub (can be turned off). See [docs/releases/PRIVACY.md](docs/releases/PRIVACY.md).
+Your data stays on your phone unless you use one of the features below. There is no RideComp account, no analytics and no ads. The app goes online only for map tiles (when the online map is on), when you download a province map or climb data, when you upload to Strava, when you connect Google Drive for backups (locked on the phone before they are sent), for the weather forecast (off by default, sends your location rounded to ±1 km to Open-Meteo), and for two once-a-day checks that can be turned off: new versions on GitHub and seasonal events on ridecomp.ai.id. See [docs/releases/PRIVACY.md](docs/releases/PRIVACY.md).
 
 ## Building from source
 
@@ -162,7 +162,7 @@ Issues and pull requests are welcome. Please:
 ## Panduan singkat (ID)
 
 **Instal:**
-1. Buka [rilis terbaru](../../releases) di HP dan unduh **arm64-v8a** (untuk HP lama 32-bit, pilih **armeabi-v7a**).
+1. Buka [rilis terbaru](../../releases) di HP dan unduh **`RideComp-<versi>.apk`**. File ini cocok untuk semua HP.
 2. Buka file APK, izinkan "Instal app tidak dikenal", lalu ketuk **Instal**. Pembaruan dipasang di atasnya dan data tetap aman.
 
 **Pakai:**
@@ -170,7 +170,7 @@ Issues and pull requests are welcome. Please:
 2. Isi berat badan, sepeda, dan tujuan latihan.
 3. Pasangkan sensor di menu **Sensor** (opsional).
 4. Ketuk **Mulai** untuk merekam. Ketuk **Selesai** untuk menyimpan.
-5. Lihat hasilnya di **Riwayat**. Dari sana Anda bisa export FIT/GPX atau upload ke Strava.
+5. Lihat hasilnya di **Riwayat**. Ketuk pensil untuk mengubah judul, sepeda, atau catatan. Dari sana Anda bisa export FIT/GPX atau upload ke Strava.
 6. Aktifkan backup otomatis di **Setelan → Backup & export data** (opsional), lalu catat kata sandinya. Di HP baru, ketuk **Sudah punya backup?** di layar pertama.
 7. Buat rute sendiri di menu **Rute** dengan mengetuk peta, atau import file GPX. Unduh peta provinsi di **Setelan** supaya peta dan garis rute tetap mengikuti jalan tanpa internet. Kalau ada jalan lain yang cukup beda, pilih di **Pilih rute**: Seimbang, Terpendek, Landai, Jalan besar, atau Jalan kecil. Rute yang sudah disimpan bisa diambil sebagai file dengan **Simpan file GPX**.
 

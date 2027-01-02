@@ -3,9 +3,10 @@
     <string name="ride_start_button">START RIDE</string>
     <string name="ride_home_in_progress">Ride in progress</string>
     <string name="ride_home_open_ride">OPEN RIDE</string>
-    <string name="ride_recovery_message">An unsaved ride was found.</string>
+    <string name="ride_recovery_message">Not saved yet</string>
     <string name="ride_recovery_resume">Resume</string>
     <string name="ride_recovery_save">Save</string>
+    <string name="ride_recovery_no_location">To continue or save this ride, allow location in the phone settings first.</string>
     <string name="ride_recovery_discard">Discard</string>
     <string name="ride_recovery_discard_title">Discard this ride?</string>
     <string name="ride_recovery_discard_message">The unsaved ride will be deleted permanently.</string>
@@ -20,6 +21,10 @@
     <string name="pre_ride_start_without_fix">Start without waiting</string>
 
     <string name="ride_pause">PAUSE</string>
+    <string name="ride_lock">Lock screen</string>
+    <string name="ride_locked">Screen locked</string>
+    <string name="ride_unlock">Hold 1 second to unlock</string>
+    <string name="ride_unlock_holding">Keep holding</string>
     <string name="ride_resume">RESUME</string>
     <string name="ride_lap">LAP</string>
     <string name="ride_finish_save">FINISH</string>
@@ -52,6 +57,8 @@
     <string name="summary_title">Ride summary</string>
     <string name="summary_name">Activity name</string>
     <string name="summary_save">Save ride</string>
+    <string name="summary_continue">Continue ride</string>
+    <string name="summary_continue_failed">The ride could not be continued. It is still here: try again, or save it first.</string>
 
     <string name="metric_speed">Speed</string>
     <string name="metric_avg_speed">Avg speed</string>
@@ -227,6 +234,7 @@
     <string name="ride_sensor_lost_title">%1$s lost</string>
     <string name="ride_paused_label">PAUSED</string>
     <string name="ride_moving_total">moving time · total %1$s</string>
+    <string name="ride_reopened_note">This ride was saved before. To delete it, save it first, then open History.</string>
     <string name="ride_discard_note">Discarding needs 2-step confirmation · Stop is only here</string>
     <string name="ride_page_indicator">Page %1$d of %2$d</string>
     <string name="ride_lap_title">LAP %1$d</string>
@@ -293,6 +301,12 @@
     <string name="pre_ride_gps_tips">• Move to an open area, away from tall buildings\n• Set phone location to \"High accuracy\"\n• The first fix after a long time off can take 1–2 minutes</string>
     <string name="pre_ride_show_options">Show ride options</string>
     <string name="pre_ride_start_without_fix_hint">Recording starts now; position follows once there is a signal</string>
+    <string name="summary_wheel_title">Wheel size looks off</string>
+    <string name="summary_wheel_short">GPS says %1$d mm, this bike has %2$d mm. The distance of this ride is %3$.1f%% too short.</string>
+    <string name="summary_wheel_long">GPS says %1$d mm, this bike has %2$d mm. The distance of this ride is %3$.1f%% too long.</string>
+    <string name="summary_wheel_use">Use %1$d mm</string>
+    <string name="summary_wheel_used">Wheel size is now %1$d mm</string>
+    <string name="summary_wheel_used_text">From the next ride on. The distance of this ride stays.</string>
     <string name="summary_moving">Moving</string>
     <string name="summary_ascent">Climbing</string>
     <string name="summary_avg_speed">Average</string>
@@ -361,6 +375,16 @@
     <string name="bike_weight">Bike weight</string>
     <string name="bike_wheel">Wheel circumference</string>
     <string name="bike_wheel_common">Common tyre sizes</string>
+    <string name="bike_tyre">Tyre type</string>
+    <string name="bike_tyre_by_type">By bike type</string>
+    <string name="bike_tyre_racing">Racing</string>
+    <string name="bike_tyre_road">Road</string>
+    <string name="bike_tyre_puncture_proof">Puncture-proof</string>
+    <string name="bike_tyre_gravel">Gravel</string>
+    <string name="bike_tyre_mtb">MTB</string>
+    <string name="bike_cda" translatable="false">CdA</string>
+    <string name="bike_cda_unknown">Not known</string>
+    <string name="bike_power_hint">Tyre type and CdA are used for POWER EST. CdA is the air drag of your body. Leave it empty if you don\'t know it.</string>
     <string name="bike_error_invalid">Check this value</string>
     <string name="bike_save">Save</string>
     <string name="bike_delete">Delete bike</string>
@@ -368,6 +392,7 @@
     <string name="bike_delete_message">Only the saved bike is removed; your rides stay.</string>
     <string name="unit_kg" translatable="false">kg</string>
     <string name="unit_mm" translatable="false">mm</string>
+    <string name="unit_m2" translatable="false">m²</string>
     <string name="pre_ride_bike">Bike</string>
     <string name="pre_ride_manage_bikes">Manage</string>
     <string name="pre_ride_manage_sensors">Manage sensors</string>
@@ -463,6 +488,33 @@
     <string name="home_map_update_body">Newer map data is available.</string>
     <string name="home_map_open">Choose</string>
 
+    <!-- Streak and event on Home (T39.6a) -->
+    <plurals name="home_streak_title">
+        <item quantity="one">Keep your %1$d-week streak</item>
+        <item quantity="other">Keep your %1$d-week streak</item>
+    </plurals>
+    <plurals name="home_streak_body">
+        <item quantity="one">No ride yet, %1$d day left</item>
+        <item quantity="other">No ride yet, %1$d days left</item>
+    </plurals>
+    <string name="home_event_title">%1$s: %2$s</string>
+    <plurals name="event_rides">
+        <item quantity="one">%1$s of %2$s ride</item>
+        <item quantity="other">%1$s of %2$s rides</item>
+    </plurals>
+    <string name="event_total_km">%1$s of %2$s km</string>
+    <string name="event_longest_km">%1$s of %2$s km in one ride</string>
+    <plurals name="event_days_to_go">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <string name="event_last_day">Last day</string>
+    <string name="event_today_only">Today only</string>
+    <string name="event_dates">%1$s to %2$s</string>
+    <string name="event_dates_and_left">%1$s · %2$s</string>
+    <string name="event_reward">Reward: a special badge and card</string>
+    <string name="event_turn_off">Turn off events</string>
+
     <!-- Training card (T16.7, Fase 16 §4) -->
     <string name="home_training_label">Today\'s training</string>
     <string name="home_training_minutes">minutes</string>
@@ -550,4 +602,12 @@
     <string name="bike_step_details">Weight and tyres</string>
     <string name="bike_step_details_value">%1$s kg, %2$s</string>
     <string name="bike_step_wheel_mm">%1$s mm</string>
+    <string name="ride_sensor_missing">Not connected</string>
+    <string name="ride_sensor_missing_hr">Heart rate</string>
+    <string name="ride_sensor_missing_csc">Speed/cadence</string>
+    <string name="ride_sensor_missing_power">Power</string>
+    <string name="ride_sensor_missing_pedal">%1$s · turn the pedals</string>
+    <string name="ride_sensor_missing_strap">%1$s · check the sensor</string>
+    <string name="ride_sensor_missing_bluetooth">Bluetooth is off · turn it on</string>
+    <string name="ride_sensor_missing_close">Close the notice</string>
 </resources>

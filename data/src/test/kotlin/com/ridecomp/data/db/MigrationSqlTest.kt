@@ -196,6 +196,58 @@ class MigrationSqlTest {
     }
 
     @Test
+    fun `migration 18 to 19 adds what was sent to Strava and fills it for rides already there`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_18_19.migrate(it) }
+
+        val table = DbNames.TABLE_STRAVA_UPLOADS
+        assertEquals(
+            listOf(
+                "ALTER TABLE `$table` ADD COLUMN `sent_distance_m` REAL",
+                "ALTER TABLE `$table` ADD COLUMN `sent_moving_s` INTEGER",
+            ),
+            executed.filter { it.startsWith(ALTER) },
+        )
+        assertEquals(1, executed.count { it.startsWith("UPDATE `$table` SET sent_distance_m = ") })
+        val created = exportedCreateSql(19, table).first()
+        assertTrue(created.contains("`sent_distance_m` REAL") && created.contains("`sent_moving_s` INTEGER"))
+    }
+
+    @Test
+    fun `migration 19 to 20 adds an empty tyre and CdA to every bike`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_19_20.migrate(it) }
+
+        val table = DbNames.TABLE_BIKES
+        assertEquals(
+            listOf("ALTER TABLE `$table` ADD COLUMN `tyre` TEXT", "ALTER TABLE `$table` ADD COLUMN `cda_m2` REAL"),
+            executed,
+        )
+        val created = exportedCreateSql(20, table).first()
+        assertTrue(created.contains("`tyre` TEXT") && created.contains("`cda_m2` REAL"))
+    }
+
+    @Test
+    fun `migration 20 to 21 creates the exported badges table`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_20_21.migrate(it) }
+
+        assertEquals(exportedCreateSql(21, DbNames.TABLE_BADGES), executed)
+    }
+
+    @Test
+    fun `migration 21 to 22 creates the exported ride spots table`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_21_22.migrate(it) }
+
+        assertEquals(exportedCreateSql(22, DbNames.TABLE_RIDE_SPOTS), executed)
+    }
+
+    @Test
+    fun `migration 22 to 23 gives every ride an empty note`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_22_23.migrate(it) }
+
+        assertEquals(listOf("ALTER TABLE `activities` ADD COLUMN `note` TEXT NOT NULL DEFAULT ''"), executed)
+        assertTrue(exportedCreateSql(23, DbNames.TABLE_ACTIVITIES).first().contains("`note` TEXT NOT NULL DEFAULT ''"))
+    }
+
+    @Test
     fun `every schema version has a migration path`() {
         val versions = File(SCHEMA_DIR).listFiles().orEmpty().mapNotNull { it.nameWithoutExtension.toIntOrNull() }
 

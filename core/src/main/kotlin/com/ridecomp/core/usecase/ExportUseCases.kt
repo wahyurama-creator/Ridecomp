@@ -143,7 +143,8 @@ public class ExportFitUseCase(
             isTimerRunning = isStart
             lastTimeMs = maxOf(lastTimeMs, time)
         }
-        val endTimeMs = activity.endedAtMs ?: lastTimeMs
+        // A ride opened again still has its old end (T37.3).
+        val endTimeMs = activity.endedAtMs?.takeUnless { activity.isReopened } ?: lastTimeMs
         // Every activity ends with the timer stopped (unfinished/emergency rides have no STOP event yet).
         if (isTimerRunning) writer.addTimerEvent(endTimeMs, isStart = false)
         repository.getLaps(activity.id).forEach(writer::addLap)

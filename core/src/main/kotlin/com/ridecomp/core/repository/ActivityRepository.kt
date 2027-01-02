@@ -28,6 +28,9 @@ public data class NewActivity(
     val ghostActivityId: Long? = null,
 )
 
+/** What the rider may change in a saved ride (T10.32); what was measured stays as it is. */
+public data class RideEdit(val name: String, val bikeId: Long?, val note: String)
+
 /** Rides and their track, events and laps (05-DATA-MODEL §1). Implemented in :data (ARCH-03). */
 public interface ActivityRepository {
     /** Creates a ride in `recording` status and returns its id. */
@@ -49,7 +52,7 @@ public interface ActivityRepository {
     /** Deletes the ride, its children and its files (SEC-STO-06). */
     public suspend fun delete(activityId: Long)
 
-    public suspend fun rename(activityId: Long, name: String)
+    public suspend fun edit(activityId: Long, edit: RideEdit)
 
     public suspend fun markFitExported(activityId: Long, fitPath: String, atMs: Long)
 
@@ -95,6 +98,12 @@ public interface ActivityAnalysisRepository {
 
     /** Makes [climb] the ride's official climb and descent; its GPS numbers are kept beside it (T27.3c). */
     public suspend fun saveTerrainClimb(activityId: Long, climb: TerrainClimb)
+
+    /**
+     * Makes a saved ride unfinished again (T37.3), as it was before its analysis: with its GPS climb, not analyzed
+     * and without the exported file. False when it is not a saved ride.
+     */
+    public suspend fun reopen(activityId: Long): Boolean
 }
 
 /** A ride waiting for analysis and the version it already reached. */

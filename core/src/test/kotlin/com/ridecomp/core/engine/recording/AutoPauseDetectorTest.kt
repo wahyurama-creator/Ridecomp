@@ -51,6 +51,18 @@ class AutoPauseDetectorTest {
     }
 
     @Test
+    fun `a wrong zero before the signal was lost does not start the pause`() {
+        val detector = AutoPauseDetector(AutoPauseSettings())
+        val riding = (0L..9L).map { sample(it, 25.0, northM = it * 7.0) }
+        val zero = sample(10, 25.0, northM = 70.0).copy(momentarySpeedMps = 0.0)
+        val tunnel = (11L..40L).map { sample(it, null) }
+        val stopped = (41L..60L).map { sample(it, 0.0, northM = 280.0) }
+
+        assertEquals(46L, detector.pauseSecond(riding + zero + tunnel + stopped))
+        assertEquals(41_000L, detector.lastStopStartedAtMs)
+    }
+
+    @Test
     fun `missing speed never pauses`() {
         val detector = AutoPauseDetector(AutoPauseSettings())
 
@@ -124,6 +136,47 @@ class AutoPauseDetectorTest {
         val decisions = (10L..12L).map { detector.onAutoPaused(sample(it, 12.0, wheel = true)) }
 
         assertEquals(AutoPauseDecision.RESUME, decisions.last())
+    }
+
+    @Test
+    fun `half a minute of slow progress resumes only without a wheel sensor`() {
+        listOf(false, true).forEach { wheel ->
+            val detector = AutoPauseDetector(AutoPauseSettings())
+            detector.pauseSecond((0L..6L).map { sample(it, 0.0, wheel = wheel) })
+
+            val decisions = (10L..50L).map {
+                detector.onAutoPaused(sample(it, 2.5, northM = (it - 9) * 0.7, wheel = wheel))
+            }
+
+            assertEquals(!wheel, AutoPauseDecision.RESUME in decisions, "wheel sensor: $wheel")
+        }
+    }
+
+    @Test
+    fun `slow progress counts from half a minute ago, not from before`() {
+        val detector = AutoPauseDetector(AutoPauseSettings())
+        detector.pauseSecond((0L..6L).map { sample(it, 0.0) })
+
+        // Stands until second 30, then goes on at 2.5 km/h.
+        val resumedAtS = (10L..80L).first {
+            val northM = (it - 30).coerceAtLeast(0) * 0.7
+            val speed = if (it > 30) 2.5 else 0.0
+            detector.onAutoPaused(sample(it, speed, northM)) == AutoPauseDecision.RESUME
+        }
+
+        assertEquals(resumedAtS - 30, detector.creptFrom?.let { it.timeMs / 1_000 })
+    }
+
+    @Test
+    fun `a position that leaps away right after the pause began does not resume at once`() {
+        val detector = AutoPauseDetector(AutoPauseSettings())
+        val pausedAtS = checkNotNull(detector.pauseSecond((0L..6L).map { sample(it, 0.0) }))
+
+        val decisions = (1L..20L).map {
+            detector.onAutoPaused(sample(pausedAtS + it, 54.0, northM = it * 15.0))
+        }
+
+        assertTrue(decisions.none { it == AutoPauseDecision.RESUME })
     }
 
     @Test

@@ -22,10 +22,20 @@ import com.ridecomp.core.model.GuideTopic
 import com.ridecomp.core.model.PlanRef
 import com.ridecomp.feature.history.ui.ActivityDetailRoute
 import com.ridecomp.feature.history.ui.ActivityMapDetailRoute
+import com.ridecomp.feature.history.ui.AlmostThereEntry
+import com.ridecomp.feature.history.ui.BadgeSummaryPrompt
+import com.ridecomp.feature.history.ui.BadgeSummaryRoute
+import com.ridecomp.feature.history.ui.BadgesRoute
+import com.ridecomp.feature.history.ui.CitiesRoute
+import com.ridecomp.feature.history.ui.CityRoute
+import com.ridecomp.feature.history.ui.EditRideRoute
 import com.ridecomp.feature.history.ui.HistoryRoute
+import com.ridecomp.feature.history.ui.PassportPageRoute
+import com.ridecomp.feature.history.ui.RewardsRoute
 import com.ridecomp.feature.history.ui.RideComparisonRoute
 import com.ridecomp.feature.history.ui.RideHeatmapRoute
 import com.ridecomp.feature.history.ui.StravaHelpRoute
+import com.ridecomp.feature.history.ui.StreakButton
 import com.ridecomp.feature.history.ui.WorkoutResultRoute
 import com.ridecomp.feature.history.ui.YearInRideRoute
 import com.ridecomp.feature.history.viewmodel.RideComparisonArgs
@@ -133,10 +143,14 @@ object AppRoutes {
 
     /** The rider draws a route (T31.3). */
     private const val ROUTE_PLANNER_PATH = "route_planner"
-    const val ROUTE_PLANNER = "$ROUTE_PLANNER_PATH?$ARG_ROUTE_ID={$ARG_ROUTE_ID}"
+    const val ARG_SPOT_ID = "spotId"
+    const val ROUTE_PLANNER = "$ROUTE_PLANNER_PATH?$ARG_ROUTE_ID={$ARG_ROUTE_ID}&$ARG_SPOT_ID={$ARG_SPOT_ID}"
 
     /** [routeId]: a drawn route to edit (T31.5). */
     fun routePlanner(routeId: Long? = null): String = "$ROUTE_PLANNER_PATH?$ARG_ROUTE_ID=${routeId ?: NO_ID}"
+
+    /** With the way to a spot of a city (T39.10b). */
+    fun routeToSpot(spotId: String): String = "$ROUTE_PLANNER_PATH?$ARG_SPOT_ID=$spotId"
     const val ROUTE_MAP = "route_map/{$ARG_ROUTE_ID}"
 
     fun routeMap(routeId: Long): String = "route_map/$routeId"
@@ -149,10 +163,20 @@ object AppRoutes {
     const val STRAVA_HELP = "strava_help"
     const val YEAR_IN_RIDE = "year_in_ride"
     const val RIDE_HEATMAP = "ride_heatmap"
+    const val BADGES = "badges"
+    const val PASSPORT = "passport"
+    const val CITIES = "cities"
+    const val ARG_CITY_ID = "cityId"
+    const val CITY = "city/{$ARG_CITY_ID}"
+
+    fun city(cityId: String): String = "city/$cityId"
+    const val BADGE_SUMMARY = "badge_summary"
     const val DEVELOPER = "developer"
     const val ARG_ACTIVITY_ID = "activityId"
     const val ACTIVITY_MAP = "activity_map/{$ARG_ACTIVITY_ID}"
-    const val ACTIVITY_DETAIL = "activity/{$ARG_ACTIVITY_ID}"
+    const val ARG_JUST_SAVED = "justSaved"
+    const val ACTIVITY_DETAIL = "activity/{$ARG_ACTIVITY_ID}?$ARG_JUST_SAVED={$ARG_JUST_SAVED}"
+    const val REWARDS = "rewards?$ARG_ACTIVITY_ID={$ARG_ACTIVITY_ID}"
 
     const val NO_ACTIVITY = -1L
 
@@ -160,6 +184,16 @@ object AppRoutes {
     const val NO_ID = -1L
 
     fun activityDetail(activityId: Long): String = "activity/$activityId"
+
+    /** Followed by what the ride brought, once that is known (T39.4). */
+    fun savedActivityDetail(activityId: Long): String = "activity/$activityId?$ARG_JUST_SAVED=true"
+
+    /** The streak and new badges of a ride, or every badge not opened yet. */
+    fun rewards(activityId: Long? = null): String = "rewards?$ARG_ACTIVITY_ID=${activityId ?: NO_ID}"
+
+    const val EDIT_RIDE = "edit_ride/{$ARG_ACTIVITY_ID}"
+
+    fun editRide(activityId: Long): String = "edit_ride/$activityId"
 
     const val WORKOUT_RESULT = "workout_result/{$ARG_ACTIVITY_ID}"
 
@@ -194,8 +228,15 @@ object AppRoutes {
 
     fun shareCard(activityId: Long): String = "share/$activityId"
 
-    /** Full-screen routes where the bottom bar is hidden (ride flow, onboarding). */
-    val FULL_SCREEN: Set<String> = setOf(ONBOARDING, PRE_RIDE, RIDE, SUMMARY, ROUTE_PLANNER, SHARE_CARD)
+    /** Full-screen routes where the bottom bar is hidden (ride flow, onboarding, unsaved text). */
+    private val FULL_SCREEN: Set<String> =
+        setOf(ONBOARDING, PRE_RIDE, RIDE, SUMMARY, ROUTE_PLANNER, SHARE_CARD, REWARDS, BADGE_SUMMARY, EDIT_RIDE)
+
+    /** Maps that need the height of the bottom bar when the phone lies on its side (T10.25). */
+    private val FULL_SCREEN_LANDSCAPE: Set<String> = setOf(ROUTE_MAP, ACTIVITY_MAP, RIDE_HEATMAP)
+
+    fun isFullScreen(route: String?, isLandscape: Boolean): Boolean =
+        route in FULL_SCREEN || (isLandscape && route in FULL_SCREEN_LANDSCAPE)
 }
 
 /**
@@ -241,10 +282,14 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
         }
         composable(
             AppRoutes.ROUTE_PLANNER,
-            arguments = listOf(optionalIdArgument(AppRoutes.ARG_ROUTE_ID)),
+            arguments = listOf(
+                optionalIdArgument(AppRoutes.ARG_ROUTE_ID),
+                navArgument(AppRoutes.ARG_SPOT_ID) { nullable = true },
+            ),
         ) { entry ->
             RoutePlannerRoute(
                 routeId = entry.optionalId(AppRoutes.ARG_ROUTE_ID),
+                spotId = entry.arguments?.getString(AppRoutes.ARG_SPOT_ID),
                 onSaved = { routeId, isEdited ->
                     navController.navigate(AppRoutes.routeDetail(routeId)) {
                         // The page of the edited route shows its old line: a new one takes its place.
@@ -395,7 +440,7 @@ fun RideCompNavHost(navController: NavHostController, startDestination: String, 
     }
 }
 
-private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
+private fun NavGraphBuilder.homeDestination(navController: NavHostController) {
     composable(TopLevelDestination.HOME.route) {
         HomeRoute(
             onOpenPreRide = { navController.navigate(AppRoutes.preRide()) },
@@ -409,8 +454,14 @@ private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
             onOpenMaps = { navController.navigate(AppRoutes.OFFLINE_MAPS) },
             onOpenUpdate = { navController.navigate(AppRoutes.APP_UPDATE) },
             onOpenActivity = { navController.navigate(AppRoutes.activityDetail(it)) },
+            streakContent = { StreakButton() },
         )
+        BadgeSummaryPrompt(onShow = { navController.navigate(AppRoutes.BADGE_SUMMARY) })
     }
+}
+
+private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
+    homeDestination(navController)
     preRideDestination(navController)
     composable(AppRoutes.RIDE) {
         RideRoute(
@@ -424,7 +475,10 @@ private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
         SummaryRoute(
             onSaved = { activityId ->
                 navController.navigateClearingBackStack(TopLevelDestination.HISTORY.route)
-                navController.navigate(AppRoutes.activityDetail(activityId))
+                navController.navigate(AppRoutes.savedActivityDetail(activityId))
+            },
+            onContinued = {
+                navController.navigate(AppRoutes.RIDE) { popUpTo(AppRoutes.SUMMARY) { inclusive = true } }
             },
             onDiscarded = { navController.navigateClearingBackStack(TopLevelDestination.HOME.route) },
             newRecordsContent = { activityId -> NewRecordsCard(activityId) },
@@ -436,6 +490,49 @@ private fun NavGraphBuilder.rideGraph(navController: NavHostController) {
 private fun NavGraphBuilder.allRidesGraph(navController: NavHostController) {
     composable(AppRoutes.YEAR_IN_RIDE) { YearInRideRoute(onBack = { navController.popBackStack() }) }
     composable(AppRoutes.RIDE_HEATMAP) { RideHeatmapRoute(onBack = { navController.popBackStack() }) }
+    composable(AppRoutes.BADGES) {
+        BadgesRoute(
+            onBack = { navController.popBackStack() },
+            onOpenPassport = { navController.navigate(AppRoutes.PASSPORT) },
+            onOpenCities = { navController.navigate(AppRoutes.CITIES) },
+            onOpenNew = { navController.navigate(AppRoutes.rewards()) },
+        )
+    }
+    cityBadges(navController)
+    composable(AppRoutes.PASSPORT) { PassportPageRoute(onBack = { navController.popBackStack() }) }
+    composable(AppRoutes.REWARDS, arguments = listOf(optionalIdArgument(AppRoutes.ARG_ACTIVITY_ID))) { entry ->
+        RewardsRoute(
+            rideId = entry.optionalId(AppRoutes.ARG_ACTIVITY_ID),
+            onDone = { navController.popBackStack() },
+        )
+    }
+    composable(AppRoutes.BADGE_SUMMARY) {
+        BadgeSummaryRoute(
+            onOpenBadges = {
+                navController.navigate(AppRoutes.BADGES) { popUpTo(AppRoutes.BADGE_SUMMARY) { inclusive = true } }
+            },
+            onClose = { navController.popBackStack() },
+        )
+    }
+}
+
+/** The badges of cities (T39.10b). */
+private fun NavGraphBuilder.cityBadges(navController: NavHostController) {
+    composable(AppRoutes.CITIES) {
+        CitiesRoute(
+            onBack = { navController.popBackStack() },
+            onOpenCity = { navController.navigate(AppRoutes.city(it)) },
+            onOpenNew = { navController.navigate(AppRoutes.rewards()) },
+        )
+    }
+    composable(AppRoutes.CITY) { entry ->
+        CityRoute(
+            cityId = entry.arguments?.getString(AppRoutes.ARG_CITY_ID).orEmpty(),
+            onBack = { navController.popBackStack() },
+            onOpenNew = { navController.navigate(AppRoutes.rewards()) },
+            onMakeRoute = { navController.navigate(AppRoutes.routeToSpot(it)) { launchSingleTop = true } },
+        )
+    }
 }
 
 private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
@@ -447,6 +544,7 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
             onRestore = { navController.navigate(AppRoutes.BACKUP) },
             onOpenYearInRide = { navController.navigate(AppRoutes.YEAR_IN_RIDE) },
             onOpenHeatmap = { navController.navigate(AppRoutes.RIDE_HEATMAP) },
+            onOpenBadges = { navController.navigate(AppRoutes.BADGES) },
             recordsContent = {
                 RecordsRoute(onOpenActivity = { id -> navController.navigate(AppRoutes.activityDetail(id)) })
             },
@@ -465,14 +563,42 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
             onBack = { navController.popBackStack() },
         )
     }
-    composable(
-        AppRoutes.ACTIVITY_DETAIL,
-        arguments = listOf(navArgument(AppRoutes.ARG_ACTIVITY_ID) { type = NavType.LongType }),
-    ) { entry ->
-        ActivityDetail(entry.arguments?.getLong(AppRoutes.ARG_ACTIVITY_ID) ?: AppRoutes.NO_ACTIVITY, navController)
-    }
+    activityDetailDestination(navController)
+    editRideDestination(navController)
     workoutResultGraph(navController)
     compareRidesGraph(navController)
+}
+
+private fun NavGraphBuilder.activityDetailDestination(navController: NavHostController) {
+    composable(
+        AppRoutes.ACTIVITY_DETAIL,
+        arguments = listOf(
+            navArgument(AppRoutes.ARG_ACTIVITY_ID) { type = NavType.LongType },
+            navArgument(AppRoutes.ARG_JUST_SAVED) {
+                type = NavType.BoolType
+                defaultValue = false
+            },
+        ),
+    ) { entry ->
+        ActivityDetail(
+            id = entry.arguments?.getLong(AppRoutes.ARG_ACTIVITY_ID) ?: AppRoutes.NO_ACTIVITY,
+            isSavedJustNow = entry.arguments?.getBoolean(AppRoutes.ARG_JUST_SAVED) == true,
+            navController = navController,
+        )
+    }
+}
+
+/** Title, bike and note of a ride (T10.32). */
+private fun NavGraphBuilder.editRideDestination(navController: NavHostController) {
+    composable(
+        AppRoutes.EDIT_RIDE,
+        arguments = listOf(navArgument(AppRoutes.ARG_ACTIVITY_ID) { type = NavType.LongType }),
+    ) { entry ->
+        EditRideRoute(
+            activityId = entry.arguments?.getLong(AppRoutes.ARG_ACTIVITY_ID) ?: AppRoutes.NO_ACTIVITY,
+            onClose = { navController.popBackStack() },
+        )
+    }
 }
 
 /** The workout of a ride against its plan (T23.4). */
@@ -510,7 +636,7 @@ private fun NavGraphBuilder.compareRidesGraph(navController: NavHostController) 
 
 /** Ride detail with its links: export help, segment, share card, Strava, sensors, profile and results (T11.7). */
 @Composable
-private fun ActivityDetail(id: Long, navController: NavHostController) {
+private fun ActivityDetail(id: Long, isSavedJustNow: Boolean, navController: NavHostController) {
     ActivityDetailRoute(
         activityId = id,
         onDeleted = { navController.popBackStack() },
@@ -527,6 +653,20 @@ private fun ActivityDetail(id: Long, navController: NavHostController) {
         onOpenWorkoutResult = { navController.navigate(AppRoutes.workoutResult(id)) },
         onCompare = { otherId -> navController.navigate(AppRoutes.compareRides(id, otherId)) },
         onOpenMaps = { navController.navigate(AppRoutes.OFFLINE_MAPS) },
+        onEdit = { navController.navigate(AppRoutes.editRide(id)) },
+        onContinued = {
+            navController.navigate(AppRoutes.RIDE) { popUpTo(AppRoutes.ACTIVITY_DETAIL) { inclusive = true } }
+        },
+        onContinueFailed = { navController.navigateClearingBackStack(TopLevelDestination.HOME.route) },
+        isSavedJustNow = isSavedJustNow,
+        onRewarded = { navController.navigate(AppRoutes.rewards(id)) },
+        almostThereContent = {
+            AlmostThereEntry(
+                id,
+                onOpenBadges = { navController.navigate(AppRoutes.BADGES) },
+                onOpenPassport = { navController.navigate(AppRoutes.PASSPORT) },
+            )
+        },
         resultsContent = {
             RideResultsCard(
                 id,

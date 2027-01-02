@@ -6,7 +6,9 @@ import com.ridecomp.core.engine.recording.RideAction
 import com.ridecomp.core.engine.weather.WeatherArea
 import com.ridecomp.core.model.LocationFix
 import com.ridecomp.core.model.RideStatus
+import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.repository.NewActivity
+import com.ridecomp.core.testing.FakeActivityAnalysisRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBatteryLevelSource
 import com.ridecomp.core.testing.FakeLocationSource
@@ -14,6 +16,7 @@ import com.ridecomp.core.testing.FakeRideController
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
@@ -58,6 +61,7 @@ class RideControlUseCasesTest {
         assertEquals(
             listOf(
                 "${FakeRideController.RESUME_PREFIX}$id",
+                "RESUME",
                 "${FakeRideController.RESUME_PREFIX}$id",
                 "FINISH",
                 "SAVE",
@@ -65,6 +69,25 @@ class RideControlUseCasesTest {
             controller.commands,
         )
         assertNull(repository.get(id))
+    }
+
+    @Test
+    fun `a saved ride opened again is never discarded with its old part`() = runTest {
+        val repository = FakeActivityRepository()
+        val id = repository.create(NewActivity("u", "Ride", 0))
+        repository.finish(id, "Ride", RideTotals(), endedAtMs = 10)
+        FakeActivityAnalysisRepository(repository).reopen(id)
+
+        HandleRecoveredRideUseCase(controller, repository)(id, RecoveryChoice.DISCARD)
+
+        assertNotNull(repository.get(id))
+    }
+
+    @Test
+    fun `continuing a finished ride recovers it and starts its timer again`() = runTest {
+        assertFalse(ContinueFinishedRideUseCase(controller)(activityId = 4))
+
+        assertEquals(listOf("${FakeRideController.RESUME_PREFIX}4", "RESUME"), controller.commands)
     }
 
     @Test
@@ -80,6 +103,21 @@ class RideControlUseCasesTest {
             awaitComplete()
         }
         assertEquals(0, noPermission.activeCollectors + gpsOff.activeCollectors)
+    }
+
+    @Test
+    fun `an indoor ride uses no gps but still needs the location permission`() = runTest {
+        val source = FakeLocationSource()
+        ObserveGpsStatusUseCase(source)(isGpsUsed = false).test {
+            assertEquals(GpsStatus.NotUsed, awaitItem())
+            awaitComplete()
+        }
+        source.isPermissionGrantedValue = false
+        ObserveGpsStatusUseCase(source)(isGpsUsed = false).test {
+            assertEquals(GpsStatus.NoPermission, awaitItem())
+            awaitComplete()
+        }
+        assertEquals(0, source.activeCollectors)
     }
 
     @Test

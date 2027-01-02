@@ -17,19 +17,40 @@ data class PeriodTotalsRow(val rides: Int, val distanceM: Double, val ascentM: D
  * climb correction, a rename, an export) wrote meanwhile.
  */
 interface SavedRideEdits {
-    @Query("UPDATE ${DbNames.TABLE_ACTIVITIES} SET name = :name WHERE id = :id")
-    suspend fun setName(id: Long, name: String)
+    @Query("UPDATE ${DbNames.TABLE_ACTIVITIES} SET name = :name, bike_id = :bikeId, note = :note WHERE id = :id")
+    suspend fun setDetails(id: Long, name: String, bikeId: Long?, note: String)
 
-    @Query("UPDATE ${DbNames.TABLE_ACTIVITIES} SET fit_path = :fitPath, fit_exported_at = :atMs WHERE id = :id")
+    @Query(
+        "UPDATE ${DbNames.TABLE_ACTIVITIES} SET fit_path = :fitPath, fit_exported_at = :atMs " +
+            "WHERE id = :id AND $IS_SAVED",
+    )
     suspend fun setFitExported(id: Long, fitPath: String, atMs: Long)
 
     /** The terrain's climb becomes the ride's; a second run keeps the first GPS numbers (T27.3c). */
     @Query(
         "UPDATE ${DbNames.TABLE_ACTIVITIES} SET gps_ascent_m = COALESCE(gps_ascent_m, ascent_m), " +
             "gps_descent_m = COALESCE(gps_descent_m, descent_m), ascent_m = :ascentM, descent_m = :descentM " +
-            "WHERE id = :id",
+            "WHERE id = :id AND $IS_SAVED",
     )
     suspend fun setTerrainClimb(id: Long, ascentM: Double, descentM: Double)
+
+    /** Back to an unfinished ride (T37.3); `ended_at` stays and tells it from a ride never saved. */
+    @Query(
+        "UPDATE ${DbNames.TABLE_ACTIVITIES} SET status = '${DbNames.ActivityStatus.PAUSED}', " +
+            "ascent_m = COALESCE(gps_ascent_m, ascent_m), descent_m = COALESCE(gps_descent_m, descent_m), " +
+            "gps_ascent_m = NULL, gps_descent_m = NULL, analysis_version = 0, route_moving_ms = NULL, " +
+            "fit_path = NULL, fit_exported_at = NULL WHERE id = :id AND $IS_SAVED",
+    )
+    suspend fun reopen(id: Long): Int
+
+    /** Its track goes on, so its spots are looked up again once it is saved (T39.10). */
+    @Query("DELETE FROM ${DbNames.TABLE_RIDE_SPOTS} WHERE activity_id = :id")
+    suspend fun forgetSpots(id: Long)
+
+    private companion object {
+        /** An analysis or export still running when the ride is opened again must not write to it. */
+        const val IS_SAVED = "status = '${DbNames.ActivityStatus.FINISHED}'"
+    }
 }
 
 @Dao
@@ -113,7 +134,7 @@ interface ActivityDao : SavedRideEdits {
 
     @Query(
         "UPDATE ${DbNames.TABLE_ACTIVITIES} SET analysis_version = :version " +
-            "WHERE id = :id AND analysis_version = :expectedVersion",
+            "WHERE id = :id AND analysis_version = :expectedVersion AND status = '${DbNames.ActivityStatus.FINISHED}'",
     )
     suspend fun setAnalysisVersion(id: Long, version: Int, expectedVersion: Int)
 

@@ -37,7 +37,7 @@ abstract class MapPackTestBase {
         MapPackDownloads(downloader, state, network, rides, MapLimitCheck(maps, elevation, places, settings), this)
 
     protected fun TestScope.regions(downloads: MapPackDownloads = downloads()) =
-        ObserveMapRegionsUseCase(LoadMapRegionIndexUseCase(index), maps, state, positions, downloads)
+        ObserveMapRegionsUseCase(LoadMapRegionIndexUseCase(index), maps, state, positions, downloads, rides)
 
     protected companion object {
         const val VERSION = "maps-2026-11"

@@ -1,6 +1,7 @@
 package com.ridecomp.data.mapper
 
 import com.ridecomp.core.config.AdaptiveGpsConfig
+import com.ridecomp.core.config.AutoDimConfig
 import com.ridecomp.core.engine.map.MapCacheLimit
 import com.ridecomp.core.engine.map.MapDetail
 import com.ridecomp.core.engine.map.MapDetailChoice
@@ -31,6 +32,7 @@ internal object SettingsKeys {
     const val EAT_INTERVAL_MIN = "ride.eat_interval_min"
     const val EAT_INTERVAL_KM = "ride.eat_interval_km"
     const val SCREEN_MODE = "ride.screen_mode"
+    const val AUTO_DIM_DELAY_S = "ride.auto_dim_delay_s"
     const val BATTERY_SAVER_ENABLED = "ride.battery_saver_enabled"
     const val VOLUME_BUTTONS_ENABLED = "ride.volume_buttons_enabled"
     const val UNIT_SYSTEM = "app.unit_system"
@@ -70,6 +72,31 @@ internal object SettingsKeys {
     const val SAFETY_LAST_TEST_SMS_AT = "safety.last_test_sms_at"
     const val GUIDE_LEVEL = "guide.rider_level"
     const val GUIDE_DISMISSED_TIPS = "guide.dismissed_tips"
+
+    /** Set once the rides from before the badges have been looked at (T39.2); an older backup has no such key. */
+    const val BADGES_STARTED = "badges.started"
+
+    /** Monday of the last week whose streak was shown after a ride (T39.4). */
+    const val BADGES_STREAK_SHOWN = "badges.streak_shown"
+
+    /** The streak reminder of T39.12; on without this key. */
+    const val BADGES_REMINDER_ENABLED = "badges.reminder_enabled"
+
+    /** Monday (epoch day) of the last week whose streak card was closed on Home (T39.6a). */
+    const val BADGES_STREAK_CLOSED = "badges.streak_closed"
+
+    /** The weekly missions (T39.7), all in one value; see `MissionLog.toSetting`. */
+    const val BADGES_MISSIONS = "badges.missions"
+
+    /** Seasonal events (T39.5); on without the first key. */
+    const val EVENTS_ENABLED = "events.enabled"
+    const val EVENTS_NEXT_CHECK_MS = "events.next_check_ms"
+
+    /** Ids of the events whose card was closed on Home (T39.6a), with commas. */
+    const val EVENTS_CLOSED = "events.closed"
+
+    /** The list of cities (T39.10); `events.enabled` counts for it too. */
+    const val CITIES_NEXT_CHECK_MS = "cities.next_check_ms"
 
     /** In-app update check (T10.9, D-103). */
     const val UPDATE_AUTO_CHECK = "update.auto_check"
@@ -129,6 +156,9 @@ private fun Map<String, String>.voice(default: VoiceSettings) = VoiceSettings(
     isLapEnabled = this[SettingsKeys.VOICE_LAPS]?.toBooleanStrictOrNull() ?: default.isLapEnabled,
 )
 
+private fun Map<String, String>.autoDimDelayS(default: Int): Int =
+    this[SettingsKeys.AUTO_DIM_DELAY_S]?.toIntOrNull()?.takeIf { it in AutoDimConfig.DELAY_CHOICES_S } ?: default
+
 private fun Map<String, String>.longRideHours(): Int? =
     this[SettingsKeys.LONG_RIDE_HOURS]?.toIntOrNull()?.takeIf { it in AdaptiveGpsConfig.TARGET_HOURS }
 
@@ -162,6 +192,7 @@ internal fun List<SettingEntity>.toRideSettings(): RideSettings {
         eatIntervalMin = values.optional(SettingsKeys.EAT_INTERVAL_MIN, defaults.eatIntervalMin) { it.toIntOrNull() },
         eatIntervalKm = values.optional(SettingsKeys.EAT_INTERVAL_KM, defaults.eatIntervalKm) { it.toDoubleOrNull() },
         screenMode = values[SettingsKeys.SCREEN_MODE]?.toEnumOrNull<ScreenMode>() ?: defaults.screenMode,
+        autoDimDelayS = values.autoDimDelayS(defaults.autoDimDelayS),
         isBatterySaverEnabled = values[SettingsKeys.BATTERY_SAVER_ENABLED]?.toBooleanStrictOrNull()
             ?: defaults.isBatterySaverEnabled,
         isVolumeButtonsEnabled = values[SettingsKeys.VOLUME_BUTTONS_ENABLED]?.toBooleanStrictOrNull()
@@ -193,6 +224,7 @@ internal fun RideSettings.toEntities(): List<SettingEntity> = listOf(
     SettingEntity(SettingsKeys.EAT_INTERVAL_MIN, eatIntervalMin?.toString() ?: SettingsKeys.OFF),
     SettingEntity(SettingsKeys.EAT_INTERVAL_KM, eatIntervalKm?.toString() ?: SettingsKeys.OFF),
     SettingEntity(SettingsKeys.SCREEN_MODE, screenMode.toDbValue()),
+    SettingEntity(SettingsKeys.AUTO_DIM_DELAY_S, autoDimDelayS.toString()),
     SettingEntity(SettingsKeys.BATTERY_SAVER_ENABLED, isBatterySaverEnabled.toString()),
     SettingEntity(SettingsKeys.VOLUME_BUTTONS_ENABLED, isVolumeButtonsEnabled.toString()),
     SettingEntity(SettingsKeys.WIDGET_LINE_ENABLED, isWidgetLineEnabled.toString()),

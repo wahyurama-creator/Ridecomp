@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cara pasang RideComp di HP Android</title>
+<meta name="description" content="Enam langkah memasang RideComp dari file APK: unduh, izinkan, instal. Lengkap dengan animasi dan solusi kalau gagal.">
+<link rel="canonical" href="https://ridecomp.ai.id/pasang/">
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#2fa8ff">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ridecomp.ai.id/pasang/">
+<meta property="og:title" content="Cara pasang RideComp di HP Android">
+<meta property="og:description" content="Enam langkah, dengan animasi dan solusi kalau gagal.">
+<meta property="og:site_name" content="RideComp">
+<meta property="og:locale" content="id_ID">
+<meta property="og:image" content="https://ridecomp.ai.id/og.jpg?v=4">
+<meta name="twitter:card" content="summary_large_image">
+<style>{{base}}
+body{background:var(--bl)}
+.play{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;gap:26px 40px;padding:14px var(--g) 0;max-width:1400px;margin:auto}
+.play h1{font-size:clamp(40px,6vw,76px);max-width:8em}
+#dlm{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0 var(--g);padding:12px 18px;border-radius:16px;background:#fff;font-size:16px}#dlm[hidden]{display:none}#dlm a{font-weight:700}
+#st{list-style:none;margin:0;padding:0 0 34px;display:grid;gap:4px;align-content:start}#st button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 16px;width:100%;max-width:520px;padding:9px 0;min-height:44px}#st button:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:8px}
+#st b{font:700 24px/28px Archivo,"Arial Black",system-ui,sans-serif;letter-spacing:-.02em}#st p{display:none;grid-column:2;margin-top:5px;line-height:25px}#st .on p{display:block}
+.fig{grid-column:2;grid-row:1/3;margin:0;display:flex;align-items:end;gap:22px}.side{display:grid;justify-items:center;gap:34px;padding-bottom:34px}
+#no{font:700 330px/.8 Archivo,"Arial Black",system-ui,sans-serif;letter-spacing:-.035em;color:#fff;width:.7em;text-align:center}
+.ctl3{display:flex;gap:12px}.ctl3 button{width:52px;height:52px;border:0;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;cursor:pointer}.ctl3 #go{background:var(--or)}.ctl3 svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.ctl3 .a,.stop .ctl3 .b{display:block}.ctl3 .b,.stop .ctl3 .a{display:none}
+/* the phone that plays the steps, drawn at 274 x 544 */
+.mini{--m:1.08;width:calc(274px*var(--m));height:calc(544px*var(--m));margin-bottom:24px;flex:none}.mini>div{width:274px;height:544px;padding:12px;border-radius:46px;background:var(--ink);transform:scale(var(--m));transform-origin:0 0}
+#sc{position:relative;width:250px;height:520px;border-radius:34px;overflow:hidden;background:#000;color:#1b1b1f;font-size:14px;line-height:20px;text-align:left}#sc svg{display:block;flex:none}#sc>div{position:absolute;inset:0}
+.cam2{position:absolute;left:119px;top:9px;width:12px;height:12px;border-radius:50%;background:var(--ink)}
+#fg{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fc6a1e61;border:3px solid var(--or);transition:left .6s ease-in-out,top .6s ease-in-out,transform .16s,opacity .2s}#fg.dn{transform:scale(.72)}
+.web{background:var(--bl);color:var(--ink)}.web .url{height:62px;background:#fff;padding:22px 12px 0}.web .url p{height:30px;border-radius:15px;background:#e9ecf1;display:flex;align-items:center;gap:7px;padding:0 12px;font-size:12px;color:#333}.web h4{margin:20px 16px 16px;font:700 27px/1 Archivo,"Arial Black",system-ui,sans-serif;letter-spacing:-.035em;word-spacing:.07em}
+.web .dl{margin-left:16px;display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 18px 0 5px;border-radius:23px;background:var(--ink);color:#fff;font-weight:700}.web .dl i{width:36px;height:36px;border-radius:50%;background:var(--or);color:var(--ink);display:grid;place-items:center}
+.web .ph2{position:absolute;left:40px;right:40px;top:268px;height:300px;border-radius:26px;border:6px solid var(--ink);background:#ffc793;text-align:center;font:700 34px/1 Archivo,"Arial Black",sans-serif;padding-top:30px}.web .ph2 svg{margin:22px auto 0}
+.dim{background:#0000;animation:dim .25s forwards}@keyframes dim{to{background:#0008}}.dlg{position:absolute;left:14px;width:222px;background:#fff;border-radius:24px;padding:20px 14px 12px 18px;animation:up .28s ease-out}@keyframes up{from{opacity:0;transform:translateY(12px)}}
+.dlg h5{margin:0;font-size:17px;line-height:22px;display:flex;align-items:center;gap:10px}.dlg p{font-size:13px;line-height:18px;color:#44464f;margin-top:8px}.dlg div{display:flex;justify-content:end;gap:4px;margin-top:14px}.dlg div b{height:36px;padding:0 8px;display:grid;place-items:center;color:#1a56c4;white-space:nowrap}
+.dlg .pr{height:6px;border-radius:3px;background:#dfe3ee;margin:20px 4px 8px 0;overflow:hidden;display:block}.pr i{display:block;height:6px;width:78%;border-radius:3px;background:#1a56c4;animation:fill 1.4s ease-out}@keyframes fill{from{width:4%}}
+.ban{position:absolute;left:10px;top:64px;width:230px;height:60px;background:#fff;border-radius:16px;padding:0 14px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 20px #0004;animation:up .28s ease-out;color:#1a56c4;font-weight:700}.ban span{flex:1;font-size:13px;line-height:17px;color:#1b1b1f}.ban small{display:block;font-size:12px;font-weight:400;color:#55575f}
+.set{background:#f3f4f9;padding:30px 14px 0}.set h5{margin:18px 4px;font-size:22px;line-height:27px;font-weight:500}.set p{display:flex;align-items:center;gap:10px;padding:0 4px 16px;font-size:16px}.set p b{width:32px;height:32px;border-radius:50%;background:#dfe3ee;display:grid;place-items:center;color:#1a56c4;font-size:15px}.set div{display:flex;align-items:center;gap:10px;min-height:64px;border-radius:18px;background:#fff;padding:0 12px 0 14px;font-size:15px;font-weight:500}.set div span{flex:1}
+.set i{width:44px;height:26px;border-radius:13px;background:#9a9ca5;padding:4px;transition:background .2s}.set i::before{content:"";display:block;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}.set .yes{background:#1a56c4}.set .yes::before{transform:translateX(18px)}
+.ride2{background:#000;color:#fff;padding:32px 9px 12px;display:grid;grid-template:1.7fr 1fr 1fr 54px/1fr 1fr;gap:7px;animation:up .28s ease-out}.ride2 p{border-radius:12px;background:#171717;padding:8px 10px;display:grid;grid-template-rows:auto 1fr;font-size:9px;line-height:12px;font-weight:700;letter-spacing:.4px;color:#a0a0a0;text-transform:uppercase}.ride2 p:first-child{grid-column:1/3}.ride2 b{place-self:center;font-size:33px;line-height:1;font-weight:800;letter-spacing:-1px;color:#fff}.ride2 p:first-child b{font-size:84px}.ride2 u{text-decoration:none;border-radius:14px;background:var(--or);color:#000;display:grid;place-items:center;font-size:15px;font-weight:800}.ride2 u+u{background:#1e1e1e;color:#fff}
+/* the road: each dash of the lane is one step */
+#rd{background:var(--ink);height:74px;display:flex;align-items:center;gap:14px;padding:0 var(--g)}#rd button{all:unset;cursor:pointer;flex:1;height:44px;display:flex;align-items:center}#rd button:focus-visible{outline:3px solid var(--bl)}#rd i{display:block;width:100%;height:5px;border-radius:3px;background:#fff;overflow:hidden}#rd i::before{content:"";display:block;height:5px;width:var(--w,0%);background:var(--or);transition:width var(--t,0s) linear}
+.low{padding:30px var(--g) 64px}.low .in{display:grid;gap:44px}.pick{display:flex;flex-wrap:wrap;align-items:center;gap:18px 30px}.pick .btn.go{min-height:76px;font-size:21px;padding:0 34px 0 9px;gap:18px}.pick .btn.go i{width:58px;height:58px}.pick p{font-size:16px;max-width:500px;color:#d9d0ca}.pick p a{color:#fff}
+.fail{display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px 40px}.fail h2{font-size:clamp(30px,3.4vw,42px)}.fail details{border-top:1px solid #5a4a41;padding:14px 0}.fail summary{cursor:pointer;font-size:18px;font-weight:700;min-height:30px}.fail details p{font-size:16px;color:#d9d0ca;margin-top:8px}
+@media(max-width:1100px){#no{font-size:230px}.mini{--m:.96}}
+@media(max-width:860px){nav{padding-block:12px}nav .l{display:none}.play{grid-template:auto auto auto/minmax(0,1fr);gap:16px}.fig{grid-column:1;grid-row:2;justify-content:space-between;gap:10px}#no{font-size:min(44vw,180px)}.mini{--m:.8;margin:0}.side{gap:26px;padding-bottom:6px}.ctl3{flex-direction:column}
+ #st{padding-bottom:12px;min-height:150px}#st li:not(:has(.on)){display:none}#st button{cursor:default;grid-template-columns:minmax(0,1fr)}#st button>span{display:none}#st p{grid-column:1;font-size:16px;line-height:24px}#rd{height:60px;gap:9px}.fail{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.dim{background:#0008}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="dl" viewBox="0 0 24 24"><path d="M12 4.5v15m-6.5-6.5 6.5 6.5 6.5-6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+<nav><a class="logo" href="../"><img src="../icon.svg" alt="" width="40" height="40">RideComp</a><a class="l" href="../"><span lang="id">Kembali ke beranda</span><span lang="en">Back to the home page</span></a>
+ <button class="lang" type="button" data-lang aria-label="Switch to English"><b>EN</b><b>ID</b></button></nav>
+<p id="dlm" hidden><span lang="id">Unduhan sudah dimulai.</span><span lang="en">The download has started.</span><a href="#"><span lang="id">Tidak muncul? Unduh lagi</span><span lang="en">Nothing there? Download again</span></a></p>
+<main id="guide">
+<section class="play"><h1><span lang="id">Cara pasang RideComp</span><span lang="en">How to install RideComp</span></h1>
+ <ol id="st">
+  <li><button type="button"><span>1</span><b><span lang="id">Ketuk Unduh</span><span lang="en">Tap Download</span></b><p><span lang="id">Buka ridecomp.ai.id di Chrome, lalu ketuk tombol unduh.</span><span lang="en">Open ridecomp.ai.id in Chrome, then tap the download button.</span></p></button></li>
+  <li><button type="button"><span>2</span><b><span lang="id">Pilih Tetap download</span><span lang="en">Choose Download anyway</span></b><p><span lang="id">Chrome biasanya memperingatkan setiap file APK.</span><span lang="en">Chrome usually warns about every APK file.</span></p></button></li>
+  <li><button type="button"><span>3</span><b><span lang="id">Buka filenya</span><span lang="en">Open the file</span></b><p><span lang="id">Ketuk Buka. Kalau terlewat, filenya ada di folder Download.</span><span lang="en">Tap Open. Missed it? The file is in your Download folder.</span></p></button></li>
+  <li><button type="button"><span>4</span><b><span lang="id">Nyalakan izinnya</span><span lang="en">Turn on the permission</span></b><p><span lang="id">Ketuk Setelan, lalu nyalakan sakelarnya dan kembali. Muncul tiga tombol? Pilih "Hanya kali ini".</span><span lang="en">Tap Settings, switch it on, then go back. Three buttons instead? Choose "Only this time".</span></p></button></li>
+  <li><button type="button"><span>5</span><b><span lang="id">Ketuk Instal</span><span lang="en">Tap Install</span></b><p><span lang="id">Kalau Play Protect menawarkan pemindaian, setujui saja.</span><span lang="en">If Play Protect offers a scan, accept it.</span></p></button></li>
+  <li><button type="button"><span>6</span><b><span lang="id">Buka RideComp</span><span lang="en">Open RideComp</span></b><p><span lang="id">Izinkan lokasi, isi berat badan dan sepeda, lalu gowes.</span><span lang="en">Allow location, enter your weight and bike, then ride.</span></p></button></li>
+ </ol>
+ <figure class="fig"><div class="side"><span id="no" aria-hidden="true">1</span><div class="ctl3"><button type="button" id="pv" aria-label="Langkah sebelumnya / Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="go" aria-label="Hentikan animasi / Pause"><svg class="a" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 6v12M15.500 6v12"/></svg><svg class="b" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z"/></svg></button><button type="button" id="nx" aria-label="Langkah berikutnya / Next step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+  <div class="mini" role="img" aria-label="Animasi langkah memasang RideComp di HP / Animation of the steps on a phone"><div><div id="sc"></div></div></div></figure>
+</section>
+<div id="rd"></div>
+<section class="ink low"><div class="in">
+ <div class="pick"><a class="btn go" data-apk href="https://github.com/wahyurama-creator/Ridecomp/releases/download/v0.15.0/RideComp-0.15.0.apk"><i><svg aria-hidden="true"><use href="#dl"/></svg></i><span lang="id">Unduh APK gratis</span><span lang="en">Download free APK</span></a>
+  <p><span lang="id">Satu file untuk semua HP Android 8 ke atas, <span data-size>26</span>&nbsp;MB. Mau yang lebih kecil? Pilih <a data-apk64 href="https://github.com/wahyurama-creator/Ridecomp/releases/download/v0.15.0/RideComp-0.15.0-arm64-v8a.apk">HP baru 64-bit</a> atau <a data-apk32 href="https://github.com/wahyurama-creator/Ridecomp/releases/download/v0.15.0/RideComp-0.15.0-armeabi-v7a.apk">HP lama 32-bit</a>.</span><span lang="en">One file for every phone with Android 8 or newer, <span data-size>26</span>&nbsp;MB. Want a smaller one? Pick <a data-apk64 href="https://github.com/wahyurama-creator/Ridecomp/releases/download/v0.15.0/RideComp-0.15.0-arm64-v8a.apk">newer 64-bit phones</a> or <a data-apk32 href="https://github.com/wahyurama-creator/Ridecomp/releases/download/v0.15.0/RideComp-0.15.0-armeabi-v7a.apk">older 32-bit phones</a>.</span></p><p class="tip" data-tip></p></div>
+ <div class="fail"><h2><span lang="id">Gagal terpasang?</span><span lang="en">Did it fail?</span></h2><div>
+  <details open><summary><span lang="id">"Aplikasi tidak terinstal" atau "tidak diinstal"</span><span lang="en">"App not installed"</span></summary><p><span lang="id">Biasanya karena filenya untuk jenis HP lain. Unduh lagi lewat tombol oranye di atas, file itu cocok untuk HP lama dan baru. Masih gagal? Kosongkan ruang 200 MB, lalu coba lagi.</span><span lang="en">Usually the file is for another kind of phone. Download again with the orange button above, that file suits old and new phones. Still failing? Free up 200 MB and try again.</span></p></details>
+  <details><summary><span lang="id">Unduhannya tidak mulai</span><span lang="en">The download does not start</span></summary><p><span lang="id">Kamu mungkin membuka halaman ini di dalam TikTok, Instagram, atau Threads. Ketuk menu titik tiga, lalu buka di Chrome.</span><span lang="en">You may have opened this page inside TikTok, Instagram or Threads. Tap the three-dot menu, then open it in Chrome.</span></p></details>
+  <details><summary><span lang="id">Sudah ada RideComp di HP</span><span lang="en">RideComp is already on the phone</span></summary><p><span lang="id">Langsung instal saja, riwayat ride tetap ada. Jangan hapus aplikasi lamanya sebelum membuat backup.</span><span lang="en">Just install it, your rides stay. Do not remove the old app before you made a backup.</span></p></details>
+  <details><summary><span lang="id">Rekaman berhenti sendiri</span><span lang="en">The recording stops by itself</span></summary><p><span lang="id">Di Xiaomi, POCO, Oppo, Vivo, dan Samsung, ubah mode baterai RideComp ke "Tanpa batasan".</span><span lang="en">On Xiaomi, POCO, Oppo, Vivo and Samsung, set RideComp’s battery mode to "No restrictions".</span></p></details>
+ </div></div>
+</div></section>
+</main>
+<script src="../releases.js"></script>
+<script>
+{
+{{js}}}
+</script>
+</body>
+</html>

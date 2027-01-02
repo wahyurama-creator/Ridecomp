@@ -95,7 +95,9 @@ fun RoutePlannerRoute(
     onSaved: (routeId: Long, isEdited: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     routeId: Long? = null,
-    viewModel: RoutePlannerViewModel = koinViewModel { parametersOf(routeId) },
+    /** A spot of a city: the way there is drawn to begin with (T39.10b). */
+    spotId: String? = null,
+    viewModel: RoutePlannerViewModel = koinViewModel { parametersOf(routeId, spotId) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val mapSource by viewModel.mapSource.collectAsStateWithLifecycle()
@@ -413,6 +415,7 @@ private fun RoutePlannerUiState.tip(): String? {
     return when {
         notice != null -> notice.text()
         isTooLong -> stringResource(R.string.planner_too_long)
+        isStartMissing -> stringResource(R.string.planner_tip_start)
         panel is PlannerPanel.Point -> stringResource(R.string.planner_tip_move, panel.index + 1)
         panel is PlannerPanel.Insert -> stringResource(R.string.planner_tip_line)
         panel == PlannerPanel.Points || panel is PlannerPanel.Leg -> null

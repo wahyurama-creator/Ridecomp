@@ -41,7 +41,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.time.temporal.WeekFields
@@ -141,9 +140,7 @@ private fun DayCell(
     val colors = RideCompTheme.colors
     val shape = RoundedCornerShape(RideCompDimens.cornerRadiusSmall)
     val isOpen = day >= today
-    val fullDate = remember(day, locale) {
-        day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
-    }
+    val description = remember(day, locale) { fullDate(day, locale) }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -152,7 +149,7 @@ private fun DayCell(
             .background(if (isSelected) colors.accent else Color.Transparent)
             .thenIf(day == today && !isSelected) { border(RideCompDimens.borderSelected, colors.accent, shape) }
             .selectable(isSelected, enabled = isOpen, role = Role.RadioButton) { onSelect(day) }
-            .semantics { contentDescription = fullDate },
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Text(

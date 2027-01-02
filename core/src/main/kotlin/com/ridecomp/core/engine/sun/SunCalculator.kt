@@ -45,11 +45,7 @@ private object SolarConstants {
     const val TIME_CORRECTION_FACTOR = 0.06571
     const val TIME_CORRECTION_OFFSET = 6.622
 
-    const val MINUTES_PER_HOUR = 60.0
-    const val SECONDS_PER_MINUTE = 60.0
     const val NANOS_PER_HOUR = 3_600_000_000_000L
-    const val NANOS_PER_MINUTE = 60_000_000_000L
-    const val NANOS_PER_SECOND = 1_000_000_000L
 }
 
 /** Which of the two daily events the shared formula computes (T21.3 adds sunrise for [SunCalculator]). */
@@ -90,29 +86,7 @@ public object SunCalculator {
 
     private fun eventUtc(event: SunEvent, latDeg: Double, lonDeg: Double, date: LocalDate): ZonedDateTime? {
         val lngHour = lonDeg / SolarConstants.DEGREES_PER_HOUR
-        val candidate = eventForDayNumber(event, latDeg, lngHour, date) ?: return null
-
-        // The formula ties its day number to `date`, but for longitudes far from Greenwich the resulting
-        // UTC instant's own calendar date at that longitude ("local" here, approximated by lngHour, not a
-        // real time zone) can land on the day before or after `date` instead of on it. Re-run the formula
-        // one day either way and keep whichever instant actually falls on `date` at that longitude.
-        val candidateLocalDate = candidate.toLocalDateAt(lngHour)
-        return when {
-            candidateLocalDate == date -> candidate
-            candidateLocalDate.isBefore(date) ->
-                eventForDayNumber(event, latDeg, lngHour, date.plusDays(1)) ?: candidate
-            else -> eventForDayNumber(event, latDeg, lngHour, date.minusDays(1)) ?: candidate
-        }
-    }
-
-    /** Sunrise/sunset using [dayNumberDate]'s day-of-year as the formula's input day; may land on another UTC date. */
-    private fun eventForDayNumber(
-        event: SunEvent,
-        latDeg: Double,
-        lngHour: Double,
-        dayNumberDate: LocalDate,
-    ): ZonedDateTime? {
-        val t = dayNumberDate.dayOfYear + ((event.approxLocalHour - lngHour) / SolarConstants.HOURS_PER_DAY)
+        val t = date.dayOfYear + ((event.approxLocalHour - lngHour) / SolarConstants.HOURS_PER_DAY)
 
         val meanAnomalyDeg = (SolarConstants.MEAN_ANOMALY_DEGREES_PER_DAY * t) - SolarConstants.MEAN_ANOMALY_OFFSET_DEG
         val trueLongitudeDeg = trueLongitudeDeg(meanAnomalyDeg)
@@ -136,13 +110,10 @@ public object SunCalculator {
         val localHourAngleHours = hourAngleDeg / SolarConstants.DEGREES_PER_HOUR
         val localMeanTimeHours = localHourAngleHours + rightAscensionHours -
             (SolarConstants.TIME_CORRECTION_FACTOR * t) - SolarConstants.TIME_CORRECTION_OFFSET
-        // The UTC day must not simply wrap mod 24: the raw hour count can be negative or beyond 24, and that
-        // overflow is a real day, carried into the date instead of being discarded.
-        val rawUtcHours = localMeanTimeHours - lngHour
-        val dayOffset = floor(rawUtcHours / SolarConstants.HOURS_PER_DAY).toLong()
-        val utcHours = rawUtcHours - (dayOffset * SolarConstants.HOURS_PER_DAY)
-
-        return dayNumberDate.plusDays(dayOffset).atStartOfDay(ZoneOffset.UTC).plusNanos(utcHours.toNanosOfDay())
+        // The formula gives a time of day: whole days in it come from the day number starting again at New Year.
+        // The UTC hours after it may well lie on the day before or after, and that is a real day.
+        val utcHours = localMeanTimeHours.mod(SolarConstants.HOURS_PER_DAY) - lngHour
+        return date.atStartOfDay(ZoneOffset.UTC).plusNanos((utcHours * SolarConstants.NANOS_PER_HOUR).toLong())
     }
 
     /** This instant's calendar date at an approximate longitude-based offset (not a real time zone). */
@@ -173,15 +144,6 @@ public object SunCalculator {
         var value = this % SolarConstants.DEGREES_PER_CIRCLE
         if (value < 0) value += SolarConstants.DEGREES_PER_CIRCLE
         return value
-    }
-
-    private fun Double.toNanosOfDay(): Long {
-        val minutes = (this % 1.0) * SolarConstants.MINUTES_PER_HOUR
-        val seconds = (minutes % 1.0) * SolarConstants.SECONDS_PER_MINUTE
-        val hourNanos = toLong() * SolarConstants.NANOS_PER_HOUR
-        val minuteNanos = minutes.toLong() * SolarConstants.NANOS_PER_MINUTE
-        val secondNanos = seconds.toLong() * SolarConstants.NANOS_PER_SECOND
-        return hourNanos + minuteNanos + secondNanos
     }
 
     private fun sinDeg(deg: Double): Double = sin(Math.toRadians(deg))

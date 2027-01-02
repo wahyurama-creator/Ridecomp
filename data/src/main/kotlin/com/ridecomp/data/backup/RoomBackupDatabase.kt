@@ -142,8 +142,9 @@ class RoomBackupDatabase(
                     SettingsKeys.MAP_STUTTER_PHONE,
                 ),
             )
-            // Single-file archive member, and deleted rows physically removed.
-            copy.rawQuery(JOURNAL_MODE_DELETE, null).use { it.moveToFirst() }
+            // Single-file archive member, and deleted rows physically removed. Without a journal: a copy that
+            // is not finished is thrown away, and the journal made this step 100 times slower (T10.24).
+            copy.rawQuery(JOURNAL_MODE_OFF, null).use { it.moveToFirst() }
             // As a query: only those can be stopped halfway.
             copy.rawQuery(VACUUM, null, signal).use { it.moveToFirst() }
         }
@@ -199,7 +200,7 @@ class RoomBackupDatabase(
         const val DIGEST = "SHA-256"
 
         /** What the rider sees of a ride. Values worked out later (training load, file paths) are left out. */
-        const val RIDES_STAMP = "SELECT uuid, name, ended_at, moving_s, distance_m, bike_id " +
+        const val RIDES_STAMP = "SELECT uuid, name, ended_at, moving_s, distance_m, bike_id, note " +
             "FROM `${DbNames.TABLE_ACTIVITIES}` WHERE status = '${DbNames.ActivityStatus.FINISHED}' ORDER BY id"
         const val TABLES = "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
 
@@ -215,7 +216,7 @@ class RoomBackupDatabase(
         const val SHM_SUFFIX = "-shm"
         const val INTEGRITY_CHECK = "PRAGMA integrity_check"
         const val INTEGRITY_OK = "ok"
-        const val JOURNAL_MODE_DELETE = "PRAGMA journal_mode = DELETE"
+        const val JOURNAL_MODE_OFF = "PRAGMA journal_mode = OFF"
         const val VACUUM = "VACUUM"
         const val TABLE_EXISTS = "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?"
     }

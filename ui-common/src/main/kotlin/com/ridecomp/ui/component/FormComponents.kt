@@ -230,17 +230,24 @@ fun RideCompTextField(
     isPassword: Boolean = false,
     /** Grey text while the field is empty. */
     placeholder: String? = null,
+    /** More than one: a field for longer text that grows with it. */
+    minLines: Int = 1,
 ) {
     val colors = RideCompTheme.colors
+    val isMultiLine = minLines > 1
     val shape = RoundedCornerShape(RideCompDimens.cornerRadiusSmall)
-    val textStyle = (if (isLarge) RideCompTheme.typography.title else RideCompTheme.typography.cardTitle)
-        .copy(color = colors.textPrimary)
+    val textStyle = when {
+        isMultiLine -> RideCompTheme.typography.body
+        isLarge -> RideCompTheme.typography.title
+        else -> RideCompTheme.typography.cardTitle
+    }.copy(color = colors.textPrimary)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs)) {
         Text(text = label.uppercase(), style = RideCompTheme.typography.dataLabel, color = colors.textSecondary)
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
-            singleLine = true,
+            singleLine = !isMultiLine,
+            minLines = minLines,
             textStyle = textStyle,
             cursorBrush = SolidColor(colors.accent),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
@@ -259,7 +266,10 @@ fun RideCompTextField(
                         .clip(shape)
                         .background(colors.surface)
                         .border(RideCompDimens.borderThin, if (error != null) colors.danger else colors.divider, shape)
-                        .padding(horizontal = RideCompDimens.spacingSm),
+                        .padding(
+                            horizontal = RideCompDimens.spacingSm,
+                            vertical = if (isMultiLine) RideCompDimens.spacingSm else RideCompDimens.none,
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(modifier = Modifier.weight(1f)) {

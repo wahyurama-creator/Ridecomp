@@ -3,6 +3,7 @@ package com.ridecomp.core.usecase
 import com.ridecomp.core.engine.training.DailyPlan
 import com.ridecomp.core.engine.training.DailyPlanConfig
 import com.ridecomp.core.engine.training.DailyPlanEngine
+import com.ridecomp.core.engine.training.TrainingTrend
 import com.ridecomp.core.repository.ActivityDayRepository
 import com.ridecomp.core.repository.ActivityProfileRepository
 import com.ridecomp.core.repository.DailyPlanRepository
@@ -14,7 +15,7 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Regenerates today's and tomorrow's plan for every activity profile with an active [TrainingGoal]
- * (Fase 16 §6); tomorrow is a preview from today's TSB, so it can still change once today's ride is in.
+ * (Fase 16 §6); tomorrow is a preview from today's fitness and fatigue, so it changes once today's ride is in.
  * Called from the same trigger as [RecomputeTrainingUseCase] (ride saved or deleted), not on a schedule
  * (BAT-05). Once today has a ride its plan stays: that ride lowers the form, and the target just ridden would
  * turn into a rest day (T16.12).
@@ -33,7 +34,10 @@ public class GenerateDailyPlanUseCase(
         val sinceMs = calendar.startOfDayMs(today.minusWeeks(DailyPlanConfig.HISTORY_WEEKS))
         val totals = training.observeTotalsSince(sinceMs).first()
         val avgDurationS = if (totals.rides > 0) (totals.movingS / totals.rides).toInt() else null
-        val tsbYesterday = training.latestDayBefore(tomorrow)?.tsb ?: 0.0
+        // The stored days may end before today; those since had no ride.
+        val form = training.latestDayBefore(tomorrow)?.let { latest ->
+            listOf(latest) + TrainingTrend.compute(latest.date.plusDays(1), tomorrow, latest, emptyMap())
+        }.orEmpty().associate { it.date to it.tsb }
 
         activityProfiles.observeAll().first().forEach { profile ->
             val goal = goals.get(profile.id) ?: return@forEach
@@ -41,7 +45,13 @@ public class GenerateDailyPlanUseCase(
             val days = if (isRidden(profile.id, today)) listOf(tomorrow) else listOf(today, tomorrow)
             days.forEach { date ->
                 val daysUntilEvent = eventDate?.let { ChronoUnit.DAYS.between(date, it) }
-                val decision = DailyPlanEngine.decide(date, goal.goal, tsbYesterday, avgDurationS, daysUntilEvent)
+                val decision = DailyPlanEngine.decide(
+                    date,
+                    goal.goal,
+                    form[date] ?: 0.0,
+                    avgDurationS,
+                    daysUntilEvent,
+                )
                 dailyPlans.save(
                     DailyPlan(
                         activityProfileId = profile.id,

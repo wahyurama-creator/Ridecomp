@@ -10,6 +10,8 @@ import com.ridecomp.core.engine.map.MapRegionState
 import com.ridecomp.core.engine.map.MapRegionStatus
 import com.ridecomp.core.engine.map.NetworkStatus
 import com.ridecomp.core.engine.map.TrailPoint
+import com.ridecomp.core.engine.recording.LiveRide
+import com.ridecomp.core.model.RideStatus
 import com.ridecomp.core.testing.FakeMapRegionIndexSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,6 +20,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 
@@ -69,6 +73,20 @@ class MapPackUseCasesTest : MapPackTestBase() {
         // Riding elsewhere offers that region.
         positions.lastPosition.value = TrailPoint(-7.0, 110.4)
         assertEquals("jawa-tengah", offers().first()?.state?.region?.id)
+    }
+
+    @Test
+    fun `the region here is not looked up again during a ride`() = runTest(UnconfinedTestDispatcher()) {
+        positions.lastPosition.value = TrailPoint(-7.8, 110.37)
+        var here: String? = null
+        backgroundScope.launch { regions()().collect { here = it.here?.region?.id } }
+        assertEquals("di-yogyakarta", here)
+
+        rides.live.value = LiveRide(status = RideStatus.RECORDING)
+        positions.lastPosition.value = TrailPoint(-7.0, 110.4)
+        assertEquals("di-yogyakarta", here)
+        rides.live.value = LiveRide()
+        assertEquals("jawa-tengah", here)
     }
 
     @Test
@@ -163,6 +181,7 @@ class MapPackUseCasesTest : MapPackTestBase() {
             state,
             positions,
             downloads,
+            rides,
         )
         downloads.start(DIY, VERSION)
         advanceUntilIdle()
@@ -200,7 +219,7 @@ class MapPackUseCasesTest : MapPackTestBase() {
         index.index = MapRegionIndex(1, "places-2026-12", listOf(DIY_PLACES))
         val downloads = downloads()
         val placeRegions = ObservePlaceRegionsUseCase(
-            ObserveMapRegionsUseCase(LoadMapRegionIndexUseCase(index), places, state, positions, downloads),
+            ObserveMapRegionsUseCase(LoadMapRegionIndexUseCase(index), places, state, positions, downloads, rides),
         )
         maps.add(DIY.id, SIZE)
         downloads.start(DIY_PLACES, "places-2026-12")

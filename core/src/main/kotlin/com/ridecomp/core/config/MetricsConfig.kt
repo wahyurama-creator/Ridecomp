@@ -25,8 +25,11 @@ public object EstimatedPowerConfig {
     public const val GRAVITY_MPS2: Double = 9.81
     public const val AIR_DENSITY_KG_M3: Double = 1.16
     public const val DRIVETRAIN_EFFICIENCY: Double = 0.97
+    public const val CRR_RACING: Double = 0.004
     public const val CRR_ROAD: Double = 0.005
+    public const val CRR_PUNCTURE_PROOF: Double = 0.007
     public const val CRR_GRAVEL: Double = 0.008
+    public const val CRR_MTB: Double = 0.010
     public const val CDA_TOPS_M2: Double = 0.40
     public const val CDA_HOODS_M2: Double = 0.32
     public const val CDA_DROPS_M2: Double = 0.27

@@ -159,12 +159,14 @@ class SettingsViewModelsTest {
 
         viewModel.onEvent(RideSettingsUiEvent.Screen(ScreenMode.ALWAYS_ON))
         viewModel.onEvent(RideSettingsUiEvent.DrinkInterval(null))
+        viewModel.onEvent(RideSettingsUiEvent.AutoDimDelay(45))
         viewModel.onEvent(RideSettingsUiEvent.LongRide(16))
         viewModel.onEvent(RideSettingsUiEvent.WeatherEnabled(true))
 
         assertEquals(
             RideSettings(
                 screenMode = ScreenMode.ALWAYS_ON,
+                autoDimDelayS = 45,
                 drinkIntervalMin = null,
                 longRideHours = 16,
                 isWeatherEnabled = true,

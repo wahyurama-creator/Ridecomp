@@ -14,6 +14,8 @@ import com.ridecomp.core.engine.map.MapRegionIndex
 import com.ridecomp.core.engine.map.OnlineMapMode
 import com.ridecomp.core.engine.map.ProvinceDownload
 import com.ridecomp.core.engine.map.TrailPoint
+import com.ridecomp.core.repository.PackRepository
+import com.ridecomp.core.source.MapRegionIndexSource
 import com.ridecomp.core.testing.FakeDeviceCapabilitySource
 import com.ridecomp.core.testing.FakeElevationPackRepository
 import com.ridecomp.core.testing.FakeMapCacheSource
@@ -125,27 +127,13 @@ class OfflineMapsViewModelTest {
             MapLimitCheck(repository, elevation, places, settings),
             CoroutineScope(Dispatchers.Unconfined),
         )
+        fun regions(index: MapRegionIndexSource, packs: PackRepository) =
+            ObserveMapRegionsUseCase(LoadMapRegionIndexUseCase(index), packs, packState, positions, downloads, rides)
         return OfflineMapRegionUseCases(
             ObserveProvincesUseCase(
-                ObserveMapRegionsUseCase(LoadMapRegionIndexUseCase(index), repository, packState, positions, downloads),
-                ObserveElevationRegionsUseCase(
-                    ObserveMapRegionsUseCase(
-                        LoadMapRegionIndexUseCase(climbIndex),
-                        elevation,
-                        packState,
-                        positions,
-                        downloads,
-                    ),
-                ),
-                ObservePlaceRegionsUseCase(
-                    ObserveMapRegionsUseCase(
-                        LoadMapRegionIndexUseCase(placeIndex),
-                        places,
-                        packState,
-                        positions,
-                        downloads,
-                    ),
-                ),
+                regions(index, repository),
+                ObserveElevationRegionsUseCase(regions(climbIndex, elevation)),
+                ObservePlaceRegionsUseCase(regions(placeIndex, places)),
             ),
             downloads,
             DeleteMapRegionUseCase(repository, elevation, places, packState),

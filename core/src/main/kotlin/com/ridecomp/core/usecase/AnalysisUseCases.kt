@@ -25,8 +25,8 @@ public object AnalysisConfig {
     public const val SEGMENTS_VERSION: Int = 2
     public const val TRAINING_VERSION: Int = 3
 
-    /** Was 1; 4 since the speed and extra power efforts (T11.8) so old rides gain them. */
-    public const val BEST_EFFORTS_VERSION: Int = 4
+    /** Was 1; 4 since the speed and extra power efforts (T11.8), 5 without false records of a lost signal (D-359). */
+    public const val BEST_EFFORTS_VERSION: Int = 5
 
     /** The version a fully analyzed ride has. */
     public const val VERSION: Int = BEST_EFFORTS_VERSION
@@ -38,6 +38,9 @@ public object AnalysisConfig {
 /** One part of the post-ride analysis; [version] orders the steps. */
 public interface AnalysisStep {
     public val version: Int
+
+    /** The result depends on the rider of that day (FTP, HR max), so running again must not replace it (T38.3e). */
+    public val isOnlyForNewRides: Boolean get() = false
 
     public suspend fun analyze(activity: Activity, track: RideTrack)
 
@@ -84,6 +87,11 @@ public class AnalysisRequests {
             recent.addLast(generation to fromVersion)
             while (recent.size > MAX_REMEMBERED) recent.removeFirst()
         }
+        wake()
+    }
+
+    /** The saved rides need another look, no step of the analysis does. */
+    public fun wake() {
         requests.tryEmit(Unit)
     }
 
@@ -153,7 +161,8 @@ public class AnalyzeActivitiesUseCase(
             // Only a ride just saved: older ones change when the rider asks for it (D-252). First, as the
             // records count the climb.
             val ride = if (doneVersion == 0) corrected(activity, track) else activity
-            steps.filter { it.version > doneVersion }.forEach { it.analyze(ride, track) }
+            steps.filter { it.version > doneVersion && (doneVersion == 0 || !it.isOnlyForNewRides) }
+                .forEach { it.analyze(ride, track) }
         }.onFailure { error -> logger.error(TAG, error) { "Analysis failed for ride ${activity.id}; skipped" } }
         // A segment created meanwhile: stop before the asked step so the ride is picked up again. The
         // expected version guards against a reset of rides already above it.

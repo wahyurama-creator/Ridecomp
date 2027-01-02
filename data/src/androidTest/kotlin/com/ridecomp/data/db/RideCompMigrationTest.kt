@@ -6,6 +6,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ridecomp.core.config.ProfileDefaults
+import com.ridecomp.core.engine.badges.BadgeRide
 import com.ridecomp.core.engine.map.TrailPoint
 import com.ridecomp.core.engine.planner.LegKind
 import com.ridecomp.core.engine.planner.PlanPoint
@@ -14,8 +15,17 @@ import com.ridecomp.core.engine.planner.SavedLeg
 import com.ridecomp.core.engine.planner.SavedPlan
 import com.ridecomp.core.engine.route.NewRoute
 import com.ridecomp.core.engine.route.RoutePoint
+import com.ridecomp.core.model.Bike
+import com.ridecomp.core.model.SentRide
+import com.ridecomp.core.model.StravaUpload
+import com.ridecomp.core.model.StravaUploadState
+import com.ridecomp.core.model.Tyre
+import com.ridecomp.data.repository.BadgeRepositoryImpl
+import com.ridecomp.data.repository.BikeRepositoryImpl
+import com.ridecomp.data.repository.CityRepositoryImpl
 import com.ridecomp.data.repository.RouteRepositoryImpl
 import com.ridecomp.data.repository.RouteRideRepositoryImpl
+import com.ridecomp.data.repository.StravaUploadRepositoryImpl
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
@@ -385,7 +395,7 @@ class RideCompMigrationTest {
         val before = db.activityDao().getById(1)
         db.activityDao().setTerrainClimb(1, ascentM = 119.0, descentM = 118.0)
         db.activityDao().setTerrainClimb(1, ascentM = 120.0, descentM = 121.0)
-        db.activityDao().setName(1, "Renamed")
+        db.activityDao().setDetails(1, "Renamed", bikeId = null, note = "")
         db.activityDao().setFitExported(1, "ride.fit", atMs = 9)
         val after = db.activityDao().getById(1)
         db.close()
@@ -418,6 +428,8 @@ class RideCompMigrationTest {
         )
         val points = listOf(RoutePoint(1.0, 1.0, 3.0, 0.0), RoutePoint(1.0, 1.01, 4.0, 1_112.0))
         val route = NewRoute("New", null, points, 1_112.0, 1.0, createdAtMs = 99, plan = plan)
+        routes.replace(1, route, isSameLine = true)
+        val timeOnSameLine = db.activityDao().getById(1)?.routeMovingMs
         repeat(2) { routes.replace(1, route) }
         val after = routes.observe(1).first()
         val stored = listOf(routes.getPoints(1), routes.getPlan(1))
@@ -430,7 +442,119 @@ class RideCompMigrationTest {
             listOf(after?.name, after?.isDrawn, after?.createdAtMs, after?.distanceM),
         )
         assertEquals(listOf(points, plan), stored)
-        assertEquals(null, time)
+        assertEquals(listOf(42_000L, null), listOf(timeOnSameLine, time))
+    }
+
+    @Test
+    fun migrate_18_to_19_knows_what_strava_has_of_a_ride_sent_before() = runTest {
+        helper.createDatabase(TEST_DB_19, 18).apply {
+            execSQL(
+                "INSERT INTO activities (id, uuid, name, status, started_at, elapsed_s, moving_s, distance_m, " +
+                    "ascent_m, descent_m, avg_speed, max_speed, last_checkpoint_at, analysis_version) " +
+                    "VALUES (1, 'u', 'Ride', 'finished', 1, 60, 50, 500.5, 5.0, 5.0, 8.3, 9.0, 1, 4)",
+            )
+            execSQL(
+                "INSERT INTO strava_uploads (activity_id, state, upload_id, strava_activity_id, updated_at) " +
+                    "VALUES (1, 'done', 77, 900, 9)",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB_19, 19, true, RideCompMigrations.MIGRATION_18_19).close()
+
+        val db = openLatest(TEST_DB_19)
+        val uploads = StravaUploadRepositoryImpl(db.stravaUploadDao())
+        val migrated = uploads.get(1)
+        uploads.save(StravaUpload(1, StravaUploadState.QUEUED, 77, 900, null, 10, SentRide(800.0, 70)))
+        val saved = uploads.get(1)
+        db.close()
+        assertEquals(StravaUpload(1, StravaUploadState.DONE, 77, 900, null, 9, SentRide(500.5, 50)), migrated)
+        assertEquals(SentRide(800.0, 70), saved?.sent)
+    }
+
+    @Test
+    fun migrate_19_to_20_keeps_every_bike_as_it_was() = runTest {
+        helper.createDatabase(TEST_DB_20, 19).apply {
+            execSQL(
+                "INSERT INTO bikes (id, name, profile_id, weight_kg, wheel_circumference_mm) " +
+                    "VALUES (4, 'MTB', 3, 13.5, 2273)",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB_20, 20, true, RideCompMigrations.MIGRATION_19_20).close()
+
+        val db = openLatest(TEST_DB_20)
+        val bikes = BikeRepositoryImpl(db.bikeDao(), db.settingsDao())
+        val migrated = bikes.get(4)
+        bikes.save(Bike(4, "MTB", 3, 13.5, 2_273, Tyre.PUNCTURE_PROOF, 0.45))
+        val saved = bikes.get(4)
+        db.close()
+        assertEquals(Bike(4, "MTB", 3, 13.5, 2_273), migrated)
+        assertEquals(Bike(4, "MTB", 3, 13.5, 2_273, Tyre.PUNCTURE_PROOF, 0.45), saved)
+    }
+
+    @Test
+    fun migrate_20_to_21_starts_without_badges_and_keeps_the_rides() = runTest {
+        helper.createDatabase(TEST_DB_21, 20).apply {
+            execSQL(
+                "INSERT INTO activities (id, uuid, name, status, started_at, elapsed_s, moving_s, distance_m, " +
+                    "ascent_m, descent_m, avg_speed, max_speed, last_checkpoint_at, analysis_version) " +
+                    "VALUES (1, 'u', 'Ride', 'finished', 7, 60, 50, 500.5, 5.0, 4.0, 8.3, 9.0, 1, 5)",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB_21, 21, true, RideCompMigrations.MIGRATION_20_21).close()
+
+        val db = openLatest(TEST_DB_21)
+        val badges = BadgeRepositoryImpl(db.badgeDao(), db.settingsDao())
+        val started = badges.isStarted()
+        val earned = badges.earned()
+        val rides = badges.rides()
+        db.close()
+        assertEquals(false, started)
+        assertEquals(emptyList(), earned)
+        assertEquals(listOf(BadgeRide(1, 7, 500.5, 5.0, 50, null, null, null)), rides)
+    }
+
+    @Test
+    fun migrate_21_to_22_starts_without_spots_and_keeps_rides_and_badges() = runTest {
+        helper.createDatabase(TEST_DB_22, 21).apply {
+            execSQL(
+                "INSERT INTO activities (id, uuid, name, status, started_at, elapsed_s, moving_s, distance_m, " +
+                    "ascent_m, descent_m, avg_speed, max_speed, last_checkpoint_at, analysis_version) " +
+                    "VALUES (1, 'u', 'Ride', 'finished', 7, 60, 50, 500.5, 5.0, 4.0, 8.3, 9.0, 1, 5)",
+            )
+            execSQL("INSERT INTO badges (id, earned_at, activity_id) VALUES ('rides:1', 7, 1)")
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB_22, 22, true, RideCompMigrations.MIGRATION_21_22).close()
+
+        val db = openLatest(TEST_DB_22)
+        val rides = CityRepositoryImpl(db.rideSpotsDao(), db.settingsDao()).rides()
+        val badges = BadgeRepositoryImpl(db.badgeDao(), db.settingsDao()).earned().map { it.id }
+        db.close()
+        assertEquals(mapOf(1L to null), rides)
+        assertEquals(listOf("rides:1"), badges)
+    }
+
+    @Test
+    fun migrate_22_to_23_keeps_the_ride_and_lets_it_be_edited() = runTest {
+        helper.createDatabase(TEST_DB_23, 22).apply {
+            execSQL(
+                "INSERT INTO activities (id, uuid, name, status, started_at, elapsed_s, moving_s, distance_m, " +
+                    "ascent_m, descent_m, avg_speed, max_speed, last_checkpoint_at, analysis_version, bike_id) " +
+                    "VALUES (1, 'u', 'Ride', 'finished', 7, 60, 50, 500.5, 5.0, 4.0, 8.3, 9.0, 1, 5, 2)",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB_23, 23, true, RideCompMigrations.MIGRATION_22_23).close()
+
+        val db = openLatest(TEST_DB_23)
+        val before = requireNotNull(db.activityDao().getById(1))
+        db.activityDao().setDetails(1, "Gombel", bikeId = 3, note = "Rem bunyi")
+        val after = db.activityDao().getById(1)
+        db.close()
+        assertEquals("Ride" to "", before.name to before.note)
+        assertEquals(before.copy(name = "Gombel", bikeId = 3, note = "Rem bunyi"), after)
     }
 
     /** Opens a migrated database with the DAOs of the newest version, whatever version the test went to. */
@@ -477,5 +601,10 @@ class RideCompMigrationTest {
         const val TEST_DB_16 = "migration-16-test.db"
         const val TEST_DB_17 = "migration-17-test.db"
         const val TEST_DB_18 = "migration-18-test.db"
+        const val TEST_DB_19 = "migration-19-test.db"
+        const val TEST_DB_20 = "migration-20-test.db"
+        const val TEST_DB_21 = "migration-21-test.db"
+        const val TEST_DB_22 = "migration-22-test.db"
+        const val TEST_DB_23 = "migration-23-test.db"
     }
 }

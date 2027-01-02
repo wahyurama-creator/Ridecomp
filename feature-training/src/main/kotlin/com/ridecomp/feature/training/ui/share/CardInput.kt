@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.efforts.BestEffortKey
@@ -27,7 +26,9 @@ import com.ridecomp.feature.training.R
 import com.ridecomp.feature.training.model.label
 import com.ridecomp.feature.training.model.valueText
 import com.ridecomp.feature.training.viewmodel.shareStats
+import com.ridecomp.ui.component.fullDate
 import com.ridecomp.ui.map.RouteSnapshot
+import com.ridecomp.ui.theme.OutfitFont
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -51,6 +52,8 @@ internal data class CardInput(
     val map: CardMap? = null,
     /** What lies behind the glass, already blurred; null while it is being made. */
     val blurred: ImageBitmap? = null,
+    /** Of the event designs only. */
+    val event: CardEvent? = null,
 )
 
 /** The map picture with the source that must be printed on it. */
@@ -78,13 +81,14 @@ internal data class CardRecord(val title: String, val value: String, val gain: S
 internal class CardFacts(private val data: ShareCardData, unitSystem: UnitSystem, private val resources: Resources) {
     private val isMetric = unitSystem == UnitSystem.METRIC
     private val locale: Locale = resources.configuration.locales[0]
+    val language: String = locale.language
     private val formatter = UnitFormatter(unitSystem, locale)
     private val totals: RideTotals = data.activity.totals
     private val date =
         Instant.ofEpochMilli(data.activity.startedAtMs).atZone(ZoneId.systemDefault()).toLocalDate()
 
     val name: String = data.activity.name
-    val dateFull: String = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+    val dateFull: String = fullDate(date, locale)
     val dateShort: String = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
     val weekday: String =
         date.dayOfWeek.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { it.titlecase(locale) }
@@ -147,6 +151,22 @@ internal class CardFacts(private val data: ShareCardData, unitSystem: UnitSystem
         return CardStat(stat, value, statLabel(stat), word(stat.titleRes()), full)
     }
 
+    /** The sums of several rides, each with what it is below it: "86,3", "km". */
+    fun totals(of: RideTotals): List<Pair<String, String>> = listOf(
+        decimal(of.distanceM / if (isMetric) Units.METERS_PER_KM else Units.METERS_PER_MILE) to distanceUnit,
+        formatter.duration(of.movingS * Units.MS_PER_SECOND) to word(R.string.share_card_time),
+        height(of.ascentM) to ascentUnit,
+    )
+
+    /** "Selesai 24 Februari 2027". */
+    fun doneOn(atMs: Long): String {
+        val day = Instant.ofEpochMilli(atMs).atZone(ZoneId.systemDefault()).toLocalDate()
+        return word(
+            R.string.share_event_done_on,
+            day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale)),
+        )
+    }
+
     private fun statLabel(stat: ShareStat): String = when (stat) {
         ShareStat.DISTANCE -> word(R.string.share_card_distance)
         ShareStat.TIME -> word(R.string.share_card_time)
@@ -203,20 +223,13 @@ internal fun ShareStat.titleRes(): Int = when (this) {
 }
 
 internal fun ShareFont.family(): FontFamily = when (this) {
-    ShareFont.OUTFIT -> OUTFIT
+    ShareFont.OUTFIT -> OutfitFont
     ShareFont.CONDENSED -> CONDENSED
     ShareFont.SERIF -> FontFamily.Serif
     ShareFont.MONO -> FontFamily.Monospace
 }
 
 private val CARD_WEIGHTS = listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold)
-
-/** One variable font file, one entry per weight the cards use. */
-private val OUTFIT = FontFamily(
-    CARD_WEIGHTS.map { weight ->
-        Font(R.font.outfit, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
-    },
-)
 private val CONDENSED = FontFamily(
     CARD_WEIGHTS.map { Font(DeviceFontFamilyName("sans-serif-condensed"), it) },
 )

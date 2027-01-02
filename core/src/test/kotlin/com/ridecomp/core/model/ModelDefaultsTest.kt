@@ -33,6 +33,7 @@ class ModelDefaultsTest {
         assertNull(settings.drinkIntervalKm)
         assertNull(settings.eatIntervalKm)
         assertEquals(ScreenMode.AUTO_DIM, settings.screenMode)
+        assertEquals(15, settings.autoDimDelayS)
         assertEquals(UnitSystem.METRIC, settings.unitSystem)
         assertNull(settings.autoLapM)
     }

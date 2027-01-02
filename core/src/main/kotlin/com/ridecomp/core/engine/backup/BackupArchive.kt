@@ -26,6 +26,10 @@ public object BackupArchiveConfig {
     public const val MAX_ENTRIES: Int = 20_000
     public const val DIGEST: String = "SHA-256"
     public const val COPY_BUFFER_BYTES: Int = 64 * 1024
+
+    /** Free space needed on the phone, as a multiple of the database: a copy and the archive. */
+    public const val WORK_SPACE_FACTOR: Int = 2
+    public const val WORK_SPACE_MARGIN_BYTES: Long = 20L * 1024 * 1024
 }
 
 /** `manifest.json` (12-FEATURE-SPECS §12.1). */
@@ -58,6 +62,10 @@ public enum class BackupError {
     INVALID_DATABASE,
     RIDE_IN_PROGRESS,
     WRITE_FAILED,
+    PHONE_FULL,
+
+    /** As above, and the unfinished file could not be removed. */
+    BROKEN_FILE_LEFT,
 }
 
 /** Thrown inside archive code and turned into a [BackupError] by the use cases. */
@@ -194,7 +202,7 @@ private const val HEX_DIGITS = "0123456789abcdef"
 private const val NIBBLE_BITS = 4
 private const val NIBBLE_MASK = 0x0F
 
-private fun ByteArray.toHex(): String = buildString(size * 2) {
+internal fun ByteArray.toHex(): String = buildString(size * 2) {
     this@toHex.forEach { byte ->
         val value = byte.toInt()
         append(HEX_DIGITS[(value shr NIBBLE_BITS) and NIBBLE_MASK])

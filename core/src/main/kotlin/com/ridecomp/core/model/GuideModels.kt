@@ -37,6 +37,9 @@ public enum class GuideTopic {
     BACKUP,
     RECORDS_SEGMENTS,
     TRAINING,
+
+    /** Streak, weekly missions, city badges, the passport and events (T39.9). */
+    BADGES,
     SHARE_CARD,
     WIDGET,
     SAFETY,
