@@ -64,6 +64,7 @@ import com.ridecomp.ui.component.CardTone
 import com.ridecomp.ui.component.ConfirmDialog
 import com.ridecomp.ui.component.ErrorState
 import com.ridecomp.ui.component.FoldIcon
+import com.ridecomp.ui.component.IconSquareButton
 import com.ridecomp.ui.component.IconTile
 import com.ridecomp.ui.component.ListCard
 import com.ridecomp.ui.component.ListCardRow
@@ -119,6 +120,8 @@ fun ActivityDetailRoute(
     onCompare: (otherId: Long?) -> Unit = {},
     /** Climb data is downloaded on the Maps screen (T27.3c). */
     onOpenMaps: () -> Unit = {},
+    /** Title, bike and note (T10.32). */
+    onEdit: () -> Unit = {},
     /** The ride records again (T37.3): to the ride page. */
     onContinued: () -> Unit = {},
     /** Opened again but not recording: to the home page. */
@@ -168,6 +171,7 @@ fun ActivityDetailRoute(
         onOpenWorkoutResult = onOpenWorkoutResult,
         onCompare = onCompare,
         onOpenMaps = onOpenMaps,
+        onEdit = onEdit,
         onOpenStravaActivity = { stravaId ->
             try {
                 context.startActivity(
@@ -213,21 +217,20 @@ fun ActivityDetailScreen(
     onCompare: (otherId: Long?) -> Unit = {},
     /** Climb data is downloaded on the Maps screen (T27.3c). */
     onOpenMaps: () -> Unit = {},
+    /** Title, bike and note (T10.32). */
+    onEdit: () -> Unit = {},
 ) {
     val activity = state.activity
     ScreenScaffold(
         modifier = modifier,
         title = activity?.name ?: stringResource(R.string.detail_title),
-        subtitle = activity?.let {
-            START_FORMAT.withLocale(LocalConfiguration.current.locales[0])
-                .format(Instant.ofEpochMilli(it.startedAtMs).atZone(ZoneId.systemDefault()))
-        },
+        subtitle = activity?.let { rideStartLabel(it.startedAtMs) },
         onBack = onBack,
         backLabel = stringResource(R.string.detail_back),
         banner = state.message?.let { message ->
             { MessageBanner(message, onShown = { onEvent(ActivityDetailUiEvent.MessageShown) }) }
         },
-        action = continueMenu(state, onEvent),
+        action = { HeaderActions(state, onEvent, onEdit) },
     ) {
         when {
             state.isMissing -> ErrorState(message = stringResource(R.string.detail_not_found))
@@ -258,6 +261,7 @@ fun ActivityDetailScreen(
                             )
                             if (state.route.size >= MIN_LINE_POINTS) RouteSketch(state, mapSource)
                             RideHeadline(activity.totals, format)
+                            RideNoteCard(state.bike, activity.note)
                             almostThereContent?.invoke()
                             state.workoutResult?.let { WorkoutResultCard(it, onOpenWorkoutResult) }
                             state.comparable?.let { RideComparisonEntry(it, format, onCompare) }
@@ -299,14 +303,26 @@ fun ActivityDetailScreen(
     }
 }
 
-/** The three dots, only while the ride can go on (T37.3). */
-private fun continueMenu(
-    state: ActivityDetailUiState,
-    onEvent: (ActivityDetailUiEvent) -> Unit,
-): (@Composable () -> Unit)? = if (state.canContinue && !state.isWorking) {
-    { ContinueMenu(state.isOnStrava) { onEvent(ActivityDetailUiEvent.ContinueRide) } }
-} else {
-    null
+/** Date and time under the title of a ride's page. */
+@Composable
+internal fun rideStartLabel(startedAtMs: Long): String = START_FORMAT.withLocale(LocalConfiguration.current.locales[0])
+    .format(Instant.ofEpochMilli(startedAtMs).atZone(ZoneId.systemDefault()))
+
+/** The pencil, and the menu of a ride that can still go on. */
+@Composable
+private fun HeaderActions(state: ActivityDetailUiState, onEvent: (ActivityDetailUiEvent) -> Unit, onEdit: () -> Unit) {
+    if (state.activity == null) return
+    Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
+        IconSquareButton(
+            iconRes = UiR.drawable.ic_edit,
+            contentDescription = stringResource(R.string.edit_ride_title),
+            onClick = onEdit,
+            tint = RideCompTheme.colors.textPrimary,
+        )
+        if (state.canContinue && !state.isWorking) {
+            ContinueMenu(state.isOnStrava) { onEvent(ActivityDetailUiEvent.ContinueRide) }
+        }
+    }
 }
 
 /** "Lanjutkan ride ini", asked once: the ride records at once. [isOnStrava]: says what is left to do there. */

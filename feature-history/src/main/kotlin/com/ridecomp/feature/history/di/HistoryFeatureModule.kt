@@ -7,6 +7,7 @@ import com.ridecomp.feature.history.viewmodel.ActivityStravaUseCases
 import com.ridecomp.feature.history.viewmodel.BadgeShareViewModel
 import com.ridecomp.feature.history.viewmodel.BadgeSummaryViewModel
 import com.ridecomp.feature.history.viewmodel.BadgesViewModel
+import com.ridecomp.feature.history.viewmodel.EditRideViewModel
 import com.ridecomp.feature.history.viewmodel.HistoryViewModel
 import com.ridecomp.feature.history.viewmodel.RewardsViewModel
 import com.ridecomp.feature.history.viewmodel.RideComparisonViewModel
@@ -24,7 +25,7 @@ val historyFeatureModule = module {
     factory {
         ActivityDetailUseCases(
             get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
-            get(), get(), get(), get(), get(), get(), get(),
+            get(), get(), get(), get(), get(), get(), get(), get(),
         )
     }
     viewModel { HistoryViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
@@ -32,6 +33,7 @@ val historyFeatureModule = module {
     viewModel { params ->
         ActivityDetailViewModel(activityId = params.get(), useCases = get(), strava = get(), dispatchers = get())
     }
+    viewModel { params -> EditRideViewModel(params.get(), get(), get(), get()) }
     viewModel { StravaHelpViewModel(get()) }
     viewModel { params -> RoutePreviewViewModel(activityId = params.get(), loadPreview = get()) }
     viewModel { params -> ActivityMapDetailViewModel(params.get(), get(), get(), get(), get()) }

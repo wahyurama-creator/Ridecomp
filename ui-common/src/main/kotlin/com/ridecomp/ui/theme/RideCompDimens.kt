@@ -66,7 +66,7 @@ object RideCompDimens {
     val navBarHeight = 68.dp
     val navRideSize = 64.dp
     val navRideIconSize = 36.dp
-    val rideTopBarHeight = 40.dp
+    val rideTopBarHeight = 48.dp
     val statusIconSize = 16.dp
     val recDotSize = 8.dp
     val pageDotSize = 6.dp

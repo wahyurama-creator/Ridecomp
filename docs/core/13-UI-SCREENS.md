@@ -68,7 +68,7 @@ Ikon garis (stroke 2–2.5) sederhana: lokasi, hati (HR), lingkaran+jarum (caden
 
 | Komponen | Dipakai di | Spesifikasi dari desain |
 |---|---|---|
-| **RideStatusStrip** | #6–8, #14–17, #25, #30, #31 | Tinggi 40. Kiri: jam. Kanan: ikon status (GPS/HR/cadence, berwarna `ok`/`warn`), % baterai HP (warna `warn` saat mode hemat), indikator **● REC** (`danger`) atau **● JEDA** (`warn`). |
+| **RideStatusStrip** | #6–8, #14–17, #25, #30, #31 | Tinggi 48. Kiri: jam. Kanan: ikon status (GPS/HR/cadence, berwarna `ok`/`warn`), % baterai HP (warna `warn` saat mode hemat), indikator **● REC** (`danger`) atau **● JEDA** (`warn`), lalu gembok kunci layar (T10.30). |
 | **DataField** | Semua layar ride | Baris atas: LABEL kiri + satuan/zona/tag kanan (mis. `km/h`, `Z3`, `EST` kuning, `terputus` kuning). Nilai di tengah, auto-fit. Pemisah antar field 1 dp `divider` (2 dp di tema terang). Nilai tak tersedia = `--` warna `disabled`. |
 | **RideControlBar** | Semua layar ride | Dua tombol: **PAUSE** (oranye, tinggi 72, ikon jeda, mengisi sisa lebar) + **LAP** (outline putih 2 dp, lebar 120). |
 | **PageIndicator** | #6–8, #25, #31 | 4 titik; aktif = pil putih 20×6, lainnya titik 6×6 `#4A4A4A`. Urutan halaman: Utama · Peta · Tanjakan · Lap. |
@@ -308,6 +308,7 @@ Desain canvas awal tidak memuat layar ini. Acuannya mockup dan laporan task masi
 | Daftar & editor workout, panduan live, hasil workout | Fase 23 | [PHASE-PLAN](../phase/phase23-structured-workout/PHASE-PLAN.md) |
 | Peta semua ride | T27.1 | [Report](../phase/phase27-advanced-maps/T27.1-peta-semua-ride/REPORT.md) |
 | Detail ride (menggantikan #23) | T27.5 | [Report](../phase/phase27-advanced-maps/T27.5-redesain-detail-ride/REPORT.md) |
+| Ubah ride: judul, sepeda, catatan; kartu sepeda dan catatan di detail ride | T10.32 | [Report](../phase/phase10-beta-release/T10.32-ubah-ride/REPORT.md) |
 | Ghost & bandingkan ride | Fase 29 | [PHASE-PLAN](../phase/phase29-advanced-analysis/PHASE-PLAN.md) |
 | Buat rute, simpan rute, daftar rute ringkas | T31.3–T31.5 | [PHASE-PLAN](../phase/phase31-route-builder/PHASE-PLAN.md) |
 | Buat rute: panel yang bisa dikecilkan, tombol 2D/3D dan zoom | T41.8 | [Report](../phase/phase41-mesin-rute/T41.8-panel-geser/REPORT.md) |

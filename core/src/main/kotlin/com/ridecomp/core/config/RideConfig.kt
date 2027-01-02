@@ -68,6 +68,9 @@ public object GpsConfig {
      */
     public const val JITTER_FLOOR_M: Double = 5.0
 
+    /** A speed that is under [STATIONARY_SPEED_MPS] for less than this still belongs to the ride (T10.28). */
+    public const val SLOW_HOLD_MS: Long = 15_000L
+
     /** A reported speed of 0 is wrong when the position moved clearly and steadily for this long (D-278). */
     public const val ZERO_SPEED_WINDOW_MS: Long = 10_000L
 
@@ -81,6 +84,9 @@ public object GpsConfig {
      */
     public const val ROUTE_GAP_MIN_MS: Long = 5_000L
     public const val ROUTE_GAP_MAX_FACTOR: Double = 3.0
+
+    /** A way that was held back counts when the reported speed explains this share of it, or the position goes on. */
+    public const val HELD_WAY_MIN_SHARE: Double = 0.5
 
     /** Waiting for a first fix in pre-ride is bounded (CO-09). */
     public const val FIRST_FIX_TIMEOUT_MS: Long = 2L * Units.MS_PER_MINUTE
@@ -125,6 +131,13 @@ public object RecordingConfig {
     public const val GAP_THRESHOLD_MS: Long = 5_000L
 }
 
+/** The ride screen dims after this long without a touch or an alert (02-DESIGN §6, T10.29). */
+public object AutoDimConfig {
+    /** Also the only choice while the battery is low. */
+    public const val DELAY_DEFAULT_S: Int = 15
+    public val DELAY_CHOICES_S: List<Int> = listOf(DELAY_DEFAULT_S, 30, 45)
+}
+
 /** Auto pause/resume defaults (12-FEATURE-SPECS §1). */
 public object AutoPauseConfig {
     public const val IS_ENABLED_DEFAULT: Boolean = true
@@ -140,6 +153,30 @@ public object AutoPauseConfig {
 
     /** Without a wheel sensor the rider must also move at least this far from the pause point. */
     public const val MIN_RESUME_DISPLACEMENT_M: Double = 10.0
+
+    /**
+     * Slower than this for [CREEP_AFTER_MS] before the speed fell under the threshold: a steep climb, not a stop
+     * (T10.28). A rider who brakes for a stop takes about 5 s from here to the threshold.
+     */
+    public val CREEP_SPEED_MPS: Double = Units.kmhToMps(6.0)
+    public const val CREEP_AFTER_MS: Long = 10_000L
+
+    /** On such a climb the ride pauses only after this long without [MIN_RESUME_DISPLACEMENT_M] of progress. */
+    public const val CREEP_DELAY_MS: Long = 30_000L
+
+    /** After a rest on it, this much progress in [CREEP_DELAY_MS] resumes the ride at any speed. */
+    public const val CREEP_MIN_MOVE_M: Double = 15.0
+
+    /** The reported speed must be at least this share of the progress. */
+    public const val CREEP_MIN_SPEED_SHARE: Double = 0.5
+
+    /** From standing still nobody is faster than this after t seconds; a GPS that is, has lost its place (T10.28). */
+    public const val SET_OFF_SPEED_MPS: Double = 4.0
+    public const val SET_OFF_ACCELERATION_MPS2: Double = 3.0
+
+    /** It is believed once the rider is this far away after this long. */
+    public const val LEAP_CONFIRM_MS: Long = 30_000L
+    public const val LEAP_MIN_MOVE_M: Double = 100.0
 
     /** "Finish ride?" prompt after this long auto-paused. */
     public const val IDLE_PROMPT_DEFAULT_MIN: Int = 15
@@ -161,6 +198,15 @@ public object ElevationConfig {
     public const val GRADE_WINDOW_M: Double = 50.0
     public const val GRADE_MIN_DISTANCE_M: Double = 30.0
     public const val GRADE_LIMIT_PERCENT: Double = 30.0
+
+    /**
+     * The barometer rose this much in each half of [PAUSED_CHANGES_S]: together with a position that goes on, that is
+     * a climb, whatever speed the GPS reports (T10.28).
+     */
+    public const val CLIMBING_HALF_M: Double = 0.7
+
+    /** How much of a pause can turn out to be ridden. */
+    public const val PAUSED_CHANGES_S: Int = (AutoPauseConfig.CREEP_DELAY_MS / Units.MS_PER_SECOND).toInt()
 
     /** Number of distance/altitude pairs kept for the grade window (bounded, MEM-05). */
     public const val GRADE_BUFFER_SIZE: Int = 120
@@ -339,6 +385,9 @@ public object ActivityConfig {
 
     /** Longest ride name kept (input from the user). */
     public const val MAX_NAME_LENGTH: Int = 80
+
+    /** Longest note of a ride (T10.32, input from the user). */
+    public const val MAX_NOTE_LENGTH: Int = 500
 
     /** Track points read per chunk for export/charts (DATA-04). */
     public const val TRACK_CHUNK_SIZE: Int = 1_000

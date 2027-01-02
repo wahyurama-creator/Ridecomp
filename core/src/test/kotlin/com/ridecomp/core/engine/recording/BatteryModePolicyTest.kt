@@ -85,6 +85,12 @@ class BatteryModePolicyTest {
     }
 
     @Test
+    fun `a longer wait before dimming counts only while the battery is fine`() {
+        assertEquals(45, BatteryModePolicy.effectiveAutoDimDelayS(45, BatteryMode.NORMAL))
+        assertEquals(15, BatteryModePolicy.effectiveAutoDimDelayS(45, BatteryMode.SAVER))
+    }
+
+    @Test
     fun `sensors and tiles are restricted by mode`() {
         assertTrue(BatteryModePolicy.isBarometerAllowed(BatteryMode.SAVER))
         assertFalse(BatteryModePolicy.isBarometerAllowed(BatteryMode.CRITICAL))

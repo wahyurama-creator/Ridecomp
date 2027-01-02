@@ -6,7 +6,10 @@
 Ketuk **Unduh** di kartu pembaruan di Beranda, atau buka Setelan → Pembaruan aplikasi. Pasang APK baru **di atas versi lama**, jangan uninstall dulu. Ride, sepeda, dan pengaturan tetap ada.
 Tap **Download** on the update card on Home, then install the APK **over the old version**. Don't uninstall first; your data stays.
 
-Tidak yakin file mana? Pilih **arm64-v8a**. Untuk HP lama 32-bit, pilih **armeabi-v7a**.
+Unduh **RideComp-0.15.0.apk**. Mulai versi ini satu file cocok untuk semua HP. Dua file lainnya lebih kecil, tetapi hanya untuk jenis HP tertentu.
+Download **RideComp-0.15.0.apk**. From this version on, one file fits every phone. The other two are smaller, but each fits only some phones.
+
+Langkah memasang dengan gambar / Install steps with pictures: https://ridecomp.ai.id/pasang/
 
 ## Yang baru
 - **Badge dan streak.** Kumpulkan badge dari gowesmu di Riwayat → Badge. Ride lama langsung ikut dihitung. Streak cukup satu ride per minggu, dan satu minggu kosong per bulan dianggap libur.
@@ -14,6 +17,9 @@ Tidak yakin file mana? Pilih **arm64-v8a**. Untuk HP lama 32-bit, pilih **armeab
 - **Badge daerah.** Tanjakan dan tempat terkenal di kota punya badge sendiri, dimulai dari Semarang. Buka badge yang belum didapat, lalu ketuk Buat rute untuk pergi ke sana. Kota lain menyusul tanpa perlu memperbarui aplikasi.
 - **Paspor Nusantara.** Jarak semua ridemu dijumlahkan dari Sabang ke Merauke, dengan stempel di kota yang dilewati.
 - **Pengingat streak.** Kalau minggu ini belum ride, HP bisa mengingatkan di hari Sabtu. Nyalakan dengan mengetuk angka api di Beranda. Streak juga tampil di widget.
+- **Kunci layar saat ride.** Ketuk gembok di baris status supaya hujan atau saku tidak memindah halaman. Tahan satu detik untuk membukanya. SOS tetap bisa dipakai selama terkunci.
+- **Ubah ride.** Ganti judul atau sepeda dari detail ride, atau tulis catatan. Jarak dan umur komponen ikut pindah ke sepeda yang dipilih.
+- **Lama layar sebelum redup.** Redup otomatis bisa menunggu 15, 30, atau 45 detik. Atur di Setelan → Layar & baterai.
 - **Lanjutkan ride.** Terlanjur menekan Selesai? Ride bisa dilanjutkan dari ringkasan, atau dari Riwayat sampai 12 jam setelah disimpan.
 - **Periksa sensor sebelum disimpan.** Angkanya terlihat dulu, jadi di event yang ramai kamu tidak salah memakai sensor orang lain.
 - **Kalibrasi nol power meter.** Sekarang bisa langsung di halaman Sensor, tanpa aplikasi pabrikannya.
@@ -22,6 +28,9 @@ Tidak yakin file mana? Pilih **arm64-v8a**. Untuk HP lama 32-bit, pilih **armeab
 ## Perbaikan
 - **POWER EST lebih tepat.** Dibandingkan dengan 40 ride yang punya power meter, rata-ratanya kini meleset sekitar 7 %. Dulu sekitar 25 %.
 - **Tanjakan dan ketinggian lebih tepat.** Ketinggian sekarang dihitung dari permukaan laut, dan istirahat lama tidak lagi menambah tanjakan.
+- **Tanjakan pelan ikut terhitung.** Menanjak di bawah 3 km/h dulu bisa dianggap berhenti, jadi tanjakan dan jaraknya tidak bertambah.
+- **GPS meloncat saat berhenti.** Lonjakan saat HP diam tidak lagi menambah jarak berarti atau membuat kecepatan maksimum palsu.
+- **SOS hanya jalan kalau ditahan.** Sentuhan sekilas, atau menggulir layar jeda dengan jari di atas SOS, dulu bisa memulai hitungannya.
 - **Rekor palsu hilang.** Sinyal GPS yang putus dulu bisa membuat rekor yang mustahil. Rekor semua ride lama dihitung ulang satu kali.
 - **Sensor putus tidak merusak angka.** Detik tanpa sinyal tidak lagi menurunkan rata-rata, dan dua sensor sejenis tidak saling mengganggu.
 - **Kalori dan beban latihan.** Tetap benar walau sensornya hanya tersambung sebagian ride.
@@ -36,6 +45,9 @@ Tidak yakin file mana? Pilih **arm64-v8a**. Untuk HP lama 32-bit, pilih **armeab
 - **City badges.** Well-known climbs and places have their own badge, starting with Semarang. Open a badge you don't have yet and tap Create route to go there. More cities follow without an app update.
 - **Nusantara Passport.** The distance of all your rides adds up along the way from Sabang to Merauke, with a stamp for each city you pass.
 - **Streak reminder.** If you haven't ridden this week, the phone can remind you on Saturday. Turn it on by tapping the flame on Home. The widget shows your streak too.
+- **Lock the screen.** Tap the padlock in the status row, so rain or a pocket can't change the page during a ride. Hold for one second to unlock. SOS keeps working while locked.
+- **Edit a ride.** Change the title or the bike from the ride's page, or write a note. Distance and wear of the parts move to the bike you pick.
+- **Time before the screen dims.** Auto-dim can wait 15, 30 or 45 seconds. Set it in Settings → Display & battery.
 - **Resume a ride.** Pressed Finish too soon? Continue from the summary, or from History up to 12 hours after saving.
 - **Check a sensor before you save it.** You see its value first, so at a busy event you don't pick someone else's sensor.
 - **Zero offset for power meters.** You can now calibrate on the Sensors page, without the maker's app.
@@ -44,6 +56,9 @@ Tidak yakin file mana? Pilih **arm64-v8a**. Untuk HP lama 32-bit, pilih **armeab
 ## Fixes
 - **Better estimated power.** Compared with 40 rides that have a power meter, the average is now about 7 % off. It used to be about 25 %.
 - **Better climbing and altitude.** Altitude is now measured from sea level, and a long break no longer adds climbing.
+- **Slow climbs count.** Climbing below 3 km/h could be taken for a stop, so climbing and distance did not go up.
+- **GPS jumps while you stand still.** They no longer add real distance or create a false top speed.
+- **SOS only starts when held.** A brief touch, or scrolling the pause screen with a finger on SOS, could start the countdown.
 - **No more false records.** A lost GPS signal could create an impossible record. The records of all earlier rides are worked out again once.
 - **Sensor dropouts don't spoil the numbers.** Seconds without a signal no longer lower the average, and two sensors of the same kind don't disturb each other.
 - **Calories and training load.** They stay right when a sensor was connected for only part of the ride.

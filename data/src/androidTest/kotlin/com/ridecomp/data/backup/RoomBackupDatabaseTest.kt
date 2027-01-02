@@ -11,6 +11,7 @@ import com.ridecomp.core.engine.map.MapStutter
 import com.ridecomp.core.model.EmergencyContact
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.repository.NewActivity
+import com.ridecomp.core.repository.RideEdit
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.source.Logger
 import com.ridecomp.core.usecase.StampScope
@@ -149,7 +150,7 @@ class RoomBackupDatabaseTest {
         val finished = stamps()
         assertNotEquals(empty.first, finished.first)
         assertNotEquals(empty.second, finished.second)
-        rides.rename(id, "Other")
+        rides.edit(id, RideEdit("Ride", bikeId = null, note = "Rem bunyi"))
         assertNotEquals(finished.first, stamps().first)
         val renamed = stamps()
         database.settingsDao().upsert(SettingEntity("stamp.test", "1"))

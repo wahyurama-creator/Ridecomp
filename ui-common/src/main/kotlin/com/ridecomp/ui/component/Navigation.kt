@@ -84,6 +84,9 @@ fun TopBarBack(
                 text = title,
                 style = RideCompTheme.typography.title,
                 color = RideCompTheme.colors.textPrimary,
+                // Beside buttons stands a name the rider typed; a long one would fill a narrow screen.
+                maxLines = if (action == null) Int.MAX_VALUE else MAX_NAME_LINES,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() },
             )
             if (subtitle != null) {
@@ -108,6 +111,8 @@ fun TopBarBack(
 
 /** Room for the title of a [TopBarBack] for each part its note gets. */
 private const val TITLE_TO_NOTE = 1.5f
+
+private const val MAX_NAME_LINES = 3
 
 /** One destination of [RideCompBottomNav]; [selectedIconRes] replaces the icon while its page is open. */
 @Immutable

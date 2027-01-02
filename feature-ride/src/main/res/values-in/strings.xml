@@ -21,6 +21,10 @@
     <string name="pre_ride_start_without_fix">Mulai tanpa menunggu</string>
 
     <string name="ride_pause">PAUSE</string>
+    <string name="ride_lock">Kunci layar</string>
+    <string name="ride_locked">Layar terkunci</string>
+    <string name="ride_unlock">Tahan 1 detik untuk buka</string>
+    <string name="ride_unlock_holding">Tahan terus</string>
     <string name="ride_resume">LANJUTKAN</string>
     <string name="ride_lap">LAP</string>
     <string name="ride_finish_save">SELESAI</string>

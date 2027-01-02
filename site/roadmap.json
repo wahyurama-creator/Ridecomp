@@ -55,6 +55,6 @@
   {"v": "0.13.0", "phases": [30], "id": "Backup otomatis ke Google Drive, dan nama tempat di peta.", "en": "Automatic backup to Google Drive, and place names on the map."},
   {"v": "0.13.1", "phases": [32], "id": "Arah jalan yang terbalik di data peta diperbaiki.", "en": "Roads that ran the wrong way in the map data were fixed."},
   {"v": "0.14.0", "phases": [33, 34, 35, 36, 41], "id": "Pilihan rute, kartu share baru, serta widget dan notifikasi baru.", "en": "Route options, new share cards, and a new widget and notification."},
-  {"v": "0.15.0", "phases": [37, 38, 39], "id": "Badge, streak, dan event, lanjutkan ride, serta perkiraan power yang lebih tepat.", "en": "Badges, a streak and events, resuming a ride, and better estimated power."}
+  {"v": "0.15.0", "phases": [37, 38, 39], "id": "Badge, streak, dan event, kunci layar, lanjutkan ride, serta perkiraan power yang lebih tepat.", "en": "Badges, a streak and events, a screen lock, resuming a ride, and better estimated power."}
  ]
 }

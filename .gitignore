@@ -38,3 +38,6 @@ dependency-check-report.*
 
 # Python
 __pycache__/
+
+# Ride asli untuk testing: berisi lokasi pemilik, jangan di-commit
+/data-lokal/

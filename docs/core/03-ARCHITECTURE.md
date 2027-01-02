@@ -28,7 +28,7 @@
 
 - `minSdk` 26 (Android 8.0), `targetSdk` terbaru yang diwajibkan, Gradle Kotlin DSL.
 - Build release: R8 (minify + shrink resources) aktif.
-- **ABI splits** (arm64-v8a, armeabi-v7a), karena MapLibre membawa native library; banyak HP murah masih 32-bit.
+- **ABI splits** (arm64-v8a, armeabi-v7a), karena MapLibre membawa native library; banyak HP murah masih 32-bit. Ditambah satu APK universal berisi keduanya, yang ditawarkan paling depan (T10.31, D-447). Target < 20 MB berlaku untuk APK per ABI.
 - **Baseline Profile** untuk mempercepat cold start Compose di HP low-end (tambahkan di akhir Fase 1).
 - Target ukuran APK per-ABI < 20 MB (tanpa data peta).
 - Distribusi awal: APK sideload.

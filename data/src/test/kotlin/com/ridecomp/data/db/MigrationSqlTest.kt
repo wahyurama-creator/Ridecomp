@@ -240,6 +240,14 @@ class MigrationSqlTest {
     }
 
     @Test
+    fun `migration 22 to 23 gives every ride an empty note`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_22_23.migrate(it) }
+
+        assertEquals(listOf("ALTER TABLE `activities` ADD COLUMN `note` TEXT NOT NULL DEFAULT ''"), executed)
+        assertTrue(exportedCreateSql(23, DbNames.TABLE_ACTIVITIES).first().contains("`note` TEXT NOT NULL DEFAULT ''"))
+    }
+
+    @Test
     fun `every schema version has a migration path`() {
         val versions = File(SCHEMA_DIR).listFiles().orEmpty().mapNotNull { it.nameWithoutExtension.toIntOrNull() }
 

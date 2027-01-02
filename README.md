@@ -56,7 +56,7 @@
 
 | | |
 |---|---|
-| 🔴 **Ride recording** | GPS keeps recording with the screen off. Auto-pause, laps, and recovery after the phone kills the app. Finished too soon? **Resume the ride** up to 12 hours later. |
+| 🔴 **Ride recording** | GPS keeps recording with the screen off. Auto-pause, laps, and recovery after the phone kills the app. **Lock the screen** against rain and pockets. Finished too soon? **Resume the ride** up to 12 hours later. |
 | 📡 **Bluetooth sensors** | Heart rate, speed/cadence, power meter with zero offset, and **smart trainer (FTMS, ERG mode)**. See the live value before you pair. |
 | 📊 **Data pages** | Customisable data fields, activity profiles, **saved bikes** with component wear reminders. |
 | 🧭 **Navigation** | **Draw your own route** on the map and pick from up to three ways to get there, or import a GPX file. Save any route as GPX. Turn and climb guidance, a way back when you leave the route, and **back to start**. |
@@ -73,11 +73,10 @@
 
 Requirements: **Android 8.0 or newer**. GPS is required; Bluetooth sensors are optional.
 
-1. Open the [latest release](../../releases) on your phone and download one APK:
-   - `RideComp-<version>-arm64-v8a.apk` fits almost every phone made since about 2017.
-   - `RideComp-<version>-armeabi-v7a.apk` is for older 32-bit phones.
+1. Open the [latest release](../../releases) on your phone and download **`RideComp-<version>.apk`**. It fits every phone.
 
-   Not sure which one? Pick **arm64-v8a**. If Android says *"App not compatible"*, use armeabi-v7a.
+   Want a smaller download? `RideComp-<version>-arm64-v8a.apk` fits almost every phone made since about 2017,
+   `RideComp-<version>-armeabi-v7a.apk` older 32-bit phones. The wrong one of these two only says *"App not installed"*.
 2. Open the downloaded file. If Android asks, allow **"Install unknown apps"** for your browser or file manager.
 3. Tap **Install**. Later versions install over the old one and keep your data.
 
@@ -98,7 +97,7 @@ An APK signed with a different key is not an official build.
 2. **Your bikes.** Add more bikes under **My bikes**, then pick one before each ride.
 3. **Pair sensors (optional).** Go to **Sensors → Scan** and tap **Check** next to your heart rate strap, speed/cadence sensor, power meter or smart trainer. Move or turn the pedals to see that the value is yours, then tap **Save**.
 4. **Ride.** Tap **Start ride** on the **Ride** tab, then **Start**. Swipe between data pages, map and route. Recording keeps going with the screen off. **Pause** and **Lap** are always on screen. Tap **Finish** to save.
-5. **Afterwards.** Open **History** for the activity, map, charts and records. Export a **FIT** or **GPX** file or upload to **Strava** (connect it in Settings).
+5. **Afterwards.** Open **History** for the activity, map, charts and records. Tap the pencil to change the title or bike, or to write a note. Export a **FIT** or **GPX** file or upload to **Strava** (connect it in Settings).
 6. **Routes.** Under **Routes**, tap **Create route** and tap the map to draw one, or import a GPX file. Open the route and tap **Ride this route** to get turn guidance. Lines follow roads once the map of the province is downloaded. If there are other good ways, you can choose: balanced, shortest, flatter, main roads or small roads.
 7. **Training.** Set a goal in the **Training** tab to get a target for every day, or pick a training plan there. Today's session sets the target zone during the ride, and with a smart trainer it can also set ERG power.
 8. **Widget.** Long-press the home screen, choose **Widgets → RideComp** to see today's session or the ride being recorded, with a quick Start button. Resize it from 2×2 to the full width.
@@ -163,7 +162,7 @@ Issues and pull requests are welcome. Please:
 ## Panduan singkat (ID)
 
 **Instal:**
-1. Buka [rilis terbaru](../../releases) di HP dan unduh **arm64-v8a** (untuk HP lama 32-bit, pilih **armeabi-v7a**).
+1. Buka [rilis terbaru](../../releases) di HP dan unduh **`RideComp-<versi>.apk`**. File ini cocok untuk semua HP.
 2. Buka file APK, izinkan "Instal app tidak dikenal", lalu ketuk **Instal**. Pembaruan dipasang di atasnya dan data tetap aman.
 
 **Pakai:**
@@ -171,7 +170,7 @@ Issues and pull requests are welcome. Please:
 2. Isi berat badan, sepeda, dan tujuan latihan.
 3. Pasangkan sensor di menu **Sensor** (opsional).
 4. Ketuk **Mulai** untuk merekam. Ketuk **Selesai** untuk menyimpan.
-5. Lihat hasilnya di **Riwayat**. Dari sana Anda bisa export FIT/GPX atau upload ke Strava.
+5. Lihat hasilnya di **Riwayat**. Ketuk pensil untuk mengubah judul, sepeda, atau catatan. Dari sana Anda bisa export FIT/GPX atau upload ke Strava.
 6. Aktifkan backup otomatis di **Setelan → Backup & export data** (opsional), lalu catat kata sandinya. Di HP baru, ketuk **Sudah punya backup?** di layar pertama.
 7. Buat rute sendiri di menu **Rute** dengan mengetuk peta, atau import file GPX. Unduh peta provinsi di **Setelan** supaya peta dan garis rute tetap mengikuti jalan tanpa internet. Kalau ada jalan lain yang cukup beda, pilih di **Pilih rute**: Seimbang, Terpendek, Landai, Jalan besar, atau Jalan kecil. Rute yang sudah disimpan bisa diambil sebagai file dengan **Simpan file GPX**.
 

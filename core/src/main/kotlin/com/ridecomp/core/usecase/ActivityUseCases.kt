@@ -5,6 +5,7 @@ import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.Lap
 import com.ridecomp.core.model.PeriodTotals
 import com.ridecomp.core.repository.ActivityRepository
+import com.ridecomp.core.repository.RideEdit
 import com.ridecomp.core.source.Clock
 import com.ridecomp.core.source.RideController
 import java.time.Instant
@@ -72,7 +73,22 @@ public class GetLapsUseCase(private val repository: ActivityRepository) {
 public class RenameActivityUseCase(private val repository: ActivityRepository) {
     public suspend operator fun invoke(activityId: Long, name: String) {
         val trimmed = name.trim()
-        if (trimmed.isNotEmpty()) repository.rename(activityId, trimmed.take(ActivityConfig.MAX_NAME_LENGTH))
+        val ride = repository.get(activityId)?.takeIf { trimmed.isNotEmpty() } ?: return
+        repository.edit(activityId, RideEdit(trimmed.take(ActivityConfig.MAX_NAME_LENGTH), ride.bikeId, ride.note))
+    }
+}
+
+/** Saves the title, bike and note of a ride (T10.32); without a title nothing is saved. */
+public class EditRideUseCase(private val repository: ActivityRepository, private val badges: BadgeBook) {
+    public suspend operator fun invoke(activityId: Long, edit: RideEdit) {
+        val name = edit.name.trim().take(ActivityConfig.MAX_NAME_LENGTH)
+        val ride = repository.get(activityId)?.takeIf { name.isNotEmpty() } ?: return
+        repository.edit(
+            activityId,
+            edit.copy(name = name, note = edit.note.trim().take(ActivityConfig.MAX_NOTE_LENGTH)),
+        )
+        // The bike may have gone far enough with this ride. The one it came from keeps its badge, like any other.
+        if (edit.bikeId != ride.bikeId) badges.update()
     }
 }
 

@@ -21,7 +21,13 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda. "done (no 
 - [x] T10.23 Persiapan rilis 0.14.0. · Status: selesai 2026-12-30 · [Report](T10.23-persiapan-rilis/REPORT.md)
 - [x] T10.24 Backup ke file tidak rusak saat halamannya ditinggal, dan jauh lebih cepat (temuan T39.9). · Status: done · [Report](T10.24-backup-ditinggal/REPORT.md) · [Bugs](T10.24-backup-ditinggal/BUGS.md)
 - [x] T10.25 Empat bug yang paling terlihat sebelum rilis 0.15.0: peta ride di Samudra Atlantik, tanjakan rute lama, halaman Rekor di layar kecil, dan peta layar penuh di layar mendatar. · Status: done · [Report](T10.25-bug-sebelum-rilis/REPORT.md) · [Bugs](T10.25-bug-sebelum-rilis/BUGS.md)
-- [ ] T10.26 Persiapan rilis 0.15.0. · Status: disiapkan, rilis ditahan pemilik 2027-01-02
+- [ ] T10.26 Persiapan rilis 0.15.0. · Status: berjalan, perintah rilis pemilik 2027-01-02
+- [x] T10.27 Rekaman ride asli untuk testing, disimpan lokal ([07-TEST-PLAN](../../core/07-TEST-PLAN.md) §2b). · Status: selesai 2027-01-02
+- [x] T10.28 Tanjakan sangat pelan tetap dihitung, dan GPS yang meloncat saat diam tidak tercatat (komentar pengguna dan ride asli). · Status: done · [Report](T10.28-tanjakan-pelan/REPORT.md) · [Bugs](T10.28-tanjakan-pelan/BUGS.md)
+- [x] T10.29 Redup otomatis bisa dipilih 15, 30, atau 45 detik. · Status: done · [Report](T10.29-redup-otomatis/REPORT.md) · [Bugs](T10.29-redup-otomatis/BUGS.md)
+- [x] T10.30 Kunci layar saat ride. · Status: done · [Report](T10.30-kunci-layar/REPORT.md) · [Bugs](T10.30-kunci-layar/BUGS.md)
+- [x] T10.31 Satu file APK untuk HP lama dan baru, halaman cara pasang, dan pembuka landing page yang bisa dicoba (laporan pengguna). · Status: done · [Report](T10.31-satu-apk/REPORT.md) · [Bugs](T10.31-satu-apk/BUGS.md)
+- [x] T10.32 Ubah ride dari detail ride: judul, sepeda, dan catatan. · Status: done · [Report](T10.32-ubah-ride/REPORT.md) · [Bugs](T10.32-ubah-ride/BUGS.md)
 
 **Tambahan dari Feature Report (tidak tercantum di checklist roadmap)**
 - [x] TL.1 Bahasa aplikasi + TB.1 sepeda tersimpan (TL.1 + TB.1) · Status: done · [Report](TL.1-TB.1-bikes-and-language/REPORT.md)

@@ -79,6 +79,7 @@ Bila tinggi satu baris kurang untuk menampilkan angka 32 sp utuh (layar pendek, 
 - Tap 2x di area data: tampilkan/sembunyikan bar status atas saja. **Tombol PAUSE/LAP selalu tampil** (D-101: pengguna bingung saat tombol berhenti hilang).
 - Long-press field: ganti metrik field (opsional di Fase 2+).
 - Tombol volume (opsional, setting): Volume Up = Lap, Volume Down = Pause/Resume.
+- Kunci layar (T10.30, D-451): gembok di ujung baris status. Selama terkunci semua sentuhan ditahan dan bar PAUSE/LAP diganti "Tahan 1 detik untuk buka". Tombol volume, hitungan insiden, dan SOS tetap jalan.
 - Peringatan (keluar jalur, sensor putus, auto-pause): banner atas 3 detik + getar, tidak memblokir layar.
 
 ### 3.5 Layar pause
@@ -197,7 +198,7 @@ Material Symbols/Icons secukupnya sebagai vector drawable. Jangan memakai depend
 
 ## 6. Aturan hemat baterai di UI
 
-- Mode layar (setting): **Selalu nyala** / **Redup otomatis** (redup setelah 15 detik tanpa sentuhan, nyala kembali saat ada peringatan, lap, atau tap) / **Mati** (data utama di notifikasi foreground).
+- Mode layar (setting): **Selalu nyala** / **Redup otomatis** (redup setelah 15, 30, atau 45 detik tanpa sentuhan, bawaannya 15 dan di mode hemat selalu 15; nyala kembali saat ada peringatan, lap, atau tap) / **Mati** (data utama di notifikasi foreground).
 - Update data maksimum 1 Hz; tiap field meng-collect state miliknya sendiri agar hanya field yang berubah yang di-recompose.
 - Peta: frame rate dibatasi; kamera mengikuti posisi tiap 1–2 detik, bukan animasi kontinu; rotasi peta "north-up" default (lebih ringan).
 - Grafik riwayat dirender sekali menjadi gambar atau dengan downsampling (maks ~1000 titik).

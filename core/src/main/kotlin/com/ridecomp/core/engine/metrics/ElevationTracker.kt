@@ -53,6 +53,12 @@ public class ElevationTracker(private val source: AltitudeSource) {
     private var restoredDescentM = 0.0
     private var lastSmoothedM: Double? = null
     private var pausedS = 0
+
+    /** What the height changed in the last seconds of a pause, in case the rider was climbing after all. */
+    private val pausedChanges = ArrayDeque<Double>()
+
+    /** Heights of the barometer of the last seconds, also in a pause. */
+    private val recentM = RingBuffer<Double>(ElevationConfig.PAUSED_CHANGES_S + 1)
     private var altitudeM: Double? = null
     private var gradePercent: Double? = null
 
@@ -67,6 +73,13 @@ public class ElevationTracker(private val source: AltitudeSource) {
 
     /** Real meters in one meter of the barometer, also for climb rates. */
     public val barometerScale: Double get() = calibration.scale
+
+    /** The barometer rises steadily. The height of the GPS is too rough to tell. */
+    public val isRising: Boolean
+        get() = source == AltitudeSource.BAROMETER &&
+            recentM.isFull &&
+            recentM[recentM.size / 2] - recentM[0] >= ElevationConfig.CLIMBING_HALF_M &&
+            recentM[recentM.size - 1] - recentM[recentM.size / 2] >= ElevationConfig.CLIMBING_HALF_M
 
     /** Restores totals after a crash/kill recovery. */
     public fun restore(ascentM: Double, descentM: Double) {
@@ -88,6 +101,7 @@ public class ElevationTracker(private val source: AltitudeSource) {
     ): ElevationSnapshot {
         pausedS = if (isMoving) 0 else pausedS + 1
         val raw = rawAltitudeM?.takeIf { it.isFinite() }
+        if (raw == null) recentM.clear()
         if (raw != null) {
             calibrate(raw, gpsAltitudeM?.takeIf { it.isFinite() }, latDeg)
             // Climbs and grade from the barometer alone: a better height is not a climb.
@@ -95,11 +109,18 @@ public class ElevationTracker(private val source: AltitudeSource) {
             if (smoothed != null) {
                 // The barometer alone can be 100 m off: no height is better than that one.
                 altitudeM = if (source == AltitudeSource.GPS) smoothed else calibration.offsetM?.plus(smoothed)
+                recentM.add(smoothed)
                 updateTotals(smoothed, isMoving)
                 if (isMoving) updateGrade(smoothed, distanceM)
             }
         }
         return snapshot()
+    }
+
+    /** The last seconds of the pause were ridden (T10.28): their climb counts with the next height. */
+    public fun countPausedClimb() {
+        climbs.shift(-pausedChanges.sum())
+        pausedChanges.clear()
     }
 
     public fun snapshot(): ElevationSnapshot = ElevationSnapshot(
@@ -134,6 +155,7 @@ public class ElevationTracker(private val source: AltitudeSource) {
         if (calibration.add(gpsAltitudeM, rawM, latDeg)) {
             smoother.clear()
             gradeWindow.clear()
+            recentM.clear()
             climbs.startStretch()
             lastSmoothedM = null
         }
@@ -141,10 +163,14 @@ public class ElevationTracker(private val source: AltitudeSource) {
 
     private fun updateTotals(smoothedM: Double, isMoving: Boolean) {
         if (isMoving) {
+            pausedChanges.clear()
             climbs.add(smoothedM)
         } else if (pausedS > smoothingS) {
             // Before that the smoothing still catches up with the road up to the stop.
-            climbs.shift(smoothedM - (lastSmoothedM ?: smoothedM))
+            val changeM = smoothedM - (lastSmoothedM ?: smoothedM)
+            climbs.shift(changeM)
+            pausedChanges.addLast(changeM)
+            if (pausedChanges.size > ElevationConfig.PAUSED_CHANGES_S) pausedChanges.removeFirst()
             gradeWindow.clear()
         }
         lastSmoothedM = smoothedM

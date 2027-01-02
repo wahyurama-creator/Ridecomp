@@ -13,13 +13,25 @@ import androidx.compose.ui.input.pointer.pointerInput
  * that must never happen by accident (manual SOS, 12-FEATURE-SPECS §5.3).
  */
 @Composable
-fun Modifier.holdToConfirm(durationMs: Long, onConfirm: () -> Unit): Modifier {
+fun Modifier.holdToConfirm(
+    durationMs: Long,
+    /** The finger is down, or has gone or has held long enough. */
+    onHeldChange: (Boolean) -> Unit = {},
+    onConfirm: () -> Unit,
+): Modifier {
     val currentOnConfirm = rememberUpdatedState(onConfirm)
+    val currentOnHeldChange = rememberUpdatedState(onHeldChange)
     return pointerInput(durationMs) {
         awaitEachGesture {
             awaitFirstDown()
-            val released = withTimeoutOrNull(durationMs) { waitForUpOrCancellation() }
-            if (released == null) currentOnConfirm.value()
+            currentOnHeldChange.value(true)
+            // Lifted, slid off or taken over by a scroll: all of them end the hold, only the timeout confirms it.
+            val ended = withTimeoutOrNull(durationMs) {
+                waitForUpOrCancellation()
+                true
+            }
+            currentOnHeldChange.value(false)
+            if (ended == null) currentOnConfirm.value()
         }
     }
 }

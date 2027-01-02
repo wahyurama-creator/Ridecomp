@@ -4,7 +4,7 @@ Semua nilai disimpan dalam satuan SI. Waktu disimpan sebagai epoch milidetik UTC
 
 ## 1. Skema database (Room / SQLite)
 
-Versi sekarang: **v22**. Skema lengkap per versi ada di `data/schemas/`. Kolom yang murni internal (`analysis_version`, `lap_index`, kotak batas segmen, `notified_due`) hanya tercatat di sana.
+Versi sekarang: **v23**. Skema lengkap per versi ada di `data/schemas/`. Kolom yang murni internal (`analysis_version`, `lap_index`, kotak batas segmen, `notified_due`) hanya tercatat di sana.
 
 ### `profile` (1 baris)
 | Kolom | Tipe | Keterangan |
@@ -103,7 +103,7 @@ Satuan, bahasa, sumber cadence prioritas, ambang mode baterai (§BM), setting ke
 Tanpa perubahan tabel: migrasi 9→10 hanya menambah baris profil bawaan `FOLDING` (sepeda lipat) di `activity_profiles` untuk instalasi lama; instalasi baru mendapat semua profil di `onCreate`. Migrasi 2→3 hanya mengisi lima profil awal agar tidak ada duplikat.
 
 ### `bike_components` (skema v9, T7.3, D-93)
-`id, bike_id (FK bikes, CASCADE), type (chain|tires|brake_pads|cassette|service|other), name, installed_at, initial_distance_m, limit_m?`. Jarak komponen = `initial_distance_m` + jumlah `distance_m` ride `finished` dengan `activities.bike_id` = sepedanya dan `started_at >= installed_at` (dihitung di SQL, tidak disimpan; menghapus ride ikut mengurangi). "Baru diganti" = `installed_at` sekarang, `initial_distance_m` 0. `activities.bike_id` (v9, tanpa FK, berindeks) = sepeda ride; ride sebelum v9 diberi sepeda pertama. `activities.workout_json` (v15, nullable) = salinan workout yang diikuti ride itu (nama + step, JSON berversi); lap ke-n = step ke-n (D-207, D-209). `activities.ghost_activity_id` (v16, nullable, tanpa FK) = ride lama yang dilawan sebagai ghost (T29.1a); ride itu boleh sudah dihapus. `activities.route_moving_ms` (v16, nullable) = waktu bergerak di rute yang diikuti; NULL = belum dihitung, negatif = rute tidak ditempuh penuh (D-228). `activities.gps_ascent_m`, `activities.gps_descent_m` (v17, nullable) = tanjakan dan penurunan asli dari GPS; terisi hanya setelah `ascent_m`/`descent_m` diganti angka dari data ketinggian (T27.3c, D-252).
+`id, bike_id (FK bikes, CASCADE), type (chain|tires|brake_pads|cassette|service|other), name, installed_at, initial_distance_m, limit_m?`. Jarak komponen = `initial_distance_m` + jumlah `distance_m` ride `finished` dengan `activities.bike_id` = sepedanya dan `started_at >= installed_at` (dihitung di SQL, tidak disimpan; menghapus ride ikut mengurangi). "Baru diganti" = `installed_at` sekarang, `initial_distance_m` 0. `activities.bike_id` (v9, tanpa FK, berindeks) = sepeda ride; ride sebelum v9 diberi sepeda pertama. `activities.workout_json` (v15, nullable) = salinan workout yang diikuti ride itu (nama + step, JSON berversi); lap ke-n = step ke-n (D-207, D-209). `activities.ghost_activity_id` (v16, nullable, tanpa FK) = ride lama yang dilawan sebagai ghost (T29.1a); ride itu boleh sudah dihapus. `activities.route_moving_ms` (v16, nullable) = waktu bergerak di rute yang diikuti; NULL = belum dihitung, negatif = rute tidak ditempuh penuh (D-228). `activities.gps_ascent_m`, `activities.gps_descent_m` (v17, nullable) = tanjakan dan penurunan asli dari GPS; terisi hanya setelah `ascent_m`/`descent_m` diganti angka dari data ketinggian (T27.3c, D-252). `activities.note` (v23, bawaan kosong) = catatan pengendara, paling panjang 500 huruf; masuk backup, tidak masuk Strava atau file ekspor (T10.32, D-454).
 
 ### `workouts` (skema v14, T23.2a)
 `id, name, items_json, updated_at_ms`. Workout terstruktur milik pengguna; langkahnya disimpan sebagai JSON (`WorkoutsJson`). Bawaan aplikasi tidak disimpan di sini.
@@ -168,6 +168,9 @@ Haversine, R = 6.371.000 m. Tambahkan jarak hanya bila titik valid (akurasi ≤ 
 - **Jarak dari sensor roda = jumlah putaran × keliling roda** (T38.5, D-371). Selama paket baru belum datang, jarak maju memakai kecepatan terakhir, atau GPS kalau sensornya diam terlalu lama. Begitu paket datang, selisihnya diluruskan dengan jumlah putaran. Kelebihannya dipotong dari jarak berikutnya, jadi angka di layar tidak pernah mundur. Hitungan mulai dari awal lagi setelah sensor tersambung ulang, setelah celah perekaman, dan kalau selama jeda sensor sempat diam. Trainer hanya memberi kecepatan, jadi tetap kecepatan × waktu.
 - **Saran keliling roda** (T38.5): di jalan lurus (potongan 250 m, melenceng ≤ 8 m, akurasi GPS ≤ 10 m) jarak GPS dibandingkan dengan jarak roda. Setelah 5 km dan kalau bedanya ≥ 1 %, ringkasan ride menawarkan keliling yang terukur. Nilainya baru diganti kalau pesepeda menekan tombolnya, dan berlaku mulai ride berikutnya.
 
+- **Detik yang sangat pelan** (T10.28, D-444): kecepatan GPS di bawah batas diam tidak langsung membuang jaraknya. Titik acuan ditahan sampai 15 detik, lalu jaraknya dihitung dari situ begitu kecepatannya naik lagi. Jarak itu dibuang kalau kecepatan yang dilaporkan menjelaskan kurang dari separuhnya dan posisinya tidak maju terus 30 detik (D-446): itu goyangan GPS. Hanya saat GPS 1 detik sekali.
+- **Kecepatan yang salah di tanjakan** (D-446): kalau barometer naik ≥ 0,7 m di tiap paruh dari 30 detik terakhir dan posisinya maju terus (≥ 10 m dan ≥ 1,5 × akurasi), kecepatan GPS di bawah batas diam diabaikan dan jarak dihitung dari posisi. Syaratnya, kecepatan yang dilaporkan dalam 30 detik itu menjelaskan kurang dari separuh jaraknya. Kalau lebih, HP-nya benar dan pengendara memang berhenti.
+
 - **Celah GPS saat mengikuti rute (D-150):** fix yang kembali setelah ≥ 5 detik tanpa fix disambung **sepanjang rute** bila kedua titik ≤ 50 m dari rute, titik baru tidak di belakang, jarak rute ≥ garis lurus dan ≤ 3× garis lurus, serta ≤ 120 km/j; selain itu garis lurus.
 
 ### 3.2 Kecepatan
@@ -182,6 +185,9 @@ Haversine, R = 6.371.000 m. Tambahkan jarak hanya bila titik valid (akurasi ≤ 
 ### 3.4 Jeda & lanjut otomatis
 Default: pause bila speed < 2 km/h (≈ 0.56 m/s) dan tidak ada perpindahan berarti selama **5 detik** (pilihan 3/5/10/30 dtk); resume bila speed > 3 km/h selama ≥ 2 detik **dan** (tanpa sensor roda) perpindahan > max(akurasi GPS, 10 m) dari titik jeda. Pause manual tidak di-resume otomatis. Detik berdiri sebelum jeda tidak direkam. Detik pertama setelah jalan lagi direkam begitu lanjut otomatis terkonfirmasi (D-366). Detail: `12-FEATURE-SPECS.md` §1.
 
+- **Tanjakan sangat pelan** (D-444): kalau sudah ≥ 10 detik di bawah 6 km/h sebelum turun ke bawah ambang, jeda baru masuk setelah **30 detik** tanpa maju 10 m. Dari jeda, tanpa sensor roda, ride juga lanjut di kecepatan berapa pun kalau posisinya maju terus selama 30 detik (≥ 15 m dan ≥ 1,5 × akurasi, di kedua paruhnya) dan kecepatan GPS-nya minimal separuh dari itu, atau barometernya naik terus (D-446). Jarak, waktu, dan tanjakan 30 detik itu ikut dihitung.
+- **GPS meloncat saat diam** (D-445): kecepatan di atas 4 m/s + 3 m/s² × detik sejak terakhir diam tidak mungkin dari sepeda yang baru berangkat. Lanjut otomatis baru dipercaya setelah 30 detik dan ≥ 100 m dari titik jeda. Kalau ternyata benar jalan, semua detiknya tetap dihitung.
+
 ### 3.5 Elevasi, tanjakan, grade
 - Tekanan di luar 300 sampai 1.100 hPa dan kecepatan GPS di luar 0 sampai 120 km/jam (atau NaN) adalah kesalahan sensor: nilainya dibuang, posisi GPS-nya tetap dipakai (T38.3).
 - Ketinggian adalah **di atas permukaan laut** (T38.3c, D-369): GPS mengukur dari elipsoid, jadi tinggi permukaan laut di tempat itu dikurangkan dulu (EGM96, `assets/elevation/geoid.bin`, [cara membuat](../../scripts/geoid/make_geoid.py)). Jakarta 18 m, Makassar 53 m, Medan −16 m. Ride lama tetap memakai angka lamanya.
@@ -189,7 +195,7 @@ Default: pause bila speed < 2 km/h (≈ 0.56 m/s) dan tidak ada perpindahan bera
 - Smoothing: barometer moving average 10 detik; GPS **median 30 detik** lalu perubahan dibatasi **0,5 m per sampel 1 detik** (lonjakan GPS ratusan meter diabaikan, D-148).
 - **Barometer** (T38.3c, D-369): tekanan dikali skala suhu udara, `max(1, (302,12 − 42·sin²(lintang)) / 288,15)`, karena rumus standar memakai 15 °C dan udara hangat lebih renggang (+4,6 % di Jawa). Ketinggiannya mengikuti rata-rata GPS sejak awal ride, lalu kira-kira satu jam terakhir, karena cuaca menggeser barometer sampai 20 m sehari. Tanjakan dan grade hanya dari barometer, jadi koreksi ini tidak pernah dihitung sebagai tanjakan. Sampai GPS memberi ketinggian pertama, ketinggiannya kosong: barometer sendiri bisa meleset 100 m.
 - **Total tanjakan, barometer dan rute GPX:** dari titik balik ke titik balik, kalau selisihnya minimal 2 m, dihitung penuh (`ClimbCounter`). **GPS:** langkah minimal 10 m, sisanya dibuang (`StepCounter`), karena ketinggian GPS melayang.
-- Ketinggian yang berubah saat jeda (cuaca, lift, feri) tidak dihitung, kecuali 10 detik pertama (GPS 30 detik) selama penghalusan masih mengejar jalan sebelum berhenti.
+- Ketinggian yang berubah saat jeda (cuaca, lift, feri) tidak dihitung, kecuali 10 detik pertama (GPS 30 detik) selama penghalusan masih mengejar jalan sebelum berhenti. Kalau 30 detik terakhir jeda ternyata tanjakan yang sangat pelan (§3.4), perubahannya dihitung.
 - Tanpa barometer, tanjakan tetap kebesaran (altitude GPS melayang ±40 m dalam hitungan menit) → ditampilkan sebagai **perkiraan** di detail ride.
 - Grade = Δalt / Δdist pada jendela jarak ~50 m (minimal 30 m ditempuh), dibatasi ±30%, tampil 0 decimal.
 

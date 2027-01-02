@@ -9,6 +9,7 @@ import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.NewActivity
+import com.ridecomp.core.repository.RideEdit
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.data.db.dao.ActivityDao
 import com.ridecomp.data.db.dao.EventDao
@@ -82,8 +83,8 @@ class ActivityRepositoryImpl(
         if (fitPath != null) withContext(dispatchers.io) { File(fitPath).delete() }
     }
 
-    override suspend fun rename(activityId: Long, name: String) {
-        activityDao.setName(activityId, name)
+    override suspend fun edit(activityId: Long, edit: RideEdit) {
+        activityDao.setDetails(activityId, edit.name, edit.bikeId, edit.note)
     }
 
     override suspend fun markFitExported(activityId: Long, fitPath: String, atMs: Long) {
