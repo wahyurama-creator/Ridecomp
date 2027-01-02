@@ -892,7 +892,9 @@ private fun PauseContent(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .heightIn(min = maxHeight)
-                .padding(horizontal = RideCompDimens.screenPaddingHorizontal, vertical = RideCompDimens.blockGap),
+                .padding(horizontal = RideCompDimens.screenPaddingHorizontal)
+                // Less above, the status strip has air of its own: FINISH has to fit at 320 dp (T13.4).
+                .padding(top = RideCompDimens.spacingS, bottom = RideCompDimens.blockGap),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             PauseSummary(live, formatter, labels)

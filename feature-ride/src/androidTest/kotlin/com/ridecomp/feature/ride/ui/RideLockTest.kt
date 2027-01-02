@@ -3,6 +3,8 @@ package com.ridecomp.feature.ride.ui
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -92,6 +94,25 @@ class RideLockTest {
         assertEquals(1, actions.size)
     }
 
+    /** A wet sleeve brushes over the bar: it ends outside it, long before the second is over. */
+    @Test
+    fun a_finger_that_slides_off_does_not_unlock() {
+        lock()
+
+        text(R.string.ride_unlock).performTouchInput { slideOff() }
+
+        label(R.string.ride_locked).assertIsDisplayed()
+    }
+
+    @Test
+    fun a_finger_that_slides_off_sos_sends_nothing() {
+        live.value = live.value.copy(status = RideStatus.PAUSED)
+
+        label(R.string.incident_sos_hold).performTouchInput { slideOff() }
+
+        assertEquals(emptyList<Any>(), actions)
+    }
+
     /** The volume button pauses a locked ride. */
     @Test
     fun paused_while_locked_only_sos_answers() {
@@ -128,6 +149,12 @@ class RideLockTest {
         compose.activityRule.scenario.onActivity { assertFalse(it.isFinishing) }
     }
 
+    private fun TouchInjectionScope.slideOff() {
+        down(center)
+        moveTo(Offset(center.x, -height.toFloat()), delayMillis = BRUSH_MS)
+        up()
+    }
+
     private fun lock() {
         label(R.string.ride_lock).performClick()
         label(R.string.ride_locked).assertIsDisplayed()
@@ -145,6 +172,7 @@ class RideLockTest {
         const val PAGES = 4
         const val TOO_SHORT_MS = 800L
         const val LONG_ENOUGH_MS = 1_100L
+        const val BRUSH_MS = 100L
         const val SOS_MS = 3_200L
         const val COUNTDOWN_MS = 30_000L
     }

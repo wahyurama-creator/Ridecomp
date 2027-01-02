@@ -37,12 +37,16 @@ Waktu menahannya diukur sendiri, tidak dari animasi. Jadi satu ketukan tidak mem
 Espresso untuk uji di `:feature-ride` dinaikkan ke 3.7.0, versi yang sudah dipakai `:app`. Versi 3.5.0 dari Compose tidak bisa jalan di Android 17. Aplikasinya sendiri tidak mendapat library baru.
 
 ## 3. Hasil testing
-- `RideLockTest`, 6 uji di emulator Android 17: lulus. Lima terlihat gagal dulu.
+- `RideLockTest`, 8 uji di emulator Android 17: lulus. Tujuh terlihat gagal dulu.
 - Di aplikasi, di emulator: geser dan peta tidak bergerak saat terkunci (0 % piksel peta berubah), tombol kembali tidak keluar, menahan membuka kunci. Dicek juga di layar 320 dp dan saat ride dijeda.
 - `ktlintCheck detekt lint test koverVerify`: lulus. 2.135 test, 0 gagal, 2 dilewati.
 - **Belum diuji:** di HP sungguhan, saat hujan, dan dengan sarung tangan.
 
+- Code review: dua temuan diperbaiki (R1, R2), lihat [BUGS](BUGS.md).
+
 ## 4. Batas
+- SOS dan buka kunci sekarang batal kalau jari keluar dari tombolnya. Sebelumnya itu malah memicunya, di SOS sejak 0.9.0.
+- Kalau baris status disembunyikan, ketuk dua kali dulu untuk memunculkan gemboknya.
 - Gembok tingginya 48 dp, aturan UI-07 meminta 56 dp. Ini mengikuti mockup yang disetujui supaya angkanya tidak menyusut lebih banyak.
 - Geser dari tepi bawah untuk keluar ke layar utama HP tetap jalan. Itu milik Android dan tidak bisa ditahan aplikasi. Ride tetap terekam.
 - Baris status 8 dp lebih tinggi, jadi kotak angka sedikit lebih pendek.

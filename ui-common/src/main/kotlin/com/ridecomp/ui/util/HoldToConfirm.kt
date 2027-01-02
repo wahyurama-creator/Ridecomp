@@ -25,9 +25,13 @@ fun Modifier.holdToConfirm(
         awaitEachGesture {
             awaitFirstDown()
             currentOnHeldChange.value(true)
-            val released = withTimeoutOrNull(durationMs) { waitForUpOrCancellation() }
+            // Lifted, slid off or taken over by a scroll: all of them end the hold, only the timeout confirms it.
+            val ended = withTimeoutOrNull(durationMs) {
+                waitForUpOrCancellation()
+                true
+            }
             currentOnHeldChange.value(false)
-            if (released == null) currentOnConfirm.value()
+            if (ended == null) currentOnConfirm.value()
         }
     }
 }
