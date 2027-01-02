@@ -87,6 +87,10 @@ def filled(releases):
             (r'(<span lang="en" data-dl>)[\d,]+', rf"\g<1>{total:,}"),
             (r'data-date="[\d-]+">[^<]+', f'data-date="{date}">{dayno} {ID[month - 1]} {year}'),
         ] + ([(r"( data-size>)\d+", rf"\g<1>{round(size / 1e6)}")] if size else []),
+        "site/install.html": [
+            (r"download/v[\d.]+/RideComp-\d+\.\d+\.\d+", f"download/v{version}/RideComp-{version}"),
+            (r"( data-size>)\d+", rf"\g<1>{round(size / 1e6)}"),
+        ] if size else [],
         "docs/MEMORY.md": [
             (r"(khusus rilis stabil, sekarang di )\d+\.\d+\.\d+", rf"\g<1>{version}"),
             (r"(\*\*Rilis terakhir:\*\* )\S+ \(beta\), [\d-]+, skema DB v\d+", rf"\g<1>{version} (beta), {date}, skema DB v{schema}"),
@@ -118,15 +122,15 @@ def check_repo(releases):
     row = re.search(r"^\| SEC-NET-03 .*$", read("docs/core/11-SECURITY-RULES.md"), re.M)[0]
     for domain in re.findall(r"`([a-z0-9-]+(?:\.[a-z0-9-]+)+)`", row):
         need(f"{PRIVACY_NAMES.get(domain, domain)}" in privacy, f"docs/releases/PRIVACY.md belum menyebut {domain}")
-    site_page()
+    site_pages()
 
 
-def site_page():
-    """halaman depan yang dibuat dari repo ini"""
+def site_pages():
+    """halaman situs yang dibuat dari repo ini, per alamat"""
     with tempfile.TemporaryDirectory() as folder:
         build = run(sys.executable, "site/build.py", folder)
         need(build.returncode == 0, f"site/build.py gagal: {(build.stderr or build.stdout).strip()[-200:]}")
-        return (pathlib.Path(folder) / "index.html").read_text() if build.returncode == 0 else ""
+        return {str(p.relative_to(folder)): p.read_text() for p in pathlib.Path(folder).rglob("*.html")}
 
 
 def words(text):
@@ -151,7 +155,8 @@ def check_live(releases):
     for path in ("app/build.gradle.kts", "README.md", notes_path):
         need(run("git", "show", f"origin/main:{path}").stdout == read(path), f"{path} di main tidak sama")
     need(f'"tag_name":"v{version}"' in live("releases.js"), "releases.js di situs belum baru: jalankan scripts/update-site-releases.sh")
-    need(live("index.html") == site_page(), "halaman depan di situs belum sama dengan site/")
+    for page, text in site_pages().items():
+        need(live(page) == text, f"{page} di situs belum sama dengan site/")
     page = words(live("privacy.html"))
     policy = re.sub(r"\]\([^)]*\)", "]", read("docs/releases/PRIVACY.md"))
     missing = [line for line in map(words, re.findall(r"^[^#\n].*", policy, re.M)) if line not in page]

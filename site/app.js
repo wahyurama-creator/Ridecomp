@@ -25,6 +25,9 @@ function tip(){
   all('[data-tip]').forEach(x=>{x.textContent=t;x.classList.toggle('on',!!t)});
 }
 tip();
+/* on a phone the download starts on the guide, which stays open behind it (install.js). In-app browsers have the tip instead */
+const GUIDE=!!$('guide');
+all('[data-apk],[data-apk64],[data-apk32]').forEach(x=>x.addEventListener('click',e=>{if(GUIDE||inapp||!/Android/i.test(ua))return;try{sessionStorage.setItem('apk',x.href)}catch{return}e.preventDefault();location.href='pasang/#2'}));
 
 /* Releases: the buttons, the figures and the changelog all come from here.
    releases.js is rewritten after every release (scripts/update-site-releases.sh); GitHub itself is asked as well, for the minutes in between. */
@@ -73,7 +76,8 @@ function releases(list){
   if(total>=1000)all('[data-dl]').forEach(x=>x.textContent=total.toLocaleString(x.lang)+'+');
   date=r.published_at.slice(0,10); showDate();
   const sig=JSON.stringify(ok.map(r=>[r.tag_name,r.body])); if(sig===logSig)return; logSig=sig;
-  const log=$('log'), old=ok.slice(4), rows=ok.slice(0,4).map((r,i)=>version(r,!i));
+  const log=$('log'); if(!log)return;
+  const old=ok.slice(4), rows=ok.slice(0,4).map((r,i)=>version(r,!i));
   if(old.length)rows.push(el('details','older',el('summary','',el('span','',...two(`Versi sebelumnya (${old.length})`,`Earlier versions (${old.length})`))),el('div','',...old.map(r=>version(r,false)))));
   log.replaceChildren(...rows); $('baru').hidden=false;
 }

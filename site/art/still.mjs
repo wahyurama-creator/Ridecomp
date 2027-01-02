@@ -1,4 +1,5 @@
 // node site/art/still.mjs <address of the built page> <work folder>: photographs the rider of the opening on a clear background.
+// That rider left the opening in T10.31; to take rider-s.webp again, build the page from commit 0cc691a5.
 // Run pack.py again afterwards: it makes rider-s.webp (the small rider on the roadmap) from it.
 import fs from 'node:fs';import path from 'node:path';import {open,sleep} from './cdp.mjs';
 const [url,out]=process.argv.slice(2),b=await open(['--window-size=1500,1000']);
