@@ -45,7 +45,6 @@ import com.ridecomp.core.usecase.ExportActivityUseCase
 import com.ridecomp.core.usecase.ExportFitUseCase
 import com.ridecomp.core.usecase.ExportGpxUseCase
 import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
-import com.ridecomp.core.usecase.GetBikeUseCase
 import com.ridecomp.core.usecase.GetComparableRidesUseCase
 import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
 import com.ridecomp.core.usecase.GetLapsUseCase
@@ -57,6 +56,7 @@ import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
 import com.ridecomp.core.usecase.LoadWorkoutResultUseCase
 import com.ridecomp.core.usecase.ObserveActivityUseCase
 import com.ridecomp.core.usecase.ObserveBadgesUseCase
+import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
 import com.ridecomp.core.usecase.ObserveCanContinueRideUseCase
 import com.ridecomp.core.usecase.ObserveEventsUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
@@ -221,7 +221,7 @@ abstract class ActivityDetailTestBase {
             continueSaved = continueSaved,
             badges = badgeBook,
             getRewards = getRewards,
-            getBike = GetBikeUseCase(bikes),
+            observeBikes = ObserveBikeChoiceUseCase(bikes),
         )
         return ActivityDetailViewModel(id, useCases, strava, TestDispatcherProvider(dispatcher))
     }

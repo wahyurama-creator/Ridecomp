@@ -28,7 +28,6 @@ import com.ridecomp.core.usecase.DeleteActivityUseCase
 import com.ridecomp.core.usecase.DismissTipUseCase
 import com.ridecomp.core.usecase.ExportFormat
 import com.ridecomp.core.usecase.FtpEstimate
-import com.ridecomp.core.usecase.GetBikeUseCase
 import com.ridecomp.core.usecase.GetComparableRidesUseCase
 import com.ridecomp.core.usecase.GetLapsUseCase
 import com.ridecomp.core.usecase.GetRideRewardsUseCase
@@ -37,6 +36,7 @@ import com.ridecomp.core.usecase.HrMaxSource
 import com.ridecomp.core.usecase.LoadActivityAnalysisUseCase
 import com.ridecomp.core.usecase.LoadWorkoutResultUseCase
 import com.ridecomp.core.usecase.ObserveActivityUseCase
+import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
 import com.ridecomp.core.usecase.ObserveCanContinueRideUseCase
 import com.ridecomp.core.usecase.ObserveClimbDataUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
@@ -245,7 +245,7 @@ data class ActivityDetailUseCases(
     val continueSaved: ContinueSavedRideUseCase,
     val badges: BadgeBook,
     val getRewards: GetRideRewardsUseCase,
-    val getBike: GetBikeUseCase,
+    val observeBikes: ObserveBikeChoiceUseCase,
 )
 
 /** Activity detail (T1.13): totals, charts, laps; export/share FIT & GPX (T1.14); delete. */
@@ -296,10 +296,9 @@ class ActivityDetailViewModel(
             }
         }
         viewModelScope.launch {
-            observeActivity(activityId).map { it?.bikeId }.distinctUntilChanged().collect { bikeId ->
-                val bike = bikeId?.let { useCases.getBike(it) }
-                updateState { copy(bike = bike) }
-            }
+            val bikeId = observeActivity(activityId).map { it?.bikeId }.distinctUntilChanged()
+            combine(bikeId, useCases.observeBikes()) { id, choice -> choice.bikes.firstOrNull { it.id == id } }
+                .collect { bike -> updateState { copy(bike = bike) } }
         }
         viewModelScope.launch {
             val result = withContext(dispatchers.default) { useCases.loadWorkoutResult(activityId) }

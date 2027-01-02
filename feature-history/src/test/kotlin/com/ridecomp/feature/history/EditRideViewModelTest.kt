@@ -1,5 +1,6 @@
 package com.ridecomp.feature.history
 
+import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.repository.RideEdit
@@ -12,6 +13,7 @@ import com.ridecomp.feature.history.viewmodel.EditRideViewModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -38,6 +40,18 @@ class EditRideViewModelTest : ActivityDetailTestBase() {
             listOf("Gombel", "Lipat", "Rem bunyi"),
             listOf(shown.activity?.name, shown.bike?.name, shown.activity?.note),
         )
+    }
+
+    /** The page stays alive behind the tabs while the bike is changed in Settings. */
+    @Test
+    fun `a bike renamed or deleted elsewhere changes on the open detail page`() = runTest {
+        val detail = detailViewModel(rideOnBike(1))
+
+        bikes.save(Bike(1, "Strattos S2", profileId = 1))
+        assertEquals("Strattos S2", detail.uiState.value.bike?.name)
+
+        bikes.delete(1)
+        assertNull(detail.uiState.value.bike)
     }
 
     @Test

@@ -36,10 +36,11 @@ Jarak, waktu, dan kecepatan tidak bisa diubah. Judul kosong tidak bisa disimpan.
 Tidak ada library atau izin baru.
 
 ## 3. Hasil testing
-- `ktlintCheck detekt lint test koverVerify`: lulus. 2.147 test, 0 gagal, 2 dilewati.
+- `ktlintCheck detekt lint test koverVerify`: lulus. 2.148 test, 0 gagal, 2 dilewati.
 - Di emulator Android 17: 21 uji migrasi dan 3 uji backup database lulus.
 - Naik versi sungguhan: database versi 18 dari aplikasi 0.13.1 dibuka versi baru, ride lamanya utuh.
 - Dicek di aplikasi: ubah judul, sepeda, dan catatan, lalu isi database dibaca langsung. Juga layar 320 dp, papan ketik terbuka, judul kosong, dan keluar tanpa menyimpan.
+- Code review: satu temuan diperbaiki (R1), tujuh tidak diubah beserta alasannya, lihat [BUGS](BUGS.md).
 - **Belum diuji:** di HP sungguhan, dan dengan ride yang sudah ada di Strava.
 
 ## 4. Beda dari mockup
