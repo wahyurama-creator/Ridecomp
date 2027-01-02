@@ -15,6 +15,15 @@
 - **Fake BLE source:** memutar byte array HR/CSC/CP dari fixture, termasuk skenario putus-sambung dan rollover.
 - Dipilih via setting developer (tersembunyi di build release).
 
+## 2b. Rekaman ride asli
+Kalau tes atau analisis butuh rekaman ride asli, pakai **`data-lokal/ride/2027-01-02-gowes-pagi-rmx3830.fit`** (D-443). Jangan membuat data tiruan kalau yang ini cukup.
+
+- **Hanya ada di laptop pemilik.** Folder `data-lokal/` diabaikan git karena filenya berisi lokasi pemilik dan repo ini publik. Jangan di-commit, diunggah, atau menampilkan koordinatnya di log, laporan, dan gambar. Test di repo tidak boleh bergantung pada file ini, karena di CI dan laptop lain tidak ada.
+- **Isinya:** ride 33,88 km dengan RideComp 0.14.0 di RMX3830 (Android 15, tanpa barometer, tanpa sensor), 1:21:46 bergerak, 12 jeda, satu titik per detik selama merekam. Detik selama jeda tidak ada.
+- **Berguna untuk:** jeda dan lanjut otomatis, GPS yang melayang saat berhenti, kecepatan maksimum, tanjakan dari GPS, impor dan ekspor FIT. Tidak cocok untuk tanjakan curam, barometer, atau sensor.
+- **Yang sudah diketahui salah di rekaman ini:** detik 71 sampai 95 tercatat 267 m dan 54,1 km/jam padahal HP hanya berpindah 8 m; maksimum sesudahnya 42,2 km/jam. Selama berhenti di detik 2529 sampai 2571 tercatat 167 m, pindahnya 13 m.
+- **Membacanya:** `data-lokal/fit.py`, fungsi `read(path)`, mengembalikan daftar `(nomor pesan, {nomor field: nilai})`. Record adalah pesan 20.
+
 ## 3. Kasus uji unit penting
 
 | Area | Kasus |
