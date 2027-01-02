@@ -14,6 +14,7 @@ import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.usecase.CreateSegmentFromClimbUseCase
 import com.ridecomp.core.usecase.DeleteRouteUseCase
+import com.ridecomp.core.usecase.FillRouteHeightsUseCase
 import com.ridecomp.core.usecase.GetEditableRouteUseCase
 import com.ridecomp.core.usecase.GetRouteGuidanceUseCase
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
@@ -124,6 +125,7 @@ data class RouteDetailUseCases(
     val observeMapTiles: ObserveMapTilesUseCase,
     val getEditable: GetEditableRouteUseCase,
     val saveGpx: SaveRouteGpxUseCase,
+    val fillHeights: FillRouteHeightsUseCase,
 )
 
 enum class GpxSave { SAVING, SAVED, FAILED }
@@ -195,15 +197,9 @@ class RouteDetailViewModel(
                 }
         }
         viewModelScope.launch {
-            val points = useCases.getPoints(routeId)
-            val units = currentState.unitSystem
-            // Conversion and downsampling are CPU work: off the main thread (02-DESIGN §6).
-            val chart = withContext(dispatchers.default) { points.elevationChart(units) }
-            val line = withContext(dispatchers.default) {
-                PolylineSimplifier.simplify(points).map { MapPoint(it.latDeg, it.lonDeg) }.toImmutableList()
-            }
-            updateState { copy(elevation = chart, mapLine = line) }
-            val start = points.firstOrNull()
+            val start = showLine()
+            // Drawn before its climb data was on the phone: shown at once, then again with its heights (T10.25).
+            if (useCases.fillHeights(routeId)) showLine()
             useCases.observeMaps().collect { maps ->
                 val covering = start?.let { maps.covering(it.latDeg, it.lonDeg) }.orEmpty()
                 updateState {
@@ -215,13 +211,23 @@ class RouteDetailViewModel(
             }
         }
         viewModelScope.launch {
-            val climbs = useCases.getGuidance(routeId).climbs.toImmutableList()
-            updateState { copy(climbs = climbs) }
-        }
-        viewModelScope.launch {
             val canEdit = useCases.getEditable(routeId) != null
             updateState { copy(canEdit = canEdit) }
         }
+    }
+
+    /** Returns where the route starts. */
+    private suspend fun showLine(): RoutePoint? {
+        val points = useCases.getPoints(routeId)
+        val climbs = useCases.getGuidance(routeId).climbs.toImmutableList()
+        val units = currentState.unitSystem
+        // Conversion and downsampling are CPU work: off the main thread (02-DESIGN §6).
+        val chart = withContext(dispatchers.default) { points.elevationChart(units) }
+        val line = withContext(dispatchers.default) {
+            PolylineSimplifier.simplify(points).map { MapPoint(it.latDeg, it.lonDeg) }.toImmutableList()
+        }
+        updateState { copy(elevation = chart, mapLine = line, climbs = climbs) }
+        return points.firstOrNull()
     }
 
     override fun onEvent(event: RouteDetailUiEvent) {

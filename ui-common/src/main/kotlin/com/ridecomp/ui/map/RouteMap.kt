@@ -206,7 +206,10 @@ private fun PreparedRouteMap(
         ready.geoJson(MapSourceIds.ROUTE_GAPS)?.setGeoJson(parts.guessed.toLines())
         // Bounds need the view's size: in a lazy list the style can load before the first layout (T11.2).
         val isNew = lastFit.isNew(route to gaps)
-        if (isNew && !isFollowing) map?.let { loaded -> mapView.afterLayout { loaded.fitTo(route) } }
+        // Without a position there is nothing to follow yet: the route, not the empty start of the map (T10.25).
+        if (isNew && (!isFollowing || position == null)) {
+            map?.let { loaded -> mapView.afterLayout { loaded.fitTo(route) } }
+        }
     }
     LaunchedEffect(style, ridden) { style?.geoJson(MapSourceIds.RIDDEN)?.setGeoJson(ridden.toLine()) }
     LaunchedEffect(style, marker) { style?.geoJson(MapSourceIds.MARKER)?.setGeoJson(marker.toPointCollection()) }
@@ -332,8 +335,8 @@ internal fun View.afterLayout(action: () -> Unit) {
 }
 
 private fun MapLibreMap.fitTo(route: List<MapPoint>) {
-    if (route.size < 2) return
-    val bounds = LatLngBounds.Builder().includes(route.map { it.toLatLng() }).build()
+    val shown = if (route.size < 2) INDONESIA_CORNERS else route
+    val bounds = LatLngBounds.Builder().includes(shown.map { it.toLatLng() }).build()
     moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, ROUTE_PADDING_PX))
 }
 

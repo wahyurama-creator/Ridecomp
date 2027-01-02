@@ -42,8 +42,8 @@ class RouteRepositoryImpl(private val dao: RouteDao) : RouteRepository {
     override suspend fun save(route: NewRoute): Long =
         dao.insertWithChildren(route.toEntity()) { id -> route.children(id) }
 
-    override suspend fun replace(id: Long, route: NewRoute) {
-        dao.replaceWithChildren(route.toEntity().copy(id = id), route.children(id))
+    override suspend fun replace(id: Long, route: NewRoute, isSameLine: Boolean) {
+        dao.replaceWithChildren(route.toEntity().copy(id = id), route.children(id), isSameLine)
     }
 
     override suspend fun getPlan(id: Long): SavedPlan? = RoutePlanJson.decode(dao.getPlan(id))

@@ -428,6 +428,8 @@ class RideCompMigrationTest {
         )
         val points = listOf(RoutePoint(1.0, 1.0, 3.0, 0.0), RoutePoint(1.0, 1.01, 4.0, 1_112.0))
         val route = NewRoute("New", null, points, 1_112.0, 1.0, createdAtMs = 99, plan = plan)
+        routes.replace(1, route, isSameLine = true)
+        val timeOnSameLine = db.activityDao().getById(1)?.routeMovingMs
         repeat(2) { routes.replace(1, route) }
         val after = routes.observe(1).first()
         val stored = listOf(routes.getPoints(1), routes.getPlan(1))
@@ -440,7 +442,7 @@ class RideCompMigrationTest {
             listOf(after?.name, after?.isDrawn, after?.createdAtMs, after?.distanceM),
         )
         assertEquals(listOf(points, plan), stored)
-        assertEquals(null, time)
+        assertEquals(listOf(42_000L, null), listOf(timeOnSameLine, time))
     }
 
     @Test

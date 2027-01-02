@@ -3,11 +3,13 @@ package com.ridecomp.core.usecase
 import com.ridecomp.core.engine.elevation.RouteProfile
 import com.ridecomp.core.engine.export.GpxWriter
 import com.ridecomp.core.engine.planner.DrawnRoute
+import com.ridecomp.core.engine.planner.PlannedRoute
 import com.ridecomp.core.engine.planner.RouteLeg
 import com.ridecomp.core.engine.planner.RoutePlan
 import com.ridecomp.core.engine.planner.legsIn
 import com.ridecomp.core.engine.route.ClimbDetector
 import com.ridecomp.core.engine.route.NewRoute
+import com.ridecomp.core.engine.route.Route
 import com.ridecomp.core.engine.route.RouteConfig
 import com.ridecomp.core.engine.route.RoutePoint
 import com.ridecomp.core.repository.RouteRepository
@@ -27,17 +29,7 @@ public class SaveDrawnRouteUseCase(
 ) {
     public suspend operator fun invoke(drawn: DrawnRoute, name: String, replacedId: Long?): Long? =
         runCatchingCancellable {
-            val route = withContext(dispatchers.default) {
-                NewRoute(
-                    name = name.trim().take(RouteConfig.MAX_NAME_LENGTH),
-                    sourceLabel = null,
-                    points = drawn.points,
-                    distanceM = drawn.distanceM,
-                    ascentM = drawn.ascentM ?: 0.0,
-                    createdAtMs = clock.nowMs(),
-                    plan = drawn.saved,
-                ).withDetections()
-            }
+            val route = withContext(dispatchers.default) { drawn.toNewRoute(name, clock.nowMs()) }
             if (replacedId == null) routes.save(route) else replacedId.also { routes.replace(it, route) }
         }.onFailure { logger.error(TAG, it) { "Drawn route not saved" } }.getOrNull()
 
@@ -70,6 +62,50 @@ public class GetEditableRouteUseCase(private val routes: RouteRepository) {
         return EditableRoute(route.name, saved.plan, legs, profile)
     }
 }
+
+/**
+ * Heights and climbs for a route that was drawn before its climb data was on the phone (T10.25). True when they were
+ * added; the line stays the same, so the times of rides over it do too.
+ */
+public class FillRouteHeightsUseCase(
+    private val routes: RouteRepository,
+    private val getProfile: GetRouteProfileUseCase,
+    private val dispatchers: DispatcherProvider,
+    private val logger: Logger,
+) {
+    private val getEditable = GetEditableRouteUseCase(routes)
+
+    public suspend operator fun invoke(id: Long): Boolean = runCatchingCancellable {
+        val route = routes.observe(id).first()
+        val flat = getEditable(id)?.takeIf { it.profile == null }
+        if (route == null || flat == null) false else fill(route, flat)
+    }.onFailure { logger.error(TAG, it) { "Heights of a saved route not added" } }.getOrDefault(false)
+
+    private suspend fun fill(route: Route, flat: EditableRoute): Boolean = withContext(dispatchers.default) {
+        val line = PlannedRoute(flat.plan.points.map { it.tap }, flat.legs)
+        val profile = getProfile(line.line())
+        val hasHeights = profile.ascentM != null
+        if (hasHeights) {
+            val drawn = DrawnRoute.of(flat.plan, line, profile)
+            routes.replace(route.id, drawn.toNewRoute(route.name, route.createdAtMs), isSameLine = true)
+        }
+        hasHeights
+    }
+
+    private companion object {
+        const val TAG = "FillRouteHeights"
+    }
+}
+
+private fun DrawnRoute.toNewRoute(name: String, createdAtMs: Long): NewRoute = NewRoute(
+    name = name.trim().take(RouteConfig.MAX_NAME_LENGTH),
+    sourceLabel = null,
+    points = points,
+    distanceM = distanceM,
+    ascentM = ascentM ?: 0.0,
+    createdAtMs = createdAtMs,
+    plan = saved,
+).withDetections()
 
 /** Hands a drawn route to another app as GPX, saved or not (T31.5). False when the file could not be written. */
 public class ShareDrawnRouteUseCase(
