@@ -25,7 +25,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda. "done (no 
 - [x] T10.28 Tanjakan sangat pelan tetap dihitung, dan GPS yang meloncat saat diam tidak tercatat (komentar pengguna dan ride asli). · Status: done · [Report](T10.28-tanjakan-pelan/REPORT.md) · [Bugs](T10.28-tanjakan-pelan/BUGS.md)
 - [ ] T10.29 Redup otomatis bisa dipilih 15, 30, atau 45 detik. · Status: mockup
 - [ ] T10.30 Kunci layar saat ride. · Status: mockup
-- [ ] T10.31 Satu file APK untuk HP lama dan baru, dan panduan pasang di landing page (laporan pengguna). · Status: rencana, mockup · [Bugs](T10.31-satu-apk/BUGS.md)
+- [x] T10.31 Satu file APK untuk HP lama dan baru, halaman cara pasang, dan pembuka landing page yang bisa dicoba (laporan pengguna). · Status: done · [Report](T10.31-satu-apk/REPORT.md) · [Bugs](T10.31-satu-apk/BUGS.md)
 
 **Tambahan dari Feature Report (tidak tercantum di checklist roadmap)**
 - [x] TL.1 Bahasa aplikasi + TB.1 sepeda tersimpan (TL.1 + TB.1) · Status: done · [Report](TL.1-TB.1-bikes-and-language/REPORT.md)
