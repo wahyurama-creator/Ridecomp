@@ -24,7 +24,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 - [x] T10.22 Riwayat ride tidak boleh hilang (laporan pengguna, D-332).
 - [x] T10.23 Persiapan rilis 0.14.0 (Fase 33–36, Fase 41, T27.9, T32.5–T32.7, T10.22, T31.7).
 - [x] T10.24 Backup ke file tidak rusak saat halamannya ditinggal, dan jauh lebih cepat (temuan T39.9, D-438 sampai D-440).
-- [ ] T10.25 Empat bug yang paling terlihat sebelum rilis 0.15.0.
+- [x] T10.25 Empat bug yang paling terlihat sebelum rilis 0.15.0.
 
 ## DoD
 (Roadmap tidak mencantumkan DoD untuk fase ini.)

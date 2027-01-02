@@ -199,7 +199,7 @@ class RouteDetailViewModel(
         viewModelScope.launch {
             val start = showLine()
             // Drawn before its climb data was on the phone: shown at once, then again with its heights (T10.25).
-            if (useCases.fillHeights(routeId)) showLine()
+            launch { if (useCases.fillHeights(routeId)) showLine() }
             useCases.observeMaps().collect { maps ->
                 val covering = start?.let { maps.covering(it.latDeg, it.lonDeg) }.orEmpty()
                 updateState {

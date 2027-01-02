@@ -84,7 +84,8 @@ public class FillRouteHeightsUseCase(
     private suspend fun fill(route: Route, flat: EditableRoute): Boolean = withContext(dispatchers.default) {
         val line = PlannedRoute(flat.plan.points.map { it.tap }, flat.legs)
         val profile = getProfile(line.line())
-        val hasHeights = profile.ascentM != null
+        // Renamed or drawn anew meanwhile: that stays, the heights come the next time.
+        val hasHeights = profile.ascentM != null && getEditable(route.id) == flat
         if (hasHeights) {
             val drawn = DrawnRoute.of(flat.plan, line, profile)
             routes.replace(route.id, drawn.toNewRoute(route.name, route.createdAtMs), isSameLine = true)

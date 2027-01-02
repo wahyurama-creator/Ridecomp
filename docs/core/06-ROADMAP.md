@@ -64,7 +64,7 @@ Ide yang sudah terwujud dicentang beserta task-nya; sisanya dipindah ke fase bil
 - [x] Pelacakan komponen sepeda (T7.3).
 - [x] Backup ke file (T2, backup terenkripsi).
 - [x] Export file untuk platform lain (FIT/GPX, T1/T3).
-- [ ] Peta Kabut: peta gelap yang terbuka di daerah yang pernah dilewati. Fase sendiri setelah Fase 39 (D-376).
+- [ ] Peta Kabut: peta gelap yang terbuka di daerah yang pernah dilewati. Ditunda sampai sesudah rilis 0.15.0, rencananya di D-442.
 - [ ] Maskot RideComp, gayanya dipilih pemilik. Fase sendiri setelah Fase 39 (D-376).
 - [ ] Badge provinsi, butuh batas wilayah yang lebih teliti daripada kotak (D-376).
 - [ ] Hadiah badge emas: kartu share Emas yang terbuka dari badge emas. Mockup ada di `phase/phase39-event-aplikasi/mockup/10-bank-ide.png` (D-381).

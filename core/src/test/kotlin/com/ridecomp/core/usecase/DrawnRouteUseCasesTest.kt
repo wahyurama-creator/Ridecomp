@@ -136,11 +136,18 @@ class DrawnRouteUseCasesTest {
         assertFalse(fill(id))
         assertTrue(routes.getPoints(id).all { it.elevationM == null })
 
-        terrain.heights = TerrainHeights { lat, lon -> (lat + lon) * M_PER_DEG / 20 }
+        // Renamed while the heights are read: the new name stays, the heights come the next time.
+        terrain.heights = TerrainHeights { lat, lon ->
+            routes.renameNow(id, "Tanjakan")
+            (lat + lon) * M_PER_DEG / 20
+        }
+        assertFalse(fill(id))
+        assertEquals("Tanjakan", routes.observe(id).first()?.name)
+
         assertTrue(fill(id))
         assertEquals(drawn.points, routes.getPoints(id))
         assertEquals(drawn.ascentM, routes.observe(id).first()?.ascentM)
-        assertEquals("Bukit", routes.observe(id).first()?.name)
+        assertEquals("Tanjakan", routes.observe(id).first()?.name)
         assertEquals(1, routes.getClimbs(id).size)
         assertEquals(drawn.saved.legs, routes.getPlan(id)?.legs)
         assertEquals(listOf(id), routes.sameLineIds)

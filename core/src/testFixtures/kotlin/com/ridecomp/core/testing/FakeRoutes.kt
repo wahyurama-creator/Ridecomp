@@ -71,6 +71,10 @@ public class FakeRouteRepository : RouteRepository {
     override suspend fun getTurns(id: Long): List<RouteTurn> = details[id]?.turns.orEmpty()
 
     override suspend fun rename(id: Long, name: String) {
+        renameNow(id, name)
+    }
+
+    public fun renameNow(id: Long, name: String) {
         val (route, points) = routes.value[id] ?: return
         routes.value = routes.value + (id to (route.copy(name = name) to points))
     }
