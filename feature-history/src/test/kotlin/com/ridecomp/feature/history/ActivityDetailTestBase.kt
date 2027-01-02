@@ -1,5 +1,6 @@
 package com.ridecomp.feature.history
 
+import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.testing.FakeActivityAnalysisRepository
@@ -55,6 +56,7 @@ import com.ridecomp.core.usecase.LoadRouteTimelineUseCase
 import com.ridecomp.core.usecase.LoadWorkoutResultUseCase
 import com.ridecomp.core.usecase.ObserveActivityUseCase
 import com.ridecomp.core.usecase.ObserveBadgesUseCase
+import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
 import com.ridecomp.core.usecase.ObserveCanContinueRideUseCase
 import com.ridecomp.core.usecase.ObserveEventsUseCase
 import com.ridecomp.core.usecase.ObserveGuideUseCase
@@ -103,6 +105,8 @@ abstract class ActivityDetailTestBase {
     protected val store = FakeExportFileStore()
     protected val profiles = FakeProfileRepository()
     protected val guide = FakeGuideRepository()
+    protected val bikes =
+        FakeBikeRepository(listOf(Bike(1, "Strattos", profileId = 1), Bike(2, "Lipat", profileId = 1)))
 
     @BeforeTest
     fun setUp() {
@@ -217,6 +221,7 @@ abstract class ActivityDetailTestBase {
             continueSaved = continueSaved,
             badges = badgeBook,
             getRewards = getRewards,
+            observeBikes = ObserveBikeChoiceUseCase(bikes),
         )
         return ActivityDetailViewModel(id, useCases, strava, TestDispatcherProvider(dispatcher))
     }

@@ -64,6 +64,7 @@ Ide yang sudah terwujud dicentang beserta task-nya; sisanya dipindah ke fase bil
 - [x] Pelacakan komponen sepeda (T7.3).
 - [x] Backup ke file (T2, backup terenkripsi).
 - [x] Export file untuk platform lain (FIT/GPX, T1/T3).
+- [ ] HR dari smartwatch untuk ride tanpa HR, lewat Health Connect. Dikerjakan sesudah rilis 0.15.0, mulai dengan percobaan kecil (D-453).
 - [ ] Peta Kabut: peta gelap yang terbuka di daerah yang pernah dilewati. Ditunda sampai sesudah rilis 0.15.0, rencananya di D-442.
 - [ ] Maskot RideComp, gayanya dipilih pemilik. Fase sendiri setelah Fase 39 (D-376).
 - [ ] Badge provinsi, butuh batas wilayah yang lebih teliti daripada kotak (D-376).

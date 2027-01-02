@@ -541,4 +541,20 @@
     <plurals name="missions_to_go">
         <item quantity="other">%1$d misi lagi</item>
     </plurals>
+
+    <!-- Edit a ride (T10.32) -->
+    <string name="edit_ride_title">Ubah ride</string>
+    <string name="edit_ride_name">Judul</string>
+    <string name="edit_ride_name_missing">Judul tidak boleh kosong.</string>
+    <string name="edit_ride_bike">Sepeda</string>
+    <string name="edit_ride_bike_text">Jarak ride ini ikut pindah ke sepeda yang dipilih, termasuk umur komponennya. Perkiraan power tidak dihitung ulang.</string>
+    <string name="edit_ride_note">Catatan</string>
+    <string name="edit_ride_note_placeholder">Misalnya kondisi jalan, atau yang perlu dicek di sepeda</string>
+    <string name="edit_ride_note_text">Hanya ada di RideComp. Tidak ikut ke Strava atau file ekspor.</string>
+    <string name="edit_ride_note_length">%1$d/%2$d</string>
+    <string name="edit_ride_save">Simpan</string>
+    <string name="edit_ride_leave_title">Buang perubahan?</string>
+    <string name="edit_ride_leave_message">Yang kamu ubah belum disimpan.</string>
+    <string name="edit_ride_leave">Buang</string>
+    <string name="edit_ride_stay">Lanjut mengubah</string>
 </resources>

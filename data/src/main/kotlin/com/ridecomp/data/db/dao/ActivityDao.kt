@@ -17,8 +17,8 @@ data class PeriodTotalsRow(val rides: Int, val distanceM: Double, val ascentM: D
  * climb correction, a rename, an export) wrote meanwhile.
  */
 interface SavedRideEdits {
-    @Query("UPDATE ${DbNames.TABLE_ACTIVITIES} SET name = :name WHERE id = :id")
-    suspend fun setName(id: Long, name: String)
+    @Query("UPDATE ${DbNames.TABLE_ACTIVITIES} SET name = :name, bike_id = :bikeId, note = :note WHERE id = :id")
+    suspend fun setDetails(id: Long, name: String, bikeId: Long?, note: String)
 
     @Query(
         "UPDATE ${DbNames.TABLE_ACTIVITIES} SET fit_path = :fitPath, fit_exported_at = :atMs " +

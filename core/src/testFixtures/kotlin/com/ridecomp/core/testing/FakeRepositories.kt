@@ -37,6 +37,7 @@ import com.ridecomp.core.repository.DailyPlanRepository
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.repository.PendingAnalysis
 import com.ridecomp.core.repository.ProfileRepository
+import com.ridecomp.core.repository.RideEdit
 import com.ridecomp.core.repository.RouteRide
 import com.ridecomp.core.repository.RouteRideRepository
 import com.ridecomp.core.repository.SettingsRepository
@@ -147,8 +148,8 @@ public class FakeActivityRepository :
         laps.remove(activityId)
     }
 
-    override suspend fun rename(activityId: Long, name: String) {
-        update(activityId) { it.copy(name = name) }
+    override suspend fun edit(activityId: Long, edit: RideEdit) {
+        update(activityId) { it.copy(name = edit.name, bikeId = edit.bikeId, note = edit.note) }
     }
 
     override suspend fun markFitExported(activityId: Long, fitPath: String, atMs: Long) {

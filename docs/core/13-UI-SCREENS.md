@@ -308,6 +308,7 @@ Desain canvas awal tidak memuat layar ini. Acuannya mockup dan laporan task masi
 | Daftar & editor workout, panduan live, hasil workout | Fase 23 | [PHASE-PLAN](../phase/phase23-structured-workout/PHASE-PLAN.md) |
 | Peta semua ride | T27.1 | [Report](../phase/phase27-advanced-maps/T27.1-peta-semua-ride/REPORT.md) |
 | Detail ride (menggantikan #23) | T27.5 | [Report](../phase/phase27-advanced-maps/T27.5-redesain-detail-ride/REPORT.md) |
+| Ubah ride: judul, sepeda, catatan; kartu sepeda dan catatan di detail ride | T10.32 | [Report](../phase/phase10-beta-release/T10.32-ubah-ride/REPORT.md) |
 | Ghost & bandingkan ride | Fase 29 | [PHASE-PLAN](../phase/phase29-advanced-analysis/PHASE-PLAN.md) |
 | Buat rute, simpan rute, daftar rute ringkas | T31.3–T31.5 | [PHASE-PLAN](../phase/phase31-route-builder/PHASE-PLAN.md) |
 | Buat rute: panel yang bisa dikecilkan, tombol 2D/3D dan zoom | T41.8 | [Report](../phase/phase41-mesin-rute/T41.8-panel-geser/REPORT.md) |

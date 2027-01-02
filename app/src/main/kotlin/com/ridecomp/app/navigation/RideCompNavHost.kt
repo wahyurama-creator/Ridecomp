@@ -28,6 +28,7 @@ import com.ridecomp.feature.history.ui.BadgeSummaryRoute
 import com.ridecomp.feature.history.ui.BadgesRoute
 import com.ridecomp.feature.history.ui.CitiesRoute
 import com.ridecomp.feature.history.ui.CityRoute
+import com.ridecomp.feature.history.ui.EditRideRoute
 import com.ridecomp.feature.history.ui.HistoryRoute
 import com.ridecomp.feature.history.ui.PassportPageRoute
 import com.ridecomp.feature.history.ui.RewardsRoute
@@ -190,6 +191,10 @@ object AppRoutes {
     /** The streak and new badges of a ride, or every badge not opened yet. */
     fun rewards(activityId: Long? = null): String = "rewards?$ARG_ACTIVITY_ID=${activityId ?: NO_ID}"
 
+    const val EDIT_RIDE = "edit_ride/{$ARG_ACTIVITY_ID}"
+
+    fun editRide(activityId: Long): String = "edit_ride/$activityId"
+
     const val WORKOUT_RESULT = "workout_result/{$ARG_ACTIVITY_ID}"
 
     fun workoutResult(activityId: Long): String = "workout_result/$activityId"
@@ -223,9 +228,9 @@ object AppRoutes {
 
     fun shareCard(activityId: Long): String = "share/$activityId"
 
-    /** Full-screen routes where the bottom bar is hidden (ride flow, onboarding). */
+    /** Full-screen routes where the bottom bar is hidden (ride flow, onboarding, unsaved text). */
     private val FULL_SCREEN: Set<String> =
-        setOf(ONBOARDING, PRE_RIDE, RIDE, SUMMARY, ROUTE_PLANNER, SHARE_CARD, REWARDS, BADGE_SUMMARY)
+        setOf(ONBOARDING, PRE_RIDE, RIDE, SUMMARY, ROUTE_PLANNER, SHARE_CARD, REWARDS, BADGE_SUMMARY, EDIT_RIDE)
 
     /** Maps that need the height of the bottom bar when the phone lies on its side (T10.25). */
     private val FULL_SCREEN_LANDSCAPE: Set<String> = setOf(ROUTE_MAP, ACTIVITY_MAP, RIDE_HEATMAP)
@@ -559,6 +564,7 @@ private fun NavGraphBuilder.historyGraph(navController: NavHostController) {
         )
     }
     activityDetailDestination(navController)
+    editRideDestination(navController)
     workoutResultGraph(navController)
     compareRidesGraph(navController)
 }
@@ -578,6 +584,19 @@ private fun NavGraphBuilder.activityDetailDestination(navController: NavHostCont
             id = entry.arguments?.getLong(AppRoutes.ARG_ACTIVITY_ID) ?: AppRoutes.NO_ACTIVITY,
             isSavedJustNow = entry.arguments?.getBoolean(AppRoutes.ARG_JUST_SAVED) == true,
             navController = navController,
+        )
+    }
+}
+
+/** Title, bike and note of a ride (T10.32). */
+private fun NavGraphBuilder.editRideDestination(navController: NavHostController) {
+    composable(
+        AppRoutes.EDIT_RIDE,
+        arguments = listOf(navArgument(AppRoutes.ARG_ACTIVITY_ID) { type = NavType.LongType }),
+    ) { entry ->
+        EditRideRoute(
+            activityId = entry.arguments?.getLong(AppRoutes.ARG_ACTIVITY_ID) ?: AppRoutes.NO_ACTIVITY,
+            onClose = { navController.popBackStack() },
         )
     }
 }
@@ -634,6 +653,7 @@ private fun ActivityDetail(id: Long, isSavedJustNow: Boolean, navController: Nav
         onOpenWorkoutResult = { navController.navigate(AppRoutes.workoutResult(id)) },
         onCompare = { otherId -> navController.navigate(AppRoutes.compareRides(id, otherId)) },
         onOpenMaps = { navController.navigate(AppRoutes.OFFLINE_MAPS) },
+        onEdit = { navController.navigate(AppRoutes.editRide(id)) },
         onContinued = {
             navController.navigate(AppRoutes.RIDE) { popUpTo(AppRoutes.ACTIVITY_DETAIL) { inclusive = true } }
         },
