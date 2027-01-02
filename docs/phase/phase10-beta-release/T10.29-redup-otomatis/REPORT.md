@@ -9,7 +9,7 @@ Related: D-450, [BUGS](BUGS.md)
 
 **Tanggal:** 2027-01-02
 **Branch:** `feature/T10.29-redup-otomatis`
-**Status:** Menunggu persetujuan pemilik
+**Status:** Diterima pemilik 2027-01-02
 
 ## 1. Ringkasan
 Permintaan pengguna: layar meredup sebelum sempat membaca angkanya. Sekarang ada baris "Redup setelah" di Setelan → Layar & baterai, pilihannya 15, 30, atau 45 detik. Bawaannya tetap 15. Di mode hemat, kritis, dan darurat selalu 15 (D-450).
