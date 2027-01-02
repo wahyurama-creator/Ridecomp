@@ -100,6 +100,7 @@ class MappersTest {
             drinkIntervalKm = 8.0,
             eatIntervalMin = 30,
             screenMode = ScreenMode.OFF,
+            autoDimDelayS = 45,
             isBatterySaverEnabled = false,
             isVolumeButtonsEnabled = true,
             isWidgetLineEnabled = false,
@@ -119,6 +120,7 @@ class MappersTest {
         val stored = listOf(
             SettingEntity(SettingsKeys.AUTO_PAUSE_DELAY_S, "abc"),
             SettingEntity(SettingsKeys.SCREEN_MODE, "hologram"),
+            SettingEntity(SettingsKeys.AUTO_DIM_DELAY_S, "0"),
             SettingEntity(SettingsKeys.AUTO_PAUSE_SPEED_MPS, "NaN"),
             SettingEntity(SettingsKeys.LONG_RIDE_HOURS, "7"),
             SettingEntity(SettingsKeys.MAP_DETAIL, "ultra"),

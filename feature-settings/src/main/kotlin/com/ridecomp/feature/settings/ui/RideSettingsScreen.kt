@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.config.AdaptiveGpsConfig
+import com.ridecomp.core.config.AutoDimConfig
 import com.ridecomp.core.config.AutoPauseConfig
 import com.ridecomp.core.config.LapConfig
 import com.ridecomp.core.config.ReminderConfig
@@ -213,6 +214,17 @@ private fun ScreenAndBattery(settings: RideSettings, onEvent: (RideSettingsUiEve
         selected = settings.screenMode,
         onSelect = { onEvent(RideSettingsUiEvent.Screen(it)) },
     )
+    if (settings.screenMode == ScreenMode.AUTO_DIM) {
+        ChoiceRow(
+            title = stringResource(R.string.ride_settings_dim_delay),
+            choices = AutoDimConfig.DELAY_CHOICES_S.map {
+                Choice(it, stringResource(R.string.ride_settings_seconds, it))
+            }.toImmutableList(),
+            selected = settings.autoDimDelayS,
+            onSelect = { onEvent(RideSettingsUiEvent.AutoDimDelay(it)) },
+            description = stringResource(R.string.ride_settings_dim_delay_description),
+        )
+    }
     SwitchRow(
         label = stringResource(R.string.ride_settings_battery_saver),
         description = stringResource(R.string.ride_settings_battery_saver_description),

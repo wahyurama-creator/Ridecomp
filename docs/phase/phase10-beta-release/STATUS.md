@@ -23,7 +23,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda. "done (no 
 - [x] T10.25 Empat bug yang paling terlihat sebelum rilis 0.15.0: peta ride di Samudra Atlantik, tanjakan rute lama, halaman Rekor di layar kecil, dan peta layar penuh di layar mendatar. · Status: done · [Report](T10.25-bug-sebelum-rilis/REPORT.md) · [Bugs](T10.25-bug-sebelum-rilis/BUGS.md)
 - [x] T10.27 Rekaman ride asli untuk testing, disimpan lokal ([07-TEST-PLAN](../../core/07-TEST-PLAN.md) §2b). · Status: selesai 2027-01-02
 - [x] T10.28 Tanjakan sangat pelan tetap dihitung, dan GPS yang meloncat saat diam tidak tercatat (komentar pengguna dan ride asli). · Status: done · [Report](T10.28-tanjakan-pelan/REPORT.md) · [Bugs](T10.28-tanjakan-pelan/BUGS.md)
-- [ ] T10.29 Redup otomatis bisa dipilih 15, 30, atau 45 detik. · Status: mockup
+- [x] T10.29 Redup otomatis bisa dipilih 15, 30, atau 45 detik. · Status: done · [Report](T10.29-redup-otomatis/REPORT.md) · [Bugs](T10.29-redup-otomatis/BUGS.md)
 - [ ] T10.30 Kunci layar saat ride. · Status: mockup
 - [x] T10.31 Satu file APK untuk HP lama dan baru, halaman cara pasang, dan pembuka landing page yang bisa dicoba (laporan pengguna). · Status: done · [Report](T10.31-satu-apk/REPORT.md) · [Bugs](T10.31-satu-apk/BUGS.md)
 

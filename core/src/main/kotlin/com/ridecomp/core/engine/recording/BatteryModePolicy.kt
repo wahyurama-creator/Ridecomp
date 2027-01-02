@@ -1,5 +1,6 @@
 package com.ridecomp.core.engine.recording
 
+import com.ridecomp.core.config.AutoDimConfig
 import com.ridecomp.core.config.BatteryModeConfig
 import com.ridecomp.core.model.BatteryMode
 import com.ridecomp.core.model.RideEventType
@@ -60,6 +61,10 @@ public class BatteryModePolicy(private val isSaverEnabled: Boolean = true) {
                 BatteryMode.SAVER -> if (userMode == ScreenMode.ALWAYS_ON) ScreenMode.AUTO_DIM else userMode
                 BatteryMode.CRITICAL, BatteryMode.EMERGENCY -> ScreenMode.OFF
             }
+
+        /** The rider's wait before dimming; on a low battery always the shortest one (T10.29). */
+        public fun effectiveAutoDimDelayS(userDelayS: Int, batteryMode: BatteryMode): Int =
+            if (batteryMode == BatteryMode.NORMAL) userDelayS else AutoDimConfig.DELAY_DEFAULT_S
 
         /** Barometer and other non-essential sensors are switched off from Critical on. */
         public fun isBarometerAllowed(batteryMode: BatteryMode): Boolean = batteryMode < BatteryMode.CRITICAL

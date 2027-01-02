@@ -1,6 +1,7 @@
 package com.ridecomp.data.mapper
 
 import com.ridecomp.core.config.AdaptiveGpsConfig
+import com.ridecomp.core.config.AutoDimConfig
 import com.ridecomp.core.engine.map.MapCacheLimit
 import com.ridecomp.core.engine.map.MapDetail
 import com.ridecomp.core.engine.map.MapDetailChoice
@@ -31,6 +32,7 @@ internal object SettingsKeys {
     const val EAT_INTERVAL_MIN = "ride.eat_interval_min"
     const val EAT_INTERVAL_KM = "ride.eat_interval_km"
     const val SCREEN_MODE = "ride.screen_mode"
+    const val AUTO_DIM_DELAY_S = "ride.auto_dim_delay_s"
     const val BATTERY_SAVER_ENABLED = "ride.battery_saver_enabled"
     const val VOLUME_BUTTONS_ENABLED = "ride.volume_buttons_enabled"
     const val UNIT_SYSTEM = "app.unit_system"
@@ -154,6 +156,9 @@ private fun Map<String, String>.voice(default: VoiceSettings) = VoiceSettings(
     isLapEnabled = this[SettingsKeys.VOICE_LAPS]?.toBooleanStrictOrNull() ?: default.isLapEnabled,
 )
 
+private fun Map<String, String>.autoDimDelayS(default: Int): Int =
+    this[SettingsKeys.AUTO_DIM_DELAY_S]?.toIntOrNull()?.takeIf { it in AutoDimConfig.DELAY_CHOICES_S } ?: default
+
 private fun Map<String, String>.longRideHours(): Int? =
     this[SettingsKeys.LONG_RIDE_HOURS]?.toIntOrNull()?.takeIf { it in AdaptiveGpsConfig.TARGET_HOURS }
 
@@ -187,6 +192,7 @@ internal fun List<SettingEntity>.toRideSettings(): RideSettings {
         eatIntervalMin = values.optional(SettingsKeys.EAT_INTERVAL_MIN, defaults.eatIntervalMin) { it.toIntOrNull() },
         eatIntervalKm = values.optional(SettingsKeys.EAT_INTERVAL_KM, defaults.eatIntervalKm) { it.toDoubleOrNull() },
         screenMode = values[SettingsKeys.SCREEN_MODE]?.toEnumOrNull<ScreenMode>() ?: defaults.screenMode,
+        autoDimDelayS = values.autoDimDelayS(defaults.autoDimDelayS),
         isBatterySaverEnabled = values[SettingsKeys.BATTERY_SAVER_ENABLED]?.toBooleanStrictOrNull()
             ?: defaults.isBatterySaverEnabled,
         isVolumeButtonsEnabled = values[SettingsKeys.VOLUME_BUTTONS_ENABLED]?.toBooleanStrictOrNull()
@@ -218,6 +224,7 @@ internal fun RideSettings.toEntities(): List<SettingEntity> = listOf(
     SettingEntity(SettingsKeys.EAT_INTERVAL_MIN, eatIntervalMin?.toString() ?: SettingsKeys.OFF),
     SettingEntity(SettingsKeys.EAT_INTERVAL_KM, eatIntervalKm?.toString() ?: SettingsKeys.OFF),
     SettingEntity(SettingsKeys.SCREEN_MODE, screenMode.toDbValue()),
+    SettingEntity(SettingsKeys.AUTO_DIM_DELAY_S, autoDimDelayS.toString()),
     SettingEntity(SettingsKeys.BATTERY_SAVER_ENABLED, isBatterySaverEnabled.toString()),
     SettingEntity(SettingsKeys.VOLUME_BUTTONS_ENABLED, isVolumeButtonsEnabled.toString()),
     SettingEntity(SettingsKeys.WIDGET_LINE_ENABLED, isWidgetLineEnabled.toString()),

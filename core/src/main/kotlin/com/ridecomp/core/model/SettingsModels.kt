@@ -1,5 +1,6 @@
 package com.ridecomp.core.model
 
+import com.ridecomp.core.config.AutoDimConfig
 import com.ridecomp.core.config.AutoPauseConfig
 import com.ridecomp.core.config.ProfileDefaults
 import com.ridecomp.core.config.ReminderConfig
@@ -79,6 +80,8 @@ public data class RideSettings(
     /** Eat reminder interval of distance ridden, km; null = unused. Exclusive with [eatIntervalMin] (T21.1). */
     val eatIntervalKm: Double? = null,
     val screenMode: ScreenMode = ScreenMode.AUTO_DIM,
+    /** How long without a touch before [ScreenMode.AUTO_DIM] dims the screen (T10.29). */
+    val autoDimDelayS: Int = AutoDimConfig.DELAY_DEFAULT_S,
     /** The user may disable the Saver mode only (12-FEATURE-SPECS §3). */
     val isBatterySaverEnabled: Boolean = true,
     /** Volume Up = lap, Volume Down = pause/resume on the ride screen (02-DESIGN §3.4, T2.12). */
