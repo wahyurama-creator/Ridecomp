@@ -141,6 +141,6 @@ public class AutoPauseDetector(private val settings: AutoPauseSettings) {
         autoPausedAtMs = sample.timeMs
         slowSince = null
         stillSinceMs = null
-        setOff.reset()
+        setOff.reset(pausedAtMs = sample.timeMs)
     }
 }

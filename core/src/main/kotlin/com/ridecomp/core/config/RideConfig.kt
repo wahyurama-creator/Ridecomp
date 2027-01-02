@@ -157,6 +157,9 @@ public object AutoPauseConfig {
     /** After a rest on it, this much progress in [CREEP_DELAY_MS] resumes the ride at any speed. */
     public const val CREEP_MIN_MOVE_M: Double = 15.0
 
+    /** The reported speed must be at least this share of the progress. */
+    public const val CREEP_MIN_SPEED_SHARE: Double = 0.5
+
     /** From standing still nobody is faster than this after t seconds; a GPS that is, has lost its place (T10.28). */
     public const val SET_OFF_SPEED_MPS: Double = 4.0
     public const val SET_OFF_ACCELERATION_MPS2: Double = 3.0
@@ -183,11 +186,11 @@ public object ElevationConfig {
     public const val GPS_MAX_ALTITUDE_STEP_M: Double = 0.5
     public const val HYSTERESIS_GPS_M: Double = 10.0
     public const val GRADE_WINDOW_M: Double = 50.0
-
-    /** How much of a pause can turn out to be ridden, see [AutoPauseConfig.CREEP_DELAY_MS]. */
-    public const val PAUSED_CHANGES_S: Int = 30
     public const val GRADE_MIN_DISTANCE_M: Double = 30.0
     public const val GRADE_LIMIT_PERCENT: Double = 30.0
+
+    /** How much of a pause can turn out to be ridden. */
+    public const val PAUSED_CHANGES_S: Int = (AutoPauseConfig.CREEP_DELAY_MS / Units.MS_PER_SECOND).toInt()
 
     /** Number of distance/altitude pairs kept for the grade window (bounded, MEM-05). */
     public const val GRADE_BUFFER_SIZE: Int = 120

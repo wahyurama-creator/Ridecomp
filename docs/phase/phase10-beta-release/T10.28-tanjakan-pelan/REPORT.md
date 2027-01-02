@@ -34,8 +34,8 @@ HP yang melaporkan kecepatan 0 di bawah 4 km/h:
 | Kecepatan | Tanjakan dulu | Sekarang | Jarak dulu | Sekarang |
 |---|---|---|---|---|
 | 2 km/h | 0 m | 10 m | 0 % | 3 % |
-| 2,5 km/h | 1 m | 67 m | 0 % | 40 % |
-| 3 km/h | 10 m | 90 m | 3 % | 72 % |
+| 2,5 km/h | 1 m | 66 m | 0 % | 38 % |
+| 3 km/h | 10 m | 90 m | 3 % | 71 % |
 | 4 km/h | 95 m | 104 m | 47 % | 100 % |
 
 Ride asli pemilik (`data-lokal/ride/`) diputar ulang lewat `RideRecorder`. Kecepatan per detiknya dihitung balik dari nilai yang dihaluskan di FIT, jadi ini perkiraan dari yang diterima HP:
@@ -65,8 +65,9 @@ UI, dependency, izin, dan database tidak berubah.
 Tidak ada resource baru. Posisi yang disimpan di memori paling banyak 30 detik. GPS tidak dibaca lebih sering.
 
 ## 5. Hasil testing
-- `./gradlew ktlintCheck detekt lint test koverVerify`: BUILD SUCCESSFUL, 2.124 test, 0 gagal, 2 dilewati.
-- `SlowClimbRideTest` (7 test) dan satu test baru di `AutoPauseDetectorTest`. Empat test ride dan test sensor roda terlihat gagal dulu. Tiga lainnya menjaga perilaku yang sudah benar.
+- `./gradlew ktlintCheck detekt lint test koverVerify`: BUILD SUCCESSFUL, 2.127 test, 0 gagal, 2 dilewati.
+- `SlowClimbRideTest` (8 test) dan tiga test baru di `AutoPauseDetectorTest`. Empat test ride dan tiga test detektor terlihat gagal dulu. Empat lainnya menjaga perilaku yang sudah benar.
+- `/code-review`: 8 temuan. Dua bug dan dua kerapian diperbaiki, empat tidak diubah dengan alasan ([BUGS](BUGS.md)). Ride asli diputar ulang sesudahnya, hasilnya sama.
 - **Belum diuji:** di HP, di tanjakan sungguhan, dan dengan sensor roda asli. Simulasinya buatan sendiri.
 
 ## 6. Keamanan

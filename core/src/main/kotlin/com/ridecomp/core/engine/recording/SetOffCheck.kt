@@ -19,10 +19,11 @@ internal class SetOffCheck(private val resumeSpeedMps: Double) {
     /** Since when the GPS is faster than a rider can be, until its speed calms down. */
     private var leapSinceMs: Long? = null
 
-    fun reset() {
+    /** [pausedAtMs]: a pause begins, so the rider stands at that time. */
+    fun reset(pausedAtMs: Long? = null) {
         steadyMove.clear()
         fastSinceMs = null
-        standingAtMs = null
+        standingAtMs = pausedAtMs
         leapSinceMs = null
     }
 
@@ -54,9 +55,9 @@ internal class SetOffCheck(private val resumeSpeedMps: Double) {
     }
 
     private fun isLeap(sample: MotionSample, speedMps: Double): Boolean {
-        val sinceMs = standingAtMs?.let { sample.timeMs - it }
-        if (sample.isFromWheelSensor || sinceMs == null) return false
-        val seconds = sinceMs.toDouble() / Units.MS_PER_SECOND
+        val stoodAtMs = standingAtMs
+        if (sample.isFromWheelSensor || stoodAtMs == null) return false
+        val seconds = (sample.timeMs - stoodAtMs).toDouble() / Units.MS_PER_SECOND
         return speedMps > AutoPauseConfig.SET_OFF_SPEED_MPS + AutoPauseConfig.SET_OFF_ACCELERATION_MPS2 * seconds
     }
 
@@ -66,15 +67,19 @@ internal class SetOffCheck(private val resumeSpeedMps: Double) {
         val fix = sample.takeUnless { it.isFromWheelSensor }?.toFix() ?: return null
         // The way back from a leap is none either.
         if (leapSinceMs != null) steadyMove.clear()
-        val start = steadyMove.start.takeIf { steadyMove.isMoving(fix) }
+        // Asked first: it drops what is older than the half minute.
+        val isMoving = steadyMove.isMoving(fix)
+        val start = steadyMove.start.takeIf { isMoving }
         val reported = steadyMove.averageSpeedMps()
         steadyMove.add(fix)
         val wayMps = start?.let {
             GeoMath.distanceM(it.latDeg, it.lonDeg, fix.latDeg, fix.lonDeg) * Units.MS_PER_SECOND /
                 (fix.timeMs - it.timeMs)
         }
-        // A receiver that says the rider stands while its position wanders off is believed (D-278).
-        return start.takeIf { wayMps != null && (reported == null || reported >= wayMps / 2) }
+        // A position that wanders off while the receiver reports (almost) no speed is no ride (D-278).
+        return start.takeIf {
+            wayMps != null && (reported == null || reported >= wayMps * AutoPauseConfig.CREEP_MIN_SPEED_SHARE)
+        }
     }
 }
 

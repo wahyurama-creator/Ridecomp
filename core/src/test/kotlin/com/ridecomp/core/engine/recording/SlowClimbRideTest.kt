@@ -167,6 +167,19 @@ class SlowClimbRideTest {
         assertEquals(86 * 9.0, totals.distanceM - before.distanceM, 30.0)
     }
 
+    @Test
+    fun `a stop after walking the bike adds nothing though the pause shows later`() {
+        ride(120, kmh = 18.0)
+        ride(60, kmh = 4.0)
+        val before = totals
+
+        val live = rest(60)
+
+        assertEquals(RideStatus.AUTO_PAUSED, live.status)
+        assertEquals(before.movingS.toDouble(), totals.movingS.toDouble(), 3.0)
+        assertEquals(before.distanceM, totals.distanceM, 5.0)
+    }
+
     private companion object {
         const val SEED = 7
         const val CLIMB_M = 100.0
