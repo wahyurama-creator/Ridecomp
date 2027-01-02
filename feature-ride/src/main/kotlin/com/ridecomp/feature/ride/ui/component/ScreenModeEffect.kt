@@ -5,6 +5,8 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalView
 import com.ridecomp.core.model.ScreenMode
 import kotlin.time.Duration.Companion.seconds
@@ -36,10 +38,12 @@ fun RideScreenModeEffect(mode: ScreenMode, dimDelayS: Int, wakeKey: Any?) {
             window?.setBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
         }
     }
-    LaunchedEffect(mode, dimDelayS, wakeKey) {
+    // Not a key: a battery that gets low shortens the wait, and must not light up a dimmed screen for it.
+    val currentDimDelayS by rememberUpdatedState(dimDelayS)
+    LaunchedEffect(mode, wakeKey) {
         window?.setBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
         if (mode == ScreenMode.AUTO_DIM) {
-            delay(dimDelayS.seconds)
+            delay(currentDimDelayS.seconds)
             window?.setBrightness(RideScreenConfig.DIM_BRIGHTNESS)
         }
     }

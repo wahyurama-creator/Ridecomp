@@ -2,7 +2,7 @@
 Phase: phase10-beta-release
 Status: done
 Depends on: T1.11
-Related: D-450
+Related: D-450, [BUGS](BUGS.md)
 ---
 
 # Feature Report — T10.29: Lama layar menyala sebelum redup bisa dipilih
@@ -35,7 +35,9 @@ Tidak ada resource, izin, atau dependency baru.
 | Baterai normal | 45,3 detik |
 | Baterai 18 %, mode hemat | 15,5 detik |
 
+- Hitungannya mulai lagi kalau ada peringatan, lap, atau jeda otomatis, sama seperti sebelumnya.
 - Sentuhan menyalakan layar lagi. Pilihannya tetap ada setelah aplikasi dimatikan.
+- `/code-review`: 3 temuan kecil, satu diperbaiki ([BUGS](BUGS.md)). Layar yang sudah redup sekarang tetap redup saat baterai turun ke mode hemat.
 - **Belum diuji:** di HP sungguhan. Tambahan pemakaian baterai untuk 30 dan 45 detik tidak diukur.
 
 ## 4. Batas
