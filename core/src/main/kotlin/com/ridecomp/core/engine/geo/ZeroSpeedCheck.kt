@@ -9,7 +9,8 @@ import com.ridecomp.core.model.LocationFix
  * come from the positions, as on a phone that reports no speed.
  *
  * Moving is what [SteadyMove] says over [GpsConfig.ZERO_SPEED_WINDOW_MS]. Once a receiver reported a real speed, its
- * zeros are trusted for the rest of the ride, except on a climb: there some phones report 0 at walking pace (T10.28).
+ * zeros are trusted for the rest of the ride, except on a climb: there some phones report (almost) 0 at walking pace
+ * (D-446). Speeds that explain the way until now are right: then the rider has stopped.
  *
  * Stateful, holds only the fixes of that window. Confine to one coroutine (CONC-01).
  */
@@ -30,9 +31,11 @@ internal class ZeroSpeedCheck {
     /** [fix], without its speed when that is a wrong 0. [isRising]: the barometer says the rider climbs. */
     fun check(fix: LocationFix, isRising: Boolean = false): LocationFix {
         isGoingOn = lately.isMoving(fix)
+        val isUnderreported = isGoingOn && !lately.isReported(fix)
         lately.add(fix)
         val checked = checkZeros(fix)
-        return if (isGoingOn && isRising && fix.speedMps == 0.0) fix.copy(speedMps = null) else checked
+        val isTooSlow = fix.speedMps?.let { it < GpsConfig.STATIONARY_SPEED_MPS } == true
+        return if (isTooSlow && isRising && isUnderreported) fix.copy(speedMps = null) else checked
     }
 
     private fun checkZeros(fix: LocationFix): LocationFix {

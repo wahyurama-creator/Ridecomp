@@ -21,3 +21,16 @@
 | R6 | GPS yang meloncat tepat sesudah jeda mulai tidak terdeteksi | Benar | fixed, ada test |
 | R7 | Angka tanpa nama: setengah kecepatan, dan paruh jendela | Yang pertama benar. "Kedua paruh" adalah bentuk pemeriksaannya, bukan angka yang disetel | fixed: `CREEP_MIN_SPEED_SHARE` |
 | R8 | `PAUSED_CHANGES_S` harus sama dengan `CREEP_DELAY_MS` tapi ditulis terpisah | Benar | fixed: diturunkan dari sana |
+
+## Code review kedua, hanya D-446 (2027-01-02)
+
+| # | Temuan | Penilaian | Status |
+|---|---|---|---|
+| R9 | Barometer yang berhenti melapor tetap dianggap naik | Benar: goyangan GPS saat istirahat bisa tercatat sebagai ride | fixed: catatan ketinggian dikosongkan, ada test |
+| R10 | Hanya angka 0 persis yang diabaikan. HP yang melaporkan 0,1–0,4 m/s kehilangan jaraknya | Benar: jarak 80 % di test | fixed, ada test. Berlaku untuk semua kecepatan di bawah batas diam |
+| R11 | Berhenti di tengah tanjakan menunda jeda, karena barometernya masih terbaca naik | Ditemukan saat memperbaiki R10: berhenti dari 12 km/h kadang tidak dijeda dalam 30 detik | fixed, ada test. Kecepatan GPS baru diabaikan kalau selama 30 detik menjelaskan kurang dari separuh jaraknya |
+| R12 | Jarak yang dipulihkan saat kecepatan 0 ketahuan salah bisa dikira goyangan | Tidak terjadi: jaraknya masuk satu detik kemudian. Diuji untuk 12 keadaan awal | wontfix, test dipasang |
+| R13 | Meter pertama setelah berhenti bisa hilang kalau posisi maju 6 m saat kecepatan baru 2 m/s | Tidak bisa dibedakan dari goyangan GPS. Ride asli pemilik tidak berubah, 33,21 km | wontfix |
+| R14 | Naik lift atau membawa sepeda lewat tangga saat jeda bisa dihitung | Perlu posisi yang maju terus ≥ 15 m dan naik ≥ 1,4 m dalam 30 detik. Di lift posisinya tidak maju | wontfix |
+| R15 | Test istirahat setengah jam hanya memeriksa rata-rata | Benar | fixed: tiap ulangan diperiksa |
+| R16 | Posisi sebelum jeda masih tersisa di `lately` | Hilang sendiri: gerak harus ada di kedua paruh 30 detik. Setelah recovery objeknya baru | wontfix |
