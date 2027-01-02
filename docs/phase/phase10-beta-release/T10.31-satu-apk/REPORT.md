@@ -9,7 +9,7 @@ Related: D-447, D-448, D-449, [BUGS](BUGS.md)
 
 **Tanggal:** 2027-01-02
 **Branch:** `feature/T10.31-satu-apk`
-**Status:** Menunggu persetujuan pemilik
+**Status:** Diterima pemilik 2027-01-02
 
 ## 1. Ringkasan
 Seorang pengguna gagal memasang APK. Penyebab yang paling mungkin: HP 32-bit mendapat file 64-bit. Yang berubah:
