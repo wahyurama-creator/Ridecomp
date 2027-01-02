@@ -1,6 +1,6 @@
 # Kebijakan Privasi RideComp / RideComp Privacy Policy
 
-**Berlaku sejak / Effective:** 30 Desember 2026 · versi aplikasi 0.12.0 dan sesudahnya / app version 0.12.0 and later
+**Berlaku sejak / Effective:** 2 Januari 2027 · versi aplikasi 0.12.0 dan sesudahnya / app version 0.12.0 and later
 
 ## Bahasa Indonesia
 
@@ -40,7 +40,7 @@ RideComp adalah cycling computer yang bekerja di HP Anda. Kami tidak punya akun 
 
 RideComp is a cycling computer that works on your phone. There are no user accounts, data servers, ads or analytics.
 
-**Stored only on your phone:** rides (GPS position every second, speed, distance, altitude), sensor data (heart rate, cadence, power), your profile (weight, birth year, HR max, FTP, sex if entered), bikes and their parts, routes you import or draw, training plans and workouts, emergency contacts. Everything is in the app's internal storage and excluded from Android's built-in cloud backup. You can make your own encrypted backup in Settings → Backup.
+**Stored only on your phone:** rides (GPS position every second, speed, distance, altitude, and notes you write), sensor data (heart rate, cadence, power), your profile (weight, birth year, HR max, FTP, sex if entered), bikes and their parts, routes you import or draw, training plans and workouts, emergency contacts. Everything is in the app's internal storage and excluded from Android's built-in cloud backup. You can make your own encrypted backup in Settings → Backup.
 
 **What leaves the phone — only when you use the feature:**
 - **Online map (OpenFreeMap):** while a map is shown and there is internet, the phone requests map tiles from `tiles.openfreemap.org`; that server sees the map area requested (an approximate location) and your IP address. Set it to *Wi‑Fi only* or *Off* in Settings → Maps. OpenFreeMap uses no accounts or cookies.
