@@ -6,7 +6,7 @@
 Ketuk **Unduh** di kartu pembaruan di Beranda, atau buka Setelan → Pembaruan aplikasi. Pasang APK baru **di atas versi lama**, jangan uninstall dulu. Ride, sepeda, dan pengaturan tetap ada.
 Tap **Download** on the update card on Home, then install the APK **over the old version**. Don't uninstall first; your data stays.
 
-Tidak yakin file mana? Pilih **arm64-v8a**. Untuk HP lama 32-bit, pilih **armeabi-v7a**.
+Unduh **RideComp-X.Y.Z.apk**, cocok untuk semua HP. File **arm64-v8a** (HP baru) dan **armeabi-v7a** (HP lama 32-bit) lebih kecil.
 
 ## Yang baru
 - **Judul pendek.** Penjelasan satu atau dua kalimat. Dua judul pertama tampil di Beranda: paling banyak 24 huruf, jangan diawali nama merek. Judul lain paling banyak 40 huruf.

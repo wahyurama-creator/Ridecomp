@@ -72,11 +72,10 @@
 
 Requirements: **Android 8.0 or newer**. GPS is required; Bluetooth sensors are optional.
 
-1. Open the [latest release](../../releases) on your phone and download one APK:
-   - `RideComp-<version>-arm64-v8a.apk` fits almost every phone made since about 2017.
-   - `RideComp-<version>-armeabi-v7a.apk` is for older 32-bit phones.
+1. Open the [latest release](../../releases) on your phone and download **`RideComp-<version>.apk`**. It fits every phone.
 
-   Not sure which one? Pick **arm64-v8a**. If Android says *"App not compatible"*, use armeabi-v7a.
+   Want a smaller download? `RideComp-<version>-arm64-v8a.apk` fits almost every phone made since about 2017,
+   `RideComp-<version>-armeabi-v7a.apk` older 32-bit phones. The wrong one of these two only says *"App not installed"*.
 2. Open the downloaded file. If Android asks, allow **"Install unknown apps"** for your browser or file manager.
 3. Tap **Install**. Later versions install over the old one and keep your data.
 
@@ -162,7 +161,7 @@ Issues and pull requests are welcome. Please:
 ## Panduan singkat (ID)
 
 **Instal:**
-1. Buka [rilis terbaru](../../releases) di HP dan unduh **arm64-v8a** (untuk HP lama 32-bit, pilih **armeabi-v7a**).
+1. Buka [rilis terbaru](../../releases) di HP dan unduh **`RideComp-<versi>.apk`**. File ini cocok untuk semua HP.
 2. Buka file APK, izinkan "Instal app tidak dikenal", lalu ketuk **Instal**. Pembaruan dipasang di atasnya dan data tetap aman.
 
 **Pakai:**
