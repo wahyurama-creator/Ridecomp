@@ -53,6 +53,9 @@ public class ElevationTracker(private val source: AltitudeSource) {
     private var restoredDescentM = 0.0
     private var lastSmoothedM: Double? = null
     private var pausedS = 0
+
+    /** What the height changed in the last seconds of a pause, in case the rider was climbing after all. */
+    private val pausedChanges = ArrayDeque<Double>()
     private var altitudeM: Double? = null
     private var gradePercent: Double? = null
 
@@ -102,6 +105,12 @@ public class ElevationTracker(private val source: AltitudeSource) {
         return snapshot()
     }
 
+    /** The last seconds of the pause were ridden (T10.28): their climb counts with the next height. */
+    public fun countPausedClimb() {
+        climbs.shift(-pausedChanges.sum())
+        pausedChanges.clear()
+    }
+
     public fun snapshot(): ElevationSnapshot = ElevationSnapshot(
         altitudeM = altitudeM,
         ascentM = restoredAscentM + climbs.ascentM,
@@ -141,10 +150,14 @@ public class ElevationTracker(private val source: AltitudeSource) {
 
     private fun updateTotals(smoothedM: Double, isMoving: Boolean) {
         if (isMoving) {
+            pausedChanges.clear()
             climbs.add(smoothedM)
         } else if (pausedS > smoothingS) {
             // Before that the smoothing still catches up with the road up to the stop.
-            climbs.shift(smoothedM - (lastSmoothedM ?: smoothedM))
+            val changeM = smoothedM - (lastSmoothedM ?: smoothedM)
+            climbs.shift(changeM)
+            pausedChanges.addLast(changeM)
+            if (pausedChanges.size > ElevationConfig.PAUSED_CHANGES_S) pausedChanges.removeFirst()
             gradeWindow.clear()
         }
         lastSmoothedM = smoothedM

@@ -68,6 +68,9 @@ public object GpsConfig {
      */
     public const val JITTER_FLOOR_M: Double = 5.0
 
+    /** A speed that is under [STATIONARY_SPEED_MPS] for less than this still belongs to the ride (T10.28). */
+    public const val SLOW_HOLD_MS: Long = 15_000L
+
     /** A reported speed of 0 is wrong when the position moved clearly and steadily for this long (D-278). */
     public const val ZERO_SPEED_WINDOW_MS: Long = 10_000L
 
@@ -141,6 +144,27 @@ public object AutoPauseConfig {
     /** Without a wheel sensor the rider must also move at least this far from the pause point. */
     public const val MIN_RESUME_DISPLACEMENT_M: Double = 10.0
 
+    /**
+     * Slower than this for [CREEP_AFTER_MS] before the speed fell under the threshold: a steep climb, not a stop
+     * (T10.28). A rider who brakes for a stop takes about 5 s from here to the threshold.
+     */
+    public val CREEP_SPEED_MPS: Double = Units.kmhToMps(6.0)
+    public const val CREEP_AFTER_MS: Long = 10_000L
+
+    /** On such a climb the ride pauses only after this long without [MIN_RESUME_DISPLACEMENT_M] of progress. */
+    public const val CREEP_DELAY_MS: Long = 30_000L
+
+    /** After a rest on it, this much progress in [CREEP_DELAY_MS] resumes the ride at any speed. */
+    public const val CREEP_MIN_MOVE_M: Double = 15.0
+
+    /** From standing still nobody is faster than this after t seconds; a GPS that is, has lost its place (T10.28). */
+    public const val SET_OFF_SPEED_MPS: Double = 4.0
+    public const val SET_OFF_ACCELERATION_MPS2: Double = 3.0
+
+    /** It is believed once the rider is this far away after this long. */
+    public const val LEAP_CONFIRM_MS: Long = 30_000L
+    public const val LEAP_MIN_MOVE_M: Double = 100.0
+
     /** "Finish ride?" prompt after this long auto-paused. */
     public const val IDLE_PROMPT_DEFAULT_MIN: Int = 15
 }
@@ -159,6 +183,9 @@ public object ElevationConfig {
     public const val GPS_MAX_ALTITUDE_STEP_M: Double = 0.5
     public const val HYSTERESIS_GPS_M: Double = 10.0
     public const val GRADE_WINDOW_M: Double = 50.0
+
+    /** How much of a pause can turn out to be ridden, see [AutoPauseConfig.CREEP_DELAY_MS]. */
+    public const val PAUSED_CHANGES_S: Int = 30
     public const val GRADE_MIN_DISTANCE_M: Double = 30.0
     public const val GRADE_LIMIT_PERCENT: Double = 30.0
 

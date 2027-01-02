@@ -574,13 +574,20 @@ public class RideRecorder(
                 transition(command, stoppedAtMs, mutableListOf())
             }
             RideCommand.AUTO_RESUME -> {
-                metrics.commitTentative()
+                autoPause.creptFrom?.let { countCrept(it, nowMs) } ?: metrics.commitTentative()
                 openSeconds.ridden().forEach(::count)
                 transition(command, setOffMs ?: nowMs, mutableListOf())
                 setOffMs = null
             }
             else -> Unit
         }
+    }
+
+    /** The rider went on from [start] so slowly that only the position could tell (T10.28). */
+    private fun countCrept(start: LocationFix, nowMs: Long) {
+        metrics.addCrept(start, nowMs)
+        elevation.countPausedClimb()
+        setOffMs = start.timeMs
     }
 
     /** How the current movement counts: see [CountingMode]. */

@@ -10,7 +10,7 @@ import kotlin.math.max
  * Accumulates GPS distance (05-DATA-MODEL §3.1, 03-ARCHITECTURE §5) while ignoring jitter when standing
  * still:
  * - when the receiver reports a speed (Doppler, reliable near zero), a segment counts only if that speed
- *   is at least [stationarySpeedMps];
+ *   is at least [stationarySpeedMps]; a few slower seconds on a climb are made up for by the next one (T10.28);
  * - otherwise a segment counts only once the position moved more than max(accuracy, [jitterFloorM]) from
  *   the last counted point (the anchor stays put until then, so slow riding is still counted).
  *
@@ -27,6 +27,9 @@ public class DistanceTracker(
 
     /** The way up to here is counted, or was not to be counted. */
     private var settled: LocationFix? = null
+
+    /** The anchor waits at a slow second, see [isBrieflySlow]. */
+    private var isHeld = false
 
     /** Normal time between fixes; only a clearly longer one is a stretch without GPS (T28.0). */
     internal var fixIntervalMs: Long = GpsConfig.INTERVAL_MS
@@ -55,6 +58,11 @@ public class DistanceTracker(
     /** Like [add] but the movement goes to [tentativeM] (auto-paused, resume not yet confirmed). */
     public fun addTentative(fix: LocationFix): Double = measure(fix, isCounting = true).also { tentativeM += it }
 
+    /** Ridden after all, though it was too slow to be counted (T10.28). */
+    public fun addRidden(meters: Double) {
+        totalM += meters
+    }
+
     /** Resume confirmed: the tentative movement becomes real distance. */
     public fun commitTentative() {
         totalM += tentativeM
@@ -73,14 +81,18 @@ public class DistanceTracker(
 
     private fun measure(fix: LocationFix, isCounting: Boolean): Double {
         val previous = anchor
-        val segmentM = previous?.let { segment(it, fix) } ?: 0.0
-        val reportedSpeed = fix.speedMps
-        val isStanding = previous != null && isStillStanding(previous, fix)
-        val counted = segmentM.takeIf { previous != null && isCounting && isMovement(it, fix, isStanding) }
-        val isAnchorMoving = previous == null || !isCounting || reportedSpeed != null || counted != null
-        if (isAnchorMoving) anchor = fix
-        if (previous == null || !isCounting || counted != null) settled = fix
-        return counted ?: 0.0
+        if (previous == null || !isCounting) {
+            anchor = fix
+            settled = fix
+            isHeld = false
+            return 0.0
+        }
+        val segmentM = segment(previous, fix)
+        isHeld = isBrieflySlow(previous, fix, segmentM)
+        val isRidden = !isHeld && isMovement(segmentM, fix, isStillStanding(previous, fix))
+        if (isRidden || (fix.speedMps != null && !isHeld)) anchor = fix
+        if (isRidden) settled = fix
+        return if (isRidden) segmentM else 0.0
     }
 
     private fun isMovement(segmentM: Double, fix: LocationFix, isStanding: Boolean): Boolean {
@@ -88,6 +100,18 @@ public class DistanceTracker(
         val isLengthDeciding = fix.speedMps == null || fixIntervalMs > GpsConfig.INTERVAL_MS
         val factor = if (isStanding) AdaptiveGpsConfig.STANDING_ACCURACY_FACTOR else 1.0
         return !isStationary(fix) || (isLengthDeciding && segmentM > factor * max(fix.accuracyM ?: 0.0, jitterFloorM))
+    }
+
+    /**
+     * The next seconds tell whether this one was ridden; once they do, the way since [previous] counts as one, so the
+     * error of each position does not add up. At 1 fix per second; a slow GPS has its own rule in [isMovement].
+     */
+    private fun isBrieflySlow(previous: LocationFix, fix: LocationFix, segmentM: Double): Boolean {
+        val isTooShort = isHeld && segmentM <= jitterFloorM
+        return fix.speedMps != null &&
+            fixIntervalMs <= GpsConfig.INTERVAL_MS &&
+            fix.timeMs - previous.timeMs <= GpsConfig.SLOW_HOLD_MS &&
+            (isStationary(fix) || isTooShort)
     }
 
     /** Standing still at two fixes of a slow GPS in a row: only a clear move in between was ridden. */

@@ -139,6 +139,20 @@ class AutoPauseDetectorTest {
     }
 
     @Test
+    fun `half a minute of slow progress resumes only without a wheel sensor`() {
+        listOf(false, true).forEach { wheel ->
+            val detector = AutoPauseDetector(AutoPauseSettings())
+            detector.pauseSecond((0L..6L).map { sample(it, 0.0, wheel = wheel) })
+
+            val decisions = (10L..50L).map {
+                detector.onAutoPaused(sample(it, 2.5, northM = (it - 9) * 0.7, wheel = wheel))
+            }
+
+            assertEquals(!wheel, AutoPauseDecision.RESUME in decisions, "wheel sensor: $wheel")
+        }
+    }
+
+    @Test
     fun `a dip below the resume speed restarts the confirmation`() {
         val detector = AutoPauseDetector(AutoPauseSettings())
         detector.pauseSecond((0L..6L).map { sample(it, 0.0) })
