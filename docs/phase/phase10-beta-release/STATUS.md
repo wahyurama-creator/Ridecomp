@@ -26,6 +26,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda. "done (no 
 - [x] T10.29 Redup otomatis bisa dipilih 15, 30, atau 45 detik. · Status: done · [Report](T10.29-redup-otomatis/REPORT.md) · [Bugs](T10.29-redup-otomatis/BUGS.md)
 - [x] T10.30 Kunci layar saat ride. · Status: done · [Report](T10.30-kunci-layar/REPORT.md) · [Bugs](T10.30-kunci-layar/BUGS.md)
 - [x] T10.31 Satu file APK untuk HP lama dan baru, halaman cara pasang, dan pembuka landing page yang bisa dicoba (laporan pengguna). · Status: done · [Report](T10.31-satu-apk/REPORT.md) · [Bugs](T10.31-satu-apk/BUGS.md)
+- [ ] T10.32 Ubah ride dari detail ride: judul, sepeda, dan catatan. · Status: mockup
 
 **Tambahan dari Feature Report (tidak tercantum di checklist roadmap)**
 - [x] TL.1 Bahasa aplikasi + TB.1 sepeda tersimpan (TL.1 + TB.1) · Status: done · [Report](TL.1-TB.1-bikes-and-language/REPORT.md)
