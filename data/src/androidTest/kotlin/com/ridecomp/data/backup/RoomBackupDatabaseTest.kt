@@ -25,6 +25,7 @@ import java.io.File
 import java.io.RandomAccessFile
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
@@ -64,6 +65,9 @@ class RoomBackupDatabaseTest {
 
         RoomBackupDatabase(context, database, dispatchers, logger).snapshot(target)
 
+        // Not in the free pages either, and nothing beside the file is needed to read it.
+        assertFalse("0811000000" in target.readText(Charsets.ISO_8859_1))
+        assertEquals(listOf(SNAPSHOT_NAME), context.cacheDir.list().orEmpty().filter { it.startsWith(SNAPSHOT_NAME) })
         SQLiteDatabase.openDatabase(target.path, null, SQLiteDatabase.OPEN_READONLY).use { copy ->
             copy.rawQuery("SELECT COUNT(*) FROM ${DbNames.TABLE_EMERGENCY_CONTACTS}", null).use {
                 it.moveToFirst()

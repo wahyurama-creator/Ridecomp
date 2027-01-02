@@ -1,5 +1,7 @@
 package com.ridecomp.feature.settings
 
+import androidx.lifecycle.viewModelScope
+import com.ridecomp.core.engine.backup.BackupError
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeAppRestarter
 import com.ridecomp.core.testing.FakeBackupDatabase
@@ -34,8 +36,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -46,6 +51,15 @@ class BackupViewModelTest {
     private val root: File = Files.createTempDirectory("backup-vm").toFile()
     private val database = FakeBackupDatabase(root)
     private val restarter = FakeAppRestarter()
+    private val files = FakeBackupFiles(root)
+    private val codec = FakeBackupManifestCodec()
+    private val clock = FakeClock()
+    private val dispatchers = TestDispatcherProvider(dispatcher)
+    private val controller = FakeRideController()
+    private val writer = BackupWriter(database, files, FakeActivityRepository(), codec, clock)
+    private val state = FakeBackupStateRepository()
+    private val create =
+        CreateBackupUseCase(writer, files, state, controller, CoroutineScope(dispatcher), RecordingLogger())
 
     @BeforeTest
     fun setUp() {
@@ -58,26 +72,52 @@ class BackupViewModelTest {
         root.deleteRecursively()
     }
 
-    private fun viewModel(): BackupViewModel {
-        val files = FakeBackupFiles(root)
-        val codec = FakeBackupManifestCodec()
-        val clock = FakeClock()
-        val dispatchers = TestDispatcherProvider(dispatcher)
-        val controller = FakeRideController()
-        val writer = BackupWriter(database, files, FakeActivityRepository(), codec, clock)
-        val state = FakeBackupStateRepository()
-        return BackupViewModel(
-            BackupUseCases(
-                ObserveLastBackupUseCase(state),
-                SuggestBackupFileNameUseCase(clock, ZoneOffset.UTC),
-                CreateBackupUseCase(writer, files, state, controller, dispatchers, RecordingLogger()),
-                ReadBackupSummaryUseCase(files, codec, dispatchers),
-                RestoreBackupUseCase(writer, database, files, codec, controller, dispatchers),
-                RestartAfterRestoreUseCase(restarter),
-                ObserveHistoryCountUseCase(FakeActivityRepository()),
-                FindSafetyCopyUseCase(files, dispatchers),
-            ),
-        )
+    private fun viewModel() = BackupViewModel(
+        BackupUseCases(
+            ObserveLastBackupUseCase(state),
+            SuggestBackupFileNameUseCase(clock, ZoneOffset.UTC),
+            create,
+            ReadBackupSummaryUseCase(files, codec, dispatchers),
+            RestoreBackupUseCase(writer, database, files, codec, controller, dispatchers),
+            RestartAfterRestoreUseCase(restarter),
+            ObserveHistoryCountUseCase(FakeActivityRepository()),
+            FindSafetyCopyUseCase(files, dispatchers),
+        ),
+    )
+
+    /** Starts a backup without a password that lasts until [FakeBackupDatabase.gate] opens, and leaves the page. */
+    private fun startAndLeave() {
+        database.gate = CompletableDeferred()
+        val page = viewModel()
+        page.onEvent(BackupUiEvent.PasswordEnabled(false))
+        page.onEvent(BackupUiEvent.CreateTo(DOC))
+        assertTrue(page.uiState.value.isWorking)
+        page.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `a backup goes on when its page is left, and the page opened again shows it once`() {
+        startAndLeave()
+        val again = viewModel()
+        assertTrue(again.uiState.value.isWorking)
+        assertEquals(BackupMessage.Creating, again.uiState.value.message)
+
+        database.gate?.complete(Unit)
+        assertEquals(BackupMessage.Created(0), again.uiState.value.message)
+        assertFalse(again.uiState.value.isWorking)
+        assertEquals(null, viewModel().uiState.value.message)
+    }
+
+    @Test
+    fun `a backup from Drive is opened after the one that runs`() {
+        File(root, "drive").writeText("no backup")
+        startAndLeave()
+        val page = viewModel()
+        page.onEvent(BackupUiEvent.OpenFrom("drive"))
+        assertEquals(BackupMessage.Creating, page.uiState.value.message)
+
+        database.gate?.complete(Unit)
+        assertEquals(BackupMessage.Failed(BackupError.NOT_A_BACKUP), page.uiState.value.message)
     }
 
     @Test

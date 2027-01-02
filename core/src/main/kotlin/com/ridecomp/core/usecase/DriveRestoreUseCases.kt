@@ -1,6 +1,5 @@
 package com.ridecomp.core.usecase
 
-import com.ridecomp.core.config.DriveConfig
 import com.ridecomp.core.engine.backup.BackupArchiveConfig
 import com.ridecomp.core.model.DriveBackupFile
 import com.ridecomp.core.model.DriveError
@@ -32,7 +31,7 @@ public class DownloadDriveBackupUseCase(
             val target = files.downloadFile()
             val isDone = when {
                 file.sizeBytes > BackupArchiveConfig.MAX_TOTAL_BYTES -> DriveError.BAD_RESPONSE.asFailure()
-                files.freeBytes() < file.sizeBytes + DriveConfig.WORK_SPACE_MARGIN_BYTES ->
+                files.freeBytes() < file.sizeBytes + BackupArchiveConfig.WORK_SPACE_MARGIN_BYTES ->
                     DriveError.PHONE_FULL.asFailure()
                 else -> calls.run { download(it, file, target) }.flatMap {
                     if (target.length() == file.sizeBytes) Unit.asSuccess() else DriveError.BAD_RESPONSE.asFailure()

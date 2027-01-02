@@ -29,10 +29,6 @@ public object DriveConfig {
     /** Backups kept per phone, next to the one with the most rides. */
     public const val KEEP_LATEST: Int = 5
 
-    /** Free space needed on the phone, as a multiple of the database: a copy, its vacuum and the archive. */
-    public const val WORK_SPACE_FACTOR: Int = 3
-    public const val WORK_SPACE_MARGIN_BYTES: Long = 20L * 1024 * 1024
-
     /** Automatic runs wait this long after a failed one, unless a ride was added or changed. */
     public const val RETRY_AFTER_MS: Long = 10L * 60 * 1000
 

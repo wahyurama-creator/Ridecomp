@@ -24,6 +24,7 @@ import com.ridecomp.core.source.RideController
 import com.ridecomp.core.util.Outcome
 import com.ridecomp.core.util.asFailure
 import com.ridecomp.core.util.asSuccess
+import com.ridecomp.core.util.runCatchingCancellable
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -31,11 +32,22 @@ import java.io.OutputStream
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Backup reminder rules (12-FEATURE-SPECS §12.4). */
@@ -103,6 +115,9 @@ public interface BackupFiles {
 
     public fun openInput(uri: String): InputStream
 
+    /** Removes a document this app could not finish; false when the place does not allow it. */
+    public fun delete(uri: String): Boolean
+
     /** Local, unencrypted safety copy written before a restore (internal storage only). */
     public fun emergencyBackupFile(): File
 }
@@ -134,6 +149,10 @@ public class BackupWriter(
     private val codec: BackupManifestCodec,
     private val clock: Clock,
 ) {
+    /** Asked first: when the phone runs full, Android's own Downloads app stops and takes this one along (T10.24). */
+    public suspend fun hasSpace(): Boolean = files.freeBytes() >=
+        database.sizeBytes() * BackupArchiveConfig.WORK_SPACE_FACTOR + BackupArchiveConfig.WORK_SPACE_MARGIN_BYTES
+
     /** Streams a backup into [output] (closed at the end). */
     public suspend fun write(output: OutputStream, password: CharArray?): BackupWritten =
         write(output, isEncrypted = password != null) { raw ->
@@ -166,7 +185,9 @@ public class BackupWriter(
                 checksums = emptyMap(),
             )
             val context = currentCoroutineContext()
-            wrap(output).use { BackupArchiveWriter(codec).write(it, manifest, entries) { context.ensureActive() } }
+            wrap(output.buffered(BackupArchiveConfig.COPY_BUFFER_BYTES)).use {
+                BackupArchiveWriter(codec).write(it, manifest, entries) { context.ensureActive() }
+            }
             return BackupWritten(count, manifest.createdAtMs)
         } finally {
             work.deleteRecursively()
@@ -193,29 +214,87 @@ public class BackupWriter(
     }
 }
 
-/** "Create backup" to a document chosen with SAF (12-FEATURE-SPECS §12.3); never during a ride. */
+/** The backup to a file; [Finished] stays until the page has shown it. */
+public sealed interface FileBackupStatus {
+    public data object Idle : FileBackupStatus
+
+    public data object Running : FileBackupStatus
+
+    public data class Finished(val result: Outcome<Int, BackupError>) : FileBackupStatus
+}
+
+/**
+ * "Create backup" to a document chosen with SAF (12-FEATURE-SPECS §12.3). Single instance with its own [scope]:
+ * leaving the page does not stop it (T10.24).
+ */
 public class CreateBackupUseCase(
     private val writer: BackupWriter,
     private val files: BackupFiles,
     private val state: BackupStateRepository,
     private val controller: RideController,
-    private val dispatchers: DispatcherProvider,
+    private val scope: CoroutineScope,
     private val logger: Logger,
 ) {
-    public suspend operator fun invoke(uri: String, password: CharArray?): Outcome<Int, BackupError> {
-        if (controller.liveRide.value.isRideInProgress()) return BackupError.RIDE_IN_PROGRESS.asFailure()
-        return withContext(dispatchers.io) {
-            try {
-                val written = writer.write(files.openOutput(uri), password)
-                state.recordBackup(written.createdAtMs, written.activityCount)
-                written.activityCount.asSuccess()
-            } catch (e: IOException) {
-                logger.warn(TAG, e) { "Backup failed" }
-                BackupError.WRITE_FAILED.asFailure()
+    private val current = MutableStateFlow<FileBackupStatus>(FileBackupStatus.Idle)
+
+    public val status: StateFlow<FileBackupStatus> = current.asStateFlow()
+
+    /** Does nothing while one runs. [password] is wiped after use. */
+    public operator fun invoke(uri: String, password: CharArray?) {
+        if (current.getAndUpdate { FileBackupStatus.Running } == FileBackupStatus.Running) return
+        scope.launch {
+            val result = try {
+                create(uri, password)
             } finally {
                 password?.fill(CLEARED)
             }
+            current.value = FileBackupStatus.Finished(result)
         }
+    }
+
+    public fun resultShown() {
+        current.update { if (it is FileBackupStatus.Finished) FileBackupStatus.Idle else it }
+    }
+
+    private suspend fun create(uri: String, password: CharArray?): Outcome<Int, BackupError> =
+        when (val opened = open(uri)) {
+            is Outcome.Success -> when (val result = opened.value.use { writeUnlessRiding(it, password) }) {
+                is Outcome.Success -> {
+                    state.recordBackup(result.value.createdAtMs, result.value.activityCount)
+                    result.value.activityCount.asSuccess()
+                }
+                is Outcome.Failure -> if (files.delete(uri)) result else BackupError.BROKEN_FILE_LEFT.asFailure()
+            }
+            is Outcome.Failure -> opened.also { if (isEmpty(uri)) files.delete(uri) }
+        }
+
+    // Any error, here and while writing: the chosen place may be another app, with errors of its own.
+    private suspend fun open(uri: String): Outcome<OutputStream, BackupError> = runCatchingCancellable {
+        when {
+            controller.liveRide.value.isRideInProgress() -> BackupError.RIDE_IN_PROGRESS.asFailure()
+            !writer.hasSpace() -> BackupError.PHONE_FULL.asFailure()
+            else -> files.openOutput(uri).asSuccess()
+        }
+    }.getOrElse(::failed)
+
+    /** True for the file the picker just made. One with something in it may be an older backup. */
+    private fun isEmpty(uri: String): Boolean =
+        runCatching { files.openInput(uri).use { it.read() < 0 } }.getOrDefault(false)
+
+    private suspend fun writeUnlessRiding(
+        output: OutputStream,
+        password: CharArray?,
+    ): Outcome<BackupWritten, BackupError> = merge<Outcome<BackupWritten, BackupError>>(
+        flow { emit(write(output, password)) },
+        controller.liveRide.filter { it.isRideInProgress() }.map { BackupError.RIDE_IN_PROGRESS.asFailure() },
+    ).first()
+
+    private suspend fun write(output: OutputStream, password: CharArray?): Outcome<BackupWritten, BackupError> =
+        runCatchingCancellable { writer.write(output, password).asSuccess() }.getOrElse(::failed)
+
+    private fun failed(cause: Throwable): Outcome<Nothing, BackupError> {
+        logger.warn(TAG, cause) { "Backup failed" }
+        return BackupError.WRITE_FAILED.asFailure()
     }
 
     private companion object {

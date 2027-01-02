@@ -145,7 +145,8 @@ fun BackupScreen(
                 is RestoreStep.Summary -> SummarySection(restore, state.isWorking, onEvent)
                 RestoreStep.Done -> DoneSection(onEvent)
             }
-            if (state.isWorking) Hint(stringResource(R.string.backup_working))
+            // A backup says so in the banner.
+            if (state.isWorking && state.message == null) Hint(stringResource(R.string.backup_working))
         }
     }
 }
@@ -362,14 +363,23 @@ private fun Hint(text: String, isCentered: Boolean = false) {
 @Composable
 private fun BackupBanner(message: BackupMessage, onEvent: (BackupUiEvent) -> Unit) {
     val text = when (message) {
+        BackupMessage.Creating -> stringResource(R.string.backup_working)
         is BackupMessage.Created ->
             pluralStringResource(R.plurals.backup_created, message.activityCount, message.activityCount)
         is BackupMessage.Failed -> stringResource(message.error.messageRes())
     }
     AlertBanner(
         message = text,
-        severity = if (message is BackupMessage.Failed) AlertSeverity.WARN else AlertSeverity.OK,
-        actions = listOf(BannerAction(stringResource(R.string.safety_ok)) { onEvent(BackupUiEvent.MessageShown) }),
+        severity = when (message) {
+            BackupMessage.Creating -> AlertSeverity.INFO
+            is BackupMessage.Created -> AlertSeverity.OK
+            is BackupMessage.Failed -> AlertSeverity.WARN
+        },
+        actions = if (message == BackupMessage.Creating) {
+            emptyList()
+        } else {
+            listOf(BannerAction(stringResource(R.string.safety_ok)) { onEvent(BackupUiEvent.MessageShown) })
+        },
     )
 }
 
@@ -383,6 +393,8 @@ private fun BackupError.messageRes(): Int = when (this) {
     BackupError.NEWER_SCHEMA -> R.string.backup_error_newer
     BackupError.RIDE_IN_PROGRESS -> R.string.backup_error_ride
     BackupError.WRITE_FAILED -> R.string.backup_error_write
+    BackupError.PHONE_FULL -> R.string.drive_error_phone_full
+    BackupError.BROKEN_FILE_LEFT -> R.string.backup_error_broken_file
 }
 
 @ThemePreviews

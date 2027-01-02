@@ -178,8 +178,9 @@
     <string name="backup_error_invalid">File ini bukan backup RideComp yang valid.</string>
     <string name="backup_error_too_large">Backup ini terlalu besar untuk di-restore.</string>
     <string name="backup_error_newer">Backup ini dari RideComp yang lebih baru. Perbarui RideComp dulu.</string>
-    <string name="backup_error_ride">Selesaikan ride yang sedang berjalan dulu.</string>
+    <string name="backup_error_ride">Backup dan restore tidak bisa selama ride. Coba lagi setelah ride selesai.</string>
     <string name="backup_error_write">File tidak bisa ditulis atau dibaca. Coba lokasi lain.</string>
+    <string name="backup_error_broken_file">Backup tidak selesai. Hapus filenya sendiri, isinya tidak bisa di-restore.</string>
     <string name="onboarding_step">Langkah %1$d dari %2$d</string>
     <string name="onboarding_permissions_title">Supaya rekaman tidak putus</string>
     <string name="onboarding_permissions_text">Hanya lokasi yang wajib. Datanya tetap di HP-mu.</string>

@@ -272,6 +272,7 @@ Format: **Tujuan** · **Isi (urutan atas → bawah)** · **Aksi** · **Catatan &
 
 #### #27 Backup & restore (`Backup.dc.html`)
 - **Sejak Fase 30:** layar pertama adalah Google Drive (`DriveBackupScreen`, lihat [rancangan](../phase/phase30-gdrive-backup/DESIGN.md)); isi di bawah ini menjadi "Backup ke file", dengan baris "Batalkan restore terakhir".
+- **Backup ke file (T10.24):** selama backup berjalan, banner biru "Sedang diproses… biarkan app tetap terbuka." di atas, lalu hasilnya di tempat yang sama. Tampil juga kalau backup dimulai di kunjungan sebelumnya. Pesan saat ride: "Backup dan restore tidak bisa selama ride. Coba lagi setelah ride selesai."
 - **Isi:** TopBarBack → **WarningCard** "Backup terakhir 34 hari lalu" + tanggal · jumlah aktivitas · ride baru → kartu **Termasuk** / **Tidak termasuk** → ListCard: toggle **Lindungi dengan kata sandi** ("Disarankan: berisi lokasi & data HR") + input **KATA SANDI** (tersamar) + peringatan kuning "Lupa kata sandi = backup tidak bisa dibuka" → **Buat backup** (64, ikon unggah) + "Simpan ke Google Drive, WhatsApp, atau folder HP" → **Restore dari file** (56) + "Restore mengganti semua data · backup darurat dibuat otomatis dulu".
 - **State:** backup baru-baru ini → kartu status hijau/netral; proses backup/restore → progres + tidak bisa saat ride berjalan; kata sandi perlu konfirmasi (field kedua, belum digambar). **Acuan:** 12 §12.
 
