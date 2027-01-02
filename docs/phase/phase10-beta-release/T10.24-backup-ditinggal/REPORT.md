@@ -9,7 +9,7 @@ Related: D-389, D-438, D-439, D-440, [BUGS](BUGS.md), [temuan di T39.9](../../ph
 
 **Tanggal:** 2027-01-02
 **Branch:** `feature/T10.24-backup-ditinggal`
-**Status:** Menunggu persetujuan pemilik
+**Status:** Diterima pemilik 2027-01-02
 
 ## 1. Ringkasan
 Backup ke file tetap selesai walaupun halamannya ditinggal, dan file yang tidak selesai dihapus. Dengan 500 ride, backup makan 4 sampai 5 detik di emulator, dari 32 sampai 37 detik.
