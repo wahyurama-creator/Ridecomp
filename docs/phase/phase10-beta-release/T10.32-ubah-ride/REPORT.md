@@ -9,7 +9,7 @@ Related: D-452, D-454, [BUGS](BUGS.md)
 
 **Tanggal:** 2027-01-02
 **Branch:** `feature/T10.32-ubah-ride`
-**Status:** Menunggu persetujuan pemilik
+**Status:** Diterima pemilik 2027-01-02
 
 ## 1. Ringkasan
 Di detail ride sekarang ada tombol pensil. Judul, sepeda, dan catatan bisa diubah. Sepeda dan catatannya tampil di kartu di bawah angka utama.
