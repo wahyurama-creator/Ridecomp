@@ -9,7 +9,7 @@ Related: D-444, D-445, D-446, [BUGS](BUGS.md)
 
 **Tanggal:** 2027-01-02
 **Branch:** `feature/T10.28-nanjak-pelan`
-**Status:** Menunggu persetujuan pemilik
+**Status:** Diterima pemilik 2027-01-02
 
 ## 1. Ringkasan
 Dua masalah di mesin perekaman, satu dari komentar pengguna dan satu dari ride asli pemilik.
