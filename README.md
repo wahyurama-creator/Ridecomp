@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="../../releases"><img src="https://img.shields.io/github/v/release/wahyurama-creator/Ridecomp?include_prereleases&filter=v*&label=release" alt="Latest release"></a>
-  <a href="../../releases"><img src="https://img.shields.io/badge/APK_downloads-1.9k%2B-FC6A1E" alt="More than 1,900 APK downloads"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/APK_downloads-2.9k%2B-FC6A1E" alt="More than 2,900 APK downloads"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/wahyurama-creator/Ridecomp" alt="License"></a>
   <a href="#installation-apk"><img src="https://img.shields.io/badge/platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white" alt="Platform"></a>
   <a href="../../stargazers"><img src="https://img.shields.io/github/stars/wahyurama-creator/Ridecomp?style=social" alt="Stars"></a>
@@ -30,7 +30,7 @@
 </p>
 
 <!-- Counted by hand per release: .apk files only. The automatic GitHub total also counts map files. -->
-<p align="center"><b>Downloaded more than 1,900 times</b> since the first beta (APK files, all versions, 30 December 2026).</p>
+<p align="center"><b>Downloaded more than 2,900 times</b> since the first beta (APK files, all versions, 2 January 2027).</p>
 
 > [!NOTE]
 > RideComp is in beta and is distributed as an APK on [GitHub Releases](../../releases), not on the Play Store yet. The app is available in Indonesian and English.
@@ -44,7 +44,7 @@
     <td align="center" width="33%"><img src="docs/brand/screens/create-route.webp" alt="Two ways to the same place on the map, with a climb chart coloured by grade" width="240"><br><b>Draw a route</b><br>Pick a way and see the climbs before you go</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/brand/screens/ride-ghost.webp" alt="Ghost page: 33 seconds ahead of an earlier ride" width="240"><br><b>Ghost</b><br>Know if you are faster than last time</td>
+    <td align="center"><img src="docs/brand/screens/badges.webp" alt="Badges page: 60 badges, a weekly streak and a passport map of Indonesia" width="240"><br><b>Badges</b><br>Collect them from your rides and keep your streak</td>
     <td align="center"><img src="docs/brand/screens/ride-detail.webp" alt="Ride detail with map, distance, time and best efforts" width="240"><br><b>Analyse</b><br>Speed, climbing, heart rate and laps</td>
     <td align="center"><img src="docs/brand/screens/year-in-ride.webp" alt="Year in Ride with distance per month" width="240"><br><b>Year in Ride</b><br>Your whole year on one screen</td>
   </tr>

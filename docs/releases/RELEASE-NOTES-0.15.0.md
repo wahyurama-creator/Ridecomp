@@ -43,11 +43,11 @@ Langkah memasang dengan gambar / Install steps with pictures: https://ridecomp.a
 - **Badges and streak.** Collect badges from your rides in History → Badges. Earlier rides count right away. One ride a week keeps your streak, and one empty week a month counts as a rest.
 - **Events and missions.** Seasonal events such as Ramadan and Eid show on Home when they begin, each with a challenge, a badge and share cards. You can also pick one mission every week.
 - **City badges.** Well-known climbs and places have their own badge, starting with Semarang. Open a badge you don't have yet and tap Create route to go there. More cities follow without an app update.
-- **Nusantara Passport.** The distance of all your rides adds up along the way from Sabang to Merauke, with a stamp for each city you pass.
+- **Indonesia Passport.** The distance of all your rides adds up along the way from Sabang to Merauke, with a stamp for each city you pass.
 - **Streak reminder.** If you haven't ridden this week, the phone can remind you on Saturday. Turn it on by tapping the flame on Home. The widget shows your streak too.
 - **Lock the screen.** Tap the padlock in the status row, so rain or a pocket can't change the page during a ride. Hold for one second to unlock. SOS keeps working while locked.
 - **Edit a ride.** Change the title or the bike from the ride's page, or write a note. Distance and wear of the parts move to the bike you pick.
-- **Time before the screen dims.** Auto-dim can wait 15, 30 or 45 seconds. Set it in Settings → Display & battery.
+- **Time before the screen dims.** Auto-dim can wait 15, 30 or 45 seconds. Set it in Settings → Screen & battery.
 - **Resume a ride.** Pressed Finish too soon? Continue from the summary, or from History up to 12 hours after saving.
 - **Check a sensor before you save it.** You see its value first, so at a busy event you don't pick someone else's sensor.
 - **Zero offset for power meters.** You can now calibrate on the Sensors page, without the maker's app.
