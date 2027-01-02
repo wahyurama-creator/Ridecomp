@@ -59,15 +59,15 @@ interface RouteDao {
         return id
     }
 
-    /** The row itself stays, so rides keep pointing to it; their time over the old line is forgotten (D-228). */
+    /** The row itself stays, so rides keep pointing to it; their time over another line is forgotten (D-228). */
     @Transaction
-    suspend fun replaceWithChildren(route: RouteEntity, children: RouteChildren) {
+    suspend fun replaceWithChildren(route: RouteEntity, children: RouteChildren, isSameLine: Boolean) {
         updateDrawn(route.id, route.name, route.distanceM, route.ascentM, route.planJson)
         deletePoints(route.id)
         deleteClimbs(route.id)
         deleteTurns(route.id)
         insertChildren(children)
-        forgetRouteTimes(route.id)
+        if (!isSameLine) forgetRouteTimes(route.id)
     }
 
     private suspend fun insertChildren(rows: RouteChildren) {

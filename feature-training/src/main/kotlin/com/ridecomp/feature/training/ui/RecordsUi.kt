@@ -55,6 +55,7 @@ import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
 import com.ridecomp.ui.theme.RideCompTheme
+import com.ridecomp.ui.util.isNarrow
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.koin.androidx.compose.koinViewModel
@@ -128,7 +129,7 @@ fun RecordsContent(
     }
 }
 
-/** Best times over a distance, two beside each other. */
+/** Best times over a distance, two beside each other when there is room. */
 @Composable
 private fun RecordTiles(
     records: List<PersonalRecord>,
@@ -136,8 +137,9 @@ private fun RecordTiles(
     formatter: UnitFormatter,
     onOpenActivity: (Long) -> Unit,
 ) {
+    val columns = if (isNarrow()) 1 else TILE_COLUMNS
     Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS)) {
-        records.chunked(TILE_COLUMNS).forEach { pair ->
+        records.chunked(columns).forEach { pair ->
             Row(
                 modifier = Modifier.height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingS),
@@ -147,7 +149,7 @@ private fun RecordTiles(
                         onOpenActivity(record.activityId)
                     }
                 }
-                repeat(TILE_COLUMNS - pair.size) { Spacer(Modifier.weight(1f)) }
+                repeat(columns - pair.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

@@ -220,9 +220,9 @@ public interface RouteRepository {
 
     /**
      * Puts [route] in the place of [id], in one transaction; the date it was made stays. Times of rides over the old
-     * line are measured again when needed (D-228).
+     * line are measured again when needed (D-228), and stay when it [isSameLine].
      */
-    public suspend fun replace(id: Long, route: NewRoute)
+    public suspend fun replace(id: Long, route: NewRoute, isSameLine: Boolean = false)
 
     /** The planner's points of a drawn route; null for any other, or when they cannot be read. */
     public suspend fun getPlan(id: Long): SavedPlan?

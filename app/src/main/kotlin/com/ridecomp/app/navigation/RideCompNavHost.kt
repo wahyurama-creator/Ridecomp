@@ -224,8 +224,14 @@ object AppRoutes {
     fun shareCard(activityId: Long): String = "share/$activityId"
 
     /** Full-screen routes where the bottom bar is hidden (ride flow, onboarding). */
-    val FULL_SCREEN: Set<String> =
+    private val FULL_SCREEN: Set<String> =
         setOf(ONBOARDING, PRE_RIDE, RIDE, SUMMARY, ROUTE_PLANNER, SHARE_CARD, REWARDS, BADGE_SUMMARY)
+
+    /** Maps that need the height of the bottom bar when the phone lies on its side (T10.25). */
+    private val FULL_SCREEN_LANDSCAPE: Set<String> = setOf(ROUTE_MAP, ACTIVITY_MAP, RIDE_HEATMAP)
+
+    fun isFullScreen(route: String?, isLandscape: Boolean): Boolean =
+        route in FULL_SCREEN || (isLandscape && route in FULL_SCREEN_LANDSCAPE)
 }
 
 /**

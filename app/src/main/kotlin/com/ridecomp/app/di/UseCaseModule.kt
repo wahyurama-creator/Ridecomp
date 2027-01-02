@@ -71,6 +71,7 @@ import com.ridecomp.core.usecase.ExportFitUseCase
 import com.ridecomp.core.usecase.ExportGpxUseCase
 import com.ridecomp.core.usecase.ExportedFileHandler
 import com.ridecomp.core.usecase.ExtendTrainingToTodayUseCase
+import com.ridecomp.core.usecase.FillRouteHeightsUseCase
 import com.ridecomp.core.usecase.FindDueComponentsUseCase
 import com.ridecomp.core.usecase.FindPositionUseCase
 import com.ridecomp.core.usecase.FindRideSpotsUseCase
@@ -413,6 +414,7 @@ val useCaseModule = module {
     factory { GetRouteProfileUseCase(get(), get(), get()) }
     factory { GetUsualSpeedUseCase(get()) }
     factory { GetEditableRouteUseCase(get()) }
+    factory { FillRouteHeightsUseCase(get(), get(), get(), get()) }
     factory { SaveDrawnRouteUseCase(get(), get(), get(), get()) }
     factory { ShareDrawnRouteUseCase(get(), get(), get()) }
     factory { SaveRouteGpxUseCase(get(), get(), get(), get()) }
