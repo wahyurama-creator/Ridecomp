@@ -31,7 +31,14 @@ Tidak ada.
 | Izin Android | Satu izin baru dibanding 0.14.0: `RECEIVE_BOOT_COMPLETED`, untuk memasang lagi pengingat. Ada di PRIVACY |
 | Komponen `exported` | `MainActivity`, widget, tombol Quick Settings, `ProfileInstallReceiver`. Tidak ada yang baru |
 | Sertifikat rilis | Sama (`F4:E9:68:90…:09:41`), ketiga APK |
-| `mobsfscan` | Belum dijalankan. Alatnya tidak terpasang dan unduhannya menunggu izin pemilik |
+| `mobsfscan` 0.4.5 atas kode sumber | Tidak ada masalah nyata, rinciannya di bawah. APK tidak dipindai langsung |
+
+Temuan `mobsfscan` sejenis dengan rilis 0.14.0 ([T10.23](../T10.23-persiapan-rilis/REPORT.md)), semua di kode yang dirilis sudah dibuka satu per satu:
+- ERROR `View.GONE` di widget dan notifikasi (9 tempat): menyembunyikan bagian kosong, tidak ada data rahasia.
+- ERROR pembajakan task (2): berlaku untuk `targetSdk` di bawah 29. Aplikasi ini 37 dengan `taskAffinity=""`.
+- WARNING kata "key" dan "password": kunci daftar Compose, nama kolom, dan isian yang masih kosong.
+- WARNING query SQL mentah: di penyelamat database dan backup. Nama tabelnya dari skema aplikasi, tanpa input pengguna.
+- WARNING `allowBackup`: dibatasi aturan backup.
 
 ## 4. Hasil testing
 - `ktlintCheck detekt lint test koverVerify :app:assembleRelease generateLicenseReport`: lulus. Kode aplikasi tidak berubah sesudahnya.
