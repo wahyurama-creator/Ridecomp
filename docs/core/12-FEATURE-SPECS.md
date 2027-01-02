@@ -39,7 +39,7 @@ Fitur-fitur ini dipilih pemilik proyek dengan referensi Garmin Edge, Wahoo, dan 
 - Setting (per profil aktivitas, §4): **Aktif/Nonaktif** (default aktif), **ambang kecepatan** (default 2 km/h), **jeda setelah diam selama** (pilihan 3 / 5 / 10 / 30 detik; default 5 detik).
 - **Auto-pause:** kecepatan < ambang **dan** tidak ada perpindahan berarti selama durasi yang dipilih → status `autoPaused`.
 - **Auto-resume:** kecepatan > ambang + 1 km/h (histeresis) selama ≥ 2 detik **dan** perpindahan nyata → status `recording`.
-- **Tanjakan curam yang sangat pelan** (T10.28, D-444): yang sudah ≥ 10 detik di bawah 6 km/h baru dijeda setelah 30 detik tanpa maju 10 m, berapa pun pilihan detiknya kalau lebih pendek. Dari jeda, maju terus 30 detik juga melanjutkan ride tanpa harus mencapai 3 km/h. Detik diam tetap dibuang seperti biasa, hanya labelnya yang muncul lebih lambat.
+- **Tanjakan curam yang sangat pelan** (T10.28, D-444): yang sudah ≥ 10 detik di bawah 6 km/h baru dijeda setelah 30 detik tanpa maju 10 m, berapa pun pilihan detiknya kalau lebih pendek. Dari jeda, maju terus 30 detik juga melanjutkan ride tanpa harus mencapai 3 km/h. Kalau HP-nya melaporkan 0 saat pelan, barometer yang naik terus jadi buktinya (D-446). Detik diam tetap dibuang seperti biasa, hanya labelnya yang muncul lebih lambat.
 - **GPS meloncat saat diam** (D-445): kecepatan yang mustahil untuk sepeda yang baru berangkat butuh 30 detik dan 100 m sebelum ride lanjut.
 - Hanya berlaku dari status `recording`/`autoPaused`. **Pause manual tidak pernah di-resume otomatis.**
 - Saat `autoPaused`:

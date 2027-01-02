@@ -17,6 +17,8 @@ public data class MotionSample(
     val isFromWheelSensor: Boolean = false,
     /** [speedMps] before smoothing: tells the second of the stop, not whether it is one. */
     val momentarySpeedMps: Double? = speedMps,
+    /** The barometer says the rider climbs: then a position that goes on needs no speed to confirm it. */
+    val isRising: Boolean = false,
 )
 
 /** What the detector asks the ride to do. */
@@ -37,7 +39,7 @@ public data class AutoPauseSettings(
  *   rider was hardly faster before (T10.28).
  * - Resume: speed > threshold + hysteresis for ≥ 2 s and, without a wheel sensor, displacement from the
  *   pause point > max(GPS accuracy, 10 m) — so GPS drift while standing never resumes the ride.
- * - Resume at any speed once the position went steadily on for 30 s and the GPS speed agrees.
+ * - Resume at any speed once the position went steadily on for 30 s and the GPS speed or the barometer agrees.
  * - A GPS that is faster at once than anyone sets off has lost its place: that needs 30 s and a clear way.
  * - Only used from RECORDING / AUTO_PAUSED; a manual pause is never resumed (caller does not ask).
  * - Missing speed data never causes a decision.

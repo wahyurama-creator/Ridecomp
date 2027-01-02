@@ -298,7 +298,7 @@ public class RideRecorder(
 
     /** New GPS fix; returns why it was dropped, if it was (ERR-04). */
     public fun onLocation(fix: LocationFix): GpsRejection? =
-        metrics.onFix(fix) { countingMode(it ?: metrics.currentSpeedMps(fix.timeMs)) }
+        metrics.onFix(fix, elevation.isRising) { countingMode(it ?: metrics.currentSpeedMps(fix.timeMs)) }
 
     /** New sensor data from the BLE layer; connection changes are logged as events (T2.9). */
     public fun onSensor(reading: SensorReading) {
@@ -553,6 +553,7 @@ public class RideRecorder(
             accuracyM = fix?.accuracyM,
             isFromWheelSensor = metrics.isWheelSpeed,
             momentarySpeedMps = metrics.momentarySpeedMps(nowMs),
+            isRising = elevation.isRising,
         )
         val command = when (status) {
             RideStatus.RECORDING ->

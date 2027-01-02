@@ -31,6 +31,13 @@ public class DistanceTracker(
     /** The anchor waits at a slow second, see [isBrieflySlow]. */
     private var isHeld = false
 
+    /** The position went on for half a minute, see [ZeroSpeedCheck.isGoingOn]: no wandering around a standing rider. */
+    internal var isGoingOn: Boolean = false
+
+    /** The way since the anchor by the reported speeds, and the fix it goes up to. */
+    private var reportedM = 0.0
+    private var lastFixMs = 0L
+
     /** Normal time between fixes; only a clearly longer one is a stretch without GPS (T28.0). */
     internal var fixIntervalMs: Long = GpsConfig.INTERVAL_MS
 
@@ -85,14 +92,26 @@ public class DistanceTracker(
             anchor = fix
             settled = fix
             isHeld = false
+            restartReported(fix)
             return 0.0
         }
         val segmentM = segment(previous, fix)
+        reportedM += (fix.speedMps ?: 0.0) * (fix.timeMs - lastFixMs) / Units.MS_PER_SECOND
+        lastFixMs = fix.timeMs
+        val isDrift = isHeld && !isGoingOn && reportedM < segmentM * GpsConfig.HELD_WAY_MIN_SHARE
         isHeld = isBrieflySlow(previous, fix, segmentM)
-        val isRidden = !isHeld && isMovement(segmentM, fix, isStillStanding(previous, fix))
-        if (isRidden || (fix.speedMps != null && !isHeld)) anchor = fix
+        val isRidden = !isHeld && !isDrift && isMovement(segmentM, fix, isStillStanding(previous, fix))
+        if (isRidden || (fix.speedMps != null && !isHeld)) {
+            anchor = fix
+            restartReported(fix)
+        }
         if (isRidden) settled = fix
         return if (isRidden) segmentM else 0.0
+    }
+
+    private fun restartReported(fix: LocationFix) {
+        reportedM = 0.0
+        lastFixMs = fix.timeMs
     }
 
     private fun isMovement(segmentM: Double, fix: LocationFix, isStanding: Boolean): Boolean {

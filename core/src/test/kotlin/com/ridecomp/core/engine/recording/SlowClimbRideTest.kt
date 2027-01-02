@@ -13,18 +13,20 @@ import kotlin.test.assertTrue
 
 /** Climbs so steep that the rider is almost standing, and a GPS that moves while the rider rests (T10.28). */
 class SlowClimbRideTest {
-    private val random = Random(SEED).asJavaRandom()
+    private var random = Random(SEED).asJavaRandom()
     private val events = mutableListOf<RideEventType>()
-    private val recorder = RideRecorder(
-        RideSettings(drinkIntervalMin = null, eatIntervalMin = null),
-        AltitudeSource.BAROMETER,
-    ).also { it.handle(RideAction.START, RIDE_SIM_START_MS) }
+    private var recorder = newRecorder(isAutoPauseEnabled = true)
     private var second = 0
     private var northM = 0.0
     private var altitudeM = 100.0
     private var wanderM = 0.0
     private val nowMs get() = RIDE_SIM_START_MS + second * 1_000L
     private val totals get() = recorder.totals(nowMs)
+
+    private fun newRecorder(isAutoPauseEnabled: Boolean) = RideRecorder(
+        RideSettings(isAutoPauseEnabled = isAutoPauseEnabled, drinkIntervalMin = null, eatIntervalMin = null),
+        AltitudeSource.BAROMETER,
+    ).also { it.handle(RideAction.START, RIDE_SIM_START_MS) }
 
     /** One second of the phone: [reportedMps] is its GPS speed, [offsetM] how far the position is off. */
     private fun tick(reportedMps: Double, offsetM: Double = 0.0): LiveRide {
@@ -91,6 +93,81 @@ class SlowClimbRideTest {
             val wayM = CLIMB_M / GRADE * 100
             assertEquals(wayM, ride.totals.distanceM - before.distanceM, wayM * 0.15, "way at $kmh km/h")
         }
+    }
+
+    @Test
+    fun `the barometer confirms a climb at which the phone reports 0 below 4 kmh`() {
+        listOf(2.5, 3.0).forEach { kmh ->
+            (1..5).forEach { seed ->
+                val ride = SlowClimbRideTest().also { it.random = Random(seed).asJavaRandom() }
+                ride.ride(120, kmh = 18.0)
+                val before = ride.totals
+                ride.climb(kmh, silentBelowMps = 1.1)
+
+                assertEquals(CLIMB_M, ride.totals.ascentM - before.ascentM, 8.0, "climb at $kmh km/h, seed $seed")
+                val wayM = CLIMB_M / GRADE * 100
+                assertEquals(
+                    wayM,
+                    ride.totals.distanceM - before.distanceM,
+                    wayM * 0.15,
+                    "way at $kmh km/h, seed $seed",
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `a position that drifts away while the rider rests needs a climb to count`() {
+        ride(120, kmh = 18.0)
+        rest(60)
+        val before = totals
+
+        val states = (1..120).map {
+            second++
+            tick(0.0, offsetM = it * 0.8).status
+        }
+
+        assertTrue(states.all { it == RideStatus.AUTO_PAUSED }, "$states")
+        assertEquals(before.distanceM, totals.distanceM, 0.5)
+    }
+
+    @Test
+    fun `height that changes around a resting rider is no ride`() {
+        ride(120, kmh = 18.0)
+        rest(60)
+        val before = totals
+
+        val states = (1..120).map {
+            second++
+            altitudeM += 0.5
+            wanderM = wanderM * 0.95 + random.nextGaussian() * 0.8
+            tick(0.0, wanderM).status
+        }
+
+        assertTrue(states.all { it == RideStatus.AUTO_PAUSED }, "$states")
+        assertEquals(before.distanceM, totals.distanceM, 0.5)
+        assertEquals(before.ascentM, totals.ascentM, 2.0)
+    }
+
+    /** 0.14.0 added 161 m here: now and then the phone reports a speed though it stands. */
+    @Test
+    fun `without auto pause half an hour of rest adds little with a strongly wandering GPS`() {
+        val addedM = (1..10).map { seed ->
+            val ride = SlowClimbRideTest().also {
+                it.random = Random(seed).asJavaRandom()
+                it.recorder = it.newRecorder(isAutoPauseEnabled = false)
+            }
+            ride.ride(120, kmh = 18.0)
+            val before = ride.totals
+            repeat(1_800) {
+                ride.second++
+                ride.wanderM = ride.wanderM * 0.97 + ride.random.nextGaussian() * 2.0
+                ride.tick((ride.random.nextGaussian() * 0.35).coerceAtLeast(0.0), ride.wanderM)
+            }
+            ride.totals.distanceM - before.distanceM
+        }
+
+        assertTrue(addedM.average() < 100.0, "$addedM")
     }
 
     @Test

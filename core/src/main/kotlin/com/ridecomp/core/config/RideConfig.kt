@@ -85,6 +85,9 @@ public object GpsConfig {
     public const val ROUTE_GAP_MIN_MS: Long = 5_000L
     public const val ROUTE_GAP_MAX_FACTOR: Double = 3.0
 
+    /** A way that was held back counts when the reported speed explains this share of it, or the position goes on. */
+    public const val HELD_WAY_MIN_SHARE: Double = 0.5
+
     /** Waiting for a first fix in pre-ride is bounded (CO-09). */
     public const val FIRST_FIX_TIMEOUT_MS: Long = 2L * Units.MS_PER_MINUTE
 }
@@ -188,6 +191,12 @@ public object ElevationConfig {
     public const val GRADE_WINDOW_M: Double = 50.0
     public const val GRADE_MIN_DISTANCE_M: Double = 30.0
     public const val GRADE_LIMIT_PERCENT: Double = 30.0
+
+    /**
+     * The barometer rose this much in each half of [PAUSED_CHANGES_S]: together with a position that goes on, that is
+     * a climb, whatever speed the GPS reports (T10.28).
+     */
+    public const val CLIMBING_HALF_M: Double = 0.7
 
     /** How much of a pause can turn out to be ridden. */
     public const val PAUSED_CHANGES_S: Int = (AutoPauseConfig.CREEP_DELAY_MS / Units.MS_PER_SECOND).toInt()

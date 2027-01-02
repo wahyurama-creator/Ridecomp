@@ -76,10 +76,10 @@ internal class SetOffCheck(private val resumeSpeedMps: Double) {
             GeoMath.distanceM(it.latDeg, it.lonDeg, fix.latDeg, fix.lonDeg) * Units.MS_PER_SECOND /
                 (fix.timeMs - it.timeMs)
         }
-        // A position that wanders off while the receiver reports (almost) no speed is no ride (D-278).
-        return start.takeIf {
-            wayMps != null && (reported == null || reported >= wayMps * AutoPauseConfig.CREEP_MIN_SPEED_SHARE)
-        }
+        // A position that wanders off while the receiver reports (almost) no speed is no ride (D-278),
+        // unless the barometer climbs along (D-446).
+        val isReported = reported == null || reported >= (wayMps ?: 0.0) * AutoPauseConfig.CREEP_MIN_SPEED_SHARE
+        return start.takeIf { isReported || sample.isRising }
     }
 }
 

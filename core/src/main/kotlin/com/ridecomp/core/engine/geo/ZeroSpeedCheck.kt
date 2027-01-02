@@ -1,5 +1,6 @@
 package com.ridecomp.core.engine.geo
 
+import com.ridecomp.core.config.AutoPauseConfig
 import com.ridecomp.core.config.GpsConfig
 import com.ridecomp.core.model.LocationFix
 
@@ -8,21 +9,33 @@ import com.ridecomp.core.model.LocationFix
  * come from the positions, as on a phone that reports no speed.
  *
  * Moving is what [SteadyMove] says over [GpsConfig.ZERO_SPEED_WINDOW_MS]. Once a receiver reported a real speed, its
- * zeros are trusted for the rest of the ride.
+ * zeros are trusted for the rest of the ride, except on a climb: there some phones report 0 at walking pace (T10.28).
  *
  * Stateful, holds only the fixes of that window. Confine to one coroutine (CONC-01).
  */
 internal class ZeroSpeedCheck {
     private val zeros = SteadyMove(GpsConfig.ZERO_SPEED_WINDOW_MS, GpsConfig.ZERO_SPEED_MIN_MOVE_M)
+    private val lately = SteadyMove(AutoPauseConfig.CREEP_DELAY_MS, AutoPauseConfig.MIN_RESUME_DISPLACEMENT_M)
     private var isWrong = false
     private var hasRealSpeed = false
+
+    /** The position went steadily on in the last half minute, whatever the receiver reports. */
+    var isGoingOn = false
+        private set
 
     /** Where the movement began, only with the fix that revealed it. */
     var movingSince: LocationFix? = null
         private set
 
-    /** [fix], without its speed when that is a wrong 0. */
-    fun check(fix: LocationFix): LocationFix {
+    /** [fix], without its speed when that is a wrong 0. [isRising]: the barometer says the rider climbs. */
+    fun check(fix: LocationFix, isRising: Boolean = false): LocationFix {
+        isGoingOn = lately.isMoving(fix)
+        lately.add(fix)
+        val checked = checkZeros(fix)
+        return if (isGoingOn && isRising && fix.speedMps == 0.0) fix.copy(speedMps = null) else checked
+    }
+
+    private fun checkZeros(fix: LocationFix): LocationFix {
         val wasWrong = isWrong
         if (fix.speedMps != null && fix.speedMps > 0) hasRealSpeed = true
         isWrong = fix.speedMps == 0.0 && !hasRealSpeed && zeros.isMoving(fix)
