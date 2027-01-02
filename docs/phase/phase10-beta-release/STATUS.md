@@ -24,7 +24,7 @@ Format: `- [x]` done · `- [ ]` pending · `- [⏸]` blocked/ditunda. "done (no 
 - [x] T10.27 Rekaman ride asli untuk testing, disimpan lokal ([07-TEST-PLAN](../../core/07-TEST-PLAN.md) §2b). · Status: selesai 2027-01-02
 - [x] T10.28 Tanjakan sangat pelan tetap dihitung, dan GPS yang meloncat saat diam tidak tercatat (komentar pengguna dan ride asli). · Status: done · [Report](T10.28-tanjakan-pelan/REPORT.md) · [Bugs](T10.28-tanjakan-pelan/BUGS.md)
 - [ ] T10.29 Redup otomatis bisa dipilih 15, 30, atau 45 detik. · Status: mockup
-- [ ] T10.30 Kunci layar saat ride. · Status: mockup
+- [x] T10.30 Kunci layar saat ride. · Status: done · [Report](T10.30-kunci-layar/REPORT.md) · [Bugs](T10.30-kunci-layar/BUGS.md)
 - [ ] T10.31 Satu file APK untuk HP lama dan baru, dan panduan pasang di landing page (laporan pengguna). · Status: rencana, mockup · [Bugs](T10.31-satu-apk/BUGS.md)
 
 **Tambahan dari Feature Report (tidak tercantum di checklist roadmap)**

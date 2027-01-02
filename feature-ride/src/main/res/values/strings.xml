@@ -21,6 +21,10 @@
     <string name="pre_ride_start_without_fix">Start without waiting</string>
 
     <string name="ride_pause">PAUSE</string>
+    <string name="ride_lock">Lock screen</string>
+    <string name="ride_locked">Screen locked</string>
+    <string name="ride_unlock">Hold 1 second to unlock</string>
+    <string name="ride_unlock_holding">Keep holding</string>
     <string name="ride_resume">RESUME</string>
     <string name="ride_lap">LAP</string>
     <string name="ride_finish_save">FINISH</string>

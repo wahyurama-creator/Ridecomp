@@ -28,7 +28,7 @@ Status & checklist: [STATUS.md](STATUS.md) · Indeks: [../../MEMORY.md](../../ME
 - [x] T10.27 Rekaman ride asli untuk testing, disimpan lokal.
 - [x] T10.28 Tanjakan sangat pelan tetap dihitung, dan GPS yang meloncat saat diam tidak tercatat (D-444, D-445, D-446).
 - [ ] T10.29 Redup otomatis 15, 30, atau 45 detik. Bawaannya tetap 15, mode hemat baterai selalu 15.
-- [ ] T10.30 Kunci layar saat ride: ikon di baris status, buka dengan menahan 1 detik. Semuanya terkunci termasuk JEDA dan LAP (pilihan A pemilik). Tombol volume, hitungan insiden, dan SOS tetap jalan.
+- [x] T10.30 Kunci layar saat ride: ikon di baris status, buka dengan menahan 1 detik. Semuanya terkunci termasuk JEDA dan LAP (pilihan A pemilik). Tombol volume, hitungan insiden, dan SOS tetap jalan (D-451).
 - [ ] T10.31 Satu file APK untuk HP lama dan baru, dan panduan pasang di landing page.
 
 ## DoD

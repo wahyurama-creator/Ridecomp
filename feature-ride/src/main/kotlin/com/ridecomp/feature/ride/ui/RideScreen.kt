@@ -1,5 +1,6 @@
 package com.ridecomp.feature.ride.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -83,6 +84,7 @@ import com.ridecomp.feature.ride.ui.component.NextClimbInfo
 import com.ridecomp.feature.ride.ui.component.RideBanners
 import com.ridecomp.feature.ride.ui.component.RideControlBar
 import com.ridecomp.feature.ride.ui.component.RideField
+import com.ridecomp.feature.ride.ui.component.RideLockButton
 import com.ridecomp.feature.ride.ui.component.RideScreenModeEffect
 import com.ridecomp.feature.ride.ui.component.RideStatusBar
 import com.ridecomp.feature.ride.ui.component.RouteGuidanceBanners
@@ -92,9 +94,11 @@ import com.ridecomp.feature.ride.ui.component.SessionTargetBar
 import com.ridecomp.feature.ride.ui.component.SosButton
 import com.ridecomp.feature.ride.ui.component.TrainerAction
 import com.ridecomp.feature.ride.ui.component.TrainerBar
+import com.ridecomp.feature.ride.ui.component.UnlockBar
 import com.ridecomp.feature.ride.ui.component.WorkoutPage
 import com.ridecomp.feature.ride.ui.component.WorkoutStepBanner
 import com.ridecomp.feature.ride.ui.component.WorkoutStrip
+import com.ridecomp.feature.ride.ui.component.blockTouches
 import com.ridecomp.feature.ride.ui.component.rememberMetricUnitLabels
 import com.ridecomp.feature.ride.viewmodel.RideEffect
 import com.ridecomp.feature.ride.viewmodel.RideViewModel
@@ -227,6 +231,9 @@ fun RideScreen(
     // Before every early return: a pause or an incident must not lose the rider's page.
     val pagerState = rememberPagerState { screens.size }
     FirstPageEffect(pagerState, screens)
+    // Also before them: an incident is answered through the lock and leaves it on (T10.30).
+    var isLocked by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = isLocked) {}
     val incident = live.value.incident
     if (incident is IncidentState.Countdown) {
         IncidentCountdown(incident, live.value.nowMs, contactNames, onIncident, modifier)
@@ -237,46 +244,63 @@ fun RideScreen(
     var isStatusBarVisible by rememberSaveable { mutableStateOf(true) }
     val status = live.value.status
     Column(modifier = modifier.fillMaxSize().background(RideCompTheme.colors.bg)) {
-        if (isStatusBarVisible || status == RideStatus.PAUSED) RideStatusBar(live.value)
+        if (isStatusBarVisible || status == RideStatus.PAUSED) {
+            RideStatusBar(live.value) { RideLockButton(isLocked, onLock = { isLocked = true }) }
+        }
         if (incident is IncidentState.Alerted) IncidentAlertedBanner(incident, onIncident)
         if (status == RideStatus.PAUSED) {
-            PauseContent(live.value, formatter, labels, onAction, Modifier.weight(1f)) {
+            PauseContent(live.value, formatter, labels, onAction, isLocked, Modifier.weight(1f)) {
                 if (isSosAvailable) SosButton(onIncident)
             }
+            if (isLocked) UnlockBar(onUnlock = { isLocked = false })
             return@Column
         }
         val isWorkoutRunning = workout?.isFinished == false
         // On every page but its own, the running workout stays in sight as a strip (T23.3b).
         val hasStrip = isWorkoutRunning && isTallWindow()
         val isWorkoutInSight = hasStrip || screens.getOrNull(pagerState.currentPage) == RidePage.Workout
-        LiveBanners(live.value, formatter, labels, onAction, isWorkoutInSight, map.wayBack)
-        if (trainer.isConnected) TrainerBar(trainer, ergPresets, onTrainer)
-        // Back from a pause that came in mid-swipe: straighten the page.
-        LaunchedEffect(pagerState) { pagerState.scrollToPage(pagerState.currentPage) }
-        HorizontalPager(
-            state = pagerState,
-            key = screens::pageKey,
-            modifier = Modifier.weight(1f).pointerInput(Unit) {
-                detectTapGestures(onDoubleTap = { isStatusBarVisible = !isStatusBarVisible })
-            },
-        ) { index ->
-            Column(modifier = Modifier.fillMaxSize()) {
-                val page = screens[index]
-                PageStrips(page, live.value, formatter, hasWorkoutStrip = hasStrip && page != RidePage.Workout)
-                RidePageContent(page, live, formatter, labels, route, isMain = index == mainIndex(screens)) {
-                    NavigationPage(route, map, live, formatter, labels, onToggleBackToStart)
+        Column(modifier = Modifier.weight(1f).blockTouches(isLocked)) {
+            LiveBanners(live.value, formatter, labels, onAction, isWorkoutInSight, map.wayBack)
+            if (trainer.isConnected) TrainerBar(trainer, ergPresets, onTrainer)
+            // Back from a pause that came in mid-swipe: straighten the page.
+            LaunchedEffect(pagerState) { pagerState.scrollToPage(pagerState.currentPage) }
+            HorizontalPager(
+                state = pagerState,
+                key = screens::pageKey,
+                modifier = Modifier.weight(1f).pointerInput(Unit) {
+                    detectTapGestures(onDoubleTap = { isStatusBarVisible = !isStatusBarVisible })
+                },
+            ) { index ->
+                Column(modifier = Modifier.fillMaxSize()) {
+                    val page = screens[index]
+                    PageStrips(page, live.value, formatter, hasWorkoutStrip = hasStrip && page != RidePage.Workout)
+                    RidePageContent(page, live, formatter, labels, route, isMain = index == mainIndex(screens)) {
+                        NavigationPage(route, map, live, formatter, labels, onToggleBackToStart)
+                    }
                 }
             }
+            if (screens.size > 1) {
+                PageIndicator(
+                    count = screens.size,
+                    current = pagerState.currentPage,
+                    description = stringResource(
+                        R.string.ride_page_indicator,
+                        pagerState.currentPage + 1,
+                        screens.size,
+                    ),
+                )
+            }
         }
-        if (screens.size > 1) {
-            PageIndicator(
-                count = screens.size,
-                current = pagerState.currentPage,
-                description = stringResource(R.string.ride_page_indicator, pagerState.currentPage + 1, screens.size),
-            )
+        BottomBar(isLocked, onUnlock = { isLocked = false }) {
+            RideControlBar(status, onAction, isSkippingStep = isWorkoutRunning)
         }
-        RideControlBar(status, onAction, isSkippingStep = isWorkoutRunning)
     }
+}
+
+/** PAUSE and LAP, or what opens the lock (T10.30). */
+@Composable
+private fun BottomBar(isLocked: Boolean, onUnlock: () -> Unit, controls: @Composable () -> Unit) {
+    if (isLocked) UnlockBar(onUnlock) else controls()
 }
 
 /** The running workout and the ghost in one line each, on the pages that are not their own. */
@@ -855,6 +879,7 @@ private fun PauseContent(
     formatter: UnitFormatter,
     labels: MetricUnitLabels,
     onAction: (RideAction) -> Unit,
+    isLocked: Boolean,
     modifier: Modifier,
     sos: @Composable () -> Unit,
 ) {
@@ -875,6 +900,7 @@ private fun PauseContent(
                 onAction,
                 // A saved ride going on would lose its old part too (T37.3).
                 onDiscard = { isDiscardDialogShown = true }.takeUnless { live.isReopened },
+                isLocked = isLocked,
                 sos = sos,
             )
         }
@@ -931,33 +957,43 @@ private fun PauseSummary(live: LiveRide, formatter: UnitFormatter, labels: Metri
 }
 
 @Composable
-private fun PauseActions(onAction: (RideAction) -> Unit, onDiscard: (() -> Unit)?, sos: @Composable () -> Unit) {
+private fun PauseActions(
+    onAction: (RideAction) -> Unit,
+    onDiscard: (() -> Unit)?,
+    isLocked: Boolean,
+    sos: @Composable () -> Unit,
+) {
     Column(
         modifier = Modifier.padding(top = RideCompDimens.blockGap),
         verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
     ) {
         sos()
-        BigButton(
-            text = stringResource(R.string.ride_resume),
-            onClick = { onAction(RideAction.RESUME) },
-            // Below 360 dp the primary height (still ≥ 72 dp, §4.4) keeps FINISH on screen (T13.4).
-            size = when (RideCompTheme.widthClass) {
-                WindowWidthClass.COMPACT -> BigButtonSize.PRIMARY
-                WindowWidthClass.REGULAR -> BigButtonSize.HERO
-            },
-            iconRes = UiR.drawable.ic_play,
-        )
-        BigButton(
-            text = stringResource(R.string.ride_finish_save),
-            onClick = { onAction(RideAction.FINISH) },
-            style = BigButtonStyle.OUTLINE,
-        )
-        onDiscard?.let {
+        Column(
+            modifier = Modifier.blockTouches(isLocked),
+            verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+        ) {
             BigButton(
-                text = stringResource(R.string.ride_discard),
-                onClick = it,
-                style = BigButtonStyle.TEXT_DANGER,
+                text = stringResource(R.string.ride_resume),
+                onClick = { onAction(RideAction.RESUME) },
+                // Below 360 dp the primary height (still ≥ 72 dp, §4.4) keeps FINISH on screen (T13.4).
+                size = when (RideCompTheme.widthClass) {
+                    WindowWidthClass.COMPACT -> BigButtonSize.PRIMARY
+                    WindowWidthClass.REGULAR -> BigButtonSize.HERO
+                },
+                iconRes = UiR.drawable.ic_play,
             )
+            BigButton(
+                text = stringResource(R.string.ride_finish_save),
+                onClick = { onAction(RideAction.FINISH) },
+                style = BigButtonStyle.OUTLINE,
+            )
+            onDiscard?.let {
+                BigButton(
+                    text = stringResource(R.string.ride_discard),
+                    onClick = it,
+                    style = BigButtonStyle.TEXT_DANGER,
+                )
+            }
         }
         Text(
             text = stringResource(if (onDiscard == null) R.string.ride_reopened_note else R.string.ride_discard_note),

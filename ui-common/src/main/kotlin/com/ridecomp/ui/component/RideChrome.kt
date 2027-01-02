@@ -47,7 +47,7 @@ data class StatusIcon(@param:DrawableRes val iconRes: Int, val tone: StatusTone,
 enum class RecordingIndicator { REC, PAUSED, NONE }
 
 /**
- * RideStatusStrip (13-UI-SCREENS §2): 40 dp; clock on the left; status icons, phone battery (warn in
+ * RideStatusStrip (13-UI-SCREENS §2): 48 dp; clock on the left; status icons, phone battery (warn in
  * battery saver) and ● REC / ● JEDA on the right.
  */
 @Composable
@@ -59,6 +59,8 @@ fun RideStatusStrip(
     recordingLabel: String,
     modifier: Modifier = Modifier,
     isBatteryWarning: Boolean = false,
+    /** A button at the far right, such as the lock of the ride screen (T10.30). */
+    action: (@Composable () -> Unit)? = null,
 ) {
     val colors = RideCompTheme.colors
     val style = RideCompTheme.typography.caption.copy(fontWeight = FontWeight.SemiBold)
@@ -66,7 +68,16 @@ fun RideStatusStrip(
         modifier = modifier
             .fillMaxWidth()
             .height(RideCompDimens.rideTopBarHeight)
-            .padding(horizontal = RideCompDimens.spacingM),
+            .padding(
+                start = RideCompDimens.spacingM,
+                end = if (action ==
+                    null
+                ) {
+                    RideCompDimens.spacingM
+                } else {
+                    RideCompDimens.none
+                },
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text = clock, style = style, color = colors.textPrimary, modifier = Modifier.weight(1f))
@@ -102,6 +113,7 @@ fun RideStatusStrip(
                 )
             }
         }
+        action?.invoke()
     }
 }
 
