@@ -395,7 +395,7 @@ class RideCompMigrationTest {
         val before = db.activityDao().getById(1)
         db.activityDao().setTerrainClimb(1, ascentM = 119.0, descentM = 118.0)
         db.activityDao().setTerrainClimb(1, ascentM = 120.0, descentM = 121.0)
-        db.activityDao().setName(1, "Renamed")
+        db.activityDao().setDetails(1, "Renamed", bikeId = null, note = "")
         db.activityDao().setFitExported(1, "ride.fit", atMs = 9)
         val after = db.activityDao().getById(1)
         db.close()
@@ -536,6 +536,27 @@ class RideCompMigrationTest {
         assertEquals(listOf("rides:1"), badges)
     }
 
+    @Test
+    fun migrate_22_to_23_keeps_the_ride_and_lets_it_be_edited() = runTest {
+        helper.createDatabase(TEST_DB_23, 22).apply {
+            execSQL(
+                "INSERT INTO activities (id, uuid, name, status, started_at, elapsed_s, moving_s, distance_m, " +
+                    "ascent_m, descent_m, avg_speed, max_speed, last_checkpoint_at, analysis_version, bike_id) " +
+                    "VALUES (1, 'u', 'Ride', 'finished', 7, 60, 50, 500.5, 5.0, 4.0, 8.3, 9.0, 1, 5, 2)",
+            )
+            close()
+        }
+        helper.runMigrationsAndValidate(TEST_DB_23, 23, true, RideCompMigrations.MIGRATION_22_23).close()
+
+        val db = openLatest(TEST_DB_23)
+        val before = requireNotNull(db.activityDao().getById(1))
+        db.activityDao().setDetails(1, "Gombel", bikeId = 3, note = "Rem bunyi")
+        val after = db.activityDao().getById(1)
+        db.close()
+        assertEquals("Ride" to "", before.name to before.note)
+        assertEquals(before.copy(name = "Gombel", bikeId = 3, note = "Rem bunyi"), after)
+    }
+
     /** Opens a migrated database with the DAOs of the newest version, whatever version the test went to. */
     private fun openLatest(name: String): RideCompDatabase = Room.databaseBuilder(
         InstrumentationRegistry.getInstrumentation().targetContext,
@@ -584,5 +605,6 @@ class RideCompMigrationTest {
         const val TEST_DB_20 = "migration-20-test.db"
         const val TEST_DB_21 = "migration-21-test.db"
         const val TEST_DB_22 = "migration-22-test.db"
+        const val TEST_DB_23 = "migration-23-test.db"
     }
 }

@@ -61,6 +61,7 @@ import com.ridecomp.core.usecase.DriveCalls
 import com.ridecomp.core.usecase.DriveConditions
 import com.ridecomp.core.usecase.DriveUploader
 import com.ridecomp.core.usecase.DuplicateActivityProfileUseCase
+import com.ridecomp.core.usecase.EditRideUseCase
 import com.ridecomp.core.usecase.EstimateFtpUseCase
 import com.ridecomp.core.usecase.EstimateHrMaxUseCase
 import com.ridecomp.core.usecase.EvaluateBestEffortsUseCase
@@ -334,6 +335,7 @@ val useCaseModule = module {
     factory { ObserveActivityUseCase(get()) }
     factory { GetLapsUseCase(get()) }
     factory { RenameActivityUseCase(get()) }
+    factory { EditRideUseCase(get(), get()) }
     factory { DeleteActivityUseCase(get(), get(), get(), get()) }
     factory { LoadRideChartUseCase(get()) }
     factory { LoadRoutePreviewUseCase(get()) }

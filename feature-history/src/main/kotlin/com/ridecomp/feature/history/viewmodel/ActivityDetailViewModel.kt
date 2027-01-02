@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.model.Activity
+import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.GuideTip
 import com.ridecomp.core.model.Lap
 import com.ridecomp.core.model.RideTotals
@@ -27,6 +28,7 @@ import com.ridecomp.core.usecase.DeleteActivityUseCase
 import com.ridecomp.core.usecase.DismissTipUseCase
 import com.ridecomp.core.usecase.ExportFormat
 import com.ridecomp.core.usecase.FtpEstimate
+import com.ridecomp.core.usecase.GetBikeUseCase
 import com.ridecomp.core.usecase.GetComparableRidesUseCase
 import com.ridecomp.core.usecase.GetLapsUseCase
 import com.ridecomp.core.usecase.GetRideRewardsUseCase
@@ -83,6 +85,8 @@ enum class FileMessage { EXPORT_FAILED, SAVED, ROUTE_SAVED, ROUTE_FAILED, CONTIN
 data class ActivityDetailUiState(
     val activity: Activity? = null,
     val isMissing: Boolean = false,
+    /** The bike ridden (T10.32); null when it is not known or deleted since. */
+    val bike: Bike? = null,
     val laps: ImmutableList<Lap> = persistentListOf(),
     /** Sections in page order, charts vs distance (km/mi) in display units, ≤ 300 points; only those with data. */
     val sections: ImmutableList<DetailSection> = persistentListOf(),
@@ -241,6 +245,7 @@ data class ActivityDetailUseCases(
     val continueSaved: ContinueSavedRideUseCase,
     val badges: BadgeBook,
     val getRewards: GetRideRewardsUseCase,
+    val getBike: GetBikeUseCase,
 )
 
 /** Activity detail (T1.13): totals, charts, laps; export/share FIT & GPX (T1.14); delete. */
@@ -288,6 +293,12 @@ class ActivityDetailViewModel(
         viewModelScope.launch {
             observeActivity(activityId).collect { activity ->
                 updateState { copy(activity = activity, isMissing = activity == null) }
+            }
+        }
+        viewModelScope.launch {
+            observeActivity(activityId).map { it?.bikeId }.distinctUntilChanged().collect { bikeId ->
+                val bike = bikeId?.let { useCases.getBike(it) }
+                updateState { copy(bike = bike) }
             }
         }
         viewModelScope.launch {

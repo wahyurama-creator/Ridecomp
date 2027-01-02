@@ -570,4 +570,20 @@
         <item quantity="one">%1$d mission left</item>
         <item quantity="other">%1$d missions left</item>
     </plurals>
+
+    <!-- Edit a ride (T10.32) -->
+    <string name="edit_ride_title">Edit ride</string>
+    <string name="edit_ride_name">Title</string>
+    <string name="edit_ride_name_missing">The title cannot be empty.</string>
+    <string name="edit_ride_bike">Bike</string>
+    <string name="edit_ride_bike_text">The distance of this ride moves to the bike you pick, and so does the wear of its parts. Estimated power is not worked out again.</string>
+    <string name="edit_ride_note">Note</string>
+    <string name="edit_ride_note_placeholder">For example the road, or what to check on the bike</string>
+    <string name="edit_ride_note_text">Only in RideComp. It does not go to Strava or into exported files.</string>
+    <string name="edit_ride_note_length">%1$d/%2$d</string>
+    <string name="edit_ride_save">Save</string>
+    <string name="edit_ride_leave_title">Discard changes?</string>
+    <string name="edit_ride_leave_message">Your changes are not saved yet.</string>
+    <string name="edit_ride_leave">Discard</string>
+    <string name="edit_ride_stay">Keep editing</string>
 </resources>

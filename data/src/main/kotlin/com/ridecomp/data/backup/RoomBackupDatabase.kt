@@ -200,7 +200,7 @@ class RoomBackupDatabase(
         const val DIGEST = "SHA-256"
 
         /** What the rider sees of a ride. Values worked out later (training load, file paths) are left out. */
-        const val RIDES_STAMP = "SELECT uuid, name, ended_at, moving_s, distance_m, bike_id " +
+        const val RIDES_STAMP = "SELECT uuid, name, ended_at, moving_s, distance_m, bike_id, note " +
             "FROM `${DbNames.TABLE_ACTIVITIES}` WHERE status = '${DbNames.ActivityStatus.FINISHED}' ORDER BY id"
         const val TABLES = "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
 

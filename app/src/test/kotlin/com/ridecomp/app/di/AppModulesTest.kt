@@ -164,6 +164,7 @@ import com.ridecomp.core.usecase.ReleaseSource
 import com.ridecomp.core.usecase.ShareCardFiles
 import com.ridecomp.core.usecase.UpdateRepository
 import com.ridecomp.feature.history.viewmodel.ActivityDetailViewModel
+import com.ridecomp.feature.history.viewmodel.EditRideViewModel
 import com.ridecomp.feature.history.viewmodel.HistoryViewModel
 import com.ridecomp.feature.history.viewmodel.RideComparisonArgs
 import com.ridecomp.feature.history.viewmodel.RideComparisonViewModel
@@ -422,6 +423,11 @@ class AppModulesTest {
         assertNotNull(koin.get<BikesViewModel>())
         assertNotNull(koin.get<ComponentEditorViewModel> { parametersOf(ComponentTarget(1L)) })
         assertNotNull(koin.get<BikeEditorViewModel> { parametersOf(BikeTarget.Existing(1L)) })
+    }
+
+    @Test
+    fun `the edit ride page resolves from the app graph`() {
+        assertNotNull(getKoin().get<EditRideViewModel> { parametersOf(1L) })
     }
 
     @Test

@@ -6,7 +6,7 @@
 
 RideComp adalah cycling computer yang bekerja di HP Anda. Kami tidak punya akun pengguna, server data, iklan, atau analitik.
 
-**Data yang disimpan di HP Anda saja:** ride (lokasi GPS per detik, kecepatan, jarak, ketinggian), data sensor (detak jantung, cadence, power), profil (berat badan, tahun lahir, HR max, FTP, jenis kelamin bila diisi), sepeda & komponennya, rute yang Anda impor atau buat sendiri, rencana latihan dan workout, kontak darurat. Semua ada di penyimpanan internal app; tidak ikut backup cloud bawaan Android. Anda bisa membuat backup terenkripsi sendiri dari Setelan → Backup.
+**Data yang disimpan di HP Anda saja:** ride (lokasi GPS per detik, kecepatan, jarak, ketinggian, dan catatan yang Anda tulis), data sensor (detak jantung, cadence, power), profil (berat badan, tahun lahir, HR max, FTP, jenis kelamin bila diisi), sepeda & komponennya, rute yang Anda impor atau buat sendiri, rencana latihan dan workout, kontak darurat. Semua ada di penyimpanan internal app; tidak ikut backup cloud bawaan Android. Anda bisa membuat backup terenkripsi sendiri dari Setelan → Backup.
 
 **Data yang keluar dari HP — hanya bila Anda memakai fiturnya:**
 - **Peta online (OpenFreeMap):** saat peta tampil dan ada internet, HP meminta potongan peta dari `tiles.openfreemap.org`; server itu melihat area peta yang diminta (perkiraan lokasi) dan alamat IP Anda. Bisa diatur ke *Hanya Wi‑Fi* atau *Mati* di Setelan → Peta. OpenFreeMap tidak memakai akun maupun cookie.

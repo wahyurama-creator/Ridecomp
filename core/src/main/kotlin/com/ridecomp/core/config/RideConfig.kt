@@ -386,6 +386,9 @@ public object ActivityConfig {
     /** Longest ride name kept (input from the user). */
     public const val MAX_NAME_LENGTH: Int = 80
 
+    /** Longest note of a ride (T10.32, input from the user). */
+    public const val MAX_NOTE_LENGTH: Int = 500
+
     /** Track points read per chunk for export/charts (DATA-04). */
     public const val TRACK_CHUNK_SIZE: Int = 1_000
 

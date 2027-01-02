@@ -1,5 +1,6 @@
 package com.ridecomp.feature.history
 
+import com.ridecomp.core.model.Bike
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.testing.FakeActivityAnalysisRepository
@@ -44,6 +45,7 @@ import com.ridecomp.core.usecase.ExportActivityUseCase
 import com.ridecomp.core.usecase.ExportFitUseCase
 import com.ridecomp.core.usecase.ExportGpxUseCase
 import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
+import com.ridecomp.core.usecase.GetBikeUseCase
 import com.ridecomp.core.usecase.GetComparableRidesUseCase
 import com.ridecomp.core.usecase.GetGhostCandidatesUseCase
 import com.ridecomp.core.usecase.GetLapsUseCase
@@ -103,6 +105,8 @@ abstract class ActivityDetailTestBase {
     protected val store = FakeExportFileStore()
     protected val profiles = FakeProfileRepository()
     protected val guide = FakeGuideRepository()
+    protected val bikes =
+        FakeBikeRepository(listOf(Bike(1, "Strattos", profileId = 1), Bike(2, "Lipat", profileId = 1)))
 
     @BeforeTest
     fun setUp() {
@@ -217,6 +221,7 @@ abstract class ActivityDetailTestBase {
             continueSaved = continueSaved,
             badges = badgeBook,
             getRewards = getRewards,
+            getBike = GetBikeUseCase(bikes),
         )
         return ActivityDetailViewModel(id, useCases, strava, TestDispatcherProvider(dispatcher))
     }
