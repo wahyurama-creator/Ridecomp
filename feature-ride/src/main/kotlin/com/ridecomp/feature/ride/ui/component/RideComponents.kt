@@ -133,7 +133,12 @@ private val CLOCK_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm
 
 /** RideStatusStrip with the ride's clock, GPS and sensor icons, phone battery and REC/JEDA (13-UI-SCREENS §2). */
 @Composable
-fun RideStatusBar(live: LiveRide, modifier: Modifier = Modifier, zone: ZoneId = ZoneId.systemDefault()) {
+fun RideStatusBar(
+    live: LiveRide,
+    modifier: Modifier = Modifier,
+    zone: ZoneId = ZoneId.systemDefault(),
+    action: (@Composable () -> Unit)? = null,
+) {
     val gpsLabel = stringResource(R.string.ride_status_gps)
     val icons = buildList {
         if (live.isGpsEnabled) {
@@ -160,6 +165,7 @@ fun RideStatusBar(live: LiveRide, modifier: Modifier = Modifier, zone: ZoneId = 
         recording = if (isRecording) RecordingIndicator.REC else RecordingIndicator.PAUSED,
         recordingLabel = stringResource(if (isRecording) R.string.ride_status_rec else R.string.ride_status_pause),
         modifier = modifier,
+        action = action,
     )
 }
 

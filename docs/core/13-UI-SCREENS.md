@@ -68,7 +68,7 @@ Ikon garis (stroke 2–2.5) sederhana: lokasi, hati (HR), lingkaran+jarum (caden
 
 | Komponen | Dipakai di | Spesifikasi dari desain |
 |---|---|---|
-| **RideStatusStrip** | #6–8, #14–17, #25, #30, #31 | Tinggi 40. Kiri: jam. Kanan: ikon status (GPS/HR/cadence, berwarna `ok`/`warn`), % baterai HP (warna `warn` saat mode hemat), indikator **● REC** (`danger`) atau **● JEDA** (`warn`). |
+| **RideStatusStrip** | #6–8, #14–17, #25, #30, #31 | Tinggi 48. Kiri: jam. Kanan: ikon status (GPS/HR/cadence, berwarna `ok`/`warn`), % baterai HP (warna `warn` saat mode hemat), indikator **● REC** (`danger`) atau **● JEDA** (`warn`), lalu gembok kunci layar (T10.30). |
 | **DataField** | Semua layar ride | Baris atas: LABEL kiri + satuan/zona/tag kanan (mis. `km/h`, `Z3`, `EST` kuning, `terputus` kuning). Nilai di tengah, auto-fit. Pemisah antar field 1 dp `divider` (2 dp di tema terang). Nilai tak tersedia = `--` warna `disabled`. |
 | **RideControlBar** | Semua layar ride | Dua tombol: **PAUSE** (oranye, tinggi 72, ikon jeda, mengisi sisa lebar) + **LAP** (outline putih 2 dp, lebar 120). |
 | **PageIndicator** | #6–8, #25, #31 | 4 titik; aktif = pil putih 20×6, lainnya titik 6×6 `#4A4A4A`. Urutan halaman: Utama · Peta · Tanjakan · Lap. |

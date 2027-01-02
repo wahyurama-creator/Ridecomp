@@ -79,6 +79,7 @@ Bila tinggi satu baris kurang untuk menampilkan angka 32 sp utuh (layar pendek, 
 - Tap 2x di area data: tampilkan/sembunyikan bar status atas saja. **Tombol PAUSE/LAP selalu tampil** (D-101: pengguna bingung saat tombol berhenti hilang).
 - Long-press field: ganti metrik field (opsional di Fase 2+).
 - Tombol volume (opsional, setting): Volume Up = Lap, Volume Down = Pause/Resume.
+- Kunci layar (T10.30, D-451): gembok di ujung baris status. Selama terkunci semua sentuhan ditahan dan bar PAUSE/LAP diganti "Tahan 1 detik untuk buka". Tombol volume, hitungan insiden, dan SOS tetap jalan.
 - Peringatan (keluar jalur, sensor putus, auto-pause): banner atas 3 detik + getar, tidak memblokir layar.
 
 ### 3.5 Layar pause

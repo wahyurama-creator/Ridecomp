@@ -67,7 +67,7 @@
     <string name="ride_settings_widget_line">Garis rute di widget</string>
     <string name="ride_settings_widget_line_description">Bentuk rute atau ride terakhir di layar utama, tanpa peta dan nama tempat.</string>
     <string name="ride_settings_volume_buttons">Tombol volume</string>
-    <string name="ride_settings_volume_buttons_description">Saat ride: Volume Atas = lap, Volume Bawah = jeda/lanjut.</string>
+    <string name="ride_settings_volume_buttons_description">Saat ride: Volume Atas = lap, Volume Bawah = jeda/lanjut. Tetap jalan saat layar terkunci.</string>
     <string name="ride_settings_units">Satuan</string>
     <string name="ride_settings_metric">Metrik (km, m)</string>
     <string name="ride_settings_imperial">Imperial (mi, ft)</string>

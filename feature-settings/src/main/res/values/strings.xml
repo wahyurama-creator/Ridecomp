@@ -68,7 +68,7 @@
     <string name="ride_settings_widget_line">Route on the widget</string>
     <string name="ride_settings_widget_line_description">The shape of your route or last ride on the home screen, without a map or place names.</string>
     <string name="ride_settings_volume_buttons">Volume buttons</string>
-    <string name="ride_settings_volume_buttons_description">During a ride: Volume Up = lap, Volume Down = pause/resume.</string>
+    <string name="ride_settings_volume_buttons_description">During a ride: Volume Up = lap, Volume Down = pause/resume. They keep working while the screen is locked.</string>
     <string name="ride_settings_units">Units</string>
     <string name="ride_settings_metric">Metric (km, m)</string>
     <string name="ride_settings_imperial">Imperial (mi, ft)</string>
